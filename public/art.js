@@ -1,4 +1,5 @@
 // Drawings and card faces shared by every screen. Swap these for generated art later.
+import { XSYM, cardLabel } from './cm-cards.js';
 export const ROLES = {
   wolf: { n: 'Ma sói', d: 'Mỗi đêm cùng bầy chọn một người để cắn. Phe sói thắng khi số sói bằng số người còn lại.' },
   seer: { n: 'Tiên tri', d: 'Mỗi đêm chọn một người để biết họ có phải sói hay không.' },
@@ -20,17 +21,18 @@ const ICON = {
 };
 export const icon = (r) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[r] || ICON.unknown}</svg>`;
 
-export const CN = { r: 'Đỏ', y: 'Vàng', g: 'Lá', b: 'Dương' };
-export const VN = { skip: 'Mất lượt', rev: 'Đảo chiều', '+2': 'Rút 2', wild: 'Đổi màu', '+4': 'Đổi màu rút 4' };
+export { CN, VN } from './cm-cards.js';
 const SYM = {
+  ...XSYM,
   skip: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 18L18 6" stroke="currentColor" stroke-width="3"/></svg>',
   rev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg>',
 };
 const WILD = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M12 2a10 10 0 0 1 10 10H12z" fill="#e5383b"/><path d="M22 12a10 10 0 0 1-10 10V12z" fill="#2f6fe0"/></svg>';
+const WILD_NIGHT = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#120a1c"/><path d="M12 2a10 10 0 0 1 10 10H12z" fill="#8b5cf6"/><path d="M22 12a10 10 0 0 1-10 10V12z" fill="#14b8a6"/></svg>';
+// cls "dk" draws the night face of a double-sided card.
 export function cardHTML(c, attrs = '', cls = '') {
   const s = SYM[c.v] || (c.v === 'wild' ? '' : c.v);
-  const label = c.c === 'w' ? VN[c.v] : (VN[c.v] || c.v) + ' ' + CN[c.c];
-  return `<button class="card ${c.c} ${cls}" ${attrs} aria-label="${label}"><i>${s}</i><b>${c.v === 'wild' ? WILD : s}</b><i>${s}</i></button>`;
+  return `<button class="card ${c.c} ${cls}" ${attrs} aria-label="${cardLabel(c)}"><i>${s}</i><b>${c.v === 'wild' ? (/\bdk\b/.test(cls) ? WILD_NIGHT : WILD) : s}</b><i>${s}</i></button>`;
 }
 
 const stars = [[40, 30], [90, 60], [150, 24], [200, 50], [360, 30], [240, 90], [30, 90], [120, 100]];

@@ -1,4 +1,5 @@
-import { ROLES, SPECIAL, icon, CN, VN, cardHTML, wolfArt, fanArt } from './art.js';
+import { ROLES, SPECIAL, icon, CN, cardHTML, wolfArt, fanArt } from './art.js';
+import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf } from './cm-cards.js';
 
 const $app = document.getElementById('app');
 const $where = document.getElementById('where');
@@ -118,12 +119,21 @@ function wsOpts(R, host) {
 function cmOpts(R, host) {
   const o = R.opts, dis = host ? '' : 'disabled';
   const seg = (key, vals, lab) => `<div class="seg" role="group" aria-label="${lab}">${vals.map((k) => `<button class="${k === o[key] ? 'on' : ''}" data-a="opt" data-k="${key}" data-v="${k}" ${dis}>${k}</button>`).join('')}</div>`;
-  const tg = (key, lab, hint) => `<label class="chk"><input type="checkbox" id="opt-${key}" ${o[key] ? 'checked' : ''} ${dis}><span>${lab}<small class="hint" style="display:block">${hint}</small></span></label>`;
+  // A mode may force a classic toggle on or off, or change what it covers (see toggleNote).
+  const tg = (key, lab, hint) => {
+    const m = toggleNote(key, o), on = m?.forced ?? o[key];
+    return `<label class="chk"><input type="checkbox" id="opt-${key}" ${on ? 'checked' : ''} ${host && m?.forced == null ? '' : 'disabled'}><span>${lab}<small class="hint" style="display:block">${hint}</small>${m ? `<small class="mode-note">${m.note}</small>` : ''}</span></label>`;
+  };
+  const mode = modeOf(o);
   return `<p>Số máy chơi cùng</p>${seg('bots', [0, 1, 2, 3, 4, 5], 'Số máy')}<p>Số lá chia mỗi người</p>${seg('hand', [5, 6, 7, 8, 9, 10], 'Số lá')}
+   <p>Chế độ chơi <small class="hint">(bật tối đa một chế độ)</small></p>
+   ${tg('flip', MODE_NAME.flip, MODE_HINT.flip)}
+   ${tg('nomercy', MODE_NAME.nomercy, MODE_HINT.nomercy)}
+   <p>Luật thêm${mode ? ` <small class="hint">(với chế độ ${MODE_NAME[mode]})</small>` : ''}</p>
    ${tg('stack', 'Cộng dồn lá rút', 'Bị Rút 2 thì đè Rút 2 hoặc Rút 4, bị Rút 4 thì đè Rút 4. Người cuối cùng rút hết.')}
    ${tg('challenge', 'Thách thức lá Rút 4', 'Nghi người đánh Rút 4 còn bài cùng màu: thắng thì họ rút 4, thua thì bạn rút thêm 2.')}
    ${tg('catchCall', 'Bắt lỗi quên báo', 'Quên hô Báo 1 lá thì người khác được bấm bắt lỗi, phạt rút 2. Tắt thì tự phạt.')}
-   <ol class="rules"><li>Đánh lá cùng màu hoặc cùng số/ký hiệu với lá trên cùng.</li><li>Không đánh được thì rút 1 lá; đánh được thì đánh luôn, không thì qua lượt.</li><li>Mất lượt, Đảo chiều, Rút 2, Đổi màu, Đổi màu rút 4.</li><li>Còn 2 lá thì bấm Báo trước khi đánh lá áp chót.</li></ol>`;
+   <ol class="rules">${modeRules(o).map((r) => `<li>${r}</li>`).join('')}</ol>`;
 }
 const netBadge = () => `<span class="net">${S.net === 'on' ? 'Đã kết nối' : S.net === 'connecting' ? 'Đang kết nối…' : 'Mất kết nối, đang thử lại…'}</span>`;
 
@@ -188,27 +198,33 @@ function wsView() {
 /* ---------- Xếp Màu ---------- */
 const AVA = ['#f2b705', '#ff7a59', '#8fb3ff', '#5ad19a', '#e78fd1', '#ffd166', '#c9cfee', '#ff9a7a', '#9fe0ff', '#d0b3ff'];
 function cmView() {
-  const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null, n = v.ps.length;
+  const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null && S.ui.swap == null, n = v.ps.length;
   const order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
-  const opps = order.map((i) => { const p = v.ps[i]; return `<div class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ' <small>(máy)</small>' : ''}<br><span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span></span><span class="cnt">${p.n} lá${v.vuln === i ? ' · quên báo!' : p.n === 1 ? ' · báo!' : ''}</span></div>`; }).join('');
+  const dark = v.side === 'D', dk = dark ? ' dk' : '';
+  const opps = order.map((i) => { const p = v.ps[i]; return `<div class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ' <small>(máy)</small>' : ''}${p.out ? '<span class="ko">Bị loại</span>' : ''}<br>${p.back ? `<span class="backs" aria-label="Mặt sau bài của ${esc(p.name)}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : `${p.n}${v.limit ? '/' + v.limit : ''} lá`}${v.vuln === i ? ' · quên báo!' : p.n === 1 ? ' · báo!' : ''}</span></div>`; }).join('');
   const h = v.hand.length, mid = (h - 1) / 2, cw = Math.max(76, Math.min(104, innerWidth * 0.14)), room = Math.min(innerWidth, 1100) - 32;
   const stepX = h > 1 ? Math.min(cw * 0.62, (room - cw) / (h - 1)) : cw, ov = Math.max(0, cw - stepX), spread = Math.min(5, 44 / Math.max(h, 1));
-  const hand = v.hand.map((c, i) => { const d = i - mid; return cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="--a:${(d * spread).toFixed(1)}deg;--dy:${(Math.abs(d) ** 2 * spread * 0.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, myTurn ? (v.ok[i] ? 'ok' : 'no') : ''); }).join('');
-  const nextName = v.ps[(me + v.dir + n) % n]?.name;
+  const hand = v.hand.map((c, i) => { const d = i - mid; return cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="--a:${(d * spread).toFixed(1)}deg;--dy:${(Math.abs(d) ** 2 * spread * 0.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk); }).join('');
+  const mode = modeOf(v.o), meOut = v.ps[me]?.out;
+  let nx = (me + v.dir + n) % n;
+  for (let k = 0; k < n && v.ps[nx]?.out; k++) nx = (nx + v.dir + n) % n; // skip knocked-out seats
+  const nextName = v.ps[nx]?.name;
   const host = isHost();
-  return `<section class="band cm playing"><div class="wrap">
-   <div class="status"><b>Xếp Màu · phòng ${esc(S.room.code)}</b>${netBadge()}</div>
+  return `<section class="band cm playing${dark ? ' night' : ''}"><div class="wrap">
+   <div class="status"><b>Xếp Màu · phòng ${esc(S.room.code)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? 'Mặt Đêm' : 'Mặt Ngày'}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">Bạn ${v.hand.length}/${v.limit} lá</span>` : ''}${netBadge()}</div>
    <div class="opps">${opps}</div>
    <div class="center">
-    <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}><span class="back"><span>Rút</span></span>${v.deck} lá</button>
-    <div class="now">${cardHTML(v.top, 'tabindex="-1" aria-disabled="true"', 'lg')}<span class="chip"><i style="background:var(--${v.color})"></i>Màu ${CN[v.color]}</span>${n > 2 ? `<span>Sau bạn: ${esc(nextName)}</span>` : ''}</div>
+    <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : '<span class="back"><span>Rút</span></span>'}${v.deck} lá${v.deckBack ? '<span class="peek">Rút · thấy mặt sau</span>' : ''}</button>
+    <div class="now">${cardHTML(v.top, 'tabindex="-1" aria-disabled="true"', 'lg' + dk)}<span class="chip"><i style="background:var(--${v.color})"></i>Màu ${CN[v.color]}</span>${n > 2 ? `<span>Sau bạn: ${esc(nextName)}</span>` : ''}</div>
    </div>
    <p class="msg" aria-live="polite">${esc(v.msg)} ${v.phase === 'play' ? (v.turn === me ? '<span class="mehint">Đến lượt bạn.</span>' : `Lượt của ${esc(v.ps[v.turn].name)}…`) : ''}</p>
-   ${myTurn && v.pending ? `<div class="pending"><b>Bạn bị phạt rút ${v.pending.n} lá.</b> ${v.o.stack ? 'Đè bằng lá rút đang sáng, hoặc:' : ''}<div class="ctl">${B('take', `Rút ${v.pending.n} lá`, { cls: 'btn' })}${v.pending.canChallenge ? B('challenge', `Thách thức ${esc(v.ps[v.pending.by].name)}`, { cls: 'btn say1' }) : ''}</div></div>` : ''}
+   ${meOut && v.phase === 'play' ? `<div class="outme">Bạn ôm từ ${v.limit} lá nên đã bị loại. Ở lại xem ván kết thúc nhé.</div>` : ''}
+   ${myTurn && v.pending ? `<div class="pending"><b>Bạn bị phạt rút ${v.pending.n} lá.</b> ${v.rules?.stack ?? v.o.stack ? 'Đè bằng lá rút đang sáng, hoặc:' : ''}<div class="ctl">${B('take', `Rút ${v.pending.n} lá`, { cls: 'btn' })}${v.pending.canChallenge ? B('challenge', `Thách thức ${esc(v.ps[v.pending.by].name)}`, { cls: 'btn say1' }) : ''}</div></div>` : ''}
    <div class="ctl">${v.vuln === me ? B('say', 'Báo 1 lá!', { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', `Bắt lỗi ${esc(v.ps[v.vuln].name)} quên báo!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', 'Báo 1 lá', { cls: 'btn say1' }) : ''}${v.said && myTurn ? '<span class="chip">Đã báo</span>' : ''}${myTurn && v.drawn != null ? B('pass', 'Bỏ lượt', { cls: 'ghost' }) : ''}${host ? B('lobby', 'Về phòng chờ', { cls: 'ghost' }) : ''}</div>
   </div>
   <div class="hand" aria-label="Bài của bạn">${hand}</div>
-  ${S.ui.pick != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="Chọn màu"><h2>Chọn màu mới</h2><div class="cols4">${'rygb'.split('').map((c) => `<button data-a="col" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">Đánh lá khác</button></div></div>` : ''}
+  ${S.ui.pick != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="Chọn màu"><h2>Chọn màu mới</h2><div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="col" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">Đánh lá khác</button></div></div>` : ''}
+  ${S.ui.swap != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="Chọn người đổi bài"><h2>Đổi bài với ai?</h2><p class="hint">Lá 7: bạn đổi cả tay bài với người được chọn.</p><div class="targets">${v.ps.map((p, i) => (i === me || p.out ? '' : `<button data-a="tgt" data-i="${i}"><span>${esc(p.name)}</span><span>${p.n} lá</span></button>`)).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">Đánh lá khác</button></div></div>` : ''}
   ${v.phase === 'over' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="Kết thúc ván"><h2>${v.winner === me ? 'Bạn thắng!' : esc(v.ps[v.winner].name) + ' thắng ván này'}</h2><p>${esc(v.msg)}</p><div class="acts">${host ? B('again', 'Ván mới', { cls: 'btn big' }) + B('lobby', 'Về phòng chờ', { cls: 'ghost' }) : '<p class="hint">Chờ chủ phòng mở ván mới…</p>'}</div></div></div>` : ''}
   </section>`;
 }
@@ -300,12 +316,15 @@ function onClick(e) {
     // Xếp Màu
     case 'play': {
       const c = S.view.hand[i];
-      if (!S.view.ok[i]) return toast(S.view.drawn != null ? 'Chỉ được đánh lá vừa rút, hoặc bỏ lượt.' : `Lá này không khớp. Cần màu ${CN[S.view.color]} hoặc ${VN[S.view.top.v] || 'số ' + S.view.top.v}.`);
+      if (!S.view.ok[i]) return toast(S.view.drawn != null ? 'Chỉ được đánh lá vừa rút, hoặc bỏ lượt.' : S.view.pending ? `Bạn phải rút ${S.view.pending.n} lá hoặc đè bằng lá rút.` : `Lá này không khớp. Cần màu ${CN[S.view.color]}${S.view.top.c === 'w' ? '' : ' hoặc ' + valName(S.view.top)}.`);
       if (c.c === 'w') { S.ui.pick = i; return render(); }
+      // Lá 7 in "Không khoan nhượng": pick who to swap hands with (unless it is the last card or only one opponent is left).
+      if (S.view.rules?.sevenZero && c.v === '7' && S.view.hand.length > 1 && S.view.ps.filter((p, j) => j !== S.view.me && !p.out).length > 1) { S.ui.swap = i; return render(); }
       return act({ k: 'play', i });
     }
     case 'col': { const i2 = S.ui.pick; S.ui.pick = null; render(); return act({ k: 'play', i: i2, col: b.dataset.c }); }
-    case 'nocol': S.ui.pick = null; return render();
+    case 'nocol': S.ui.pick = null; S.ui.swap = null; return render();
+    case 'tgt': { const i2 = S.ui.swap; S.ui.swap = null; render(); return act({ k: 'play', i: i2, target: i }); }
     case 'draw': case 'pass': case 'say': case 'again': case 'take': case 'challenge': case 'catch': return act({ k: a });
   }
 }
@@ -314,7 +333,8 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'reveal') send({ t: 'opts', opts: { reveal: t.checked } });
   if (t.id === 'dayLen') send({ t: 'opts', opts: { dayLen: +t.value } });
-  if (t.id?.startsWith('opt-')) send({ t: 'opts', opts: { [t.id.slice(4)]: t.checked } });
+  if (t.id === 'opt-flip' || t.id === 'opt-nomercy') send({ t: 'opts', opts: { flip: t.id === 'opt-flip' && t.checked, nomercy: t.id === 'opt-nomercy' && t.checked } });
+  else if (t.id?.startsWith('opt-')) send({ t: 'opts', opts: { [t.id.slice(4)]: t.checked } });
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
