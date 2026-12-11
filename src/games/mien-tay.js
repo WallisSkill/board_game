@@ -254,21 +254,22 @@ function takeFrom(arr, id) {
 }
 const randomOut = (arr) => arr.splice(Math.floor(Math.random() * arr.length), 1)[0];
 
-// Draw check: flip the top card onto the discard pile and read its suit.
-function check(g, i, why) {
+// Draw check: flip the top card onto the discard pile and read its suit. good(c) tells whether it went well.
+function check(g, i, why, good) {
   const p = g.ps[i];
   const c = drawCard(g);
-  if (!c) return { s: 'c', r: 10 };
+  if (!c) return { ok: good({ s: 'c', r: 10 }) };
   g.discard.push(c);
   const s = ev(g, 'moon') ? 'h' : c.s;
-  fx(g, { k: 'check', who: i, card: c, why });
+  const ok = good({ s, r: c.r });
+  fx(g, { k: 'check', who: i, card: c, ok });
   say(g, `${p.name} rút kiểm tra (${why}): ${cardStr(c)}${ev(g, 'moon') ? ' — Trăng máu, coi như ♥' : ''}.`);
   if (p.ch === 'sau-bac' && c.s === 'd') {
     g.discard.pop();
     p.hand.push(c);
     say(g, `${p.name} được giữ lá ♦ vừa lật.`);
   }
-  return { s, r: c.r };
+  return { ok };
 }
 
 function heal(g, i, n) {
@@ -368,7 +369,7 @@ function preStep(g) {
       }
       return;
     case 'snake':
-      if (ev(g, 'snake') && check(g, i, 'Rắn chuông').s === 's') {
+      if (ev(g, 'snake') && !check(g, i, 'Rắn chuông', (c) => c.s !== 's').ok) {
         say(g, `${p.name} bị rắn cắn, mất 1 máu.`);
         hurt(g, i, 1, null, 'snake');
       }
@@ -376,8 +377,7 @@ function preStep(g) {
     case 'dyn': {
       const d = p.eq.find((c) => c.k === 'dyn');
       if (!d) return;
-      const c = check(g, i, 'Bó thuốc nổ');
-      if (p.ch !== 'thay-dong' && c.s === 's' && c.r >= 2 && c.r <= 9) {
+      if (!check(g, i, 'Bó thuốc nổ', (c) => p.ch === 'thay-dong' || !(c.s === 's' && c.r >= 2 && c.r <= 9)).ok) {
         toss(g, takeFrom(p.eq, d.id));
         fx(g, { k: 'boom', who: i });
         say(g, `BÙM! Bó thuốc nổ phát nổ trước mặt ${p.name}: mất 3 máu.`);
@@ -394,9 +394,9 @@ function preStep(g) {
     case 'trap': {
       const t = p.eq.find((c) => c.k === 'trap');
       if (!t) return;
-      const c = check(g, i, 'Bẫy thú');
+      const { ok } = check(g, i, 'Bẫy thú', (c) => c.s !== 'c');
       toss(g, takeFrom(p.eq, t.id));
-      if (c.s === 'c') {
+      if (!ok) {
         say(g, `${p.name} sập bẫy thú, mất 1 máu.`);
         hurt(g, i, 1, null, 'trap');
       } else say(g, `${p.name} gỡ được bẫy thú.`);
@@ -405,9 +405,9 @@ function preStep(g) {
     case 'jail': {
       const j = p.eq.find((c) => c.k === 'jail');
       if (!j) return;
-      const c = check(g, i, 'Song sắt');
+      const { ok } = check(g, i, 'Song sắt', (c) => c.s === 'h' || (p.ch === 'thay-dong' && c.s === 'd'));
       toss(g, takeFrom(p.eq, j.id));
-      if (c.s === 'h' || (p.ch === 'thay-dong' && c.s === 'd')) say(g, `${p.name} vượt ngục thành công và chơi tiếp.`);
+      if (ok) say(g, `${p.name} vượt ngục thành công và chơi tiếp.`);
       else {
         say(g, `${p.name} bị nhốt, mất lượt này.`);
         fx(g, { k: 'jailed', who: i });
@@ -416,7 +416,7 @@ function preStep(g) {
       return;
     }
     case 'nun':
-      if (p.ch === 'so-hien' && p.hp < p.max && check(g, i, 'Sơ Hiền cầu nguyện').s === 'h') {
+      if (p.ch === 'so-hien' && p.hp < p.max && check(g, i, 'Sơ Hiền cầu nguyện', (c) => c.s === 'h').ok) {
         heal(g, i, 1);
         say(g, `${p.name} hồi 1 máu.`);
       }
@@ -550,12 +550,12 @@ function autoResolve(g, a) {
     a.chk = true;
     const B = g.ps[a.by];
     const pierce = a.src === 'shot' && (B.ch === 'bay-tia' || (weapon(B) && CARDS[weapon(B).k].pierce));
-    if (has(p, 'barrel') && !pierce && check(g, a.who, 'Thùng nước').s === 'h') {
+    if (has(p, 'barrel') && !pierce && check(g, a.who, 'Thùng nước', (c) => c.s === 'h').ok) {
       a.need--;
       say(g, `Thùng nước che cho ${p.name}.`);
       if (a.need <= 0) {
         g.q.shift();
-        dodged(g, a);
+        dodged(g, a, true);
         return true;
       }
     }
@@ -585,9 +585,9 @@ function autoResolve(g, a) {
   return false;
 }
 
-function dodged(g, a) {
+function dodged(g, a, barrel = false) {
   const p = g.ps[a.who];
-  fx(g, { k: 'dodge', who: a.who });
+  fx(g, { k: 'dodge', who: a.who, barrel });
   if (p.ch === 'co-sao') draw(g, a.who, 1);
   if ((a.src === 'shot' || a.src === 'knife') && g.ps[a.by].ch === 'lao-san' && g.ps[a.by].alive) draw(g, a.by, 1);
 }

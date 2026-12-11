@@ -1,4 +1,11 @@
-// Bụi Đỏ: card texts, card faces, character portraits and role badges. Flat SVG in the style of art.js.
+// Bụi Đỏ: card texts, card faces, character portraits and role badges.
+// Pictures come from art/mien-tay/manifest.js; a key with no picture falls back to the flat SVG drawn here.
+import { MT_IMG } from './art/mien-tay/manifest.js';
+
+// decoding=sync: the page is redrawn on every server push, and async decoding would make pictures blink.
+const pic = (kind, k) => (MT_IMG[kind]?.[k] ? `<img src="${MT_IMG[kind][k]}" alt="" decoding="sync" draggable="false">` : '');
+export const fxImg = (k) => MT_IMG.fx?.[k] || '';
+export const allImgs = () => ['card', 'fx', 'event', 'item'].flatMap((kind) => Object.values(MT_IMG[kind] || {}));
 
 // c: card colour family (atk attack, def defence, heal, act action, eq equipment, gun weapon)
 export const CARD = {
@@ -160,18 +167,20 @@ const SUIT = { h: '♥', d: '♦', c: '♣', s: '♠' };
 const rankName = (r) => (r <= 10 ? String(r) : 'JQKA'[r - 11]);
 export const cardStr = (c) => `${rankName(c.r)}${SUIT[c.s]}`;
 export const icon = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[k] || ICON.back}</svg>`;
-export const evIcon = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true">${EV_ICON[k] || EV_ICON.calm}</svg>`;
-export const itemIcon = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ITEM_ICON[k] || ICON.back}</svg>`;
+export const evIcon = (k) => pic('event', k) || `<svg viewBox="0 0 64 64" aria-hidden="true">${EV_ICON[k] || EV_ICON.calm}</svg>`;
+export const itemSvg = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ITEM_ICON[k] || ICON.back}</svg>`; // for small chips
+export const itemIcon = (k) => pic('item', k) || itemSvg(k);
 const attr = (s) => String(s).replace(/"/g, '&quot;');
 
 // A full card face. attrs go on the <button>, cls adds state classes.
 export function cardFace(c, attrs = '', cls = '') {
   const d = CARD[c.k] || { n: c.k, c: 'act', d: '' };
   const red = c.s === 'h' || c.s === 'd';
-  return `<button class="mtc ${d.c} ${cls}" ${attrs} title="${attr(d.n + ': ' + d.d)}" aria-label="${attr(d.n + ', ' + cardStr(c))}"><span class="cr${red ? ' red' : ''}">${rankName(c.r)}<i>${SUIT[c.s]}</i></span>${icon(c.k)}<b>${d.n}</b></button>`;
+  const img = pic('card', c.k);
+  return `<button class="mtc ${d.c} ${img ? 'pic' : ''} ${cls}" ${attrs} title="${attr(d.n + ': ' + d.d)}" aria-label="${attr(d.n + ', ' + cardStr(c))}"><span class="cr${red ? ' red' : ''}">${rankName(c.r)}<i>${SUIT[c.s]}</i></span>${img || icon(c.k)}<b>${d.n}</b></button>`;
 }
-export const cardBack = (label = '') => `<span class="mtback">${icon('back')}${label ? `<b>${label}</b>` : ''}</span>`;
-// A small chip for a card lying in front of a player.
+export const cardBack = (label = '') => `<span class="mtback">${pic('card', 'back') || icon('back')}${label ? `<b>${label}</b>` : ''}</span>`;
+// A small chip for a card lying in front of a player. Always the SVG: the pictures are unreadable at 16px.
 export function eqChip(c, attrs = '', cls = '') {
   const d = CARD[c.k] || { n: c.k, c: 'act', d: '' };
   return `<span class="mteq ${d.c} ${cls}" ${attrs} title="${attr(d.n + ': ' + d.d)}">${icon(c.k)}<span>${d.n}</span></span>`;
@@ -205,6 +214,8 @@ const LOOK = {
   'so-hien': { skin: '#f5d6b8', hat: '#f6ead0', band: '#3d6fb0', hood: 1, bg: '#c9d1d9' },
 };
 export function portrait(ch) {
+  const img = pic('char', ch);
+  if (img) return img;
   const L = LOOK[ch] || { skin: '#e0a878', hat: '#5a4636', band: '#c8442f', bg: '#8a5a35' };
   const hair = L.hair ? `<path d="M14 30c0 16 4 26 8 30h20c4-4 8-14 8-30z" fill="${L.hair}"/>` : '';
   const hood = L.hood ? `<path d="M10 64c0-30 8-44 22-44s22 14 22 44z" fill="${L.hat}"/><path d="M16 30h32" stroke="${L.band}" stroke-width="4"/>` : '';
@@ -228,10 +239,10 @@ const ROLE_ICON = {
   traitor: `<path d="M14 52c10 0 10-14 20-14s10 14 20 14M18 36c-8-4-8-16 2-18s14 4 22-2" fill="none" stroke="#4f8a3a" stroke-width="7" stroke-linecap="round"/><circle cx="44" cy="15" r="6" fill="#4f8a3a"/><circle cx="46" cy="13" r="1.6" fill="#ffd166"/>`,
   unknown: `<circle cx="32" cy="32" r="24" fill="#5a4636"/><text x="32" y="42" text-anchor="middle" font-size="30" font-weight="800" fill="#f6ead0" font-family="Baloo 2,sans-serif">?</text>`,
 };
-export const roleIcon = (r) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ROLE_ICON[r] || ROLE_ICON.unknown}</svg>`;
+export const roleIcon = (r) => pic('role', r) || `<svg viewBox="0 0 64 64" aria-hidden="true">${ROLE_ICON[r] || ROLE_ICON.unknown}</svg>`;
 
 // Home page picture: red dust at sundown over a frontier street.
-export const mtArt = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="mtsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1a2e"/><stop offset=".55" stop-color="#c8442f"/><stop offset="1" stop-color="#ffb35c"/></linearGradient></defs>
+const homeSvg = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="mtsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1a2e"/><stop offset=".55" stop-color="#c8442f"/><stop offset="1" stop-color="#ffb35c"/></linearGradient></defs>
 <rect width="400" height="240" fill="url(#mtsky)"/><circle cx="270" cy="150" r="54" fill="#ffd166" opacity=".9"/><circle cx="270" cy="150" r="80" fill="#ffd166" opacity=".15"/>
 <path d="M0 160l40-30h50l20 30h40l16-22h60l18 22H400v80H0z" fill="#8a3a2a"/>
 <path d="M0 186c60-10 130-8 200 0s150 6 200-4v58H0z" fill="#5a2418"/>
@@ -240,3 +251,4 @@ export const mtArt = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid s
 <path d="M0 214c80-6 160-4 240 2s120 4 160-2v26H0z" fill="#2a0f12"/>
 <g transform="translate(206 166)"><path d="M0 -40l9 15h17l-9 15 9 15H9L0 20l-9-15h-17l9-15-9-15h17z" fill="#e2a83a" stroke="#7a4a10" stroke-width="2"/><circle cx="0" cy="-10" r="10" fill="#f6d27a"/></g>
 ${[[30, 30], [120, 18], [190, 44], [350, 26], [380, 64], [90, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#ffe8d0" opacity=".8"/>`).join('')}</svg>`;
+export const mtArt = MT_IMG.home ? `<img class="mtart" src="${MT_IMG.home}" alt="">` : homeSvg;
