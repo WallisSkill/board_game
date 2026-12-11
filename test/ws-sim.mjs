@@ -52,10 +52,37 @@ const canShootDay = (g, i) => g.phase === 'day' && g.players[i].alive && g.playe
 
 const FORBIDDEN_KEYS = ['"picks"', '"wolfVotes"', '"steps"', '"later"', '"knows"', '"lovers"', '"woke"', '"cult"', '"potions"', '"heartbreak"', '"hurt"'];
 
+// Visual effect events: a secret one may only reach a player it involves.
+const FX_OK = {
+  claw: (g, V) => isBiter(V), bite: (g, V) => isBiter(V), white: (g, V) => V.role === 'whitewolf',
+  guard: (g, V) => V.role === 'guard' || V.role === 'doctor', seer: (g, V) => V.role === 'seer',
+  heal: (g, V) => V.role === 'witch', poison: (g, V) => V.role === 'witch',
+  water: (g, V) => V.role === 'priest', silence: (g, V) => V.role === 'silencer',
+  lovers: (g, V, me) => V.role === 'cupid' || g.lovers.includes(me), cult: (g, V, me, e) => V.role === 'cult' || e.i === me,
+};
+const FX_PUBLIC = ['night', 'dawn', 'bear', 'hang', 'shot', 'die', 'win'];
+const fxSeen = {};
+let fxLast; // per game: viewer -> last seq of each list
+function checkFx(g, V, me, v) {
+  for (const own of [1, 0]) {
+    const key = me + ':' + own;
+    for (const e of v.fx.filter((x) => !!x.own === !!own)) {
+      if (e.seq <= (fxLast[key] || 0)) continue;
+      assert(e.seq === (fxLast[key] || 0) + 1, `fx numbering of ${me} skips, which hints at hidden events`);
+      fxLast[key] = e.seq;
+      fxSeen[e.k] = (fxSeen[e.k] || 0) + 1;
+      assert(!('to' in e), 'fx names its recipient');
+      if (own) assert(FX_OK[e.k]?.(g, V, me, e), `secret fx ${e.k} reached ${me} (${V.role})`);
+      else assert(FX_PUBLIC.includes(e.k), `fx ${e.k} sent publicly`);
+    }
+  }
+}
+
 function checkViews(g) {
   const night = nightActors(g);
   g.players.forEach((V, me) => {
     const v = W.view(g, V.id), js = JSON.stringify(v);
+    checkFx(g, V, me, v);
     for (const k of FORBIDDEN_KEYS) assert(!js.includes(k + ':'), `view of ${me} leaks key ${k}`);
     assert(!!v.ask === night.includes(me), `ask shown to ${me} (${V.role}) but actors are ${night}`);
     assert(!!v.dayAsk === canShootDay(g, me), `dayAsk wrong for ${me}`);
@@ -164,6 +191,7 @@ for (let gi = 0; gi < GAMES; gi++) {
   const opts = randomRoles(n);
   const players = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i }));
   const g = W.create(opts, players);
+  fxLast = {};
   for (const p of g.players) stats.roles[p.role] = (stats.roles[p.role] || 0) + 1;
   let it = 0;
   for (; it < 20000 && g.phase !== 'end'; it++) {
@@ -228,3 +256,5 @@ console.log(`OK: ${stats.games} games (seed ${startSeed}), avg ${(stats.nights /
 console.log('winners:', stats.winners);
 console.log('events:', stats.events);
 console.log('roles dealt:', Object.keys(stats.roles).length, 'distinct');
+for (const k of [...Object.keys(FX_OK), ...FX_PUBLIC]) if (GAMES >= 300 && !fxSeen[k]) throw new Error(`fx ${k} never happened`);
+console.log('fx events seen', fxSeen);
