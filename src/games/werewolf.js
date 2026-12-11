@@ -275,16 +275,25 @@ function pushFx(g, e, to) {
   const seq = to == null ? (g.fxs = (g.fxs || 0) + 1) : (g.fxp[to] = (g.fxp[to] || 0) + 1);
   g.fx = [...(g.fx || []).slice(1 - FX_KEEP), to == null ? { ...e, seq } : { ...e, seq, to }];
 }
+// Works with the old state shapes and with the full role pool's (array wolf picks and votes,
+// picks.heal instead of picks.save, seer results in players[me].knows[t].mark).
+const list = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
 function deriveFx(g, b, me) {
-  const pk = g.picks || {}, was = (k) => pk[k] != null && b.picks[k] == null;
-  const wv = g.wolfVotes?.[me];
-  if (wv != null && wv !== b.wolfVotes[me]) pushFx(g, { k: 'claw', i: wv }, me);
-  if (was('wolf')) g.players.forEach((p, i) => p.alive && p.role === 'wolf' && pushFx(g, { k: 'bite', i: pk.wolf }, i));
+  const pk = g.picks || {}, P = g.players, was = (k) => pk[k] != null && b.picks[k] == null;
+  for (const t of list(g.wolfVotes?.[me])) if (!list(b.wolfVotes[me]).includes(t)) pushFx(g, { k: 'claw', i: t }, me);
+  if (was('wolf')) {
+    const pack = new Set([me, ...Object.keys(g.wolfVotes || {}).map(Number)].filter((i) => P[i]?.alive));
+    for (const t of list(pk.wolf)) pack.forEach((i) => pushFx(g, { k: 'bite', i: t }, i));
+  }
+  if (was('white')) pushFx(g, { k: 'bite', i: pk.white }, me);
   if (was('guard')) pushFx(g, { k: 'guard', i: pk.guard }, me);
-  if (was('seer')) pushFx(g, { k: 'seer', i: pk.seer, wolf: g.players[pk.seer].role === 'wolf' }, me);
-  if (pk.save && !b.picks.save) pushFx(g, { k: 'heal', i: pk.wolf }, me);
+  if (was('doctor')) pushFx(g, { k: 'guard', i: pk.doctor }, me);
+  if (was('seer')) pushFx(g, { k: 'seer', i: pk.seer, wolf: P[pk.seer].role === 'wolf' }, me);
+  for (const [t, k] of Object.entries(P[me]?.knows || {})) if (k?.mark && !b.knows[t]?.mark) pushFx(g, { k: 'seer', i: +t, wolf: k.mark === 'Sói' }, me);
+  if (pk.save && !b.picks.save) pushFx(g, { k: 'heal', i: list(pk.wolf)[0] }, me);
+  if (was('heal')) pushFx(g, { k: 'heal', i: pk.heal }, me);
   if (was('poison')) pushFx(g, { k: 'poison', i: pk.poison }, me);
-  const dead = g.players.map((p, i) => i).filter((i) => b.alive[i] && !g.players[i].alive);
+  const dead = P.map((p, i) => i).filter((i) => b.alive[i] && !P[i].alive);
   if (b.phase === 'night' && g.phase !== 'night') pushFx(g, { k: 'dawn', dead });
   else if (dead.length && b.phase === 'vote') pushFx(g, { k: 'hang', i: dead[0] });
   else if (dead.length && b.phase === 'hunter') pushFx(g, { k: 'shot', by: b.hunter, i: dead[0] });
@@ -293,9 +302,10 @@ function deriveFx(g, b, me) {
   if (g.phase === 'end' && b.phase !== 'end') pushFx(g, { k: 'win', side: g.winner });
 }
 export function act(g, pid, a, isHost) {
-  const b = { phase: g.phase, hunter: g.hunter, alive: g.players.map((p) => p.alive), picks: { ...g.picks }, wolfVotes: { ...g.wolfVotes } };
+  const me = idxOf(g, pid);
+  const b = { phase: g.phase, hunter: g.hunter, alive: g.players.map((p) => p.alive), picks: { ...g.picks }, wolfVotes: { ...g.wolfVotes }, knows: { ...g.players[me]?.knows } };
   const r = rulesAct(g, pid, a, isHost);
-  deriveFx(g, b, idxOf(g, pid));
+  deriveFx(g, b, me);
   return r;
 }
 export function view(g, pid) {
