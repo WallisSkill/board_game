@@ -7,6 +7,8 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 - **Ma Sói**: server làm quản trò. Mỗi người xem vai trên máy mình; ban đêm chỉ người có vai được gọi mới thấy lựa chọn, ban ngày đếm giờ thảo luận rồi bỏ phiếu. Có 29 vai chia ba phe (dân, sói, phe riêng); chủ phòng bật/tắt từng vai, có bộ vai gợi ý theo số người và thanh cân bằng.
 - **Xếp Màu**: bài theo màu hoặc số, có Mất lượt, Đảo chiều, Rút 2, Đổi màu, Đổi màu rút 4. Thêm máy chơi cùng nếu thiếu người. Luật bật/tắt được trong phòng chờ: cộng dồn lá rút, thách thức lá Rút 4, bắt lỗi quên báo 1 lá, cấm kết thúc bằng lá Đổi màu. Lá đánh, lá rút, Báo 1 lá, thách thức và thắng ván đều có hiệu ứng (tắt khi máy bật chế độ giảm chuyển động).
 
+- **Bụi Đỏ**: đấu súng miền Viễn Tây với vai ẩn (Cảnh sát trưởng, Phó cảnh sát, Kẻ cướp, Kẻ phản bội), 3–8 người, máy ngồi ghế trống. Khoảng cách quanh bàn, tầm súng, trang bị, rút kiểm tra cho Song sắt, Bó thuốc nổ, Thùng nước; 24 nhân vật. Bốn bản mở rộng bật/tắt trong phòng chờ: Gió Cát (sự kiện mỗi vòng), Vàng Ròng (vàng và tiệm), Tay Súng Lạ (8 nhân vật), Hàng Lậu (lá bài mới). Kiểm thử bằng mô phỏng: `node test/mien-tay.sim.mjs`.
+
 `demo/offline.html` là bản cũ chơi trên một máy, không cần server.
 
 ## Chạy trên máy
