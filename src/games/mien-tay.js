@@ -658,7 +658,7 @@ function respond(g, use, id) {
         const c = useCard(g, p, (c) => saveCards(g, p).includes(c), id);
         const h = heal(g, i, beerHeal(g, p, c.k));
         say(g, `${p.name} ${c.k === 'dodge' ? 'dùng Lăn né như Vại bia' : 'uống ' + cn(c)} lúc nguy kịch (+${h} máu).`);
-        beerDrunk(g);
+        if (c.k !== 'dodge') beerDrunk(g);
         if (p.hp > 0) g.q.shift();
       } else {
         g.q.shift();
