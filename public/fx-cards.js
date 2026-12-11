@@ -29,6 +29,7 @@ function clearHolds() {
   Object.assign(hold, { top: null, counts: {}, drawsLeft: {}, hide: new Set(), over: 0 });
   document.body.classList.remove('fx-hold-over');
   layer().replaceChildren();
+  glowLayer().replaceChildren();
   applyHolds();
 }
 document.addEventListener('visibilitychange', () => document.hidden && clearHolds());
@@ -129,16 +130,19 @@ function setCount(i, n) {
 }
 
 /* ---------- Geometry ---------- */
-const layer = () => {
-  let el = document.querySelector('.fx-layer');
+const overlay = (cls) => () => {
+  let el = document.querySelector('.' + cls);
   if (!el) {
     el = document.createElement('div');
-    el.className = 'fx-layer';
+    el.className = cls;
     el.setAttribute('aria-hidden', 'true');
     document.body.append(el);
   }
   return el;
 };
+const layer = overlay('fx-layer');
+// Painted glows sit in their own layer, screen-blended as a whole so their black background disappears.
+const glowLayer = overlay('fx-glow');
 const box = (el) => {
   if (!el) return null;
   const r = el.getBoundingClientRect();
@@ -212,6 +216,17 @@ function pop(cls, text, at, { dur = 1600, sub = '' } = {}) {
   return el;
 }
 
+// Painted light effect (fx_<key> in the art manifest). Hidden by CSS unless html.art-fx_<key> is set,
+// so without the pictures this adds an invisible element and nothing else.
+function art(key, at, size, dur = 900) {
+  const el = document.createElement('div');
+  el.className = `fx-art fx-art-${key}`;
+  Object.assign(el.style, { left: at.x + 'px', top: at.y + 'px', width: size + 'px', height: size + 'px', animationDuration: dur + 'ms' });
+  glowLayer().append(el);
+  setTimeout(() => el.remove(), dur + 50);
+  return el;
+}
+
 /* ---------- Events ---------- */
 const DUR = {
   deal: (x, v) => dealCount(v) * dealGap(v) + 500,
@@ -276,11 +291,14 @@ const RUN = {
       Object.assign(f.style, { left: c.x - c.w / 2 + 'px', top: c.y - c.h / 2 + 'px', width: c.w + 'px', height: c.h + 'px' });
       layer().append(f);
       setTimeout(() => f.remove(), 900);
+      art('crack', c, Math.max(c.w, 140) * 1.2, 800);
     } else {
       const f = document.createElement('div');
       f.className = 'fx-vignette';
       layer().append(f);
       setTimeout(() => f.remove(), 900);
+      const s = seatBox(x.who);
+      art('crack', { x: s.x, y: s.y - s.h * 0.3 }, Math.min(innerWidth, 420), 800);
     }
     const s = seatBox(x.who);
     pop('fx-bubble bad', 'Quên báo! +2', { x: s.x, y: s.y - (x.who === latest.me ? s.h * 0.55 : 26) }, { dur: 1500 });
@@ -292,7 +310,9 @@ const RUN = {
   challenge(x, v) {
     const P = pileBox(), name = (i) => (i === v.me ? 'Bạn' : v.ps[i]?.name || '');
     const banner = pop('fx-banner', 'Thách thức!', { x: innerWidth / 2, y: P.y }, { dur: 1750, sub: `${name(x.who)} thách ${name(x.against)} về lá Rút 4` });
+    art('clash', { x: innerWidth / 2, y: P.y }, Math.min(innerWidth, 560), 1700);
     setTimeout(() => {
+      if (!x.won) art('crack', { x: innerWidth / 2, y: P.y + 20 }, Math.min(innerWidth, 380), 850);
       const st = document.createElement('div');
       st.className = 'fx-stamp ' + (x.won ? 'win' : 'lose');
       st.textContent = x.won ? 'Thành công!' : 'Thất bại!';
@@ -302,6 +322,7 @@ const RUN = {
   win(x, v) {
     const s = seatBox(x.who);
     pop('fx-bubble big', x.who === v.me ? 'Bạn hết bài!' : 'Hết bài!', { x: s.x, y: s.y - (x.who === v.me ? s.h * 0.55 : 26) }, { dur: 2200 });
+    art('burst', { x: s.x, y: s.y - (x.who === v.me ? s.h * 0.4 : 0) }, Math.min(innerWidth, 520), 2000);
     confetti();
     setTimeout(() => {
       if (--hold.over <= 0) {
@@ -354,10 +375,12 @@ function landPuff(P) {
   Object.assign(el.style, { left: P.x + 'px', top: P.y + 'px', width: P.w * 1.1 + 'px', height: P.h * 1.1 + 'px' });
   layer().append(el);
   setTimeout(() => el.remove(), 500);
+  art('puff', P, P.h * 2, 600);
 }
 
 function ring(col) {
   const P = pileBox();
+  art('ring ring-' + col, P, Math.max(P.w, P.h) * 2.3, 1500);
   for (let k = 0; k < 3; k++) {
     const el = document.createElement('div');
     el.className = 'fx-ring';

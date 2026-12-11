@@ -186,4 +186,19 @@ summary{cursor:pointer;color:#c9cfee;min-height:44px;display:flex;align-items:ce
 .fx-stamp.win{color:#5ad19a;border-color:#5ad19a}.fx-stamp.lose{color:#ff6b6b;border-color:#ff6b6b}
 @keyframes fx-stamp{from{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(3)}to{opacity:1;transform:translate(-50%,-50%) rotate(-14deg) scale(1)}}
 .fx-confetti{top:0;width:10px;height:16px;border-radius:2px}
-@media (prefers-reduced-motion:reduce){.fx-layer{display:none}}
+/* Painted light effects from the art manifest (fx_* scenes); each shows only when its picture exists. */
+.fx-glow{position:fixed;inset:0;pointer-events:none;z-index:29;overflow:hidden;mix-blend-mode:screen}
+.fx-art{position:absolute;display:none;transform:translate(-50%,-50%);background:center/contain no-repeat;animation:fx-art .9s ease-out both}
+@keyframes fx-art{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-8deg)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25) rotate(8deg)}}
+html.art-fx_burst .fx-art-burst{display:block;background-image:var(--art-fx_burst);animation-name:fx-art-spin}
+@keyframes fx-art-spin{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0)}15%{opacity:1}70%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3) rotate(40deg)}}
+html.art-fx_puff .fx-art-puff{display:block;background-image:var(--art-fx_puff)}
+html.art-fx_crack .fx-art-crack{display:block;background-image:var(--art-fx_crack);animation-name:fx-art-hit}
+@keyframes fx-art-hit{0%{opacity:0;transform:translate(-50%,-50%) scale(1.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0}}
+html.art-fx_clash .fx-art-clash{display:block;background-image:var(--art-fx_clash);animation-name:fx-art-hit}
+html.art-fx_ring_r .fx-art-ring.ring-r{display:block;background-image:var(--art-fx_ring_r);animation-name:fx-art-spin}
+html.art-fx_ring_y .fx-art-ring.ring-y{display:block;background-image:var(--art-fx_ring_y);animation-name:fx-art-spin}
+html.art-fx_ring_g .fx-art-ring.ring-g{display:block;background-image:var(--art-fx_ring_g);animation-name:fx-art-spin}
+html.art-fx_ring_b .fx-art-ring.ring-b{display:block;background-image:var(--art-fx_ring_b);animation-name:fx-art-spin}
+html.art-cardback .fx-back{background:var(--art-cardback) center/cover no-repeat,#2a0d18}
+@media (prefers-reduced-motion:reduce){.fx-layer,.fx-glow{display:none}}
