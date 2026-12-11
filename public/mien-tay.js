@@ -1,5 +1,5 @@
 // Bụi Đỏ client: lobby options, the table view and its clicks. app.js passes its helpers in init().
-import { CARD, CHAR, EVENT, ITEM, COST, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, mtArt, cardStr } from './mien-tay-art.js';
+import { CARD, CHAR, EVENT, ITEM, COST, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, mtArt, cardStr, fxImg, allImgs } from './mien-tay-art.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 let lastSeq = null;
@@ -67,7 +67,7 @@ function seat(v, j, k, U, tgs) {
   const cls = ['mts', p.alive ? '' : 'dead', v.phase === 'play' && v.turn === j ? 'turn' : '', v.wait?.who === j ? 'wait' : '', target ? 'tgt' : '', U.pickT === j ? 'picking' : '', me ? 'me' : ''].join(' ');
   const hp = Array.from({ length: p.max }, (_, h) => `<i class="${h < p.hp ? 'on' : ''}"></i>`).join('');
   const roleT = p.role ? ROLE[p.role].n : 'Vai ẩn';
-  const eq = p.eq.map((c) => eqChip(c)).join('') + p.items.map((it) => `<span class="mteq item" title="${ITEM[it].n}: ${ITEM[it].d}">${itemIcon(it)}<span>${ITEM[it].n}</span></span>`).join('');
+  const eq = p.eq.map((c) => eqChip(c)).join('') + p.items.map((it) => `<span class="mteq item" title="${ITEM[it].n}: ${ITEM[it].d}">${itemSvg(it)}<span>${ITEM[it].n}</span></span>`).join('');
   const info = p.alive ? [`${p.n} lá`, p.d != null ? `cách ${p.d}` : '', v.o.gold ? `${p.gold} vàng` : ''].filter(Boolean).join(' · ') : `Đã gục · ${ROLE[p.role].n}`;
   return `<div class="${cls}" data-seat="${j}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''}>
     <div class="who">${portrait(p.ch)}<span class="nm"><b>${esc(p.name)}</b>${p.bot ? ' <small>máy</small>' : ''}${me ? ' <small>bạn</small>' : ''}<small class="ch" title="${CHAR[p.ch].d}">${CHAR[p.ch].n}</small></span><span class="rb" title="${roleT}">${roleIcon(p.role || 'unknown')}</span></div>
@@ -201,7 +201,7 @@ export function view() {
     const host = isHost();
     const won = v.winners.includes(v.me);
     const title = v.winner === 'law' ? 'Phe luật pháp thắng' : v.winner === 'outlaw' ? 'Kẻ cướp thắng' : 'Kẻ phản bội thắng';
-    over = `<div class="shade"><div class="dlg mt-over" role="dialog" aria-label="Kết thúc ván"><h2>${won ? 'Bạn thắng! ' : ''}${title}</h2><p>${esc(last)}</p>
+    over = `<div class="shade"><div class="dlg mt-over" role="dialog" aria-label="Kết thúc ván">${fxImg('win-' + v.winner) ? `<img class="mt-winart" src="${fxImg('win-' + v.winner)}" alt="">` : ''}<h2>${won ? 'Bạn thắng! ' : ''}${title}</h2><p>${esc(last)}</p>
       <ul class="mt-reveal">${v.ps.map((p, i) => `<li class="${v.winners.includes(i) ? 'win' : ''}">${roleIcon(p.role)}<span><b>${esc(p.name)}</b><small>${ROLE[p.role].n} · ${CHAR[p.ch].n}${p.alive ? '' : ' · đã gục'}</small></span></li>`).join('')}</ul>
       <div class="acts">${host ? B('again', 'Ván mới', { cls: 'btn big' }) + B('lobby', 'Về phòng chờ', { cls: 'ghost' }) : '<p class="hint">Chờ chủ phòng mở ván mới…</p>'}${B('mt-close', 'Xem bàn', { cls: 'ghost' })}</div></div></div>`;
     if (U.closed) over = `<div class="ctl" style="margin-top:12px">${B('mt-open', 'Xem kết quả', { cls: 'btn' })}${isHost() ? B('again', 'Ván mới', { cls: 'ghost' }) : ''}</div>`;
@@ -223,39 +223,107 @@ export function view() {
   </section>`;
 }
 
-// Floating effects for anything new since the last render, and keep the log scrolled to the end.
+// Effects for anything new since the last render. t: floating text on the seat, img: picture on the seat.
 const FX = {
-  hit: (f) => [`−${f.n}`, 'hit'],
-  heal: (f) => [`+${f.n}`, 'heal'],
-  dodge: () => ['Né!', 'dodge'],
-  boom: () => ['BÙM!', 'boom'],
-  die: () => ['Gục!', 'hit'],
-  jailed: () => ['Mất lượt', 'dodge'],
-  check: (f) => [cardStr(f.card), 'check'],
-  play: (f) => [CARD[f.card.k]?.n || '', 'play'],
-  duelshot: () => ['Bắn trả!', 'play'],
-  buy: (f) => [ITEM[f.item]?.n || '', 'heal'],
+  hit: (f) => ({ t: `−${f.n}`, cls: 'hit', img: 'hit', shake: 1 }),
+  heal: (f) => ({ t: `+${f.n}`, cls: 'heal', img: 'heal' }),
+  dodge: (f) => ({ t: f.barrel ? 'Thùng đỡ!' : 'Né!', cls: 'dodge', img: f.barrel ? 'splash' : 'dodge' }),
+  boom: () => ({ t: 'BÙM!', cls: 'boom', img: 'boom', size: 1.9, shake: 1 }),
+  die: () => ({ t: 'Gục!', cls: 'hit', img: 'hat', size: 1.3 }),
+  jailed: () => ({ t: 'Mất lượt', cls: 'dodge', img: 'bars' }),
+  check: (f) => ({ t: cardStr(f.card), cls: 'check', img: f.ok ? 'check-ok' : 'check-fail' }),
+  play: (f) => ({ t: CARD[f.card.k]?.n || '', cls: 'play', img: f.card.k === 'shot' ? 'muzzle' : '' }),
+  duelshot: () => ({ t: 'Bắn trả!', cls: 'play', img: 'muzzle' }),
+  buy: (f) => ({ t: ITEM[f.item]?.n || '', cls: 'heal', img: 'coin' }),
 };
+// Cards and events that also show one big picture over the middle of the table.
+const BIG = { volley: 'volley', ambush: 'ambush', saloon: 'confetti' };
+const EVBIG = { dust: 'dust', moon: 'redmoon', dusk: 'redmoon' };
+
+// The layers sit outside #app: every server push redraws #app and would cut running effects short.
+function layer(id) {
+  let el = document.getElementById(id);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = id;
+    el.className = 'mtfx-layer';
+    el.setAttribute('aria-hidden', 'true');
+    document.body.append(el);
+  }
+  return el;
+}
+function drop(parent, el, x, y, delay) {
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  el.style.animationDelay = delay + 's';
+  el.addEventListener('animationend', () => el.remove());
+  parent.append(el);
+}
+function sprite(key, x, y, size, delay, cls = '', vars = {}) {
+  const src = fxImg(key);
+  if (!src) return;
+  const im = document.createElement('img');
+  im.src = src;
+  im.alt = '';
+  im.className = 'mtspr ' + cls;
+  im.style.width = size + 'px';
+  for (const [k, val] of Object.entries(vars)) im.style.setProperty(k, val);
+  drop(layer('mtfx-glow'), im, x, y, delay);
+}
+const centre = (el) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2 + scrollX, y: r.top + r.height / 2 + scrollY };
+};
+let preloaded = null; // keeps the pictures in memory, so a card or effect seen for the first time is not blank
+
 function after() {
   const v = C.S.view;
-  if (!v || !document.querySelector('.mt-table')) return;
+  const table = document.querySelector('.mt-table');
+  if (!v || !table) return;
+  preloaded ||= allImgs().map((src) => Object.assign(new Image(), { src }));
   const lg = document.querySelector('.mt-log');
   if (lg) lg.scrollTop = lg.scrollHeight;
   const fresh = lastSeq == null ? [] : (v.fx || []).filter((f) => f.seq > lastSeq);
   lastSeq = Math.max(lastSeq ?? 0, ...(v.fx || []).map((f) => f.seq));
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  fresh.forEach((f, k) => {
-    const mk = FX[f.k];
-    const el = f.who != null && document.querySelector(`.mts[data-seat="${f.who}"]`);
-    if (!mk || !el) return;
-    const [t, cls] = mk(f);
+  // A hidden tab pauses animations; without this they would all pile up and play at once on return.
+  if (document.hidden) return;
+  const seatEl = (i) => (i == null ? null : document.querySelector(`.mts[data-seat="${i}"]`));
+  const big = () => Math.min(380, table.clientWidth * 0.7);
+  const mid = centre(document.querySelector('.mt-mid'));
+  let k = 0;
+  for (const f of fresh) {
+    const at = k * 0.18;
+    if (f.k === 'event') {
+      const key = EVBIG[f.ev] || 'tumbleweed';
+      if (key === 'tumbleweed') sprite(key, mid.x, mid.y, 150, at, 'roll', { '--w': table.clientWidth / 2 + 'px' });
+      else sprite(key, mid.x, mid.y, big(), at, 'big');
+      k++;
+      continue;
+    }
+    const el = seatEl(f.who);
+    if (!FX[f.k] || !el) continue;
+    k++;
+    const d = FX[f.k](f);
+    const p = centre(el);
+    const size = Math.max(130, Math.min(190, el.clientWidth)) * (d.size || 1);
+    if (d.img) sprite(d.img, p.x, p.y, size, at);
     const s = document.createElement('span');
-    s.className = 'mtfloat ' + cls;
-    s.style.animationDelay = k * 0.18 + 's';
-    s.textContent = t;
-    el.append(s);
-    if (cls === 'hit' || cls === 'boom') el.classList.add('shake');
-  });
+    s.className = 'mtfloat ' + d.cls;
+    s.textContent = d.t;
+    drop(layer('mtfx-text'), s, p.x, p.y - el.clientHeight / 2 + 12, at);
+    if (d.shake) el.classList.add('shake');
+    if (f.k !== 'play') continue;
+    const T = seatEl(f.t);
+    if (T && (f.card.k === 'shot' || f.card.k === 'knife')) {
+      // The picture is a spark falling straight down, so turn "down" towards the target.
+      const q = centre(T);
+      sprite('streak', p.x, p.y, 120, at + 0.1, 'fly', { '--dx': q.x - p.x + 'px', '--dy': q.y - p.y + 'px', '--rot': Math.atan2(q.y - p.y, q.x - p.x) - Math.PI / 2 + 'rad' });
+    } else if (T && f.card.k === 'duel') {
+      const q = centre(T);
+      sprite('duel', (p.x + q.x) / 2, (p.y + q.y) / 2, 220, at, 'big');
+    } else if (BIG[f.card.k]) sprite(BIG[f.card.k], mid.x, mid.y, big(), at, 'big');
+  }
 }
 
 export function click(a, b) {

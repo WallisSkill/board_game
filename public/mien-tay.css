@@ -5,7 +5,7 @@
 .mt .seg button.on{background:#ffd166}
 .mt-roles{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 .mt-rchip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;border-radius:999px;background:rgba(0,0,0,.28);font-weight:600;font-size:14px}
-.mt-rchip svg{width:26px;height:26px}
+.mt-rchip :is(svg,img){width:26px;height:26px}
 .mt .chk b{display:block}
 
 /* Table */
@@ -16,26 +16,26 @@
 .mt-mid .pile{display:grid;justify-items:center;gap:4px;color:#f6ead0;font-size:13px}
 .mt-round{width:100%;text-align:center;color:#f6d6b0;font:700 14px "Baloo 2",sans-serif}
 .mtback{width:60px;aspect-ratio:5/7;border-radius:9px;border:3px solid #f6ead0;background:repeating-linear-gradient(45deg,#5a1a14 0 7px,#7a2a1a 7px 14px);display:grid;place-items:center;box-shadow:3px 3px 0 #2a0f0a,6px 6px 0 #1a0805}
-.mtback svg{width:70%}
+.mtback :is(svg,img){width:70%}
 .mtslot{width:60px;aspect-ratio:5/7;border-radius:9px;border:2px dashed rgba(246,234,208,.4)}
 .mtev{width:150px;padding:6px 8px;border-radius:12px;background:#f6ead0;color:#3a2418;display:grid;justify-items:center;text-align:center;border:3px solid #a53526;box-shadow:0 4px 10px rgba(0,0,0,.35)}
-.mtev svg{width:38px;height:38px}
+.mtev :is(svg,img){width:38px;height:38px}
 .mtev b{font:800 15px/1.1 "Baloo 2",sans-serif}
 .mtev small{font-size:11px;line-height:1.25}
 .mt-store{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center;width:100%}
 .mt-store small{color:#ffd166;font-weight:700;width:100%;text-align:center}
 
 /* Seats */
-.mts{position:absolute;transform:translate(-50%,-50%);width:clamp(140px,17vw,182px);background:rgba(36,12,8,.88);border:2px solid rgba(255,255,255,.14);border-radius:16px;padding:6px 8px 7px;font-size:13px;line-height:1.3;z-index:2;transition:border-color .2s,box-shadow .2s}
+.mts{position:absolute;transform:translate(-50%,-50%);width:clamp(140px,17vw,204px);background:rgba(36,12,8,.88);border:2px solid rgba(255,255,255,.14);border-radius:16px;padding:6px 8px 7px;font-size:13px;line-height:1.3;z-index:2;transition:border-color .2s,box-shadow .2s}
 .mts.turn{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.25),0 0 22px rgba(255,209,102,.35)}
 .mts.wait{border-color:#8fd3ff;border-style:dashed}
 .mts.tgt{border-color:#ff7a59;cursor:pointer;animation:mtpulse 1s ease-in-out infinite}
 .mts.picking{border-color:#ff7a59}
 .mts.dead{opacity:.55;filter:grayscale(.8)}
 .mts.me{background:rgba(58,20,14,.94)}
-.mts .who{display:grid;grid-template-columns:36px 1fr 24px;gap:6px;align-items:center}
-.mts .who svg{width:36px;height:36px;display:block}
-.mts .rb svg{width:24px;height:24px}
+.mts .who{display:grid;grid-template-columns:46px 1fr 24px;gap:6px;align-items:center}
+.mts .who :is(svg,img){width:46px;height:46px;display:block}
+.mts .who .rb :is(svg,img){width:26px;height:26px}
 .mts .nm{overflow:hidden}
 .mts .nm b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;max-width:100%;vertical-align:bottom}
 .mts .nm small{color:#d9c3c9;font-size:11px}
@@ -88,8 +88,8 @@
 .mt-storepick .mtc:hover{transform:translateY(-4px)}
 .mt-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:16px}
 .mt-me{display:grid;gap:10px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;padding:12px}
-.mt-me>div{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}
-.mt-me svg{width:44px;height:44px}
+.mt-me>div{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center}
+.mt-me :is(svg,img){width:64px;height:64px}
 .mt-me small{display:block;color:#e8d4c4;font-size:13px}
 .mt-log{max-height:190px;overflow:auto;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:13px;color:#f0dccc}
 .mt-log ol{margin:0;padding-left:20px}
@@ -97,20 +97,31 @@
 .mt-shop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;padding:12px}
 .mt-shop>b{font:700 18px "Baloo 2",sans-serif;color:#ffd166}
 .mtitem{display:flex;align-items:center;gap:8px;text-align:left;max-width:270px;min-height:52px;padding:6px 12px 6px 6px;border-radius:14px;border:1px solid var(--line);background:rgba(246,234,208,.08)}
-.mtitem svg{width:38px;height:38px;flex:none;background:#f6ead0;border-radius:8px}
+.mtitem :is(svg,img){width:38px;height:38px;flex:none;background:#f6ead0;border-radius:8px}
 .mtitem small{display:block;color:#e8d4c4;font-size:12px;font-weight:400}
 .mtitem:disabled{opacity:.5;cursor:not-allowed}
 .mt-over{max-width:520px}
 .mt-reveal{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}
 .mt-reveal li{display:flex;gap:8px;align-items:center;padding:6px;border-radius:10px;background:rgba(255,255,255,.06)}
 .mt-reveal li.win{background:rgba(255,209,102,.2);outline:1px solid #ffd166}
-.mt-reveal svg{width:28px;height:28px;flex:none}
+.mt-reveal :is(svg,img){width:28px;height:28px;flex:none}
 .mt-reveal small{display:block;color:#e8d4c4;font-size:12px}
 
-/* Effects */
-.mtfloat{position:absolute;left:50%;top:10px;transform:translateX(-50%);font:800 22px "Baloo 2",sans-serif;pointer-events:none;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 8px #000;opacity:0;animation:mtrise 1.5s ease-out forwards;z-index:3}
+/* Effects: two layers on <body>, above the seats and below the hand and prompts. */
+.mtfx-layer{position:absolute;left:0;top:0;width:0;height:0;z-index:3;pointer-events:none}
+#mtfx-glow{mix-blend-mode:screen}
+.mtfloat{position:absolute;font:800 22px "Baloo 2",sans-serif;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 8px #000;opacity:0;animation:mtrise 1.5s ease-out both}
 .mtfloat.hit{color:#ff6b5b}.mtfloat.heal{color:#7ee08a}.mtfloat.dodge{color:#8fd3ff}.mtfloat.boom{color:#ffb703;font-size:30px}.mtfloat.check{color:#fff;background:#3a2418;border-radius:8px;padding:0 8px;font-size:18px}.mtfloat.play{color:#ffd166;font-size:16px}
 @keyframes mtrise{0%{opacity:0;transform:translate(-50%,10px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-46px)}}
+.mtspr{position:absolute;max-width:none;aspect-ratio:1;opacity:0;animation:mtpop .85s ease-out both}
+.mtspr.big{animation:mtpop 1.5s ease-out both}
+.mtspr.fly{animation:mtfly .4s ease-in both}
+.mtspr.roll{animation:mtroll 2s linear both}
+@keyframes mtpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}22%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}60%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(1.22)}}
+@keyframes mtfly{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--rot))}20%,80%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot))}}
+@keyframes mtroll{0%{opacity:0;transform:translate(calc(-50% - var(--w)),-50%) rotate(0)}12%,88%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--w)),-50%) rotate(680deg)}}
+.mt-winart{display:block;width:150px;height:150px;margin:-14px auto -6px;animation:mtwin .7s ease-out both}
+@keyframes mtwin{0%{opacity:0;transform:scale(.4) rotate(-20deg)}100%{opacity:1;transform:none}}
 .mts.shake{animation:mtshake .45s}
 @keyframes mtshake{20%,60%{transform:translate(calc(-50% - 5px),-50%)}40%,80%{transform:translate(calc(-50% + 5px),-50%)}}
 
@@ -122,4 +133,21 @@
   .mt-mid{position:static;transform:none;grid-column:1/-1;max-width:none;order:-1;padding:8px;border-radius:16px;background:rgba(0,0,0,.2)}
   .mt-reveal{grid-template-columns:1fr}
 }
-@media (prefers-reduced-motion:reduce){.mts.tgt{animation:none}.mtfloat{display:none}}
+@media (prefers-reduced-motion:reduce){.mts.tgt,.mt-winart{animation:none}.mtfx-layer{display:none}}
+
+/* Painted art (art/mien-tay): photos need cropping and a readable corner where the SVGs did not. */
+.game .mtart{display:block;width:100%;height:clamp(200px,32vw,300px);object-fit:cover;object-position:50% 60%}
+.mt img{object-fit:cover}
+.mt .me-role img{width:28px;height:28px}
+:is(.mt-rchip,.me-role,.rb,.mt-reveal) img,.mts .who>img,.mt-me img{border-radius:50%}
+.mtitem img{border-radius:8px}
+.mtc.pic{overflow:hidden;background:#d9c39a}
+.mtc.pic img{position:absolute;inset:0;width:100%;height:100%}
+.mtc.pic .cr{z-index:1;top:0;left:0;padding:3px 5px 2px 4px;border-radius:0 0 8px 0;background:rgba(251,242,221,.92)}
+.mtc.pic b{position:relative;grid-row:2}
+.mtback{overflow:hidden}
+.mtback img{width:100%;height:100%}
+.mtev img{width:100%;height:84px;border-radius:7px;object-position:50% 55%}
+/* In the fan only the top of a card shows, so the name goes up there beside the rank. */
+.mt-hand .mtc.pic b{position:absolute;grid-row:auto;inset:0 0 auto;width:auto;min-height:30px;padding:3px 4px 3px 34px;border-radius:0;display:flex;align-items:center;text-align:left;line-height:1.1}
+.mt-hand .mtc.pic .cr{min-width:30px;min-height:30px;display:flex;align-items:center;justify-content:center}
