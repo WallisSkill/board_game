@@ -15,5 +15,13 @@ export const FX_IMG = {
   "shield": "/img/fx/shield.webp",
   "splash_heal": "/img/fx/splash_heal.webp",
   "smoke_poison": "/img/fx/smoke_poison.webp",
-  "muzzle": "/img/fx/muzzle.webp"
+  "muzzle": "/img/fx/muzzle.webp",
+  "lynch": "/img/fx/lynch.webp",
+  "candle": "/img/fx/candle.webp",
+  "white": "/img/fx/white.webp",
+  "water": "/img/fx/water.webp",
+  "silence": "/img/fx/silence.webp",
+  "lovers": "/img/fx/lovers.webp",
+  "cult": "/img/fx/cult.webp",
+  "bear": "/img/fx/bear.webp"
 };

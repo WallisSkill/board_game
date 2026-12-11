@@ -21,6 +21,10 @@ BASE = {'raw/wfx/night_nomoon.png': ('raw/a_village_night_2.png', 'moon painted 
         'raw/wfxb/moon_cut.png': ('raw/wfx/moon_21.png', 'disc cut out, dark areas lifted, halo added'),
         'raw/wfxb/sun_cut.png': ('raw/wfxb/sun_34.png', 'core cut out and faded'),
         'raw/wfxc/shield_cut.png': ('raw/wfxc/shield_42.png', 'luminous inner shield cut out, glow added'),
+        'raw/wsfx/bear-growl_1_lift.png': ('raw/wsfx/bear-growl_1.png', 'dark fur lifted'),
+        'raw/wsfx/white-wolf_2_lift.png': ('raw/wsfx/white-wolf_2.png', 'dark fur lifted'),
+        'raw/wsfx/lovers_1_lift.png': ('raw/wsfx/lovers_1.png', 'brightened'),
+        'raw/wsfx/cult_2_lift.png': ('raw/wsfx/cult_2.png', 'brightened'),
         'raw/wfx/smoke_poison_lift.png': ('raw/wfx/smoke_poison_21.png', 'brightened')}
 DEST = {'wfx': 'img/fx/{}.webp', 'xmfx': 'img/fx/{}.webp', 'xmcard': 'img/cards/{}.webp', 'xmscene': 'img/scenes/{}.webp',
         'mtchar': 'art/mien-tay/char/{}.webp', 'mtrole': 'art/mien-tay/role/{}.webp', 'mtcard': 'art/mien-tay/card/{}.webp',

@@ -81,6 +81,19 @@ def smoke():
     out(np.clip(a - 22, 0, None) * 1.55, 'raw/wfx/smoke_poison_lift.png')
 
 
-for f in (table_night, night_nomoon, moon, sun, shield, smoke):
+def lift():
+    """Brighten sprites that the page's brightness mask would otherwise make see-through."""
+    for k, gamma in (('bear-growl_1', .5), ('white-wolf_2', .7)):
+        a = np.clip(arr(Image.open(f'raw/wsfx/{k}.png').convert('RGB')) - 14, 0, None) / 241
+        lum = a.max(axis=2, keepdims=True)
+        out(a / np.maximum(lum, 1e-3) * lum ** gamma * np.clip(lum / .03, 0, 1) * 255, f'raw/wsfx/{k}_lift.png')
+
+    # reds and purples count as dark in a brightness mask: push them towards white a little
+    for k in ('lovers_1', 'cult_2'):
+        a = np.clip(arr(Image.open(f'raw/wsfx/{k}.png').convert('RGB')) - 14, 0, None) / 241
+        out((a + .32 * a.max(axis=2, keepdims=True)) * 255, f'raw/wsfx/{k}_lift.png')
+
+
+for f in (table_night, night_nomoon, moon, sun, shield, smoke, lift):
     f()
     print('done', f.__name__)

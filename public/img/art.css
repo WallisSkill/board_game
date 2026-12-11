@@ -34,7 +34,6 @@ html.art-cardback .back,html.art-cardback .fan i{background:var(--art-cardback) 
 html.art-table_night .cm.night{background:#1a1240}
 html.art-table_night .cm.night::before{background:radial-gradient(ellipse at 50% 38%,rgba(40,20,80,.12),rgba(8,6,24,.72) 78%),
   var(--art-table_night) center/cover no-repeat}
-html.art-cardback_night .cm.night .back,html.art-cardback_night .cm.night .fan i{background:var(--art-cardback_night) center/cover no-repeat,#1a1240}
 
 /* Small text needs a darker panel over a picture. */
 html.art-village_night .ws .panel{background:rgba(12,16,44,.66)}

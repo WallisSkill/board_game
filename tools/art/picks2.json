@@ -12,7 +12,15 @@
   "shield": "raw/wfxc/shield_cut.png",
   "splash_heal": "raw/wfxa/splash_heal_23.png",
   "smoke_poison": "raw/wfx/smoke_poison_lift.png",
-  "muzzle": "raw/xmfx/burst_2.png"
+  "muzzle": "raw/xmfx/burst_2.png",
+  "lynch": "raw/wsfx2/lynch_4.png",
+  "candle": "raw/wsfx/death_2.png",
+  "white": "raw/wsfx/white-wolf_2_lift.png",
+  "water": "raw/wsfx2/holy-water_5.png",
+  "silence": "raw/wsfx/silence_1.png",
+  "lovers": "raw/wsfx/lovers_1_lift.png",
+  "cult": "raw/wsfx/cult_2_lift.png",
+  "bear": "raw/wsfx/bear-growl_1_lift.png"
  },
  "xmfx": {
   "burst": "raw/xmfx/burst_2.png",
@@ -33,10 +41,8 @@
  "xmcard": {
   "flip": "raw/xmcard/flip_1.png",
   "flip-dk": "raw/xmcard/flip-dk_1.png",
-  "skipAll-dk": "raw/xmcard/skipAll-dk_2.png",
   "roul": "raw/xmcard/roul_2.png",
-  "wcol-dk": "raw/xmcard/wcol-dk_2.png",
-  "wild-dk": "raw/xmcard/wild-dk_2.png"
+  "wcol-dk": "raw/xmcard/wcol-dk_2.png"
  },
  "xmscene": {
   "table_night": "raw/xmscene/table_night_tint.png",

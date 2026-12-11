@@ -80,8 +80,6 @@ export const SCENE_IMG = {
 export const CARD_IMG = {
   "flip": "/img/cards/flip.webp",
   "flip-dk": "/img/cards/flip-dk.webp",
-  "skipAll-dk": "/img/cards/skipAll-dk.webp",
   "roul": "/img/cards/roul.webp",
-  "wcol-dk": "/img/cards/wcol-dk.webp",
-  "wild-dk": "/img/cards/wild-dk.webp"
+  "wcol-dk": "/img/cards/wcol-dk.webp"
 };
