@@ -225,6 +225,7 @@ function render() {
   else if (!S.view) html = lobbyView();
   else html = S.room.game === 'ma-soi' ? wsView() : cmView();
   $app.innerHTML = html;
+  document.body.dataset.phase = (S.route === 'room' && S.view?.phase) || '';
   $where.textContent = S.room && S.route === 'room' ? '· ' + GAMES[S.room.game].n : S.game ? '· ' + GAMES[S.game].n : '';
   if (fid) document.getElementById(fid)?.focus?.();
   tickTimer();
