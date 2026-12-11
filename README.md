@@ -4,7 +4,7 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 
 ## Game
 
-- **Ma Sói**: server làm quản trò. Mỗi người xem vai trên máy mình; ban đêm chỉ người có vai được gọi mới thấy lựa chọn, ban ngày đếm giờ thảo luận rồi bỏ phiếu. Vai: Ma sói, Tiên tri, Bảo vệ, Phù thủy, Thợ săn, Dân làng.
+- **Ma Sói**: server làm quản trò. Mỗi người xem vai trên máy mình; ban đêm chỉ người có vai được gọi mới thấy lựa chọn, ban ngày đếm giờ thảo luận rồi bỏ phiếu. Có 29 vai chia ba phe (dân, sói, phe riêng); chủ phòng bật/tắt từng vai, có bộ vai gợi ý theo số người và thanh cân bằng.
 - **Xếp Màu**: bài theo màu hoặc số, có Mất lượt, Đảo chiều, Rút 2, Đổi màu, Đổi màu rút 4. Thêm máy chơi cùng nếu thiếu người. Luật bật/tắt được trong phòng chờ: cộng dồn lá rút, thách thức lá Rút 4, bắt lỗi quên báo 1 lá.
 
 `demo/offline.html` là bản cũ chơi trên một máy, không cần server.
@@ -31,6 +31,20 @@ Gói miễn phí của Workers chạy được Durable Objects (loại dùng SQL
 
 - `src/worker.js`: định tuyến `/ws/<MÃ>` tới phòng, phục vụ file tĩnh trong `public/`; lớp `Room` quản lý người chơi, chủ phòng, tuỳ chọn luật và chạy luật game.
 - `src/games/*.js`: luật từng game, thuần JavaScript. Mỗi module có `defaults`, `cleanOpts`, `create`, `act`, `view` (mỗi người chỉ thấy phần của mình) và tuỳ chọn `nextTick`/`tick` cho máy chơi và hẹn giờ.
-- `public/`: giao diện (`app.js`, `art.js`, `style.css`).
+- `public/`: giao diện (`app.js`, `art.js`, `style.css`). Dữ liệu vai Ma Sói ở `public/ws-roles.js`, dùng chung cho server và trình duyệt.
+- `public/guide.js`: khung "Hướng dẫn chơi" dùng chung; nội dung từng game nằm ở `public/guides/<mã game>.js`.
+- `test/`: `npm test` chạy các kịch bản luật và mô phỏng hàng trăm ván Ma Sói ngẫu nhiên.
 
-Thêm game mới: viết một module trong `src/games/`, đăng ký trong `GAMES` ở `src/worker.js` và thêm màn hình trong `public/app.js`.
+Thêm game mới: viết một module trong `src/games/`, đăng ký trong `GAMES` ở `src/worker.js`, thêm màn hình trong `public/app.js`, và viết hướng dẫn chơi ở `public/guides/<mã game>.js` (mã game giống khoá trong `GAMES`, ví dụ `ma-soi`). Nút "Hướng dẫn chơi" tự hiện cho mọi game; chưa có file thì hiện "Chưa có hướng dẫn".
+
+```js
+// public/guides/<mã game>.js
+export default {
+  title: 'Tên game',
+  sections: [
+    { id: 'muc-tieu', h: 'Mục tiêu', html: '<p>…</p>' },
+    { id: 'chuan-bi', h: 'Chuẩn bị', html: '<ol><li>…</li></ol>' },
+    // id: chữ thường, số, gạch ngang; h: tiêu đề mục; html: nội dung (HTML viết sẵn trong repo)
+  ],
+};
+```

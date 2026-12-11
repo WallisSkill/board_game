@@ -3,6 +3,7 @@ import { lobbyHTML, nightScene, dayAskPanel, notesHTML, revealNotes, endTitle, w
 
 const $app = document.getElementById('app');
 const $where = document.getElementById('where');
+const $guide = document.getElementById('guide');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('bc-' + k)); return v ?? d; } catch { return d; } },
@@ -83,7 +84,7 @@ function landingView(k) {
   return shell(g.cls, `<div class="setup"><h1>${g.n}</h1><p class="lead" style="margin:10px auto 0">${g.sub}</p>
    <div class="panel" style="margin-top:22px;text-align:left">
     <label class="field">Tên của bạn<input id="name" maxlength="20" autocomplete="nickname" value="${esc(S.name)}" placeholder="Ví dụ: Minh"></label>
-    <div class="acts" style="justify-content:flex-start">${B('create', 'Tạo phòng mới', { cls: 'btn big' })}</div>
+    <div class="acts" style="justify-content:flex-start">${B('create', 'Tạo phòng mới', { cls: 'btn big' })}${B('guide', 'Hướng dẫn chơi', { cls: 'ghost', data: `data-g="${k}"` })}</div>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
     <label class="field">Hoặc nhập mã phòng bạn bè gửi<input id="code" class="code" maxlength="6" autocomplete="off" placeholder="ABCD"></label>
     <div class="acts" style="justify-content:flex-start">${B('join', 'Vào phòng', { cls: 'ghost' })}</div>
@@ -208,6 +209,9 @@ function render() {
   else html = S.room.game === 'ma-soi' ? wsView() : cmView();
   $app.innerHTML = html;
   $where.textContent = S.room && S.route === 'room' ? '· ' + GAMES[S.room.game].n : S.game ? '· ' + GAMES[S.game].n : '';
+  const gid = S.route === 'room' ? S.room?.game : S.game; // the guide button follows whatever game is on screen
+  $guide.hidden = !gid;
+  $guide.dataset.g = gid || '';
   if (fid) document.getElementById(fid)?.focus?.();
   tickTimer();
 }
@@ -263,6 +267,7 @@ function onClick(e) {
       navigator.clipboard?.writeText(url).then(() => toast('Đã chép link mời.'), () => toast(url));
       return;
     }
+    case 'guide': import('./guide.js').then((m) => m.openGuide(b.dataset.g)); return;
     case 'leave': send({ t: 'leave' }); location.hash = ''; return;
     case 'kick': return send({ t: 'kick', id: b.dataset.id });
     case 'start': return send({ t: 'start' });
