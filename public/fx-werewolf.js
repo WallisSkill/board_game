@@ -4,9 +4,14 @@
 // involved and carry `own: 1`.
 // Each event plays once by seq; whatever was already in the list when the page joined is skipped.
 // Effects run on a fixed layer above the page, so re-renders underneath never cut them off.
-// Painted art: art.js marks every image it has with an `art-<name>` class and an `--art-<name>` variable on
-// <html>. IMG maps the pieces used here to those names; a piece without an image keeps its SVG drawing.
+// Painted art: an id listed in public/img/fx/manifest.js replaces the SVG drawing of that piece; the rest stay SVG.
+//   Backdrops (opaque, fill the screen, calm in the middle): night (no moon), dawn (no sun), lynch (gallows),
+//     win_wolf, win_village, win_other (tanner, cult or a draw); cardback (5:7)
+//   Sprites on black (a luminance mask drops the black): moon, sun, claw, shield, splash_heal, smoke_poison, muzzle
+//   Transparent sprites: candle (snuffed, over the dead) and one emblem per rarer role effect: white (white wolf),
+//     water (holy water), silence (talisman), lovers (heart), cult (sigil), bear (growling head)
 import { icon } from './art.js';
+import { FX_IMG } from './img/fx/manifest.js';
 import { endTitle } from './ws-ui.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,25 +33,12 @@ function A(el, kf, o = {}) {
 export let portrait = (v, i) => icon(v.players[i]?.role || 'unknown');
 export const setPortrait = (fn) => (portrait = fn);
 const nameOf = (v, i) => esc(v.players[i]?.name ?? '?');
-const IMG = {
-  night: 'fx_night-fall', dawn: 'fx_dawn', lynch: 'fx_lynch', win_wolf: 'fx_wolf-win', win_village: 'fx_village-win', cardback: 'cardback',
-  claw: 'fx_bite', shield: 'fx_shield', bottle: 'fx_heal', burst: 'fx_poison', muzzle: 'fx_gunshot', candle: 'fx_death',
-  white: 'fx_white-wolf', water: 'fx_holy-water', silence: 'fx_silence', lovers: 'fx_lovers', cult: 'fx_cult', bear: 'fx_bear-growl',
-};
-const has = (id) => document.documentElement.classList.contains('art-' + IMG[id]);
-const pic = (id, cls = '') => (has(id) ? `<i class="wfx-pic ${cls}" style="background-image:var(--art-${IMG[id]})"></i>` : '');
+const has = (id) => !!FX_IMG[id];
+const pic = (id, cls = '') => (has(id) ? `<i class="wfx-pic ${cls}" style="--src:url('${FX_IMG[id]}')"></i>` : '');
+const bgimg = (id, shade, pos = 'center') => (has(id) ? `background:linear-gradient(${shade}),url(${FX_IMG[id]}) ${pos}/cover` : '');
 // Fetch the art while players sit in the lobby, so the first effect does not race its own download.
 let warm = null;
-function preload() {
-  if (warm) return;
-  const css = getComputedStyle(document.documentElement);
-  warm = Object.keys(IMG).filter(has).map((id) => {
-    const im = new Image();
-    im.src = css.getPropertyValue('--art-' + IMG[id]).trim().replace(/^url\(["']?|["']?\)$/g, '');
-    return im;
-  });
-}
-const bgimg = (id, shade, pos = 'center') => (has(id) ? `background:linear-gradient(${shade}),var(--art-${IMG[id]}) ${pos}/cover` : '');
+const preload = () => (warm ||= Object.values(FX_IMG).map((src) => Object.assign(new Image(), { src })));
 const card = (v, i, cls = '') => `<div class="wfx-card ${cls}"><div class="wfx-por">${portrait(v, i)}</div><b>${nameOf(v, i)}</b></div>`;
 
 /* ---------- Layer, queue and stages ---------- */
@@ -147,7 +139,7 @@ const guard = (v, e) => stage('guard', `<div class="wfx-mid"><div class="wfx-hol
   await hold(1500);
 });
 
-const seer = (v, e) => stage('seer', `<div class="wfx-mid"><div class="wfx-flip"><div class="wfx-in"><div class="wfx-face bk" style="${bgimg('cardback', 'transparent,transparent')}">${has('cardback') ? '' : icon('seer')}</div>${card(v, e.i, 'wfx-face fr ' + (e.wolf ? 'bad' : 'good'))}</div></div><p class="wfx-cap ${e.wolf ? 'bad' : 'good'}">${nameOf(v, e.i)} ${e.wolf ? 'LÀ MA SÓI' : 'không phải sói'}</p></div>`, async (st, q) => {
+const seer = (v, e) => stage('seer', `<div class="wfx-mid"><div class="wfx-flip"><div class="wfx-in"><div class="wfx-face bk" style="${bgimg('cardback', '#0000,#0000')}">${has('cardback') ? '' : icon('seer')}</div>${card(v, e.i, 'wfx-face fr ' + (e.wolf ? 'bad' : 'good'))}</div></div><p class="wfx-cap ${e.wolf ? 'bad' : 'good'}">${nameOf(v, e.i)} ${e.wolf ? 'LÀ MA SÓI' : 'không phải sói'}</p></div>`, async (st, q) => {
   await A(q('.wfx-flip'), [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], 350);
   await W(350);
   await A(q('.wfx-in'), [{ transform: 'rotateY(0)' }, { transform: 'rotateY(180deg)' }], { duration: 900, easing: 'cubic-bezier(.5,0,.3,1)' });
@@ -161,7 +153,7 @@ function potion(v, e) {
   const heal = e.k === 'heal';
   const smoke = Array.from({ length: 8 }, (_, k) => `<i style="--x:${rnd(-60, 60).toFixed(0)}px;--y:${rnd(-120, -40).toFixed(0)}px;--s:${rnd(1.6, 2.6).toFixed(2)}"></i>`).join('');
   const shards = Array.from({ length: 9 }, () => '<i></i>').join('');
-  return stage(`witch ${e.k}`, `<div class="wfx-mid"><div class="wfx-hold">${card(v, e.i)}<div class="wfx-tint ${heal ? 'heal' : 'poison'}"></div>${pic('burst', 'wfx-burst') || (heal ? SPLASH : '')}${heal ? '' : `<div class="wfx-smoke">${smoke}</div>`}<div class="wfx-shards">${shards}</div>${pic('bottle', 'wfx-bottle') || BOTTLE(heal ? '#46d39a' : '#9b4dff')}</div><p class="wfx-cap">${heal ? `Bình cứu: <b>${nameOf(v, e.i)}</b> được cứu sống` : `Bình độc: <b>${nameOf(v, e.i)}</b> sẽ không qua khỏi đêm nay`}</p></div>`, async (st, q, qa) => {
+  return stage('witch', `<div class="wfx-mid"><div class="wfx-hold">${card(v, e.i)}<div class="wfx-tint ${heal ? 'heal' : 'poison'}"></div>${pic(heal ? 'splash_heal' : 'smoke_poison', 'wfx-burst') || (heal ? SPLASH : '')}${heal ? '' : `<div class="wfx-smoke">${smoke}</div>`}<div class="wfx-shards">${shards}</div>${BOTTLE(heal ? '#46d39a' : '#9b4dff')}</div><p class="wfx-cap">${heal ? `Bình cứu: <b>${nameOf(v, e.i)}</b> được cứu sống` : `Bình độc: <b>${nameOf(v, e.i)}</b> sẽ không qua khỏi đêm nay`}</p></div>`, async (st, q, qa) => {
     fadeIn(q('.wfx-card'), 300);
     // Throw the bottle along a parabola from the lower left corner onto the card.
     const sx = -Math.min(innerWidth * 0.42, 360), sy = innerHeight * 0.42, top = innerHeight * 0.32;
@@ -183,8 +175,8 @@ function potion(v, e) {
   });
 }
 
-// With the painted village the camera tilts up to its moon; without it the drawn moon rises.
-const night = (v, e) => stage(`night${has('night') ? ' img' : ''}`, `<div class="wfx-sky" style="${bgimg('night', 'rgba(4,6,22,.1),rgba(4,6,22,.6)', '82% 0')}"></div>${has('night') ? '' : `<div class="wfx-stars">${STARS}</div>`}<div class="wfx-col">${has('night') ? '' : '<div class="wfx-moon"></div>'}<h2 class="wfx-big">Đêm thứ ${e.n}</h2><p class="wfx-sub">Trời tối rồi, cả làng đi ngủ…</p></div>`, async (st, q, qa) => {
+// The moon rises; with the painted village the camera also tilts up from the roofs to the sky.
+const night = (v, e) => stage(`night${has('night') ? ' img' : ''}`, `<div class="wfx-sky" style="${bgimg('night', 'rgba(4,6,22,.1),rgba(4,6,22,.6)', '50% 0')}"></div>${has('night') ? '' : `<div class="wfx-stars">${STARS}</div>`}<div class="wfx-col"><div class="wfx-moon${has('moon') ? ' img' : ''}">${pic('moon')}</div><h2 class="wfx-big">Đêm thứ ${e.n}</h2><p class="wfx-sub">Trời tối rồi, cả làng đi ngủ…</p></div>`, async (st, q, qa) => {
   A(q('.wfx-sky'), [{ opacity: 0 }, { opacity: 1 }], 900);
   if (has('night')) A(q('.wfx-sky'), TILT, { duration: 2600, easing: 'cubic-bezier(.3,.1,.2,1)' });
   qa('.wfx-stars i').forEach((s, k) => A(s, [{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0.5 }], { duration: 1400, delay: 400 + (k % 9) * 120 }));
@@ -210,7 +202,7 @@ async function showDead(q, qa) {
   }
 }
 
-const dawn = (v, e) => stage(`dawn${has('dawn') ? ' img' : ''}`, `<div class="wfx-dark"></div><div class="wfx-warm" style="${bgimg('dawn', 'rgba(40,12,40,.1),rgba(40,12,40,.6)', '50% 0')}"></div><div class="wfx-col">${has('dawn') ? '' : `<div class="wfx-sun">${SUN}</div>`}<h2 class="wfx-big">Trời sáng</h2><p class="wfx-sub">${e.dead.length ? 'Đêm qua làng mất ' + (e.dead.length > 1 ? e.dead.length + ' người' : 'một người') + '…' : 'Đêm qua không ai chết.'}</p>${deadRow(v, e.dead)}</div>`, async (st, q, qa) => {
+const dawn = (v, e) => stage(`dawn${has('dawn') ? ' img' : ''}`, `<div class="wfx-dark"></div><div class="wfx-warm" style="${bgimg('dawn', 'rgba(40,12,40,.1),rgba(40,12,40,.6)', '50% 0')}"></div><div class="wfx-col"><div class="wfx-sun">${pic('sun') || SUN}</div><h2 class="wfx-big">Trời sáng</h2><p class="wfx-sub">${e.dead.length ? 'Đêm qua làng mất ' + (e.dead.length > 1 ? e.dead.length + ' người' : 'một người') + '…' : 'Đêm qua không ai chết.'}</p>${deadRow(v, e.dead)}</div>`, async (st, q, qa) => {
   A(q('.wfx-dark'), [{ opacity: 1 }, { opacity: 0 }], { duration: 1600, delay: 300 });
   A(q('.wfx-warm'), [{ opacity: 0 }, { opacity: 1 }], { duration: 1600, delay: 300 });
   if (has('dawn')) A(q('.wfx-warm'), TILT, { duration: 2600, easing: 'cubic-bezier(.3,.1,.2,1)' });
@@ -257,7 +249,7 @@ function win(v, e) {
   const claws = `<div class="wfx-slash">${clawArt(slashes('0 0 400 300', ['M40 20L240 290', 'M120 10L320 280', 'M200 20L380 260']))}</div>`;
   const art = {
     wolf: (has(back) ? '' : `<div class="wfx-wolf">${icon(e.side)}</div>`) + claws,
-    village: has(back) ? '' : `<div class="wfx-sun">${SUN}</div><div class="wfx-houses">${icon('villager').repeat(3)}</div>`,
+    village: has(back) ? '' : `<div class="wfx-sun">${pic('sun') || SUN}</div><div class="wfx-houses">${icon('villager').repeat(3)}</div>`,
     other: `<div class="wfx-wolf">${(e.side === 'cult' && pic('cult')) || icon(e.side)}</div>`,
   }[kind];
   return stage(`win ${kind}${has(back) ? ' img' : ''}`, `<div class="wfx-bgimg" style="${bgimg(back, 'rgba(0,0,0,.2),rgba(0,0,0,.5)')}"></div>${confetti}<div class="wfx-col">${art}<h2 class="wfx-big">${title}</h2><p class="wfx-sub">${sub}</p></div>`, async (st, q, qa) => {
@@ -288,7 +280,7 @@ function flipRole(at = 0) {
   if (!el || reduced() || el.classList.contains('wfx-rc')) return;
   root(); // makes sure the styles are in
   el.classList.add('wfx-rc');
-  const back = h(`<div class="wfx-rcback" aria-hidden="true" style="${bgimg('cardback', 'transparent,transparent')}">${has('cardback') ? '' : '<div class="wfx-moonlet"></div>'}</div>`);
+  const back = h(`<div class="wfx-rcback" aria-hidden="true" style="${bgimg('cardback', '#0000,#0000')}">${has('cardback') ? '' : '<div class="wfx-moonlet"></div>'}</div>`);
   el.append(back);
   const o = { duration: FLIP, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' };
   const turn = el.animate([{ transform: 'perspective(900px) rotateY(180deg) scale(.92)' }, { transform: 'perspective(900px) rotateY(180deg) scale(.92)', offset: 0.35 }, { transform: 'perspective(900px) rotateY(0) scale(1)' }], o);
@@ -455,22 +447,23 @@ const CSS = `
 .wfx-pair .wfx-emblem{top:50%}
 .wfx-growl{width:clamp(200px,60vw,320px);aspect-ratio:1;display:grid;place-items:center}
 .wfx-growl>svg{width:60%;height:auto}
-/* painted art (see IMG): sprites carry their own transparency */
-.wfx-pic{display:block;width:100%;height:100%;background:center/contain no-repeat;pointer-events:none}
+/* painted art (public/img/fx): the luminance mask drops the black around sprites */
+.wfx-pic{display:block;width:100%;height:100%;background:var(--src) center/contain no-repeat;-webkit-mask:var(--src) center/contain no-repeat luminance;mask:var(--src) center/contain no-repeat luminance;pointer-events:none}
+.wfx-candle.wfx-pic,.wfx-emblem .wfx-pic,.wfx-growl .wfx-pic,.wfx-wolf .wfx-pic{-webkit-mask:none;mask:none} /* these are transparent already */
+.wfx-moon.img{background:none;box-shadow:none}.wfx-moon .wfx-pic{width:160%;height:160%;margin:-30%}
+.wfx-sun .wfx-pic{width:140%;height:auto;aspect-ratio:1;margin:-20%}
 .wfx-bgimg{position:absolute;inset:0}
 .night.img .wfx-sky,.dawn.img .wfx-warm{height:130%;bottom:auto}
 .dawn.img,.win.village.img{color:#fff3d9}
 .dawn.img .wfx-big,.win.img .wfx-big,.night.img .wfx-big{text-shadow:0 3px 20px rgba(0,0,0,.85)}
 .dawn.img .wfx-sub,.win.img .wfx-sub,.night.img .wfx-sub{text-shadow:0 1px 10px #000}
-.wfx-slash .wfx-pic,.wfx-claw .wfx-pic,.wfx-cclaw .wfx-pic,.wfx-scr .wfx-pic{background-size:100% 100%}
+.wfx-slash .wfx-pic,.wfx-claw .wfx-pic,.wfx-cclaw .wfx-pic,.wfx-scr .wfx-pic{background-size:100% 100%;-webkit-mask-size:100% 100%;mask-size:100% 100%}
 .wfx-pic.wfx-candle{position:absolute;left:14%;top:10%;width:72%;height:auto;aspect-ratio:1;opacity:0}
-.wfx-pic.wfx-bottle{width:110px;height:110px;margin:-55px}
 .wfx-pic.wfx-burst{position:absolute;left:-40%;top:-14%;width:180%;height:auto;aspect-ratio:1;opacity:0}
-.heal .wfx-burst{filter:hue-rotate(-140deg)}.poison .wfx-bottle.wfx-pic{filter:hue-rotate(175deg)}
 .wfx-muzzle .wfx-pic{width:180%;height:auto;aspect-ratio:1;margin:-40%}
 .wfx-wolf .wfx-pic{height:auto;aspect-ratio:1}
 .wfx-pic.wfx-sh.full{inset:-12%;width:124%;height:124%}
 .win.img{background:#000}
-.wfx-face.bk[style*=art],.wfx-rcback[style*=art]{border-color:#e2c98a}
+.wfx-face.bk[style*=url],.wfx-rcback[style*=url]{border-color:#e2c98a}
 @media (prefers-reduced-motion:reduce){.wfx-st{cursor:default}}
 `;
