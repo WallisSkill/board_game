@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bàn chơi</title>
+<meta name="claude:search" content="Bàn chơi là ứng dụng tập hợp board game chơi chung trên một điện thoại đặt giữa bàn. Có Ma Sói với quản trò tự động: chia vai bằng cách chuyền máy, gọi từng vai ban đêm, đếm giờ thảo luận và bỏ phiếu ban ngày. Có Xếp Màu, game bài theo màu hoặc số với lá rút 2, đảo chiều, mất lượt và đổi màu, chơi với máy. Giao diện tối như bàn chơi ban đêm, kiểu Werewolf, Mafia và Crazy Eights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1d0f18;--ink:#fbefe6;--mut:#d9c3c9;--acc:#ff7a59;--moon:#f4ecd2;--night:#111836;--line:rgba(255,255,255,.14);
+--r:#e5383b;--y:#f2b705;--g:#22a55b;--b:#2f6fe0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Baloo 2","Be Vietnam Pro",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(26px,4vw,36px)}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px);background:rgba(29,15,24,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top a.logo{font:800 24px "Baloo 2",sans-serif;text-decoration:none;display:flex;align-items:center;gap:8px}
+.top .where{color:var(--mut)}
+.btn{min-height:44px;padding:10px 20px;border-radius:999px;border:0;background:var(--acc);color:#2a0d12;font-weight:700}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ghost{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:transparent;font-weight:600}
+.big{font-size:18px;padding:14px 28px}
+/* Home */
+.hero p{font-size:18px;color:var(--mut);max-width:60ch;margin:10px 0 0}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.game{display:grid;text-decoration:none;border-radius:24px;overflow:hidden;background:#2b1522;border:1px solid var(--line);transition:transform .15s}
+.game:hover{transform:translateY(-3px)}
+.game svg{display:block;width:100%;height:clamp(200px,32vw,300px)}
+.game div{padding:18px 22px 22px;display:flex;flex-wrap:wrap;align-items:end;gap:10px 16px}
+.game div p{margin:4px 0 0;color:var(--mut);flex:1 1 220px}
+.game .go{background:var(--acc);color:#2a0d12;font-weight:700;border-radius:999px;padding:10px 22px}
+.more{color:var(--mut);margin-top:22px}
+/* Werewolf */
+.ws{background:linear-gradient(180deg,#0c1230,#1a2350 60%,#121836);min-height:calc(100vh - 66px);position:relative}
+.ws .deco{position:absolute;right:max(5vw,16px);top:18px;width:90px;height:90px;border-radius:50%;background:var(--moon);box-shadow:0 0 60px 20px rgba(244,236,210,.18);opacity:.9}
+.ws .wrap{position:relative;max-width:860px}
+.ws .lead{color:#c9cfee;max-width:62ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:22px}
+.panel{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:20px;padding:18px}
+.panel h3{font-size:22px;margin-bottom:10px}
+.prow{display:flex;gap:8px;margin-bottom:8px}
+.prow input{flex:1;font:16px inherit;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink)}
+.prow button{width:44px;border-radius:12px;border:1px solid var(--line);background:transparent;font-size:20px}
+.rrow{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.rrow svg{width:40px;height:40px}
+.rrow small{display:block;color:#aab2d8;font-size:13px;line-height:1.35}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:20px}
+.step b{width:24px;text-align:center}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.err{color:#ffb4a2;min-height:1.5em;margin:8px 0 0}
+.status{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;color:#c9cfee;margin-bottom:18px}
+.status b{font:700 20px "Baloo 2";color:var(--moon)}
+.status .ghost{margin-left:auto}
+.scene{background:rgba(8,12,34,.55);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,4vw,36px);text-align:center}
+.scene .say{font-size:clamp(19px,2.6vw,23px);max-width:40ch;margin:12px auto 20px}
+.scene .say b{color:var(--moon)}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:20px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;text-align:left}
+.pick{min-height:52px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:600}
+.pick.on{background:var(--moon);color:#141a3a;border-color:var(--moon)}
+.pick:disabled{opacity:.35;text-decoration:line-through}
+.hint{color:#aab2d8;font-size:14px}
+.rolecard{max-width:340px;margin:0 auto;padding:26px;border-radius:22px;background:linear-gradient(160deg,#f4ecd2,#d9cfae);color:#141a3a}
+.rolecard svg{width:96px;height:96px}
+.rolecard h2{margin:6px 0}
+.rolecard p{margin:0}
+.rolecard.wolf{background:linear-gradient(160deg,#ff9a7a,#c43c3c);color:#1a0b0b}
+.reveal{font:800 clamp(26px,4vw,36px) "Baloo 2";padding:22px;border-radius:18px;margin:6px auto;max-width:460px}
+.reveal.bad{background:#c43c3c}.reveal.good{background:#2f6d5a}
+.timer{font:800 clamp(56px,10vw,88px) "Baloo 2";color:var(--moon);letter-spacing:1px}
+.timer.low{color:#ff8a6b}
+.toggle{min-height:52px;padding:10px 18px;border-radius:14px;border:2px dashed var(--moon);background:transparent;font-weight:700}
+.toggle.on{background:#2f6d5a;border-style:solid}
+details{margin-top:18px;text-align:left}
+summary{cursor:pointer;color:#c9cfee;min-height:44px;display:flex;align-items:center}
+.log{margin:0;padding-left:20px;color:#d7dbf2}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;text-align:left;margin-top:16px}
+.roster div{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:rgba(255,255,255,.06)}
+.roster div.dead{opacity:.5}
+.roster svg{width:36px;height:36px;flex:none}
+.roster small{display:block;color:#aab2d8;font-size:13px}
+/* Color game */
+.cm{background:radial-gradient(ellipse at 50% 35%,#7e2142,#3d0d20 70%);min-height:calc(100vh - 66px)}
+.cm .wrap{max-width:1000px}
+.opps{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+.opp{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.25);border:2px solid transparent}
+.opp.turn{border-color:var(--moon);background:rgba(244,236,210,.12)}
+.ava{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:800 18px "Baloo 2";color:#2a0d12;flex:none}
+.fan{display:flex}
+.fan i{width:16px;height:24px;border-radius:3px;margin-left:-8px;background:#2a0d18;border:2px solid #fbefe6}
+.fan i:first-child{margin-left:0}
+.cnt{font-weight:700}
+.center{display:flex;justify-content:center;align-items:center;gap:clamp(16px,5vw,48px);margin:clamp(18px,4vw,36px) 0;flex-wrap:wrap}
+.deck{border:0;background:none;padding:0;display:grid;justify-items:center;gap:6px;color:var(--mut);font-weight:600}
+.now{display:grid;justify-items:center;gap:8px;color:var(--mut)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.3);font-weight:700;color:var(--ink)}
+.chip i{width:16px;height:16px;border-radius:50%}
+.msg{text-align:center;min-height:3em;font-size:17px;max-width:52ch;margin:0 auto}
+.card{--c:#444;width:clamp(56px,11vw,74px);aspect-ratio:2/3;border-radius:12px;border:3px solid #fff;background:var(--c);color:#fff;position:relative;display:grid;place-items:center;padding:0;flex:none;box-shadow:0 4px 10px rgba(0,0,0,.35);transition:transform .12s}
+.card.r{--c:var(--r)}.card.y{--c:var(--y)}.card.g{--c:var(--g)}.card.b{--c:var(--b)}
+.card.w{--c:#24101b;background:conic-gradient(from 45deg,var(--r) 0 25%,var(--y) 0 50%,var(--g) 0 75%,var(--b) 0)}
+.card b{width:72%;aspect-ratio:1;border-radius:50%;background:#fff;color:var(--c);display:grid;place-items:center;font:800 clamp(22px,4.4vw,30px)/1 "Baloo 2"}
+.card.w b{background:#24101b;color:#fff}
+.card b svg{width:62%;height:62%}
+.card i{position:absolute;font:800 13px/1 "Baloo 2";font-style:normal;top:5px;left:6px}
+.card i:last-child{top:auto;left:auto;bottom:5px;right:6px;transform:rotate(180deg)}
+.card i svg{width:12px;height:12px}
+.card.lg{width:clamp(80px,16vw,104px)}
+.back{width:clamp(70px,14vw,92px);aspect-ratio:2/3;border-radius:12px;border:3px solid #fbefe6;background:repeating-linear-gradient(45deg,#2a0d18 0 8px,#4a1428 8px 16px);display:grid;place-items:center;box-shadow:4px 4px 0 #1a0710,8px 8px 0 #12050b}
+.back span{background:var(--acc);color:#2a0d12;font:800 16px "Baloo 2";padding:4px 10px;border-radius:999px}
+.cm.playing{padding-bottom:clamp(150px,24vw,200px)}
+.hand{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;justify-content:center;align-items:flex-end;height:clamp(120px,20vw,170px);overflow:hidden;padding-top:40px;pointer-events:none;background:linear-gradient(rgba(25,5,14,0),rgba(25,5,14,.75))}
+.hand .card{pointer-events:auto;width:clamp(76px,14vw,104px);margin-left:calc(-1*var(--ov,0px));transform-origin:50% 180%;transform:translateY(calc(var(--dy) + 42%)) rotate(var(--a));transition:transform .18s ease,box-shadow .18s}
+.hand .card:first-child{margin-left:0}
+.hand .card:hover,.hand .card:focus-visible{transform:translateY(calc(var(--dy) + 4%)) rotate(var(--a));z-index:3}
+.hand .card.ok{box-shadow:0 0 0 3px var(--moon),0 8px 16px rgba(0,0,0,.45)}
+.hand .card.ok:hover,.hand .card.ok:focus-visible{transform:translateY(calc(var(--dy) - 2%)) rotate(var(--a)) scale(1.05)}
+.hand .card.no{filter:brightness(.6)}
+.hand .card:disabled{cursor:default}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.say1{background:var(--moon);color:#2a0d12}
+.shade{position:fixed;inset:0;background:rgba(10,3,8,.7);display:grid;place-items:center;z-index:10;padding:16px}
+.dlg{background:#2b1522;border:1px solid var(--line);border-radius:24px;padding:24px;text-align:center;max-width:420px;width:100%}
+.cols4{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.cols4 button{min-height:72px;border-radius:16px;border:3px solid #fff;font:800 20px "Baloo 2";color:#fff}
+.setup{max-width:640px;margin:0 auto;text-align:center}
+.seg{display:inline-flex;gap:8px;margin:16px 0}
+.seg button{min-width:56px;min-height:48px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-weight:700}
+.seg button.on{background:var(--moon);color:#2a0d12}
+.rules{text-align:left;color:var(--mut);margin:18px auto 0;max-width:52ch;padding-left:20px}
+.score{color:var(--mut);font-size:14px;text-align:center;margin-top:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><a class="logo" href="#">Bàn chơi</a><span class="where" id="where"></span></header>
+<main id="app"><section class="band"><p>Đang mở bàn chơi…</p></section></main>
+<script>
+{
+const app=document.getElementById('app'),where=document.getElementById('where');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let S;
+
+/* ---------- Narrator voice ---------- */
+function speak(t){if(!S.tts)return;try{const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,''));u.lang='vi-VN';u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}}
+
+/* ---------- Ma Sói ---------- */
+const ROLES={
+ wolf:{n:'Ma sói',d:'Mỗi đêm cùng bầy thức dậy chọn một người để cắn. Phe sói thắng khi số sói bằng số người còn lại.'},
+ seer:{n:'Tiên tri',d:'Mỗi đêm chỉ vào một người để biết họ có phải sói hay không.'},
+ guard:{n:'Bảo vệ',d:'Mỗi đêm che chở một người khỏi nanh sói. Không được chọn cùng một người hai đêm liền.'},
+ witch:{n:'Phù thủy',d:'Có một bình cứu người bị cắn và một bình độc giết một người. Mỗi bình chỉ dùng một lần.'},
+ hunter:{n:'Thợ săn',d:'Khi chết được bắn chết theo một người bất kỳ.'},
+ villager:{n:'Dân làng',d:'Không có năng lực ban đêm. Ban ngày thảo luận và bỏ phiếu để tìm ra sói.'}};
+const SPECIAL=['wolf','seer','guard','witch','hunter'];
+const ICON={
+ wolf:'<path d="M10 8l12 14h20L54 8l2 24c0 13-11 24-24 26C19 56 8 45 8 32z" fill="#3a2230"/><path d="M22 34l6 3-6 2zM42 34l-6 3 6 2z" fill="#ffd166"/><path d="M27 46h10l-5 6z" fill="#1a0b0b"/>',
+ seer:'<path d="M4 32C12 18 22 12 32 12s20 6 28 20c-8 14-18 20-28 20S12 46 4 32z" fill="#6b5bb5"/><circle cx="32" cy="32" r="11" fill="#f4ecd2"/><circle cx="32" cy="32" r="5" fill="#141a3a"/>',
+ guard:'<path d="M32 5l23 8v17c0 14-10 25-23 29C19 55 9 44 9 30V13z" fill="#2f6fe0"/><path d="M32 13l15 5v12c0 9-6 16-15 19z" fill="#8fb3ff"/>',
+ witch:'<path d="M26 6h12v5h-2v11l13 21c3 6-1 13-8 13H23c-7 0-11-7-8-13l13-21V11h-2z" fill="#7b3f9e"/><path d="M18 42h28l3 5c2 4-1 7-5 7H20c-4 0-7-3-5-7z" fill="#46d39a"/><circle cx="28" cy="36" r="2" fill="#46d39a"/>',
+ hunter:'<circle cx="32" cy="32" r="22" fill="none" stroke="#c46a2f" stroke-width="6"/><circle cx="32" cy="32" r="6" fill="#c46a2f"/><path d="M32 2v14M32 48v14M2 32h14M48 32h14" stroke="#3a2230" stroke-width="5"/>',
+ villager:'<path d="M8 30L32 10l24 20z" fill="#c4553a"/><path d="M13 29h38v25H13z" fill="#e7c99a"/><path d="M27 38h10v16H27z" fill="#6b3a24"/><path d="M17 34h7v6h-7z" fill="#ffd166"/>'};
+const icon=r=>`<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[r]}</svg>`;
+const SAY={sleep:'Trời tối rồi. Cả làng nhắm mắt lại.',guard:'Bảo vệ mở mắt. Hãy chọn người cần bảo vệ đêm nay.',wolf:'Ma sói mở mắt. Hãy thống nhất chọn người để cắn.',seer:'Tiên tri mở mắt. Hãy chọn người muốn soi.',witch:'Phù thủy mở mắt.'};
+
+function suggest(n){return{wolf:n<=6?1:n<=9?2:n<=12?3:4,seer:1,guard:n>=6?1:0,witch:n>=7?1:0,hunter:n>=9?1:0}}
+function wsNew(){const names=store.get('bc-names',null)||Array.from({length:8},(_,i)=>'Người chơi '+(i+1));return{phase:'setup',setup:{names,counts:suggest(names.length),reveal:true},players:[],log:[]}}
+const W=()=>S.ws;
+const nm=i=>`<b>${esc(W().players[i].name)}</b>`;
+const rl=i=>W().reveal?` (${ROLES[W().players[i].role].n})`:'';
+
+function wsSetup(w){const st=w.setup,n=st.names.length,sp=SPECIAL.reduce((a,r)=>a+st.counts[r],0);
+ return `<div class="status"><b>Chuẩn bị ván mới</b></div>
+ <p class="lead">Đặt điện thoại giữa bàn. Ứng dụng làm quản trò: chia vai bằng cách chuyền máy, gọi từng vai ban đêm, đếm giờ thảo luận và kiểm phiếu ban ngày.</p>
+ <div class="cols">
+  <div class="panel"><h3>Người chơi · ${n}</h3>
+   ${st.names.map((x,i)=>`<div class="prow"><input id="pn${i}" data-i="${i}" value="${esc(x)}" aria-label="Tên người chơi ${i+1}" maxlength="20"><button data-act="ws-del" data-i="${i}" aria-label="Xoá">×</button></div>`).join('')}
+   <button class="ghost" data-act="ws-add">Thêm người</button>
+  </div>
+  <div class="panel"><h3>Vai trong ván</h3>
+   ${SPECIAL.map(r=>`<div class="rrow">${icon(r)}<div>${ROLES[r].n}<small>${ROLES[r].d}</small></div><div class="step"><button data-act="ws-cnt" data-r="${r}" data-d="-1" aria-label="Bớt ${ROLES[r].n}">−</button><b>${st.counts[r]}</b><button data-act="ws-cnt" data-r="${r}" data-d="1" aria-label="Thêm ${ROLES[r].n}">+</button></div></div>`).join('')}
+   <div class="rrow">${icon('villager')}<div>Dân làng<small>Phần còn lại sau các vai trên.</small></div><div class="step"><b>${Math.max(0,n-sp)}</b></div></div>
+   <label class="chk"><input type="checkbox" id="reveal" ${st.reveal?'checked':''}> Lật vai người chết</label>
+   <label class="chk"><input type="checkbox" id="tts" ${S.tts?'checked':''}> Đọc to lời quản trò</label>
+   <button class="ghost" data-act="ws-suggest">Gợi ý theo số người</button>
+  </div>
+ </div>
+ <div class="acts"><button class="btn big" data-act="ws-start">Chia vai</button></div><p class="err" id="err"></p>`}
+
+function pickList(w,show,off=()=>false){return `<div class="picks">${w.players.map((p,i)=>!p.alive||!show(p,i)?'':`<button class="pick${w.sel===i?' on':''}" data-act="ws-sel" data-i="${i}" ${off(p,i)?'disabled':''}>${esc(p.name)}</button>`).join('')}</div>`}
+const scene=(t,say,body='',acts='')=>`<div class="scene"><h2>${t}</h2><p class="say">${say}</p>${body}<div class="acts">${acts}</div></div>`;
+const B=(act,label,dis=false,cls='btn')=>`<button class="${cls}" data-act="${act}" ${dis?'disabled':''}>${label}</button>`;
+const logBox=w=>w.log.length?`<details><summary>Nhật ký ván (${w.log.length})</summary><ol class="log">${w.log.map(x=>`<li>${x}</li>`).join('')}</ol></details>`:'';
+const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+
+function wsBody(w){
+ if(w.phase==='deal'){const i=w.deal,p=w.players[i];
+  if(!w.shown)return scene(`Chia vai · ${i+1}/${w.players.length}`,`Chuyền máy cho ${nm(i)}. Những người khác đừng nhìn.`,'',B('ws-show',`Tôi là ${esc(p.name)}, xem vai`,false,'btn big'));
+  const mates=p.role==='wolf'?w.players.filter((q,j)=>q.role==='wolf'&&j!==i).map(q=>esc(q.name)):[];
+  return scene(`Vai của ${esc(p.name)}`,'Nhớ kỹ rồi ẩn đi trước khi chuyền máy.',`<div class="rolecard ${p.role==='wolf'?'wolf':''}">${icon(p.role)}<h2>${ROLES[p.role].n}</h2><p>${ROLES[p.role].d}</p>${p.role==='wolf'?`<p style="margin-top:10px"><b>Đồng bọn:</b> ${mates.join(', ')||'bạn là sói duy nhất'}</p>`:''}</div>`,B('ws-hide',i===w.players.length-1?'Ẩn vai, mọi người đi ngủ':'Ẩn vai và chuyền máy',false,'btn big'))}
+ if(w.phase==='night'){const st=w.steps[w.step],pk=w.picks;
+  if(st==='sleep')return scene(`Đêm thứ ${w.night}`,SAY.sleep+' Đặt máy giữa bàn, chỉ người được gọi mới mở mắt.','',B('ws-next','Bắt đầu gọi vai',false,'btn big'));
+  if(st==='guard')return scene('Bảo vệ',SAY.guard,pickList(w,()=>true,(p,i)=>i===w.lastGuard)+(w.lastGuard!=null?'<p class="hint">Người bị gạch đã được bảo vệ đêm trước.</p>':''),B('ws-ok','Xác nhận',w.sel==null));
+  if(st==='wolf')return scene('Ma sói',SAY.wolf,pickList(w,p=>p.role!=='wolf'),B('ws-ok','Cắn người này',w.sel==null));
+  if(st==='seer'){if(pk.seer==null)return scene('Tiên tri',SAY.seer,pickList(w,p=>p.role!=='seer'),B('ws-ok','Soi người này',w.sel==null));
+   const bad=w.players[pk.seer].role==='wolf';return scene('Tiên tri','Kết quả chỉ dành cho Tiên tri:',`<div class="reveal ${bad?'bad':'good'}">${esc(w.players[pk.seer].name)} ${bad?'LÀ MA SÓI':'không phải sói'}</div>`,B('ws-next','Tiên tri nhắm mắt'))}
+  if(st==='witch'){const v=pk.wolf,po=w.potions;
+   const heal=po.heal&&v!=null?`<button class="toggle${pk.save?' on':''}" data-act="ws-save">${pk.save?'Sẽ cứu':'Dùng bình cứu cho'} ${esc(w.players[v].name)}</button>`:`<p class="hint">${po.heal?'Không ai bị cắn.':'Bình cứu đã dùng.'}</p>`;
+   const kill=po.kill?`<p class="hint" style="margin-top:20px">Bình độc: chạm một người để đầu độc, chạm lại để bỏ chọn.</p>${pickList(w,()=>true)}`:'<p class="hint">Bình độc đã dùng.</p>';
+   return scene('Phù thủy',`Phù thủy mở mắt. Đêm nay sói cắn ${v!=null?nm(v):'không ai'}.`,heal+kill,B('ws-ok','Xong, phù thủy nhắm mắt'))}
+ }
+ if(w.phase==='day'){const t=w.timer;return scene(`Ngày thứ ${w.night}`,w.news,`<div class="timer${t.left<=30?' low':''}" id="tm">${fmt(t.left)}</div><div class="acts" style="margin-top:4px">${B('ws-t-','−30 giây',false,'ghost')}${B('ws-trun',t.run?'Tạm dừng':'Bắt đầu thảo luận',false,'ghost')}${B('ws-t+','+30 giây',false,'ghost')}</div>${logBox(w)}`,B('ws-vote','Bỏ phiếu',false,'btn big'))}
+ if(w.phase==='vote')return scene('Bỏ phiếu','Cả làng chỉ tay cùng lúc. Chọn người bị nhiều phiếu nhất.',pickList(w,()=>true),B('ws-hang','Treo cổ người này',w.sel==null)+B('ws-nohang','Không treo ai',false,'ghost'));
+ if(w.phase==='verdict')return scene('Kết quả',w.news,logBox(w),B('ws-night','Đi ngủ',false,'btn big'));
+ if(w.phase==='hunter')return scene('Thợ săn',`${nm(w.hunter)} là Thợ săn và đã chết. Hãy chọn một người để bắn theo.`,pickList(w,(p,i)=>i!==w.hunter),B('ws-shoot','Bắn',w.sel==null)+B('ws-noshoot','Không bắn',false,'ghost'));
+ if(w.phase==='end')return scene(w.winner==='wolf'?'Phe Ma sói thắng':'Dân làng thắng',w.winner==='wolf'?'Sói đã áp đảo cả làng.':'Mọi con sói đã bị tiêu diệt.',`<div class="roster">${w.players.map(p=>`<div class="${p.alive?'':'dead'}">${icon(p.role)}<span>${esc(p.name)}<small>${ROLES[p.role].n}${p.alive?'':' · đã chết'}</small></span></div>`).join('')}</div>${logBox(w)}`,B('ws-again','Chơi lại cùng nhóm này',false,'btn big')+`<a class="ghost" href="#" style="display:inline-flex;align-items:center;text-decoration:none">Về trang chủ</a>`);
+ return ''}
+
+function wsView(){const w=W();
+ const head=w.phase==='setup'?wsSetup(w):`<div class="status"><b>${{deal:'Chia vai',night:'Ban đêm',day:'Ban ngày',vote:'Ban ngày',verdict:'Ban ngày',hunter:'Thợ săn',end:'Kết thúc'}[w.phase]}</b><span>Còn ${w.players.filter(p=>p.alive).length}/${w.players.length} người</span>${w.phase!=='end'?B('ws-quit','Huỷ ván',false,'ghost'):''}</div>${wsBody(w)}`;
+ return `<section class="band ws"><div class="deco" aria-hidden="true"></div><div class="wrap"><h1 style="margin-bottom:14px">Ma Sói</h1>${head}</div></section>`}
+
+function startNight(w){w.night++;const al=r=>w.players.some(p=>p.alive&&p.role===r);w.steps=['sleep',...(al('guard')?['guard']:[]),'wolf',...(al('seer')?['seer']:[]),...(al('witch')?['witch']:[])];w.step=0;w.picks={};w.sel=null;w.phase='night';w.timer.run=false;speak(`Đêm thứ ${w.night}. `+SAY.sleep)}
+function nextStep(w){const cur=w.steps[w.step];if(cur!=='sleep')speak(ROLES[cur].n+' nhắm mắt.');w.sel=null;w.step++;
+ if(w.step>=w.steps.length)return dawn(w);setTimeout(()=>speak(SAY[w.steps[w.step]]),cur==='sleep'?0:1800)}
+function kill(w,i){w.players[i].alive=false}
+function dawn(w){const pk=w.picks,d=[];
+ if(pk.wolf!=null&&pk.wolf!==pk.guard&&!pk.save)d.push(pk.wolf);
+ if(pk.poison!=null&&!d.includes(pk.poison))d.push(pk.poison);
+ w.lastGuard=pk.guard??null;d.forEach(i=>kill(w,i));
+ w.news=d.length?`Trời sáng. Đêm qua ${d.map(i=>nm(i)+rl(i)).join(' và ')} đã chết.`:'Trời sáng. Đêm qua không ai chết.';
+ w.log.push(`Đêm ${w.night}: `+(d.length?d.map(i=>esc(w.players[i].name)+rl(i)).join(', ')+' chết':'bình yên'));
+ setTimeout(()=>speak(w.news),1800);afterDeaths(w,d,'day')}
+function afterDeaths(w,d,next){const h=d.find(i=>w.players[i].role==='hunter');w.sel=null;
+ if(h!=null){w.hunter=h;w.after=next;w.phase='hunter';return}
+ finish(w,next)}
+function finish(w,next){const wolves=w.players.filter(p=>p.alive&&p.role==='wolf').length,rest=w.players.filter(p=>p.alive&&p.role!=='wolf').length;
+ if(!wolves||wolves>=rest){w.phase='end';w.winner=wolves?'wolf':'village';w.timer.run=false;speak(wolves?'Phe ma sói chiến thắng.':'Dân làng chiến thắng.');return}
+ w.phase=next;if(next==='day')w.timer={left:180,run:false}}
+
+function wsAct(a,el){const w=W(),i=+el.dataset.i;
+ switch(a){
+ case 'ws-add':if(w.setup.names.length<18){w.setup.names.push('Người chơi '+(w.setup.names.length+1));}break;
+ case 'ws-del':if(w.setup.names.length>4)w.setup.names.splice(i,1);break;
+ case 'ws-cnt':{const r=el.dataset.r,c=w.setup.counts;c[r]=Math.max(r==='wolf'?1:0,Math.min(r==='wolf'?6:1,c[r]+ +el.dataset.d));break}
+ case 'ws-suggest':w.setup.counts=suggest(w.setup.names.length);break;
+ case 'ws-start':{const st=w.setup,names=st.names.map((x,k)=>x.trim()||'Người chơi '+(k+1)),n=names.length,roles=[];
+  SPECIAL.forEach(r=>{for(let k=0;k<st.counts[r];k++)roles.push(r)});
+  const err=n<4?'Cần ít nhất 4 người.':roles.length>n?'Số vai đặc biệt nhiều hơn số người.':st.counts.wolf*2>=n?'Quá nhiều sói so với số người.':new Set(names).size<n?'Có hai người trùng tên.':'';
+  if(err){document.getElementById('err').textContent=err;return}
+  while(roles.length<n)roles.push('villager');shuffle(roles);store.set('bc-names',names);
+  Object.assign(w,{phase:'deal',players:names.map((name,k)=>({name,role:roles[k],alive:true})),deal:0,shown:false,night:0,log:[],potions:{heal:true,kill:true},lastGuard:null,reveal:st.reveal,timer:{left:180,run:false}});break}
+ case 'ws-show':w.shown=true;break;
+ case 'ws-hide':w.shown=false;w.deal++;if(w.deal>=w.players.length)startNight(w);break;
+ case 'ws-sel':w.sel=w.sel===i?null:i;break;
+ case 'ws-next':{if(w.steps[w.step]==='sleep'){w.step++;w.sel=null;speak(SAY[w.steps[w.step]]);break}nextStep(w);break}
+ case 'ws-ok':{const st=w.steps[w.step];
+  if(st==='guard')w.picks.guard=w.sel;
+  if(st==='wolf')w.picks.wolf=w.sel;
+  if(st==='seer'){w.picks.seer=w.sel;w.sel=null;break}
+  if(st==='witch'){if(w.picks.save)w.potions.heal=false;if(w.sel!=null&&w.potions.kill){w.picks.poison=w.sel;w.potions.kill=false}}
+  nextStep(w);break}
+ case 'ws-save':w.picks.save=!w.picks.save;break;
+ case 'ws-trun':w.timer.run=!w.timer.run;break;
+ case 'ws-t-':w.timer.left=Math.max(0,w.timer.left-30);break;
+ case 'ws-t+':w.timer.left+=30;break;
+ case 'ws-vote':w.phase='vote';w.sel=null;w.timer.run=false;speak('Bắt đầu bỏ phiếu.');break;
+ case 'ws-hang':{const k=w.sel;kill(w,k);w.news=`Làng đã treo cổ ${nm(k)}${rl(k)}.`;w.log.push(`Ngày ${w.night}: treo cổ ${esc(w.players[k].name)}${rl(k)}`);speak(w.news);afterDeaths(w,[k],'verdict');break}
+ case 'ws-nohang':w.news='Làng không treo cổ ai hôm nay.';w.log.push(`Ngày ${w.night}: không treo ai`);w.phase='verdict';break;
+ case 'ws-shoot':{const k=w.sel;kill(w,k);const t=` Thợ săn ${nm(w.hunter)} bắn chết ${nm(k)}${rl(k)}.`;w.news+=t;w.log.push(`Thợ săn bắn ${esc(w.players[k].name)}${rl(k)}`);speak(t);
+  const next=w.after;afterDeaths(w,[k],next);break}
+ case 'ws-noshoot':finish(w,w.after);break;
+ case 'ws-night':startNight(w);break;
+ case 'ws-quit':case 'ws-again':{const keep=w.phase==='end'||a==='ws-again'?w.players.map(p=>p.name):w.setup.names;S.ws=wsNew();S.ws.setup.names=keep.length?keep:S.ws.setup.names;S.ws.setup.counts=suggest(S.ws.setup.names.length);break}
+ }
+ render()}
+
+setInterval(()=>{const w=S&&S.ws;if(!w||w.phase!=='day'||!w.timer.run)return;w.timer.left=Math.max(0,w.timer.left-1);
+ const el=document.getElementById('tm');if(el){el.textContent=fmt(w.timer.left);el.classList.toggle('low',w.timer.left<=30)}
+ if(!w.timer.left){w.timer.run=false;speak('Hết giờ thảo luận.');if(S.view==='ma-soi')render()}},1000);
+
+/* ---------- Xếp Màu ---------- */
+const CN={r:'Đỏ',y:'Vàng',g:'Lá',b:'Dương'};
+const SYM={skip:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 18L18 6" stroke="currentColor" stroke-width="3"/></svg>',
+ rev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg>'};
+const VN={skip:'Mất lượt',rev:'Đảo chiều','+2':'Rút 2',wild:'Đổi màu','+4':'Đổi màu rút 4'};
+const cardName=(c,col)=>c.c==='w'?`${VN[c.v]} (chọn ${CN[col]})`:`${VN[c.v]||c.v} ${CN[c.c]}`;
+function cardHTML(c,attrs='',cls=''){const s=SYM[c.v]||(c.v==='wild'?'':c.v);const w=c.v==='wild'?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M12 2a10 10 0 0 1 10 10H12z" fill="#e5383b"/><path d="M22 12a10 10 0 0 1-10 10V12z" fill="#2f6fe0"/></svg>':s;
+ return `<button class="card ${c.c} ${cls}" ${attrs} aria-label="${c.c==='w'?VN[c.v]:(VN[c.v]||c.v)+' '+CN[c.c]}"><i>${s}</i><b>${w}</b><i>${s}</i></button>`}
+function newDeck(){const d=[];let id=0;for(const c of 'rygb'){d.push({c,v:'0',id:id++});for(const v of ['1','2','3','4','5','6','7','8','9','skip','rev','+2'])for(let k=0;k<2;k++)d.push({c,v,id:id++})}for(let k=0;k<4;k++){d.push({c:'w',v:'wild',id:id++});d.push({c:'w',v:'+4',id:id++})}return shuffle(d)}
+const BOTS=[{n:'Mèo Mun',h:'#f2b705'},{n:'Bác Gấu',h:'#ff7a59'},{n:'Cú Đêm',h:'#8fb3ff'}];
+const G=()=>S.cm;
+const top=g=>g.pile[g.pile.length-1];
+const canPlay=(g,c)=>c.c==='w'||c.c===g.color||c.v===top(g).v;
+const nextIdx=(g,k=1)=>((g.turn+g.dir*k)%g.ps.length+g.ps.length)%g.ps.length;
+function draw(g,p,n){for(let k=0;k<n;k++){if(!g.deck.length){const t=g.pile.pop();g.deck=shuffle(g.pile);g.pile=[t]}if(!g.deck.length)return;p.hand.push(g.deck.pop())}}
+function cmStart(n){const deck=newDeck(),ps=[{name:'Bạn',bot:false,hand:[]},...BOTS.slice(0,n).map(b=>({name:b.n,h:b.h,bot:true,hand:[]}))];
+ for(let k=0;k<7;k++)ps.forEach(p=>p.hand.push(deck.pop()));
+ let i=deck.length-1;while(!/^\d$/.test(deck[i].v))i--;const first=deck.splice(i,1)[0];
+ S.cm={phase:'play',nBots:n,ps,deck,pile:[first],color:first.c,turn:0,dir:1,drawn:null,said:false,pick:null,msg:'Lá đầu tiên đã lật. Bạn đi trước.'};sortHand(S.cm.ps[0])}
+function sortHand(p){const o='rygbw';p.hand.sort((a,b)=>o.indexOf(a.c)-o.indexOf(b.c)||String(a.v).localeCompare(String(b.v),undefined,{numeric:true}))}
+function play(g,pi,hi,col){const p=g.ps[pi],c=p.hand.splice(hi,1)[0];g.pile.push(c);g.color=c.c==='w'?col:c.c;
+ let note=`${pi?esc(p.name):'Bạn'} đánh ${cardName(c,g.color)}`;
+ if(!p.hand.length){g.phase='over';g.winner=pi;g.msg=note+'.';if(!pi)S.wins=(S.wins||0)+1;else S.losses=(S.losses||0)+1;store.set('bc-score',[S.wins||0,S.losses||0]);return}
+ if(p.hand.length===1){if(p.bot||g.said)note+=`, ${pi?'báo':'bạn báo'} còn 1 lá`;else{draw(g,p,2);note+=' nhưng quên báo, phạt rút 2'}}
+ g.said=false;let k=1;
+ if(c.v==='skip')k=2;
+ else if(c.v==='rev'){g.dir*=-1;if(g.ps.length===2)k=2}
+ else if(c.v==='+2'||c.v==='+4'){const m=c.v==='+2'?2:4,t=g.ps[nextIdx(g)];draw(g,t,m);note+=`. ${t.bot?esc(t.name):'Bạn'} rút ${m} và mất lượt`;k=2}
+ g.turn=nextIdx(g,k);g.drawn=null;g.msg=note+'.';if(!g.ps[0].bot)sortHand(g.ps[0])}
+let botTimer=null;
+function after(){render();clearTimeout(botTimer);const g=G();if(g&&g.phase==='play'&&g.ps[g.turn].bot)botTimer=setTimeout(botMove,1100)}
+function botMove(){const g=G();if(!g||g.phase!=='play')return;const p=g.ps[g.turn];if(!p.bot)return;
+ let opts=p.hand.map((c,i)=>({c,i})).filter(o=>canPlay(g,o.c));
+ if(!opts.length){draw(g,p,1);const c=p.hand[p.hand.length-1];if(c&&canPlay(g,c))opts=[{c,i:p.hand.length-1}];else{g.msg=`${esc(p.name)} rút 1 lá và bỏ lượt.`;g.turn=nextIdx(g);return after()}}
+ const nx=g.ps[nextIdx(g)].hand.length;
+ const sc=o=>o.c.v==='+4'?1:o.c.v==='wild'?2:['+2','skip','rev'].includes(o.c.v)?(nx<=2?9:5):6+(o.c.c===g.color?1:0);
+ opts.sort((a,b)=>sc(b)-sc(a));const o=opts[0];let col;
+ if(o.c.c==='w'){const n={r:0,y:0,g:0,b:0};p.hand.forEach(c=>{if(c.c!=='w')n[c.c]++});col=Object.keys(n).sort((a,b)=>n[b]-n[a]||Math.random()-.5)[0]}
+ play(g,g.turn,o.i,col);after()}
+
+function cmView(){const g=G();
+ if(!g||g.phase==='setup'){const n=g?.nBots||3;return `<section class="band cm"><div class="wrap setup"><h1>Xếp Màu</h1>
+  <p class="lead" style="margin:10px auto 0;max-width:52ch;color:var(--mut)">Đánh bài theo màu hoặc theo số, ai hết bài trước thì thắng. Chơi với máy ngay trên điện thoại này.</p>
+  <div class="seg" role="group" aria-label="Số đối thủ">${[1,2,3].map(k=>`<button class="${k===n?'on':''}" data-act="cm-n" data-n="${k}">${k} máy</button>`).join('')}</div>
+  <div><button class="btn big" data-act="cm-start">Chia bài</button></div>
+  <ol class="rules"><li>Mỗi người 7 lá. Đánh lá cùng màu hoặc cùng số/ký hiệu với lá trên cùng.</li><li>Không đánh được thì rút 1 lá; lá vừa rút đánh được thì đánh luôn, không thì qua lượt.</li><li>Mất lượt: người kế bị bỏ qua. Đảo chiều: đổi chiều đánh. Rút 2: người kế rút 2 và mất lượt.</li><li>Đổi màu: chọn màu mới. Đổi màu rút 4: chọn màu, người kế rút 4 và mất lượt.</li><li>Còn 2 lá thì bấm Báo trước khi đánh, quên báo bị phạt rút 2.</li></ol>
+  ${S.wins||S.losses?`<p class="score">Thành tích của bạn: thắng ${S.wins||0}, thua ${S.losses||0}</p>`:''}</div></section>`}
+ const me=g.ps[0],myTurn=g.phase==='play'&&g.turn===0&&g.pick==null;
+ const opps=g.ps.slice(1).map((p,k)=>`<div class="opp${g.turn===k+1&&g.phase==='play'?' turn':''}"><span class="ava" style="background:${p.h}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b><br><span class="fan">${'<i></i>'.repeat(Math.min(p.hand.length,9))}</span></span><span class="cnt">${p.hand.length} lá${p.hand.length===1?' · báo!':''}</span></div>`).join('');
+ const n=me.hand.length,mid=(n-1)/2,cw=Math.max(76,Math.min(104,innerWidth*.14)),room=Math.min(innerWidth,1100)-32;
+ const stepX=n>1?Math.min(cw*.62,(room-cw)/(n-1)):cw,ov=Math.max(0,cw-stepX),spread=Math.min(5,44/Math.max(n,1));
+ const hand=me.hand.map((c,i)=>{const ok=myTurn&&canPlay(g,c)&&(g.drawn==null||g.drawn===c.id),d=i-mid;
+  return cardHTML(c,`data-act="cm-play" data-i="${i}" ${myTurn?'':'disabled'} style="--a:${(d*spread).toFixed(1)}deg;--dy:${(Math.abs(d)**2*spread*.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`,myTurn?(ok?'ok':'no'):'')}).join('');
+ const dirTxt=g.ps.length>2?(g.dir===1?'Chiều: Bạn → '+esc(g.ps[1].name):'Chiều: Bạn → '+esc(g.ps[g.ps.length-1].name)):'';
+ const t=top(g);
+ return `<section class="band cm playing"><div class="wrap">
+  <div class="opps">${opps}</div>
+  <div class="center">
+   <button class="deck" data-act="cm-draw" ${myTurn&&g.drawn==null?'':'disabled'}><span class="back"><span>Rút</span></span>${g.deck.length} lá</button>
+   <div class="now">${cardHTML(t,'tabindex="-1" aria-disabled="true"','lg')}<span class="chip"><i style="background:var(--${g.color})"></i>Màu ${CN[g.color]}</span>${dirTxt?`<span>${dirTxt}</span>`:''}</div>
+  </div>
+  <p class="msg" aria-live="polite">${g.msg}${g.phase==='play'?(g.turn===0?' <b>Đến lượt bạn.</b>':` Lượt của ${esc(g.ps[g.turn].name)}…`):''}</p>
+  <div class="hand" aria-label="Bài của bạn">${hand}</div>
+  <div class="ctl">${myTurn&&me.hand.length===2&&!g.said?B('cm-say','Báo còn 1 lá',false,'btn say1'):''}${g.said&&myTurn?'<span class="chip">Đã báo</span>':''}${myTurn&&g.drawn!=null?B('cm-pass','Bỏ lượt',false,'ghost'):''}${B('cm-new','Ván mới',false,'ghost')}</div>
+  <p class="score">Bạn có ${me.hand.length} lá · thắng ${S.wins||0}, thua ${S.losses||0}</p>
+ </div>
+ ${g.pick!=null?`<div class="shade"><div class="dlg" role="dialog" aria-label="Chọn màu"><h2>Chọn màu mới</h2><div class="cols4">${'rygb'.split('').map(c=>`<button data-act="cm-col" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-act="cm-cancel">Đánh lá khác</button></div></div>`:''}
+ ${g.phase==='over'?`<div class="shade"><div class="dlg" role="dialog" aria-label="Kết thúc ván"><h2>${g.winner?esc(g.ps[g.winner].name)+' thắng ván này':'Bạn thắng!'}</h2><p>${g.msg}</p><div class="acts"><button class="btn big" data-act="cm-again">Ván mới</button><a class="ghost" href="#" style="display:inline-flex;align-items:center;text-decoration:none">Về trang chủ</a></div></div></div>`:''}
+ </section>`}
+
+function cmAct(a,el){let g=G();
+ switch(a){
+ case 'cm-n':S.cm={phase:'setup',nBots:+el.dataset.n};break;
+ case 'cm-start':cmStart(g?.nBots||3);break;
+ case 'cm-again':cmStart(g.nBots);break;
+ case 'cm-new':S.cm={phase:'setup',nBots:g.nBots};clearTimeout(botTimer);break;
+ case 'cm-play':{if(g.turn!==0||g.phase!=='play')return;const i=+el.dataset.i,c=g.ps[0].hand[i];
+  if(g.drawn!=null&&c.id!==g.drawn){g.msg='Chỉ được đánh lá vừa rút, hoặc bỏ lượt.';break}
+  if(!canPlay(g,c)){g.msg=`Lá này không khớp. Cần màu ${CN[g.color]} hoặc ${VN[top(g).v]||'số '+top(g).v}.`;break}
+  if(c.c==='w'){g.pick=i;break}
+  play(g,0,i);break}
+ case 'cm-col':play(g,0,g.pick,el.dataset.c);g.pick=null;break;
+ case 'cm-cancel':g.pick=null;break;
+ case 'cm-draw':{if(g.turn!==0||g.drawn!=null)return;const me=g.ps[0];draw(g,me,1);const c=me.hand[me.hand.length-1];
+  if(c&&canPlay(g,c)){g.drawn=c.id;g.msg=`Bạn rút được ${cardName(c,c.c==='w'?'r':c.c).replace(/ \(chọn.*\)/,'')}. Đánh luôn hoặc bỏ lượt.`;sortHand(me)}
+  else{g.msg='Bạn rút 1 lá, không đánh được nên qua lượt.';sortHand(me);g.turn=nextIdx(g)}break}
+ case 'cm-pass':g.drawn=null;g.msg='Bạn bỏ lượt.';g.turn=nextIdx(g);break;
+ case 'cm-say':g.said=true;break;
+ }
+ after()}
+
+/* ---------- Home ---------- */
+const wolfArt=`<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1130"/><stop offset="1" stop-color="#2d3c7c"/></linearGradient></defs>
+<rect width="400" height="240" fill="url(#sk)"/><circle cx="300" cy="72" r="62" fill="#f4ecd2" opacity=".1"/><circle cx="300" cy="72" r="38" fill="#f4ecd2"/><circle cx="288" cy="62" r="7" fill="#e4d9b6"/><circle cx="312" cy="84" r="5" fill="#e4d9b6"/>
+${[[40,30],[90,60],[150,24],[200,50],[360,30],[240,90],[30,90],[120,100]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6" fill="#fff"/>`).join('')}
+<path d="M0 170C60 140 120 150 180 160S320 130 400 150V240H0z" fill="#1e2a5c"/>
+${[[210,150],[240,146],[275,142],[330,138]].map(([x,y])=>`<path d="M${x} ${y}l10-10 10 10v14h-20z" fill="#141c44"/><rect x="${x+7}" y="${y+4}" width="6" height="6" fill="#ffd166"/>`).join('')}
+<path d="M0 200C80 180 140 190 200 205S330 215 400 200V240H0z" fill="#0f1633"/>
+<path d="M30 240C40 200 70 178 120 176S170 200 175 240z" fill="#080c22"/>
+<g transform="translate(70 92) scale(1.05)" fill="#080c22"><path d="M10 95C2 92 2 80 12 78s18-6 24-22l16-24 4-14-2-14 8 9 3-4 2 10 18-8 3 3-10 13-6 8c-2 10-2 20-3 30l1 32h-9l-1-26-12 6-2 20H40l1-20c-10 4-20 6-31 8z"/></g></svg>`;
+const fanArt=`<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="fe" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#8a2549"/><stop offset="1" stop-color="#3d0d20"/></radialGradient></defs><rect width="400" height="240" fill="url(#fe)"/>
+<ellipse cx="200" cy="225" rx="150" ry="18" fill="#000" opacity=".25"/>
+${[['#e5383b','7',-32],['#f2b705','+2',-16],['#22a55b','3',0],['#2f6fe0','9',16],['w','',32]].map(([c,v,a])=>`<g transform="rotate(${a} 200 300)"><rect x="166" y="58" width="68" height="102" rx="10" fill="${c==='w'?'#24101b':c}" stroke="#fff" stroke-width="4"/>${c==='w'?`<circle cx="200" cy="109" r="24" fill="#e5383b"/><path d="M200 85a24 24 0 0 1 24 24h-24z" fill="#f2b705"/><path d="M224 109a24 24 0 0 1-24 24v-24z" fill="#22a55b"/><path d="M200 133a24 24 0 0 1-24-24h24z" fill="#2f6fe0"/>`:`<circle cx="200" cy="109" r="25" fill="#fff"/><text x="200" y="120" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="30" fill="${c}">${v}</text>`}</g>`).join('')}</svg>`;
+function homeView(){return `<section class="band hero"><div class="wrap"><h1>Bàn chơi</h1><p>Board game cho cả nhóm, chỉ cần một chiếc điện thoại đặt giữa bàn. Không cần bộ bài, không cần quản trò.</p></div></section>
+ <section class="band" style="padding-top:0"><div class="wrap"><div class="games">
+  <a class="game" href="#ma-soi">${wolfArt}<div><span style="flex:1 1 220px"><h2>Ma Sói</h2><p>4–18 người · quản trò tự động · chuyền máy xem vai</p></span><span class="go">Chơi</span></div></a>
+  <a class="game" href="#xep-mau">${fanArt}<div><span style="flex:1 1 220px"><h2>Xếp Màu</h2><p>Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi với 1–3 máy</p></span><span class="go">Chơi</span></div></a>
+ </div><p class="more">Thêm game mới sẽ xuất hiện ở đây.</p></div></section>`}
+
+/* ---------- Router ---------- */
+function render(){const v=S.view;where.textContent=v==='ma-soi'?'· Ma Sói':v==='xep-mau'?'· Xếp Màu':'';
+ const ae=document.activeElement,fid=ae&&ae.id;
+ app.innerHTML=v==='ma-soi'?wsView():v==='xep-mau'?cmView():homeView();
+ if(fid){const f=document.getElementById(fid);if(f&&f.tagName==='INPUT'){f.focus()}}}
+function route(){const h=location.hash.slice(1);const v=['ma-soi','xep-mau'].includes(h)?h:'home';if(v!==S.view){S.view=v;window.scrollTo(0,0)}render();if(v==='xep-mau')after()}
+addEventListener('hashchange',route);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;if(a.startsWith('ws-'))wsAct(a,b);else if(a.startsWith('cm-'))cmAct(a,b)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('pn')){W().setup.names[+t.dataset.i]=t.value}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='tts'){S.tts=t.checked;store.set('bc-tts',S.tts);if(S.tts)speak('Đã bật giọng quản trò.')}if(t.id==='reveal')W().setup.reveal=t.checked});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('pn'))document.querySelector('[data-act="ws-add"]')?.click()});
+
+function start(d){const sc=store.get('bc-score',[0,0]);
+ S=Object.assign({view:null,tts:store.get('bc-tts',false),wins:sc[0],losses:sc[1],ws:null,cm:null},d||{});
+ if(!S.ws)S.ws=wsNew();if(!S.cm)S.cm={phase:'setup',nBots:3};S.view=null;route()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
