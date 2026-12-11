@@ -1,4 +1,5 @@
 import { ROLES, SPECIAL, icon, CN, VN, cardHTML, wolfArt, fanArt } from './art.js';
+import { wsFx } from './fx-werewolf.js';
 import { cardFx, cardFxReset } from './fx-cards.js';
 import * as MT from './mien-tay.js';
 
@@ -35,7 +36,7 @@ function connect(code, game) {
     if (m.t === 'hello') store.set('tok-' + code, m.token);
     else if (m.t === 'state') {
       const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
-      const runFx = cardFx(S.view, m.view);
+      const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? m.view : null); // card animations read Xếp Màu views only
       if (S.view?.phase !== m.view?.phase || S.view?.step !== m.view?.step) S.ui = {};
       Object.assign(S, { room: m.room, view: m.view, me: m.me, skew: m.now - Date.now() });
       if (!wasTurn && (m.view?.myTurn || isMyColorTurn(m.view)) && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(150); } catch {}
@@ -221,6 +222,7 @@ function render() {
   $guide.dataset.g = gid || '';
   if (fid) document.getElementById(fid)?.focus?.();
   tickTimer();
+  if (S.route === 'room' && S.room?.game === 'ma-soi') wsFx(S.view, S.room.code);
 }
 function route() {
   const h = location.hash.slice(1);
