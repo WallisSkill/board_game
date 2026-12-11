@@ -8,8 +8,13 @@ export const ROLES = {
   villager: { n: 'Dân làng', d: 'Không có năng lực ban đêm. Ban ngày thảo luận và bỏ phiếu để tìm ra sói.' },
 };
 export const SPECIAL = ['wolf', 'seer', 'guard', 'witch', 'hunter'];
+// The full Ma Sói role pool (names, descriptions) lives in ws-roles.js and its icons in ws-icons.js.
+import { ROLES as WS_ROLES } from './ws-roles.js';
+import { WS_ICONS } from './ws-icons.js';
+Object.assign(ROLES, WS_ROLES);
 
 const ICON = {
+  ...WS_ICONS,
   wolf: '<path d="M10 8l12 14h20L54 8l2 24c0 13-11 24-24 26C19 56 8 45 8 32z" fill="#3a2230"/><path d="M22 34l6 3-6 2zM42 34l-6 3 6 2z" fill="#ffd166"/><path d="M27 46h10l-5 6z" fill="#1a0b0b"/>',
   seer: '<path d="M4 32C12 18 22 12 32 12s20 6 28 20c-8 14-18 20-28 20S12 46 4 32z" fill="#6b5bb5"/><circle cx="32" cy="32" r="11" fill="#f4ecd2"/><circle cx="32" cy="32" r="5" fill="#141a3a"/>',
   guard: '<path d="M32 5l23 8v17c0 14-10 25-23 29C19 55 9 44 9 30V13z" fill="#2f6fe0"/><path d="M32 13l15 5v12c0 9-6 16-15 19z" fill="#8fb3ff"/>',
