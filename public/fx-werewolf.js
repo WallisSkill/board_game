@@ -7,9 +7,10 @@
 // Painted art: an id listed in public/img/fx/manifest.js replaces the SVG drawing of that piece; the rest stay SVG.
 //   Backdrops (opaque, fill the screen, calm in the middle): night (no moon), dawn (no sun), lynch (gallows),
 //     win_wolf, win_village, win_other (tanner, cult or a draw); cardback (5:7)
-//   Sprites on black (a luminance mask drops the black): moon, sun, claw, shield, splash_heal, smoke_poison, muzzle
-//   Transparent sprites: candle (snuffed, over the dead) and one emblem per rarer role effect: white (white wolf),
-//     water (holy water), silence (talisman), lovers (heart), cult (sigil), bear (growling head)
+//   Glows on black (a luminance mask drops the black): moon, sun, claw, shield, splash_heal, smoke_poison, muzzle
+//   Solid pictures on black or transparent (the #wfx-key filter drops only the black and keeps deep colours):
+//     candle (beside the dead) and one emblem per rarer role effect: white (white wolf), water (holy water),
+//     silence (talisman), lovers (heart), cult (sigil), bear (growling head)
 import { icon } from './art.js';
 import { FX_IMG } from './img/fx/manifest.js';
 import { endTitle } from './ws-ui.js';
@@ -42,12 +43,15 @@ const preload = () => (warm ||= Object.values(FX_IMG).map((src) => Object.assign
 const card = (v, i, cls = '') => `<div class="wfx-card ${cls}"><div class="wfx-por">${portrait(v, i)}</div><b>${nameOf(v, i)}</b></div>`;
 
 /* ---------- Layer, queue and stages ---------- */
+// Opacity from colour strength: black turns transparent, while a pure red or purple stays solid.
+const KEY = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wfx-key" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 1.5 1.5 1.5 0 -.12"/></filter></svg>';
 let layer;
 function root() {
   if (layer?.isConnected) return layer;
   if (!document.getElementById('wfx-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'wfx-css', textContent: CSS }));
   layer = Object.assign(document.createElement('div'), { className: 'wfx' });
   layer.setAttribute('aria-live', 'polite');
+  layer.innerHTML = KEY;
   document.body.append(layer);
   return layer;
 }
@@ -194,7 +198,7 @@ async function showDead(q, qa) {
   for (const el of qa('.wfx-row .dead')) {
     await A(el, [{ opacity: 0, transform: 'translateY(30px) scale(.9)' }, { opacity: 1, transform: 'none' }], 450);
     await drawClaw(el.querySelector('.wfx-scr'), 230, 110);
-    A(el.querySelector('.wfx-candle'), [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.8 }], 900);
+    A(el.querySelector('.wfx-candle'), [{ opacity: 0 }, { opacity: 1 }], 600);
     A(el.querySelector('.wfx-card'), [{ filter: 'none' }, { filter: 'grayscale(.85) brightness(.75)' }], 600);
     A(el, [{ transform: 'none' }, { transform: 'rotate(-3deg)' }], 600);
     await A(el.querySelector('.wfx-tag'), [{ opacity: 0, transform: 'scale(1.6) rotate(-8deg)' }, { opacity: 1, transform: 'rotate(-8deg)' }], 300);
@@ -449,7 +453,7 @@ const CSS = `
 .wfx-growl>svg{width:60%;height:auto}
 /* painted art (public/img/fx): the luminance mask drops the black around sprites */
 .wfx-pic{display:block;width:100%;height:100%;background:var(--src) center/contain no-repeat;-webkit-mask:var(--src) center/contain no-repeat luminance;mask:var(--src) center/contain no-repeat luminance;pointer-events:none}
-.wfx-candle.wfx-pic,.wfx-emblem .wfx-pic,.wfx-growl .wfx-pic,.wfx-wolf .wfx-pic{-webkit-mask:none;mask:none} /* these are transparent already */
+.wfx-candle.wfx-pic,.wfx-emblem .wfx-pic,.wfx-growl .wfx-pic,.wfx-wolf .wfx-pic{-webkit-mask:none;mask:none;filter:url(#wfx-key)}
 .wfx-moon.img{background:none;box-shadow:none}.wfx-moon .wfx-pic{width:160%;height:160%;margin:-30%}
 .wfx-sun .wfx-pic{width:140%;height:auto;aspect-ratio:1;margin:-20%}
 .wfx-bgimg{position:absolute;inset:0}
@@ -458,7 +462,7 @@ const CSS = `
 .dawn.img .wfx-big,.win.img .wfx-big,.night.img .wfx-big{text-shadow:0 3px 20px rgba(0,0,0,.85)}
 .dawn.img .wfx-sub,.win.img .wfx-sub,.night.img .wfx-sub{text-shadow:0 1px 10px #000}
 .wfx-slash .wfx-pic,.wfx-claw .wfx-pic,.wfx-cclaw .wfx-pic,.wfx-scr .wfx-pic{background-size:100% 100%;-webkit-mask-size:100% 100%;mask-size:100% 100%}
-.wfx-pic.wfx-candle{position:absolute;left:14%;top:10%;width:72%;height:auto;aspect-ratio:1;opacity:0}
+.wfx-pic.wfx-candle{position:absolute;right:-24%;bottom:-8%;width:68%;height:auto;aspect-ratio:1;opacity:0}
 .wfx-pic.wfx-burst{position:absolute;left:-40%;top:-14%;width:180%;height:auto;aspect-ratio:1;opacity:0}
 .wfx-muzzle .wfx-pic{width:180%;height:auto;aspect-ratio:1;margin:-40%}
 .wfx-wolf .wfx-pic{height:auto;aspect-ratio:1}
