@@ -5,6 +5,9 @@ export const VN = { skip: 'Mất lượt', rev: 'Đảo chiều', '+1': 'Rút 1'
 export const WVN = { wild: 'Đổi màu', '+4': 'Đổi màu rút 4', 'w+2': 'Đổi màu rút 2', wcol: 'Săn màu', 'r+4': 'Ngược rút 4', '+6': 'Đổi màu rút 6', '+10': 'Đổi màu rút 10', roul: 'Vòng quay màu' };
 export const NIGHT = 'votp';
 
+// Extra class for cardHTML: night faces of "Hai mặt" (night colours, or a wild while the night side is up).
+export const nightCls = (c, side) => (c && (NIGHT.includes(c.c) || (c.c === 'w' && (c.v === 'wcol' || side === 'D'))) ? ' dk' : '');
+
 export const cardLabel = (c) => (c.c === 'w' ? WVN[c.v] || c.v : `${VN[c.v] || c.v} ${CN[c.c] || ''}`);
 // What a card matches by, for hints: "số 7", "Rút 2"...
 export const valName = (c) => (c.c === 'w' ? WVN[c.v] : VN[c.v] || 'số ' + c.v);
@@ -50,6 +53,7 @@ export function toggleNote(key, o) {
   if (o.nomercy && key === 'challenge') return { forced: false, note: 'Không áp dụng trong Không khoan nhượng.' };
   if (o.flip && key === 'stack') return { note: 'Hai mặt: Rút 1 đè Rút 1, Đổi màu rút 2 đè cả hai; Mặt Đêm Rút 5 đè Rút 5.' };
   if (o.flip && key === 'challenge') return { note: 'Hai mặt: áp dụng cho lá Đổi màu rút 2 ở Mặt Ngày.' };
+  if ((o.flip || o.nomercy) && key === 'noWildLast') return { note: `Áp dụng cho mọi lá đổi màu của chế độ này (${o.flip ? 'Đổi màu rút 2, Săn màu' : 'Ngược rút 4, Đổi màu rút 6/10, Vòng quay màu'}).` };
   return null;
 }
 export function modeRules(o) {

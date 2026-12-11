@@ -116,7 +116,7 @@ function human(g, p, st) {
 function runGame(mode, st) {
   const humans = 1 + rnd(3);
   const bots = Math.max(humans === 1 ? 1 : 0, rnd(Math.min(6, 9 - humans)));
-  const opts = { ...MODES[mode], bots, hand: 5 + rnd(6), stack: Math.random() < 0.7, challenge: Math.random() < 0.7, catchCall: Math.random() < 0.7 };
+  const opts = { ...MODES[mode], bots, hand: 5 + rnd(6), stack: Math.random() < 0.7, challenge: Math.random() < 0.7, catchCall: Math.random() < 0.7, noWildLast: Math.random() < 0.6 };
   const g = G.create(opts, Array.from({ length: humans }, (_, i) => ({ id: 'h' + i, name: 'Người ' + i })));
   assert(!!g.o.flip === (mode === 'flip') && !!g.o.nomercy === (mode === 'nomercy'), 'options lost');
   check(g, mode);
@@ -147,6 +147,12 @@ function runGame(mode, st) {
     for (const e of g.fx) if (e.seq > seq) st.fx[e.k] = (st.fx[e.k] || 0) + 1;
     seq = g.seq;
   }
+  // noWildLast: nobody may go out on a wild card.
+  const lastPlay = [...g.fx].reverse().find((e) => e.k === 'play');
+  if (g.o.noWildLast && lastPlay && g.ps[g.winner].hand.length === 0 && lastPlay.who === g.winner) {
+    assert(lastPlay.card.c !== 'w', `${mode}: won on a wild card with noWildLast`, g);
+    st.noWildWins++;
+  }
   st.games++;
   st.steps += steps;
   if (/Không ai đánh được/.test(g.msg)) st.stalls++;
@@ -157,7 +163,7 @@ function runGame(mode, st) {
 const DECKS = { classic: classicFaces(), flip: [...dayFaces(), ...nightFaces()], nomercy: mercyFaces() };
 let failed = false;
 for (const mode of Object.keys(MODES)) {
-  const st = { games: 0, steps: 0, refused: 0, stalls: 0, knockGames: 0, lastStanding: 0, fx: {}, botPlays: {}, humanPlays: {} };
+  const st = { games: 0, steps: 0, refused: 0, stalls: 0, noWildWins: 0, knockGames: 0, lastStanding: 0, fx: {}, botPlays: {}, humanPlays: {} };
   try {
     for (let i = 0; i < N; i++) runGame(mode, st);
     const values = [...new Set(DECKS[mode].map((f) => f.v))];
@@ -172,7 +178,7 @@ for (const mode of Object.keys(MODES)) {
     }
     if (mode !== 'nomercy') assert(!st.fx.out && !st.fx.swap && !st.fx.pass, `${mode}: no-mercy rules leaked into this mode`);
     if (mode !== 'flip') assert(!st.fx.flip, `${mode}: flip happened outside Hai mặt`);
-    console.log(`ok ${mode}: ${st.games} games, avg ${(st.steps / st.games).toFixed(0)} steps, ${st.stalls} stalemates, ${st.knockGames} with knock-outs (${st.lastStanding} won by last standing), ${st.refused} illegal human moves refused`);
+    console.log(`ok ${mode}: ${st.games} games, avg ${(st.steps / st.games).toFixed(0)} steps, ${st.stalls} stalemates, ${st.knockGames} with knock-outs (${st.lastStanding} won by last standing), ${st.refused} illegal human moves refused, ${st.noWildWins} wins checked for noWildLast`);
     console.log('   fx', JSON.stringify(st.fx));
   } catch (e) {
     failed = true;

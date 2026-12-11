@@ -15,7 +15,7 @@ const CATCH_WINDOW = 2200; // ms a forgotten call stays catchable before a bot m
 export const MERCY_LIMIT = 25; // "Không khoan nhượng": holding this many cards knocks you out
 
 export function defaults() {
-  return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, flip: false, nomercy: false };
+  return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, noWildLast: true, flip: false, nomercy: false };
 }
 export function cleanOpts(o) {
   const b = (v, d) => (v === undefined ? d : !!v);
@@ -26,6 +26,7 @@ export function cleanOpts(o) {
     stack: b(o.stack, true),
     challenge: b(o.challenge, true),
     catchCall: b(o.catchCall, true),
+    noWildLast: b(o.noWildLast, true),
     flip,
     nomercy: b(o.nomercy, false) && !flip, // the two modes do not combine
   };
@@ -67,7 +68,10 @@ const nextIdx = (g, k = 1) => stepFrom(g, g.turn, k);
 
 // While a draw penalty is pending, only a stacking card may be played: a draw card that draws at
 // least as many as the last one stacked (+2 on +2, +4 on +2 or +4, and so on).
-function canPlay(g, c) {
+// With noWildLast, a wild card of any kind can never be a player's last card.
+const wildLast = (g, c, p) => g.o.noWildLast && isWild(c) && p?.hand.length === 1;
+function canPlay(g, c, p) {
+  if (wildLast(g, c, p)) return false;
   if (g.pending) return stackOn(g) && drawN(c) > 0 && drawN(c) >= g.pending.m;
   return isWild(c) || c.c === g.color || c.v === top(g).v;
 }
@@ -311,7 +315,7 @@ function drawTurn(g, me) {
     const [c] = draw(g, P, 1);
     if (!c) break;
     n++;
-    if (canPlay(g, c)) got = c;
+    if (canPlay(g, c, P)) got = c;
   } while (!got && g.o.nomercy && P.hand.length < MERCY_LIMIT);
   if (n) fx(g, { k: 'draw', who: me, n });
   else g.idle++;
@@ -405,7 +409,8 @@ function doAct(g, pid, a) {
       const c = P.hand[a.i];
       if (!c) return;
       if (g.drawn != null && c.id !== g.drawn) fail('Chỉ được đánh lá vừa rút, hoặc bỏ lượt.');
-      if (!canPlay(g, c)) fail(g.pending ? `Bạn phải rút ${g.pending.n} lá${stackOn(g) ? ' hoặc đè bằng lá rút ít nhất ' + g.pending.m : ''}.` : `Lá này không khớp. Cần màu ${CN[g.color]}${isWild(top(g)) ? '' : ` hoặc ${faceName(top(g)).replace(/ \S+$/, '')}`}.`);
+      if (wildLast(g, c, P)) fail('Không được kết thúc bằng lá Đổi màu. Hãy rút bài.');
+      if (!canPlay(g, c, P)) fail(g.pending ? `Bạn phải rút ${g.pending.n} lá${stackOn(g) ? ' hoặc đè bằng lá rút ít nhất ' + g.pending.m : ''}.` : `Lá này không khớp. Cần màu ${CN[g.color]}${isWild(top(g)) ? '' : ` hoặc ${faceName(top(g)).replace(/ \S+$/, '')}`}.`);
       if (isWild(c) && !cols(g).includes(a.col)) fail('Hãy chọn màu.');
       let target;
       if (g.o.nomercy && c.v === '7' && P.hand.length > 1) {
@@ -462,7 +467,7 @@ function botTurn(g) {
   const me = g.turn;
   if (g.pending) {
     // Stack the smallest draw card that is allowed, keeping the big ones for later.
-    const stackers = p.hand.map((c, i) => ({ c, i })).filter((o) => canPlay(g, o.c));
+    const stackers = p.hand.map((c, i) => ({ c, i })).filter((o) => canPlay(g, o.c, p));
     if (stackers.length) {
       const o = stackers.sort((a, b) => drawN(a.c) - drawN(b.c) || (isWild(a.c) ? 1 : 0) - (isWild(b.c) ? 1 : 0))[0];
       botPlay(g, me, o.i);
@@ -472,7 +477,7 @@ function botTurn(g) {
     else take(g, me);
     return true;
   }
-  let opts = p.hand.map((c, i) => ({ c, i })).filter((o) => canPlay(g, o.c));
+  let opts = p.hand.map((c, i) => ({ c, i })).filter((o) => canPlay(g, o.c, p));
   if (!opts.length) {
     const c = drawTurn(g, me);
     if (!c) return true;
@@ -494,6 +499,7 @@ function botScore(g, me) {
   const minOpp = Math.min(...others);
   const fromPrev = g.ps[stepFrom(g, me, 1, -g.dir)].hand.length; // the hand a 0 would hand me
   return (c) => {
+    if (g.o.noWildLast && n === 2 && isWild(c)) return 10; // a wild may not be the last card: get rid of it now
     if (g.o.nomercy && c.v === '7') return minOpp < n - 2 ? 8.5 : 0.5;
     if (g.o.nomercy && c.v === '0') return fromPrev < n - 2 ? 8.5 : 0.5;
     if (c.v === 'dump') {
@@ -545,7 +551,7 @@ export function view(g, pid) {
     // gives nothing away), but never their own.
     ps: g.ps.map((p, i) => ({ name: p.name, bot: p.bot, n: p.hand.length, out: !!p.out, ...(g.o.flip && i !== me ? { back: sortHand(p.hand.map(backFace)) } : {}) })),
     hand: P ? P.hand.map(face) : [],
-    ok: P ? P.hand.map((c) => myTurn && canPlay(g, c) && (g.drawn == null || g.drawn === c.id)) : [],
+    ok: P ? P.hand.map((c) => myTurn && canPlay(g, c, P) && (g.drawn == null || g.drawn === c.id)) : [],
     top: face(top(g)),
     color: g.color,
     side: g.side || 'L',

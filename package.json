@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",
-    "test": "node test/colors-sim.mjs"
+    "test": "node test/ws-rules.mjs && node test/ws-sim.mjs 600 && node test/colors-sim.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
