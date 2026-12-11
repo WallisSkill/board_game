@@ -132,7 +132,7 @@ function resolveVote(g) {
   }
 }
 
-export function act(g, pid, a, isHost) {
+function rulesAct(g, pid, a, isHost) {
   const me = idxOf(g, pid);
   if (me < 0) fail('Bạn không ở trong ván này.');
   const P = g.players[me];
@@ -221,7 +221,7 @@ export function tick(g) {
   return true;
 }
 
-export function view(g, pid) {
+function rulesView(g, pid) {
   const me = idxOf(g, pid);
   const P = g.players[me] || { role: null, alive: false };
   const end = g.phase === 'end';
@@ -261,5 +261,45 @@ export function view(g, pid) {
     v.victim = g.picks.wolf ?? null;
     v.potions = g.potions;
   }
+  return v;
+}
+
+/* ---------- Visual effects (played by public/fx-werewolf.js) ----------
+ * Effects are derived from what an action changed, so the rules above stay untouched.
+ * Public events (night, dawn, hang, shot, die, win) carry a shared seq. Secret events
+ * (claw, bite, guard, seer, heal, poison) are stored per recipient with that player's
+ * own counter, so the numbering never hints at what others did at night. */
+const FX_KEEP = 30;
+function pushFx(g, e, to) {
+  g.fxp ||= {};
+  const seq = to == null ? (g.fxs = (g.fxs || 0) + 1) : (g.fxp[to] = (g.fxp[to] || 0) + 1);
+  g.fx = [...(g.fx || []).slice(1 - FX_KEEP), to == null ? { ...e, seq } : { ...e, seq, to }];
+}
+function deriveFx(g, b, me) {
+  const pk = g.picks || {}, was = (k) => pk[k] != null && b.picks[k] == null;
+  const wv = g.wolfVotes?.[me];
+  if (wv != null && wv !== b.wolfVotes[me]) pushFx(g, { k: 'claw', i: wv }, me);
+  if (was('wolf')) g.players.forEach((p, i) => p.alive && p.role === 'wolf' && pushFx(g, { k: 'bite', i: pk.wolf }, i));
+  if (was('guard')) pushFx(g, { k: 'guard', i: pk.guard }, me);
+  if (was('seer')) pushFx(g, { k: 'seer', i: pk.seer, wolf: g.players[pk.seer].role === 'wolf' }, me);
+  if (pk.save && !b.picks.save) pushFx(g, { k: 'heal', i: pk.wolf }, me);
+  if (was('poison')) pushFx(g, { k: 'poison', i: pk.poison }, me);
+  const dead = g.players.map((p, i) => i).filter((i) => b.alive[i] && !g.players[i].alive);
+  if (b.phase === 'night' && g.phase !== 'night') pushFx(g, { k: 'dawn', dead });
+  else if (dead.length && b.phase === 'vote') pushFx(g, { k: 'hang', i: dead[0] });
+  else if (dead.length && b.phase === 'hunter') pushFx(g, { k: 'shot', by: b.hunter, i: dead[0] });
+  else if (dead.length) pushFx(g, { k: 'die', dead });
+  if (g.phase === 'night' && b.phase !== 'night') pushFx(g, { k: 'night', n: g.night });
+  if (g.phase === 'end' && b.phase !== 'end') pushFx(g, { k: 'win', side: g.winner });
+}
+export function act(g, pid, a, isHost) {
+  const b = { phase: g.phase, hunter: g.hunter, alive: g.players.map((p) => p.alive), picks: { ...g.picks }, wolfVotes: { ...g.wolfVotes } };
+  const r = rulesAct(g, pid, a, isHost);
+  deriveFx(g, b, idxOf(g, pid));
+  return r;
+}
+export function view(g, pid) {
+  const v = rulesView(g, pid);
+  v.fx = (g.fx || []).filter((e) => e.to == null || e.to === v.me).map(({ to, ...e }) => (to == null ? e : { ...e, own: 1 }));
   return v;
 }

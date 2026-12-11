@@ -1,4 +1,5 @@
 import { ROLES, SPECIAL, icon, CN, VN, cardHTML, wolfArt, fanArt } from './art.js';
+import { wsFx } from './fx-werewolf.js';
 
 const $app = document.getElementById('app');
 const $where = document.getElementById('where');
@@ -228,6 +229,7 @@ function render() {
   $where.textContent = S.room && S.route === 'room' ? '· ' + GAMES[S.room.game].n : S.game ? '· ' + GAMES[S.game].n : '';
   if (fid) document.getElementById(fid)?.focus?.();
   tickTimer();
+  if (S.route === 'room' && S.room?.game === 'ma-soi') wsFx(S.view, S.room.code);
 }
 function route() {
   const h = location.hash.slice(1);
