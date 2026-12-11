@@ -12,7 +12,7 @@ const BOT_DELAY = 1100;
 const CATCH_WINDOW = 2200; // ms a forgotten call stays catchable before a bot moves on
 
 export function defaults() {
-  return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true };
+  return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, noWildLast: true };
 }
 export function cleanOpts(o) {
   const b = (v, d) => (v === undefined ? d : !!v);
@@ -22,6 +22,7 @@ export function cleanOpts(o) {
     stack: b(o.stack, true),
     challenge: b(o.challenge, true),
     catchCall: b(o.catchCall, true),
+    noWildLast: b(o.noWildLast, true),
   };
 }
 
@@ -56,7 +57,10 @@ const top = (g) => g.pile[g.pile.length - 1];
 const nextIdx = (g, k = 1) => (((g.turn + g.dir * k) % g.ps.length) + g.ps.length) % g.ps.length;
 
 // While a draw penalty is pending, only a stacking card may be played: +2 on +2, +4 on anything.
-function canPlay(g, c) {
+// With noWildLast, a wild (plain or +4) can never be a player's last card.
+const wildLast = (g, c, p) => g.o.noWildLast && c.c === 'w' && p?.hand.length === 1;
+function canPlay(g, c, p) {
+  if (wildLast(g, c, p)) return false;
   if (g.pending) return g.o.stack && (c.v === '+4' || (c.v === '+2' && top(g).v === '+2'));
   return c.c === 'w' || c.c === g.color || c.v === top(g).v;
 }
@@ -237,7 +241,8 @@ export function act(g, pid, a, isHost) {
       const c = P.hand[a.i];
       if (!c) return;
       if (g.drawn != null && c.id !== g.drawn) fail('Chỉ được đánh lá vừa rút, hoặc bỏ lượt.');
-      if (!canPlay(g, c)) fail(g.pending ? `Bạn phải rút ${g.pending.n} lá${g.o.stack ? ' hoặc đè bằng lá rút' : ''}.` : `Lá này không khớp. Cần màu ${CN[g.color]} hoặc ${VN[top(g).v] || 'số ' + top(g).v}.`);
+      if (wildLast(g, c, P)) fail('Không được kết thúc bằng lá Đổi màu. Hãy rút bài.');
+      if (!canPlay(g, c, P)) fail(g.pending ? `Bạn phải rút ${g.pending.n} lá${g.o.stack ? ' hoặc đè bằng lá rút' : ''}.` : `Lá này không khớp. Cần màu ${CN[g.color]} hoặc ${VN[top(g).v] || 'số ' + top(g).v}.`);
       if (c.c === 'w' && !CN[a.col]) fail('Hãy chọn màu.');
       return play(g, me, a.i, a.col);
     }
@@ -252,7 +257,7 @@ export function act(g, pid, a, isHost) {
       if (g.drawn != null) return;
       const [c] = draw(g, P, 1);
       fx(g, { k: 'draw', who: me, n: 1 });
-      if (c && canPlay(g, c)) {
+      if (c && canPlay(g, c, P)) {
         g.drawn = c.id;
         g.msg = `${P.name} rút 1 lá và có thể đánh luôn.`;
       } else {
@@ -291,7 +296,7 @@ export function tick(g) {
   if (g.vuln != null && g.vuln !== g.turn) g.vuln = null;
   const me = g.turn;
   if (g.pending) {
-    const stackers = p.hand.map((c, i) => ({ c, i })).filter((o) => canPlay(g, o.c));
+    const stackers = p.hand.map((c, i) => ({ c, i })).filter((o) => canPlay(g, o.c, p));
     if (stackers.length) {
       const o = stackers.sort((a, b) => (a.c.v === '+2' ? -1 : 1) - (b.c.v === '+2' ? -1 : 1))[0];
       play(g, me, o.i, bestColor(p));
@@ -301,12 +306,12 @@ export function tick(g) {
     else take(g, me);
     return true;
   }
-  let opts = p.hand.map((c, i) => ({ c, i })).filter((o) => canPlay(g, o.c));
+  let opts = p.hand.map((c, i) => ({ c, i })).filter((o) => canPlay(g, o.c, p));
   if (!opts.length) {
     const [c] = draw(g, p, 1);
     fx(g, { k: 'draw', who: me, n: 1 });
     const i = c ? p.hand.indexOf(c) : -1;
-    if (i >= 0 && canPlay(g, c)) opts = [{ c, i }];
+    if (i >= 0 && canPlay(g, c, p)) opts = [{ c, i }];
     else {
       g.msg = `${p.name} rút 1 lá và bỏ lượt.`;
       endTurn(g);
@@ -314,7 +319,7 @@ export function tick(g) {
     }
   }
   const nx = g.ps[nextIdx(g)].hand.length;
-  const sc = (o) => (o.c.v === '+4' ? 1 : o.c.v === 'wild' ? 2 : ['+2', 'skip', 'rev'].includes(o.c.v) ? (nx <= 2 ? 9 : 5) : 6 + (o.c.c === g.color ? 1 : 0));
+  const sc = (o) => (g.o.noWildLast && p.hand.length === 2 && o.c.c === 'w' ? 10 : o.c.v === '+4' ? 1 : o.c.v === 'wild' ? 2 : ['+2', 'skip', 'rev'].includes(o.c.v) ? (nx <= 2 ? 9 : 5) : 6 + (o.c.c === g.color ? 1 : 0));
   opts.sort((a, b) => sc(b) - sc(a));
   const o = opts[0];
   play(g, me, o.i, o.c.c === 'w' ? bestColor(p) : undefined);
@@ -337,7 +342,7 @@ export function view(g, pid) {
     o: g.o,
     ps: g.ps.map((p) => ({ name: p.name, bot: p.bot, n: p.hand.length })),
     hand: P ? P.hand : [],
-    ok: P ? P.hand.map((c) => myTurn && canPlay(g, c) && (g.drawn == null || g.drawn === c.id)) : [],
+    ok: P ? P.hand.map((c) => myTurn && canPlay(g, c, P) && (g.drawn == null || g.drawn === c.id)) : [],
     top: top(g),
     color: g.color,
     turn: g.turn,
