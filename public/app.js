@@ -1,8 +1,10 @@
 import { ROLES, SPECIAL, icon, CN, VN, cardHTML, wolfArt, fanArt } from './art.js';
 import { wsFx } from './fx-werewolf.js';
+import { cardFx, cardFxReset } from './fx-cards.js';
 
 const $app = document.getElementById('app');
 const $where = document.getElementById('where');
+const $guide = document.getElementById('guide');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('bc-' + k)); return v ?? d; } catch { return d; } },
@@ -24,6 +26,7 @@ function connect(code, game) {
   ws.onopen = () => {
     S.net = 'on';
     S.retry = 0;
+    cardFxReset();
     ws.send(JSON.stringify({ t: 'join', name: S.name, token: store.get('tok-' + code, null) }));
   };
   ws.onmessage = (e) => {
@@ -31,10 +34,12 @@ function connect(code, game) {
     if (m.t === 'hello') store.set('tok-' + code, m.token);
     else if (m.t === 'state') {
       const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
+      const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? m.view : null); // card animations read Xếp Màu views only
       if (S.view?.phase !== m.view?.phase || S.view?.step !== m.view?.step) S.ui = {};
       Object.assign(S, { room: m.room, view: m.view, me: m.me, skew: m.now - Date.now() });
-      if (!wasTurn && (m.view?.myTurn || isMyColorTurn(m.view))) try { navigator.vibrate?.(150); } catch {}
+      if (!wasTurn && (m.view?.myTurn || isMyColorTurn(m.view)) && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(150); } catch {}
       render();
+      runFx?.();
     } else if (m.t === 'err') toast(m.msg);
     else if (m.t === 'gone') {
       S.gone = m.msg;
@@ -83,7 +88,7 @@ function landingView(k) {
   return shell(g.cls, `<div class="setup"><h1>${g.n}</h1><p class="lead" style="margin:10px auto 0">${g.sub}</p>
    <div class="panel" style="margin-top:22px;text-align:left">
     <label class="field">Tên của bạn<input id="name" maxlength="20" autocomplete="nickname" value="${esc(S.name)}" placeholder="Ví dụ: Minh"></label>
-    <div class="acts" style="justify-content:flex-start">${B('create', 'Tạo phòng mới', { cls: 'btn big' })}</div>
+    <div class="acts" style="justify-content:flex-start">${B('create', 'Tạo phòng mới', { cls: 'btn big' })}${B('guide', 'Hướng dẫn chơi', { cls: 'ghost', data: `data-g="${k}"` })}</div>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
     <label class="field">Hoặc nhập mã phòng bạn bè gửi<input id="code" class="code" maxlength="6" autocomplete="off" placeholder="ABCD"></label>
     <div class="acts" style="justify-content:flex-start">${B('join', 'Vào phòng', { cls: 'ghost' })}</div>
@@ -110,11 +115,7 @@ function lobbyView() {
    </div>`);
 }
 function wsOpts(R, host) {
-  const o = R.opts, n = R.players.length, sp = SPECIAL.reduce((a, r) => a + o.counts[r], 0), dis = host ? '' : 'disabled';
-  return `${SPECIAL.map((r) => `<div class="rrow">${icon(r)}<div>${ROLES[r].n}<small>${ROLES[r].d}</small></div><div class="step"><button data-a="cnt" data-r="${r}" data-d="-1" ${dis} aria-label="Bớt ${ROLES[r].n}">−</button><b>${o.counts[r]}</b><button data-a="cnt" data-r="${r}" data-d="1" ${dis} aria-label="Thêm ${ROLES[r].n}">+</button></div></div>`).join('')}
-   <div class="rrow">${icon('villager')}<div>Dân làng<small>Số người còn lại sau các vai trên.</small></div><div class="step"><b>${Math.max(0, n - sp)}</b></div></div>
-   <label class="chk"><input type="checkbox" id="reveal" ${o.reveal ? 'checked' : ''} ${dis}> Lật vai người chết</label>
-   <label class="field">Thời gian thảo luận ban ngày<select id="dayLen" ${dis}>${[60, 120, 180, 240, 300, 420, 600].map((s) => `<option value="${s}" ${s === o.dayLen ? 'selected' : ''}>${fmt(s)} phút</option>`).join('')}</select></label>`;
+  return lobbyHTML(R, host);
 }
 function cmOpts(R, host) {
   const o = R.opts, dis = host ? '' : 'disabled';
@@ -123,67 +124,54 @@ function cmOpts(R, host) {
   return `<p>Số máy chơi cùng</p>${seg('bots', [0, 1, 2, 3, 4, 5], 'Số máy')}<p>Số lá chia mỗi người</p>${seg('hand', [5, 6, 7, 8, 9, 10], 'Số lá')}
    ${tg('stack', 'Cộng dồn lá rút', 'Bị Rút 2 thì đè Rút 2 hoặc Rút 4, bị Rút 4 thì đè Rút 4. Người cuối cùng rút hết.')}
    ${tg('challenge', 'Thách thức lá Rút 4', 'Nghi người đánh Rút 4 còn bài cùng màu: thắng thì họ rút 4, thua thì bạn rút thêm 2.')}
+   ${tg('noWildLast', 'Cấm kết thúc bằng lá Đổi màu', 'Lá cuối cùng không được là Đổi màu hay Đổi màu rút 4: còn mỗi lá đó thì phải rút thêm.')}
    ${tg('catchCall', 'Bắt lỗi quên báo', 'Quên hô Báo 1 lá thì người khác được bấm bắt lỗi, phạt rút 2. Tắt thì tự phạt.')}
    <ol class="rules"><li>Đánh lá cùng màu hoặc cùng số/ký hiệu với lá trên cùng.</li><li>Không đánh được thì rút 1 lá; đánh được thì đánh luôn, không thì qua lượt.</li><li>Mất lượt, Đảo chiều, Rút 2, Đổi màu, Đổi màu rút 4.</li><li>Còn 2 lá thì bấm Báo trước khi đánh lá áp chót.</li></ol>`;
 }
 const netBadge = () => `<span class="net">${S.net === 'on' ? 'Đã kết nối' : S.net === 'connecting' ? 'Đang kết nối…' : 'Mất kết nối, đang thử lại…'}</span>`;
 
 /* ---------- Ma Sói ---------- */
+import { lobbyHTML, nightScene, dayAskPanel, notesHTML, revealNotes, endTitle, wsClick } from './ws-ui.js';
 const PH = { reveal: 'Nhận vai', night: 'Ban đêm', day: 'Ban ngày', vote: 'Bỏ phiếu', verdict: 'Kết quả', hunter: 'Thợ săn', end: 'Kết thúc' };
 function wsView() {
   const v = S.view, P = v.players, me = v.me;
   const nm = (i) => `<b>${esc(P[i].name)}</b>`;
   const sel = S.ui.sel;
   const picks = (show, off = () => false, extra = () => '') => `<div class="picks">${P.map((p, i) => (!p.alive || !show(p, i) ? '' : `<button class="pick${sel === i ? ' on' : ''}" data-a="sel" data-i="${i}" ${off(p, i) ? 'disabled' : ''}>${esc(p.name)}${extra(i)}</button>`)).join('')}</div>`;
-  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}">${icon(p.role || 'unknown')}<span>${esc(p.name)}${i === me ? ' (bạn)' : ''}<small>${p.role ? ROLES[p.role].n : 'Chưa rõ'}${p.alive ? '' : ' · đã chết'}</small></span></div>`).join('')}</div>`;
+  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}">${icon(p.role || 'unknown')}<span>${esc(p.name)}${i === me ? ' (bạn)' : ''}<small>${p.role ? ROLES[p.role].n : 'Chưa rõ'}${p.mark ? ' · ' + esc(p.mark) : ''}${p.alive ? '' : ' · đã chết'}</small></span></div>`).join('')}</div>`;
   const log = v.log.length ? `<details><summary>Nhật ký ván (${v.log.length})</summary><ol class="log">${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
   const host = isHost();
   const force = (label) => (host ? B('force', label, { cls: 'ghost' }) : '');
   let body = '';
 
   if (v.phase === 'reveal') {
-    const mates = v.role === 'wolf' ? P.filter((p, i) => p.role === 'wolf' && i !== me).map((p) => esc(p.name)) : [];
     const ready = P.filter((p) => p.ready).length;
     body = scene('Vai của bạn', 'Xem kín, đừng để ai nhìn màn hình của bạn.',
-      `<div class="rolecard ${v.role === 'wolf' ? 'wolf' : ''}">${icon(v.role)}<h2>${ROLES[v.role].n}</h2><p>${ROLES[v.role].d}</p>${v.role === 'wolf' ? `<p style="margin-top:10px"><b>Đồng bọn:</b> ${mates.join(', ') || 'bạn là sói duy nhất'}</p>` : ''}</div><p class="hint">${ready}/${P.length} người đã sẵn sàng</p>`,
+      `<div class="rolecard ${ROLES[v.role].side}">${icon(v.role)}<h2>${ROLES[v.role].n}</h2><p>${ROLES[v.role].d}</p>${revealNotes(v)}</div><p class="hint">${ready}/${P.length} người đã sẵn sàng</p>`,
       (P[me].ready ? '<span class="chip">Đã sẵn sàng</span>' : B('ready', 'Tôi đã nhớ vai', { cls: 'btn big' })) + force('Bắt đầu đêm luôn'));
   } else if (v.phase === 'night') {
     if (!v.alive) body = scene(`Đêm thứ ${v.night}`, 'Bạn đã chết. Hãy im lặng theo dõi ván chơi.', roster, force('Bỏ qua bước đang chờ'));
     else if (!v.step) body = `<div class="scene wait"><div class="moon" aria-hidden="true"></div><h2>Đêm thứ ${v.night}</h2><p class="say">Trời tối rồi. Úp điện thoại xuống, nhắm mắt chờ. Máy sẽ rung khi tới lượt bạn.</p><div class="acts">${force('Bỏ qua bước đang chờ')}</div></div>`;
-    else if (v.step === 'guard') body = scene('Bảo vệ', 'Chọn một người để bảo vệ đêm nay.', picks(() => true, (p, i) => i === v.lastGuard) + (v.lastGuard != null ? '<p class="hint">Người bị gạch đã được bảo vệ đêm trước.</p>' : ''), B('guard', 'Bảo vệ người này', { dis: sel == null }));
-    else if (v.step === 'wolf') {
-      const votes = {};
-      for (const [w, t] of Object.entries(v.wolfVotes || {})) (votes[t] ||= []).push(P[w].name);
-      body = scene('Ma sói', 'Cả bầy phải chọn cùng một người. Chạm vào tên để bỏ phiếu cắn.', picks((p) => p.role !== 'wolf', () => false, (i) => (votes[i] ? `<span class="votes">${votes[i].map(esc).join(', ')}</span>` : '')), '');
-    } else if (v.step === 'seer') {
-      body = v.seen
-        ? scene('Tiên tri', 'Kết quả chỉ mình bạn thấy:', `<div class="reveal ${v.seen.wolf ? 'bad' : 'good'}">${esc(P[v.seen.i].name)} ${v.seen.wolf ? 'LÀ MA SÓI' : 'không phải sói'}</div>`, B('seerDone', 'Xong'))
-        : scene('Tiên tri', 'Chọn một người để soi.', picks((p, i) => i !== me), B('seer', 'Soi người này', { dis: sel == null }));
-    } else if (v.step === 'witch') {
-      const po = v.potions, vic = v.victim;
-      const heal = po.heal && vic != null ? `<button class="toggle${S.ui.save ? ' on' : ''}" data-a="save">${S.ui.save ? 'Sẽ cứu' : 'Dùng bình cứu cho'} ${esc(P[vic].name)}</button>` : `<p class="hint">${po.heal ? 'Đêm nay không ai bị cắn.' : 'Bình cứu đã dùng.'}</p>`;
-      const kill = po.kill ? `<p class="hint" style="margin-top:20px">Bình độc: chạm một người để đầu độc, chạm lại để bỏ chọn.</p>${picks(() => true)}` : '<p class="hint">Bình độc đã dùng.</p>';
-      body = scene('Phù thủy', `Đêm nay sói cắn ${vic != null ? nm(vic) : 'không ai'}.`, heal + kill, B('witch', 'Xong'));
-    }
+    else body = nightScene(v, S.ui);
   } else if (v.phase === 'day') {
-    body = scene(`Ngày thứ ${v.night}`, esc(v.news), `<div class="timer" id="tm"></div>${host ? `<div class="acts" style="margin-top:4px">${B('time', '−30 giây', { cls: 'ghost', data: 'data-d="-1"' })}${B('time', '+30 giây', { cls: 'ghost', data: 'data-d="1"' })}</div>` : ''}<p class="hint">Hết giờ sẽ tự chuyển sang bỏ phiếu.</p>${roster}${log}`, force('Bỏ phiếu ngay'));
+    body = scene(`Ngày thứ ${v.night}`, esc(v.news), `<div class="timer" id="tm"></div>${host ? `<div class="acts" style="margin-top:4px">${B('time', '−30 giây', { cls: 'ghost', data: 'data-d="-1"' })}${B('time', '+30 giây', { cls: 'ghost', data: 'data-d="1"' })}</div>` : ''}<p class="hint">Hết giờ sẽ tự chuyển sang bỏ phiếu.</p>${dayAskPanel(v, S.ui)}${roster}${log}`, force('Bỏ phiếu ngay'));
   } else if (v.phase === 'vote') {
     const mine = v.myVote;
-    body = v.alive && mine === undefined
+    body = v.canVote && mine === undefined
       ? scene('Bỏ phiếu', 'Chọn người bạn nghi là sói. Ai nhiều phiếu nhất sẽ bị treo cổ; hoà thì không ai.', picks((p, i) => i !== me), B('vote', 'Bỏ phiếu', { dis: sel == null }) + B('vote', 'Bỏ qua', { cls: 'ghost', data: 'data-skip="1"' }))
-      : scene('Bỏ phiếu', v.alive ? `Bạn đã bỏ phiếu ${mine === -1 ? 'trắng' : 'cho ' + nm(mine)}. Chờ mọi người…` : 'Người chết không bỏ phiếu.', `<p class="hint">${v.voted}/${v.voters} người đã bỏ phiếu</p>`, force('Chốt phiếu'));
+      : scene('Bỏ phiếu', !v.alive ? 'Người chết không bỏ phiếu.' : !v.canVote ? 'Hôm nay bạn không được bỏ phiếu.' : `Bạn đã bỏ phiếu ${mine === -1 ? 'trắng' : 'cho ' + nm(mine)}. Chờ mọi người…`, `<p class="hint">${v.voted}/${v.voters} người đã bỏ phiếu</p>`, force('Chốt phiếu'));
   } else if (v.phase === 'hunter') {
     body = v.myTurn
       ? scene('Thợ săn', 'Bạn đã chết. Chọn một người để bắn theo.', picks((p, i) => i !== me), B('shoot', 'Bắn', { dis: sel == null }) + B('shoot', 'Không bắn', { cls: 'ghost', data: 'data-skip="1"' }))
       : scene('Thợ săn', `${nm(v.hunter)} là Thợ săn và đang ngắm bắn…`, '', force('Bỏ qua'));
   } else if (v.phase === 'verdict') {
-    const vl = (v.lastVotes || []).map(([a, b]) => `<li>${esc(P[a].name)} → ${b === -1 ? 'bỏ trắng' : esc(P[b].name)}</li>`).join('');
+    const vl = (v.lastVotes || []).map(([a, b, w]) => `<li>${esc(P[a].name)}${w > 1 ? ` (×${w})` : ''} → ${b === -1 ? 'bỏ trắng' : esc(P[b].name)}</li>`).join('');
     body = scene('Kết quả', esc(v.news), (vl ? `<ul class="vlist">${vl}</ul>` : '') + log, host ? B('force', 'Đi ngủ', { cls: 'btn big' }) : '<p class="hint">Chờ chủ phòng cho cả làng đi ngủ…</p>');
   } else if (v.phase === 'end') {
-    body = scene(v.winner === 'wolf' ? 'Phe Ma sói thắng' : 'Dân làng thắng', v.winner === 'wolf' ? 'Sói đã áp đảo cả làng.' : 'Mọi con sói đã bị tiêu diệt.', roster + log, host ? B('lobby', 'Về phòng chờ, chơi ván mới', { cls: 'btn big' }) : '<p class="hint">Chờ chủ phòng mở ván mới…</p>');
+    body = scene(...endTitle(v), roster + log, host ? B('lobby', 'Về phòng chờ, chơi ván mới', { cls: 'btn big' }) : '<p class="hint">Chờ chủ phòng mở ván mới…</p>');
   }
   const myRole = v.role ? `<span class="me-role">${icon(v.role)}${ROLES[v.role].n}${v.alive ? '' : ' · đã chết'}</span>` : '';
-  return shell('ws', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>Còn ${P.filter((p) => p.alive).length}/${P.length} người</span>${netBadge()}</div>${body}`);
+  return shell('ws', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>Còn ${P.filter((p) => p.alive).length}/${P.length} người</span>${netBadge()}</div>${body}${v.phase === 'reveal' ? '' : notesHTML(v)}`);
 }
 
 /* ---------- Xếp Màu ---------- */
@@ -191,7 +179,7 @@ const AVA = ['#f2b705', '#ff7a59', '#8fb3ff', '#5ad19a', '#e78fd1', '#ffd166', '
 function cmView() {
   const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null, n = v.ps.length;
   const order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
-  const opps = order.map((i) => { const p = v.ps[i]; return `<div class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ' <small>(máy)</small>' : ''}<br><span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span></span><span class="cnt">${p.n} lá${v.vuln === i ? ' · quên báo!' : p.n === 1 ? ' · báo!' : ''}</span></div>`; }).join('');
+  const opps = order.map((i) => { const p = v.ps[i]; return `<div class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}" data-p="${i}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ' <small>(máy)</small>' : ''}<br><span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span></span><span class="cnt">${p.n} lá${v.vuln === i ? ' · quên báo!' : p.n === 1 ? ' · báo!' : ''}</span></div>`; }).join('');
   const h = v.hand.length, mid = (h - 1) / 2, cw = Math.max(76, Math.min(104, innerWidth * 0.14)), room = Math.min(innerWidth, 1100) - 32;
   const stepX = h > 1 ? Math.min(cw * 0.62, (room - cw) / (h - 1)) : cw, ov = Math.max(0, cw - stepX), spread = Math.min(5, 44 / Math.max(h, 1));
   const hand = v.hand.map((c, i) => { const d = i - mid; return cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="--a:${(d * spread).toFixed(1)}deg;--dy:${(Math.abs(d) ** 2 * spread * 0.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, myTurn ? (v.ok[i] ? 'ok' : 'no') : ''); }).join('');
@@ -227,6 +215,9 @@ function render() {
   else html = S.room.game === 'ma-soi' ? wsView() : cmView();
   $app.innerHTML = html;
   $where.textContent = S.room && S.route === 'room' ? '· ' + GAMES[S.room.game].n : S.game ? '· ' + GAMES[S.game].n : '';
+  const gid = S.route === 'room' ? S.room?.game : S.game; // the guide button follows whatever game is on screen
+  $guide.hidden = !gid;
+  $guide.dataset.g = gid || '';
   if (fid) document.getElementById(fid)?.focus?.();
   tickTimer();
   if (S.route === 'room' && S.room?.game === 'ma-soi') wsFx(S.view, S.room.code);
@@ -283,25 +274,22 @@ function onClick(e) {
       navigator.clipboard?.writeText(url).then(() => toast('Đã chép link mời.'), () => toast(url));
       return;
     }
+    case 'guide': import('./guide.js').then((m) => m.openGuide(b.dataset.g)); return;
     case 'leave': send({ t: 'leave' }); location.hash = ''; return;
     case 'kick': return send({ t: 'kick', id: b.dataset.id });
     case 'start': return send({ t: 'start' });
     case 'lobby': return send({ t: 'lobby' });
-    case 'cnt': { const c = { ...R.opts.counts }; c[b.dataset.r] += +b.dataset.d; return send({ t: 'opts', opts: { counts: c } }); }
     case 'opt': return send({ t: 'opts', opts: { [b.dataset.k]: +b.dataset.v } });
     // Ma Sói
-    case 'sel': S.ui.sel = S.ui.sel === i ? null : i; if (S.view.step === 'wolf') act({ k: 'wolf', i }); return render();
+    case 'sel': S.ui.sel = S.ui.sel === i ? null : i; return render();
     case 'ready': return act({ k: 'ready' });
     case 'force': return act({ k: 'force' });
     case 'time': return act({ k: 'time', d: +b.dataset.d });
-    case 'guard': case 'seer': return act({ k: a, i: S.ui.sel });
-    case 'seerDone': return act({ k: 'seerDone' });
-    case 'save': S.ui.save = !S.ui.save; return render();
-    case 'witch': return act({ k: 'witch', save: !!S.ui.save, i: S.ui.sel ?? null });
     case 'vote': case 'shoot': return act({ k: a, i: b.dataset.skip ? -1 : S.ui.sel });
     // Xếp Màu
     case 'play': {
       const c = S.view.hand[i];
+      if (!S.view.ok[i] && c.c === 'w' && S.view.hand.length === 1 && S.view.o.noWildLast) return toast('Không được kết thúc bằng lá Đổi màu. Hãy rút bài.');
       if (!S.view.ok[i]) return toast(S.view.drawn != null ? 'Chỉ được đánh lá vừa rút, hoặc bỏ lượt.' : `Lá này không khớp. Cần màu ${CN[S.view.color]} hoặc ${VN[S.view.top.v] || 'số ' + S.view.top.v}.`);
       if (c.c === 'w') { S.ui.pick = i; return render(); }
       return act({ k: 'play', i });
@@ -309,6 +297,7 @@ function onClick(e) {
     case 'col': { const i2 = S.ui.pick; S.ui.pick = null; render(); return act({ k: 'play', i: i2, col: b.dataset.c }); }
     case 'nocol': S.ui.pick = null; return render();
     case 'draw': case 'pass': case 'say': case 'again': case 'take': case 'challenge': case 'catch': return act({ k: a });
+    default: if (R?.game === 'ma-soi') wsClick(a, b, S, { act, send, render });
   }
 }
 document.addEventListener('click', onClick);

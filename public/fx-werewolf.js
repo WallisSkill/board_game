@@ -8,12 +8,14 @@
 //   Backdrops (opaque, fill the screen, keep the middle calm for text):
 //     night (village under a starry sky, no moon), dawn (village at sunrise, no sun),
 //     win_wolf (wolf pack on a hill under a red moon), win_village (villagers cheering at sunrise),
+//     win_other (lone figure under a purple sky, for the tanner, the cult or a draw),
 //     cardback (back of a role card, 5:7)
 //   Sprites on pure black, blended with `screen`: moon, sun, claw (three red glowing scratches,
 //     diagonal), shield (glowing blue magic shield, front view), splash_heal (green glowing splash),
 //     smoke_poison (purple smoke cloud), muzzle (gunshot flash burst)
 import { icon } from './art.js';
 import { FX_IMG } from './img/fx/manifest.js';
+import { endTitle } from './ws-ui.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -233,18 +235,22 @@ const shot = (v, e) => stage('shot', `<div class="wfx-flash"></div><div class="w
   await hold(1600);
 });
 
+// Wolf-side wins get the red moon, village and lovers the sunrise, anyone else (tanner, cult, nobody) a quiet purple.
 function win(v, e) {
-  const wolf = e.side === 'wolf';
-  const confetti = wolf ? '' : `<div class="wfx-conf">${Array.from({ length: 36 }, (_, k) => `<i style="left:${rnd(0, 100).toFixed(1)}%;background:${['#ffd166', '#ff7a59', '#46d39a', '#8fb3ff', '#fbefe6'][k % 5]}"></i>`).join('')}</div>`;
-  const back = wolf ? 'win_wolf' : 'win_village', shade = 'radial-gradient(circle,rgba(0,0,0,.15),rgba(0,0,0,.6))';
-  const art = has(back)
-    ? `<div class="wfx-slash">${clawArt(slashes('0 0 400 300', ['M40 20L240 290', 'M120 10L320 280', 'M200 20L380 260']))}</div>`.repeat(wolf ? 1 : 0)
-    : wolf
-      ? `<div class="wfx-wolf">${icon('wolf')}</div><div class="wfx-slash">${clawArt(slashes('0 0 400 300', ['M40 20L240 290', 'M120 10L320 280', 'M200 20L380 260']))}</div>`
-      : `<div class="wfx-sun">${pic('sun') || SUN}</div><div class="wfx-houses">${icon('villager').repeat(3)}</div>`;
-  return stage(`win ${wolf ? 'wolf' : 'village'}${has(back) ? ' img' : ''}`, `<div class="wfx-bgimg" style="${bgimg(back, shade)}"></div>${confetti}<div class="wfx-col">${art}<h2 class="wfx-big">${wolf ? 'Phe Ma sói thắng' : 'Dân làng thắng'}</h2><p class="wfx-sub">${wolf ? 'Bầy sói đã áp đảo cả làng.' : 'Mọi con sói đã bị tiêu diệt.'}</p></div>`, async (st, q, qa) => {
+  const kind = ['wolf', 'whitewolf'].includes(e.side) ? 'wolf' : ['village', 'lovers'].includes(e.side) ? 'village' : 'other';
+  const wolf = kind === 'wolf';
+  const [title, sub] = v.winner ? endTitle(v) : wolf ? ['Phe Ma sói thắng', 'Bầy sói đã áp đảo cả làng.'] : ['Dân làng thắng', 'Mọi con sói đã bị tiêu diệt.'];
+  const confetti = kind !== 'village' ? '' : `<div class="wfx-conf">${Array.from({ length: 36 }, (_, k) => `<i style="left:${rnd(0, 100).toFixed(1)}%;background:${['#ffd166', '#ff7a59', '#46d39a', '#8fb3ff', '#fbefe6'][k % 5]}"></i>`).join('')}</div>`;
+  const back = { wolf: 'win_wolf', village: 'win_village', other: 'win_other' }[kind], shade = 'radial-gradient(circle,rgba(0,0,0,.15),rgba(0,0,0,.6))';
+  const claws = `<div class="wfx-slash">${clawArt(slashes('0 0 400 300', ['M40 20L240 290', 'M120 10L320 280', 'M200 20L380 260']))}</div>`;
+  const art = {
+    wolf: (has(back) ? '' : `<div class="wfx-wolf">${icon(e.side)}</div>`) + claws,
+    village: has(back) ? '' : `<div class="wfx-sun">${pic('sun') || SUN}</div><div class="wfx-houses">${icon('villager').repeat(3)}</div>`,
+    other: has(back) ? '' : `<div class="wfx-wolf">${icon(e.side)}</div>`,
+  }[kind];
+  return stage(`win ${kind}${has(back) ? ' img' : ''}`, `<div class="wfx-bgimg" style="${bgimg(back, shade)}"></div>${confetti}<div class="wfx-col">${art}<h2 class="wfx-big">${title}</h2><p class="wfx-sub">${sub}</p></div>`, async (st, q, qa) => {
     A(st, [{ opacity: 0 }, { opacity: 1 }], 500);
-    if (wolf) {
+    if (kind !== 'village') {
       A(q('.wfx-wolf'), [{ transform: 'scale(.4) translateY(40px)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.3,1.4,.5,1)' });
       await W(700);
       if (q('.wfx-slash')) await drawClaw(q('.wfx-slash'), 220, 110);
@@ -381,6 +387,7 @@ const CSS = `
 .wfx-muzzle svg{width:100%;display:block;filter:drop-shadow(0 0 20px #ffd166)}
 /* victory */
 .win.wolf{background:radial-gradient(circle at 50% 40%,#8a1426,#1a0308 75%);color:#ffe1d6}
+.win.other{background:radial-gradient(circle at 50% 40%,#4a2a6a,#120820 75%);color:#efe2ff}
 .win.village{background:linear-gradient(180deg,#ffe29a,#ffae7a 55%,#7a4a7a);color:#2a0d12}
 .wfx-wolf{width:clamp(140px,34vw,220px);filter:drop-shadow(0 0 40px rgba(255,80,80,.55))}
 .wfx-wolf svg{width:100%;display:block}
