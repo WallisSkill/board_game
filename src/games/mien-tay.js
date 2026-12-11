@@ -1094,7 +1094,7 @@ export function botMove(g, i) {
 function botBuy(g, i) {
   const p = g.ps[i];
   if (!g.o.gold) return false;
-  const k = g.shop.findIndex((it) => ITEMS[it.k].cost <= p.gold && !(ITEMS[it.k].perm && item(p, it.k)) && (it.k !== 'tonic' || p.hp < p.max) && (it.k !== 'bullet' || count(p, 'shot')));
+  const k = g.shop.findIndex((it) => ITEMS[it.k].cost <= p.gold && !(ITEMS[it.k].perm && item(p, it.k)) && (it.k !== 'tonic' || p.hp < p.max) && (it.k !== 'bullet' || (count(p, 'shot') && g.shots < shotLimit(g, p) && !g.silver)));
   if (k < 0) return false;
   buy(g, i, k);
   return true;

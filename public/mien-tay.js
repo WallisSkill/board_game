@@ -1,0 +1,338 @@
+// Bụi Đỏ client: lobby options, the table view and its clicks. app.js passes its helpers in init().
+import { CARD, CHAR, EVENT, ITEM, COST, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, mtArt, cardStr } from './mien-tay-art.js';
+
+let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
+let lastSeq = null;
+let lastGame = null;
+
+export function init(ctx) {
+  C = ctx;
+  if (!document.querySelector('link[href="/mien-tay.css"]')) {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = '/mien-tay.css';
+    document.head.append(l);
+  }
+}
+
+export const meta = { n: 'Bụi Đỏ', art: mtArt, cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' };
+
+const PACKS = [
+  ['events', 'Gió Cát', 'Bộ sự kiện: từ vòng 2, mỗi vòng lật một thẻ đổi luật (bão cát, trăng máu, ngày nghỉ…). Thẻ cuối Hoàng hôn đỏ giữ tới hết ván.'],
+  ['gold', 'Vàng Ròng', 'Vàng và tiệm tạp hóa: mỗi lượt nhận 1 vàng, bán 1 lá lấy 1 vàng, hạ được người thêm 2 vàng. Tiệm luôn bày 3 món.'],
+  ['chars2', 'Tay Súng Lạ', '8 nhân vật mới: Ông Mỏ, Cô Đàn, Lão Săn, Chủ Tiệm, Kẻ Lạ, Bà Góa Đen, Cười Khẩy, Sơ Hiền.'],
+  ['cards2', 'Hàng Lậu', '14 lá mới: Rượu mạnh, Bẫy thú, Ẩn nấp, Phi dao, Súng hai nòng, Đổi chác, Cháy kho.'],
+];
+const ROLESETS = {
+  3: ['sheriff', 'outlaw', 'traitor'],
+  4: ['sheriff', 'traitor', 'outlaw', 'outlaw'],
+  5: ['sheriff', 'deputy', 'traitor', 'outlaw', 'outlaw'],
+  6: ['sheriff', 'deputy', 'traitor', 'outlaw', 'outlaw', 'outlaw'],
+  7: ['sheriff', 'deputy', 'deputy', 'traitor', 'outlaw', 'outlaw', 'outlaw'],
+  8: ['sheriff', 'deputy', 'deputy', 'traitor', 'traitor', 'outlaw', 'outlaw', 'outlaw'],
+};
+
+/* ---------- Lobby ---------- */
+export function opts(R, host) {
+  const o = R.opts,
+    dis = host ? '' : 'disabled';
+  const n = Math.min(8, Math.max(o.seats, R.players.length));
+  const bots = Math.max(0, n - R.players.length);
+  const cnt = {};
+  ROLESETS[Math.max(3, n)].forEach((r) => (cnt[r] = (cnt[r] || 0) + 1));
+  const roles = Object.entries(cnt)
+    .map(([r, k]) => `<span class="mt-rchip" title="${ROLE[r].d}">${roleIcon(r)}${k > 1 ? k + ' ' : ''}${ROLE[r].n}</span>`)
+    .join('');
+  const tg = ([key, lab, hint]) => `<label class="chk"><input type="checkbox" id="opt-${key}" ${o[key] ? 'checked' : ''} ${dis}><span><b>${lab}</b><small class="hint" style="display:block">${hint}</small></span></label>`;
+  return `<p>Số ghế quanh bàn</p><div class="seg" role="group" aria-label="Số ghế">${[3, 4, 5, 6, 7, 8].map((k) => `<button class="${k === o.seats ? 'on' : ''}" data-a="opt" data-k="seats" data-v="${k}" ${dis}>${k}</button>`).join('')}</div>
+   <p class="hint">${bots ? `Máy sẽ ngồi vào ${bots} ghế trống.` : 'Đủ người, không cần máy.'}</p>
+   <div class="mt-roles">${roles}</div>
+   <h3 style="margin-top:18px">Bản mở rộng</h3>${PACKS.map(tg).join('')}
+   <ol class="rules"><li>Cảnh sát trưởng lộ mặt và đi trước, các vai khác giữ kín.</li><li>Đầu lượt rút 2 lá rồi đánh tùy ý; Nổ súng mỗi lượt 1 lần. Cuối lượt giữ số lá không quá số máu.</li><li>Chỉ bắn được người trong tầm súng. Khoảng cách là số ghế gần nhất tới họ, cộng trừ Ngựa ô và Ống nhòm.</li><li>Bị bắn thì Lăn né, sắp gục thì uống Vại bia. Song sắt, Thuốc nổ, Thùng nước được quyết bằng rút kiểm tra.</li></ol>`;
+}
+
+/* ---------- Game view ---------- */
+const nameOf = (v, i) => C.esc(v.ps[i]?.name ?? '');
+const WAITK = { shot: 'né đòn', ambush: 'thoát Phục kích', duel: 'bắn trả trong Tay đôi', dying: 'cứu mạng', store: 'chọn lá ở Chợ phiên' };
+
+function seat(v, j, k, U, tgs) {
+  const { esc } = C;
+  const p = v.ps[j],
+    me = j === v.me,
+    n = v.ps.length;
+  const ang = ((90 + (k * 360) / n) * Math.PI) / 180;
+  const x = 50 + 41 * Math.cos(ang),
+    y = 49 + 39 * Math.sin(ang);
+  const target = tgs && tgs.includes(j);
+  const cls = ['mts', p.alive ? '' : 'dead', v.phase === 'play' && v.turn === j ? 'turn' : '', v.wait?.who === j ? 'wait' : '', target ? 'tgt' : '', U.pickT === j ? 'picking' : '', me ? 'me' : ''].join(' ');
+  const hp = Array.from({ length: p.max }, (_, h) => `<i class="${h < p.hp ? 'on' : ''}"></i>`).join('');
+  const roleT = p.role ? ROLE[p.role].n : 'Vai ẩn';
+  const eq = p.eq.map((c) => eqChip(c)).join('') + p.items.map((it) => `<span class="mteq item" title="${ITEM[it].n}: ${ITEM[it].d}">${itemIcon(it)}<span>${ITEM[it].n}</span></span>`).join('');
+  const info = p.alive ? [`${p.n} lá`, p.d != null ? `cách ${p.d}` : '', v.o.gold ? `${p.gold} vàng` : ''].filter(Boolean).join(' · ') : `Đã gục · ${ROLE[p.role].n}`;
+  return `<div class="${cls}" data-seat="${j}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''}>
+    <div class="who">${portrait(p.ch)}<span class="nm"><b>${esc(p.name)}</b>${p.bot ? ' <small>máy</small>' : ''}${me ? ' <small>bạn</small>' : ''}<small class="ch" title="${CHAR[p.ch].d}">${CHAR[p.ch].n}</small></span><span class="rb" title="${roleT}">${roleIcon(p.role || 'unknown')}</span></div>
+    <div class="hp" role="img" aria-label="${p.hp} trên ${p.max} máu">${hp}</div>
+    <div class="meta">${info}</div>
+    ${eq ? `<div class="eqs">${eq}</div>` : ''}
+    ${target ? `<button class="tgtbtn" data-a="mt-tgt" data-i="${j}">Nhắm ${esc(p.name)}</button>` : ''}
+  </div>`;
+}
+
+function askBox(v) {
+  const { B } = C;
+  const a = v.ask,
+    by = a.by != null ? `<b>${nameOf(v, a.by)}</b>` : '';
+  const has = (u) => a.opts.includes(u);
+  const btn = (u, label, main) => B('mt-resp', label, { cls: main ? 'btn big pulse' : 'ghost', data: `data-v="${u}"` });
+  let t = '',
+    acts = '';
+  if (a.kind === 'shot') {
+    t = a.src === 'volley' ? `${by} xả Mưa đạn vào cả bàn!` : a.src === 'knife' ? `${by} phi dao vào bạn!` : `${by} nổ súng vào bạn!`;
+    if (a.need > 1) t += ` Cần ${a.need} lá Lăn né.`;
+    acts = (has('dodge') ? btn('dodge', 'Né!', 1) : '') + (has('hide') ? btn('hide', 'Ẩn nấp', !has('dodge')) : '') + btn('take', 'Chịu trúng đạn');
+  } else if (a.kind === 'ambush') {
+    t = `Phục kích của ${by}! Bỏ 1 lá Nổ súng để thoát.`;
+    acts = (has('shot') ? btn('shot', 'Bỏ Nổ súng', 1) : '') + (has('hide') ? btn('hide', 'Ẩn nấp', !has('shot')) : '') + btn('take', 'Chịu mất 1 máu');
+  } else if (a.kind === 'duel') {
+    t = `Tay đôi với <b>${nameOf(v, a.other)}</b>: tới lượt bạn bắn.`;
+    acts = (has('shot') ? btn('shot', 'Bắn trả', 1) : '') + (has('hide') ? btn('hide', 'Ẩn nấp', !has('shot')) : '') + btn('take', 'Chịu thua');
+  } else if (a.kind === 'dying') {
+    t = `Bạn sắp gục! Cần thêm ${a.need} máu để đứng dậy.`;
+    acts = (has('beer') ? btn('beer', 'Uống bia', 1) : '') + btn('take', 'Chịu gục');
+  } else if (a.kind === 'store') {
+    t = 'Chợ phiên: chọn 1 lá bạn muốn lấy.';
+    acts = `<div class="mt-storepick">${v.store.map((c) => cardFace(c, `data-a="mt-store" data-id="${c.id}"`, 'sm ok')).join('')}</div>`;
+  }
+  return `<div class="mt-ask ${a.kind}" role="alertdialog" aria-label="Phản ứng"><p>${t}</p><div class="ctl">${acts}</div></div>`;
+}
+
+export function view() {
+  const { S, esc, B, isHost, netBadge } = C;
+  const v = S.view,
+    n = v.ps.length;
+  const me = v.me >= 0 ? v.me : 0;
+  const P = v.ps[v.me];
+  const U = (S.ui.mt ||= { dis: [] });
+  const gameKey = v.ps.map((p) => p.name + p.ch).join();
+  if (lastGame !== gameKey) {
+    lastGame = gameKey;
+    lastSeq = null;
+  }
+  if (!v.myTurn || v.st !== 'main') Object.assign(U, { sel: null, pickT: null, mode: null });
+  if (U.sel != null && !v.hand.some((c) => c.id === U.sel)) Object.assign(U, { sel: null, pickT: null });
+  if (!v.myTurn || v.st !== 'discard') U.dis = [];
+  U.dis = U.dis.filter((id) => v.hand.some((c) => c.id === id));
+  const selI = v.hand.findIndex((c) => c.id === U.sel);
+  const tgs = selI >= 0 && U.pickT == null ? v.tg[selI] : null;
+  const selCard = selI >= 0 ? v.hand[selI] : null;
+
+  const seats = Array.from({ length: n }, (_, k) => seat(v, (me + k) % n, k, U, tgs)).join('');
+  const evCard = v.o.events
+    ? `<div class="mtev" title="${v.ev ? EVENT[v.ev].d : ''}">${v.ev ? `${evIcon(v.ev)}<b>${EVENT[v.ev].n}</b><small>${EVENT[v.ev].d}</small>` : `${evIcon('calm')}<b>Gió Cát</b><small>Sự kiện đầu tiên lật ở vòng 2. Còn ${v.evLeft} thẻ.</small>`}</div>`
+    : '';
+  const mid = `<div class="mt-mid"><div class="pile">${cardBack()}<small>${v.deck} lá</small></div><div class="pile">${v.top ? cardFace(v.top, 'tabindex="-1" aria-disabled="true"', 'sm') : '<span class="mtslot"></span>'}<small>Chồng bỏ</small></div>${evCard}
+   ${v.store.length && v.ask?.kind !== 'store' ? `<div class="mt-store"><small>Chợ phiên</small>${v.store.map((c) => cardFace(c, 'tabindex="-1" aria-disabled="true"', 'xs')).join('')}</div>` : ''}<div class="mt-round">Vòng ${v.round}</div></div>`;
+
+  // Status line and controls.
+  const last = v.log[v.log.length - 1] || '';
+  let now = '';
+  if (v.phase === 'play') {
+    if (v.ask) now = '';
+    else if (v.wait && v.wait.who !== v.me) now = `Đang chờ <b>${nameOf(v, v.wait.who)}</b> ${WAITK[v.wait.kind] || ''}…`;
+    else if (v.myTurn) now = '<span class="mehint">Đến lượt bạn.</span>';
+    else now = `Lượt của <b>${nameOf(v, v.turn)}</b>…`;
+  }
+  let ctl = '';
+  if (v.myTurn && v.st === 'main') {
+    const parts = [`<span class="chip">Nổ súng ${v.shots}/${v.shotLimit >= 99 ? '∞' : v.shotLimit} · tầm ${v.range}</span>`];
+    if (selCard && U.pickT != null) {
+      const T = v.ps[U.pickT];
+      parts.push(`<span class="mt-help">${CARD[selCard.k].n} ${esc(T.name)}: lấy lá nào?</span>`);
+      if (T.n) parts.push(B('mt-pick', 'Lá trên tay (ngẫu nhiên)', { cls: 'btn', data: 'data-v="hand"' }));
+      T.eq.forEach((c) => parts.push(B('mt-pick', CARD[c.k].n, { cls: 'btn', data: `data-v="${c.id}"` })));
+      parts.push(B('mt-cancel', 'Hủy', { cls: 'ghost' }));
+    } else if (selCard) {
+      parts.push(`<span class="mt-help">Chọn người để <b>${CARD[selCard.k].n}</b>: ghế sáng viền cam là nhắm được.</span>`, B('mt-cancel', 'Hủy', { cls: 'ghost' }));
+    } else if (U.mode) {
+      parts.push(`<span class="mt-help">${U.mode === 'skill' ? 'Chạm một lá để bỏ, rồi rút 1 lá mới.' : 'Chạm một lá để bán lấy 1 vàng.'}</span>`, B('mt-cancel', 'Hủy', { cls: 'ghost' }));
+    } else {
+      if (P.ch === 'chin-bai' && !v.used.skill) parts.push(B('mt-mode', 'Tài: bỏ 1 rút 1', { cls: 'ghost', data: 'data-v="skill"' }));
+      if (v.o.gold && !v.used.sell && v.hand.length) parts.push(B('mt-mode', 'Bán 1 lá (+1 vàng)', { cls: 'ghost', data: 'data-v="sell"' }));
+      parts.push(B('mt-end', 'Hết lượt', { cls: 'btn' }));
+    }
+    ctl = parts.join('');
+  } else if (v.myTurn && v.st === 'discard') {
+    const need = v.hand.length - v.limit;
+    ctl = `<span class="mt-help">Cuối lượt chỉ được giữ ${v.limit} lá: chạm chọn ${need} lá để bỏ (${U.dis.length}/${need}).</span>${B('mt-dis', `Bỏ ${need} lá`, { cls: 'btn', dis: U.dis.length !== need })}`;
+  }
+  const shop = v.o.gold
+    ? `<div class="mt-shop"><b>Tiệm tạp hóa</b><span class="chip">Bạn có ${P ? P.gold : 0} vàng</span>${v.shop
+        .map((k, i) => `<button class="mtitem" data-a="mt-buy" data-i="${i}" ${v.myTurn && v.st === 'main' && P && P.gold >= COST[k] && !(P.items.includes(k)) ? '' : 'disabled'} title="${ITEM[k].d}">${itemIcon(k)}<span>${ITEM[k].n}<small>${COST[k]} vàng · ${ITEM[k].d}</small></span></button>`)
+        .join('')}</div>`
+    : '';
+  const mine = P
+    ? `<div class="mt-me"><div>${roleIcon(P.role)}<span><b>${ROLE[P.role].n}</b><small>${ROLE[P.role].d}</small></span></div><div>${portrait(P.ch)}<span><b>${CHAR[P.ch].n}</b><small>${CHAR[P.ch].d}</small></span></div></div>`
+    : '';
+  const log = `<div class="mt-log" aria-label="Nhật ký ván" tabindex="0"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
+
+  // Hand fanned at the bottom, as in Xếp Màu.
+  const h = v.hand.length,
+    mid2 = (h - 1) / 2,
+    cw = Math.max(80, Math.min(112, innerWidth * 0.14)),
+    room = Math.min(innerWidth, 1100) - 32;
+  const stepX = h > 1 ? Math.min(cw * 0.66, (room - cw) / (h - 1)) : cw,
+    ov = Math.max(0, cw - stepX),
+    spread = Math.min(5, 44 / Math.max(h, 1));
+  const picking = v.myTurn && (v.st === 'discard' || U.mode);
+  const hand = v.hand
+    .map((c, i) => {
+      const d = i - mid2;
+      let st = '';
+      if (v.myTurn && v.st === 'discard') st = U.dis.includes(c.id) ? 'sel' : 'ok';
+      else if (U.mode && v.myTurn) st = 'ok';
+      else if (v.myTurn && v.st === 'main') st = c.id === U.sel ? 'sel' : v.tg[i] ? 'ok' : 'no';
+      const clickable = v.myTurn || picking;
+      return cardFace(c, `data-a="mt-card" data-id="${c.id}" ${clickable ? '' : 'disabled'} style="--a:${(d * spread).toFixed(1)}deg;--dy:${(Math.abs(d) ** 2 * spread * 0.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, st);
+    })
+    .join('');
+
+  let over = '';
+  if (v.phase === 'over') {
+    const host = isHost();
+    const won = v.winners.includes(v.me);
+    const title = v.winner === 'law' ? 'Phe luật pháp thắng' : v.winner === 'outlaw' ? 'Kẻ cướp thắng' : 'Kẻ phản bội thắng';
+    over = `<div class="shade"><div class="dlg mt-over" role="dialog" aria-label="Kết thúc ván"><h2>${won ? 'Bạn thắng! ' : ''}${title}</h2><p>${esc(last)}</p>
+      <ul class="mt-reveal">${v.ps.map((p, i) => `<li class="${v.winners.includes(i) ? 'win' : ''}">${roleIcon(p.role)}<span><b>${esc(p.name)}</b><small>${ROLE[p.role].n} · ${CHAR[p.ch].n}${p.alive ? '' : ' · đã gục'}</small></span></li>`).join('')}</ul>
+      <div class="acts">${host ? B('again', 'Ván mới', { cls: 'btn big' }) + B('lobby', 'Về phòng chờ', { cls: 'ghost' }) : '<p class="hint">Chờ chủ phòng mở ván mới…</p>'}${B('mt-close', 'Xem bàn', { cls: 'ghost' })}</div></div></div>`;
+    if (U.closed) over = `<div class="ctl" style="margin-top:12px">${B('mt-open', 'Xem kết quả', { cls: 'btn' })}${isHost() ? B('again', 'Ván mới', { cls: 'ghost' }) : ''}</div>`;
+  }
+
+  queueMicrotask(after);
+  return `<section class="band mt playing"><div class="wrap">
+   <div class="status"><b>Bụi Đỏ · phòng ${esc(S.room.code)}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ' · đã gục'}</span>` : ''}<span>Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng</span>${netBadge()}</div>
+   <div class="mt-table"><div class="mt-felt" aria-hidden="true"></div>${mid}${seats}</div>
+   <p class="msg mt-msg" aria-live="polite">${esc(last)} ${now}</p>
+   ${ctl ? `<div class="ctl mt-ctl">${ctl}</div>` : ''}
+   ${over}
+   <div class="mt-cols">${mine}${log}</div>
+   ${shop}
+   ${isHost() && v.phase === 'play' ? `<div class="ctl" style="margin-top:14px">${B('lobby', 'Về phòng chờ', { cls: 'ghost' })}</div>` : ''}
+  </div>
+  ${v.ask ? askBox(v) : ''}
+  <div class="mt-hand" aria-label="Bài của bạn">${hand}</div>
+  </section>`;
+}
+
+// Floating effects for anything new since the last render, and keep the log scrolled to the end.
+const FX = {
+  hit: (f) => [`−${f.n}`, 'hit'],
+  heal: (f) => [`+${f.n}`, 'heal'],
+  dodge: () => ['Né!', 'dodge'],
+  boom: () => ['BÙM!', 'boom'],
+  die: () => ['Gục!', 'hit'],
+  jailed: () => ['Mất lượt', 'dodge'],
+  check: (f) => [cardStr(f.card), 'check'],
+  play: (f) => [CARD[f.card.k]?.n || '', 'play'],
+  duelshot: () => ['Bắn trả!', 'play'],
+  buy: (f) => [ITEM[f.item]?.n || '', 'heal'],
+};
+function after() {
+  const v = C.S.view;
+  if (!v || !document.querySelector('.mt-table')) return;
+  const lg = document.querySelector('.mt-log');
+  if (lg) lg.scrollTop = lg.scrollHeight;
+  const fresh = lastSeq == null ? [] : (v.fx || []).filter((f) => f.seq > lastSeq);
+  lastSeq = Math.max(lastSeq ?? 0, ...(v.fx || []).map((f) => f.seq));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  fresh.forEach((f, k) => {
+    const mk = FX[f.k];
+    const el = f.who != null && document.querySelector(`.mts[data-seat="${f.who}"]`);
+    if (!mk || !el) return;
+    const [t, cls] = mk(f);
+    const s = document.createElement('span');
+    s.className = 'mtfloat ' + cls;
+    s.style.animationDelay = k * 0.18 + 's';
+    s.textContent = t;
+    el.append(s);
+    if (cls === 'hit' || cls === 'boom') el.classList.add('shake');
+  });
+}
+
+export function click(a, b) {
+  const { S, act, toast, render } = C;
+  const v = S.view;
+  if (!v) return;
+  const U = (S.ui.mt ||= { dis: [] });
+  const id = b.dataset.id != null ? +b.dataset.id : null;
+  switch (a) {
+    case 'mt-card': {
+      const i = v.hand.findIndex((c) => c.id === id);
+      if (i < 0) return;
+      if (v.myTurn && v.st === 'discard') {
+        const need = v.hand.length - v.limit;
+        U.dis = U.dis.includes(id) ? U.dis.filter((x) => x !== id) : [...U.dis, id].slice(-need);
+        return render();
+      }
+      if (!v.myTurn) return toast(v.ask ? 'Hãy chọn cách phản ứng ở khung phía trên bài.' : 'Chưa tới lượt bạn.');
+      if (U.mode) {
+        const m = U.mode;
+        U.mode = null;
+        render();
+        return act({ k: m, id });
+      }
+      const t = v.tg[i];
+      if (!t) return toast(v.why[i] || 'Không dùng được lá này lúc này.');
+      if (!t.length) {
+        Object.assign(U, { sel: null, pickT: null });
+        return act({ k: 'play', id });
+      }
+      Object.assign(U, { sel: U.sel === id ? null : id, pickT: null });
+      return render();
+    }
+    case 'mt-tgt': {
+      const j = +b.dataset.i;
+      const c = v.hand.find((x) => x.id === U.sel);
+      if (!c) return;
+      if ((c.k === 'steal' || c.k === 'sabot') && v.ps[j].eq.length) {
+        U.pickT = j;
+        return render();
+      }
+      Object.assign(U, { sel: null, pickT: null });
+      render();
+      return act({ k: 'play', id: c.id, t: j, pick: c.k === 'steal' || c.k === 'sabot' ? 'hand' : undefined });
+    }
+    case 'mt-pick': {
+      const c = v.hand.find((x) => x.id === U.sel);
+      const j = U.pickT;
+      Object.assign(U, { sel: null, pickT: null });
+      render();
+      if (c && j != null) act({ k: 'play', id: c.id, t: j, pick: b.dataset.v === 'hand' ? 'hand' : +b.dataset.v });
+      return;
+    }
+    case 'mt-cancel':
+      Object.assign(U, { sel: null, pickT: null, mode: null });
+      return render();
+    case 'mt-mode':
+      Object.assign(U, { mode: U.mode === b.dataset.v ? null : b.dataset.v, sel: null, pickT: null });
+      return render();
+    case 'mt-end':
+      return act({ k: 'end' });
+    case 'mt-dis': {
+      const ids = U.dis;
+      U.dis = [];
+      return act({ k: 'discard', ids });
+    }
+    case 'mt-resp':
+      return act({ k: 'resp', use: b.dataset.v });
+    case 'mt-store':
+      return act({ k: 'resp', use: 'pick', id });
+    case 'mt-buy':
+      return act({ k: 'buy', i: +b.dataset.i });
+    case 'mt-close':
+      U.closed = true;
+      return render();
+    case 'mt-open':
+      U.closed = false;
+      return render();
+  }
+}
