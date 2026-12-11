@@ -232,6 +232,7 @@ function render() {
   else if (!S.view) html = lobbyView();
   else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : cmView();
   $app.innerHTML = html;
+  document.body.dataset.phase = (S.route === 'room' && S.view?.phase) || '';
   $where.textContent = S.room && S.route === 'room' ? '· ' + GAMES[S.room.game].n : S.game ? '· ' + GAMES[S.game].n : '';
   const gid = S.route === 'room' ? S.room?.game : S.game; // the guide button follows whatever game is on screen
   $guide.hidden = !gid;

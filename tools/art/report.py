@@ -1,0 +1,63 @@
+"""Writes a Markdown list of each packed picture with its model, seed and prompt. Usage: python report.py out.md"""
+import json, os, glob, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+picks = json.load(open(f'{HERE}/picks.json', encoding='utf-8'))
+picks2 = json.load(open(f'{HERE}/picks2.json', encoding='utf-8')) if os.path.exists(f'{HERE}/picks2.json') else {}
+jobs = {}
+for f in sorted(glob.glob(f'{HERE}/jobs*.json'), key=os.path.getmtime):
+    for j in json.load(open(f, encoding='utf-8')):
+        jobs[os.path.normpath(j['out'])] = j  # later files win (redos)
+EXTRA = {
+    'raw/a_dawn_w_2.png': {'seed': 2, 'ckpt': 'animagine', 'pos': 'img2img from village_night (warm-tinted first), denoise 0.68: '
+        'no humans, scenery, dawn, sunrise, early morning, pink and golden sky, warm sunlight, medieval village, thatched cottages, '
+        'river, pine forest, morning mist, chimney smoke, storybook illustration, painterly, highly detailed, wide shot, '
+        'masterpiece, high score, great score, absurdres'},
+    'raw/xmscene/table_night_tint.png': {'seed': 3, 'ckpt': 'sd_xl_base', 'pos': 'recoloured from scenes/table (cloth to violet, '
+        'wood and gold cooled to moonlight) with Pillow; no new generation'},
+}
+# touched up by post.py: report the prompt of the picture it started from
+BASE = {'raw/wfx/night_nomoon.png': ('raw/a_village_night_2.png', 'moon painted out'),
+        'raw/wfxb/moon_cut.png': ('raw/wfx/moon_21.png', 'disc cut out, dark areas lifted, halo added'),
+        'raw/wfxb/sun_cut.png': ('raw/wfxb/sun_34.png', 'core cut out and faded'),
+        'raw/wfxc/shield_cut.png': ('raw/wfxc/shield_42.png', 'luminous inner shield cut out, glow added'),
+        'raw/wsfx/bear-growl_1_lift.png': ('raw/wsfx/bear-growl_1.png', 'dark fur lifted'),
+        'raw/wsfx/white-wolf_2_lift.png': ('raw/wsfx/white-wolf_2.png', 'dark fur lifted'),
+        'raw/wsfx/lovers_1_lift.png': ('raw/wsfx/lovers_1.png', 'brightened'),
+        'raw/wsfx/cult_2_lift.png': ('raw/wsfx/cult_2.png', 'brightened'),
+        'raw/wfx/smoke_poison_lift.png': ('raw/wfx/smoke_poison_21.png', 'brightened')}
+DEST = {'wfx': 'img/fx/{}.webp', 'xmfx': 'img/fx/{}.webp', 'xmcard': 'img/cards/{}.webp', 'xmscene': 'img/scenes/{}.webp',
+        'mtchar': 'art/mien-tay/char/{}.webp', 'mtrole': 'art/mien-tay/role/{}.webp', 'mtcard': 'art/mien-tay/card/{}.webp',
+        'mtevent': 'art/mien-tay/event/{}.webp', 'mtitem': 'art/mien-tay/item/{}.webp', 'mthome': 'art/mien-tay/{}.webp',
+        'mtfx': 'art/mien-tay/fx/{}.webp'}
+TITLE = {'roles': 'Ma Sói portraits', 'scenes': 'Scenes', 'wfx': 'Ma Sói effects', 'xmfx': 'Xếp Màu effects',
+         'xmcard': 'Xếp Màu card emblems', 'xmscene': 'Xếp Màu night side', 'mtchar': 'Bụi Đỏ characters', 'mtrole': 'Bụi Đỏ roles',
+         'mtcard': 'Bụi Đỏ cards', 'mtevent': 'Bụi Đỏ events', 'mtitem': 'Bụi Đỏ shop items', 'mthome': 'Bụi Đỏ home picture',
+         'mtfx': 'Bụi Đỏ effects'}
+
+
+def row(dest, src):
+    src, note = BASE.get(src, (src, ''))
+    j = jobs.get(os.path.normpath(os.path.join(HERE, src))) or EXTRA[src]
+    model = 'animagine' if 'anim' in j.get('ckpt', '') else 'sdxl-base'
+    return f'| `{dest}` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")}{f" (then in post.py: {note})" if note else ""} |'
+
+
+lines = ['# Art prompts', '', 'All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in tools/art/. '
+         'Animagine XL 4.0: 28 steps, CFG 5, euler_ancestral/normal. SDXL base 1.0: 30 steps, CFG 6.5, dpmpp_2m/karras. '
+         'Effects were drawn glowing on black; pack.py turns brightness into alpha, except for the Ma Sói sprites, which stay on black.', '']
+used_neg = set()
+sections = [('roles', 'img/roles/{}.webp', picks.get('roles', {})), ('scenes', 'img/scenes/{}.webp', picks.get('scenes', {}))]
+sections += [(g, DEST[g], picks2[g]) for g in DEST if g in picks2]
+for name, dest, items in sections:
+    lines += [f'## {TITLE[name]}', '', '| File | Model | Seed | Prompt |', '|---|---|---|---|']
+    for k, src in items.items():
+        lines.append(row(dest.format(k), src))
+        j = jobs.get(os.path.normpath(os.path.join(HERE, src)))
+        if j:
+            used_neg.add(j['neg'])
+    lines.append('')
+lines += ['## Negative prompts used', ''] + [f'- {n}' for n in sorted(used_neg)]
+out = sys.argv[1] if len(sys.argv) > 1 else f'{HERE}/PROMPTS.md'
+open(out, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
+print(out, len(lines))

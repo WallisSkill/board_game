@@ -1,5 +1,22 @@
-// Drawings and card faces shared by every screen. Swap these for generated art later.
+// Drawings and card faces shared by every screen. Painted art from public/img/manifest.js wins when it exists;
+// the SVG drawings below are the fallback.
 import { XSYM, cardLabel } from './cm-cards.js';
+import { ROLE_IMG, SCENE_IMG } from './img/manifest.js';
+
+// Painted art: an empty <svg> sized by the existing CSS, painted with a CSS background. Small icons use the
+// thumbnail; .rolecard switches to the full portrait (--pf), so the large file is fetched only there.
+const thumb = (src) => src.replace('/roles/', '/roles/thumb/');
+const rolePic = (src) => `<svg class="ph" viewBox="0 0 64 80" aria-hidden="true" style="--p:url(${thumb(src)});--pf:url(${src})"></svg>`;
+const scenePic = (src) => `<svg class="ph scene" viewBox="0 0 400 240" aria-hidden="true" style="--p:url(${src})"></svg>`;
+if (typeof document !== 'undefined') {
+  const root = document.documentElement;
+  for (const [k, src] of Object.entries(SCENE_IMG)) {
+    root.style.setProperty(`--art-${k}`, `url(${src})`);
+    root.classList.add(`art-${k}`);
+  }
+  const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/img/art.css' });
+  document.head.append(css);
+}
 export const ROLES = {
   wolf: { n: 'Ma sói', d: 'Mỗi đêm cùng bầy chọn một người để cắn. Phe sói thắng khi số sói bằng số người còn lại.' },
   seer: { n: 'Tiên tri', d: 'Mỗi đêm chọn một người để biết họ có phải sói hay không.' },
@@ -24,7 +41,7 @@ const ICON = {
   villager: '<path d="M8 30L32 10l24 20z" fill="#c4553a"/><path d="M13 29h38v25H13z" fill="#e7c99a"/><path d="M27 38h10v16H27z" fill="#6b3a24"/><path d="M17 34h7v6h-7z" fill="#ffd166"/>',
   unknown: '<circle cx="32" cy="32" r="24" fill="#3b4270"/><text x="32" y="42" text-anchor="middle" font-size="30" font-weight="800" fill="#c9cfee" font-family="Baloo 2,sans-serif">?</text>',
 };
-export const icon = (r) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[r] || ICON.unknown}</svg>`;
+export const icon = (r) => (ROLE_IMG[r] ? rolePic(ROLE_IMG[r]) : `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[r] || ICON.unknown}</svg>`);
 
 export { CN, VN } from './cm-cards.js';
 const SYM = {
@@ -41,7 +58,7 @@ export function cardHTML(c, attrs = '', cls = '') {
 }
 
 const stars = [[40, 30], [90, 60], [150, 24], [200, 50], [360, 30], [240, 90], [30, 90], [120, 100]];
-export const wolfArt = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1130"/><stop offset="1" stop-color="#2d3c7c"/></linearGradient></defs>
+const wolfSvg = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1130"/><stop offset="1" stop-color="#2d3c7c"/></linearGradient></defs>
 <rect width="400" height="240" fill="url(#sk)"/><circle cx="300" cy="72" r="62" fill="#f4ecd2" opacity=".1"/><circle cx="300" cy="72" r="38" fill="#f4ecd2"/><circle cx="288" cy="62" r="7" fill="#e4d9b6"/><circle cx="312" cy="84" r="5" fill="#e4d9b6"/>
 ${stars.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#fff"/>`).join('')}
 <path d="M0 170C60 140 120 150 180 160S320 130 400 150V240H0z" fill="#1e2a5c"/>
@@ -50,7 +67,7 @@ ${[[210, 150], [240, 146], [275, 142], [330, 138]].map(([x, y]) => `<path d="M${
 <path d="M30 240C40 200 70 178 120 176S170 200 175 240z" fill="#080c22"/>
 <g transform="translate(70 92) scale(1.05)" fill="#080c22"><path d="M10 95C2 92 2 80 12 78s18-6 24-22l16-24 4-14-2-14 8 9 3-4 2 10 18-8 3 3-10 13-6 8c-2 10-2 20-3 30l1 32h-9l-1-26-12 6-2 20H40l1-20c-10 4-20 6-31 8z"/></g></svg>`;
 
-export const fanArt = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="fe" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#8a2549"/><stop offset="1" stop-color="#3d0d20"/></radialGradient></defs><rect width="400" height="240" fill="url(#fe)"/>
+const fanSvg = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="fe" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#8a2549"/><stop offset="1" stop-color="#3d0d20"/></radialGradient></defs><rect width="400" height="240" fill="url(#fe)"/>
 <ellipse cx="200" cy="225" rx="150" ry="18" fill="#000" opacity=".25"/>
 ${[['#e5383b', '7', -32], ['#f2b705', '+2', -16], ['#22a55b', '3', 0], ['#2f6fe0', '9', 16], ['w', '', 32]]
   .map(([c, v, a]) => `<g transform="rotate(${a} 200 300)"><rect x="166" y="58" width="68" height="102" rx="10" fill="${c === 'w' ? '#24101b' : c}" stroke="#fff" stroke-width="4"/>${
@@ -59,3 +76,6 @@ ${[['#e5383b', '7', -32], ['#f2b705', '+2', -16], ['#22a55b', '3', 0], ['#2f6fe0
       : `<circle cx="200" cy="109" r="25" fill="#fff"/><text x="200" y="120" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="30" fill="${c}">${v}</text>`
   }</g>`)
   .join('')}</svg>`;
+
+export const wolfArt = SCENE_IMG.home_masoi ? scenePic(SCENE_IMG.home_masoi) : wolfSvg;
+export const fanArt = SCENE_IMG.home_xepmau ? scenePic(SCENE_IMG.home_xepmau) : fanSvg;
