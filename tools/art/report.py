@@ -1,29 +1,52 @@
-"""Writes PROMPTS.md listing each packed picture with its source seed and prompt."""
-import json, os, re, glob, sys
+"""Writes a Markdown list of each packed picture with its model, seed and prompt. Usage: python report.py out.md"""
+import json, os, glob, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 picks = json.load(open(f'{HERE}/picks.json', encoding='utf-8'))
+picks2 = json.load(open(f'{HERE}/picks2.json', encoding='utf-8')) if os.path.exists(f'{HERE}/picks2.json') else {}
 jobs = {}
-for f in sorted(glob.glob(f'{HERE}/jobs_*.json'), key=os.path.getmtime):
+for f in sorted(glob.glob(f'{HERE}/jobs*.json'), key=os.path.getmtime):
     for j in json.load(open(f, encoding='utf-8')):
         jobs[os.path.normpath(j['out'])] = j  # later files win (redos)
-EXTRA = {'raw/a_dawn_w_2.png': {'seed': 2, 'pos': 'img2img from village_night (warm-tinted first), denoise 0.68: '
-    'no humans, scenery, dawn, sunrise, early morning, pink and golden sky, warm sunlight, medieval village, thatched cottages, '
-    'river, pine forest, morning mist, chimney smoke, storybook illustration, painterly, highly detailed, wide shot, '
-    'masterpiece, high score, great score, absurdres'}}
-lines = ['# Art prompts', '', 'All pictures were generated locally with ComfyUI (RTX 5070). Portraits: animagine-xl-4.0-opt, '
-         '28 steps, CFG 5, euler_ancestral/normal, 896x1152. Scenes: sd_xl_base_1.0 (30 steps, CFG 6.5, dpmpp_2m/karras) or, '
-         'for prompts in danbooru tags, animagine-xl-4.0-opt at 1344x768. Scripts: tools/art/.', '']
-for kind in ('roles', 'scenes'):
-    lines += [f'## {kind.title()}', '', '| File | Model | Seed | Prompt |', '|---|---|---|---|']
-    for k, src in picks[kind].items():
-        j = jobs.get(os.path.normpath(os.path.join(HERE, src))) or EXTRA[src]
-        folder = 'roles' if kind == 'roles' else 'scenes'
-        model = 'animagine' if 'absurdres' in j['pos'] else 'sdxl-base'
-        lines.append(f'| `{folder}/{k}.webp` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")} |')
+EXTRA = {
+    'raw/a_dawn_w_2.png': {'seed': 2, 'ckpt': 'animagine', 'pos': 'img2img from village_night (warm-tinted first), denoise 0.68: '
+        'no humans, scenery, dawn, sunrise, early morning, pink and golden sky, warm sunlight, medieval village, thatched cottages, '
+        'river, pine forest, morning mist, chimney smoke, storybook illustration, painterly, highly detailed, wide shot, '
+        'masterpiece, high score, great score, absurdres'},
+    'raw/xmscene/table_night_tint.png': {'seed': 3, 'ckpt': 'sd_xl_base', 'pos': 'recoloured from scenes/table (cloth to violet, '
+        'wood and gold cooled to moonlight) with Pillow; no new generation'},
+}
+DEST = {'wsfx': 'img/fx/{}.webp', 'xmfx': 'img/fx/{}.webp', 'xmcard': 'img/cards/{}.webp', 'xmscene': 'img/scenes/{}.webp',
+        'mtchar': 'art/mien-tay/char/{}.webp', 'mtrole': 'art/mien-tay/role/{}.webp', 'mtcard': 'art/mien-tay/card/{}.webp',
+        'mtevent': 'art/mien-tay/event/{}.webp', 'mtitem': 'art/mien-tay/item/{}.webp', 'mthome': 'art/mien-tay/{}.webp',
+        'mtfx': 'art/mien-tay/fx/{}.webp'}
+TITLE = {'roles': 'Ma Sói portraits', 'scenes': 'Scenes', 'wsfx': 'Ma Sói effects', 'xmfx': 'Xếp Màu effects',
+         'xmcard': 'Xếp Màu card emblems', 'xmscene': 'Xếp Màu night side', 'mtchar': 'Bụi Đỏ characters', 'mtrole': 'Bụi Đỏ roles',
+         'mtcard': 'Bụi Đỏ cards', 'mtevent': 'Bụi Đỏ events', 'mtitem': 'Bụi Đỏ shop items', 'mthome': 'Bụi Đỏ home picture',
+         'mtfx': 'Bụi Đỏ effects'}
+
+
+def row(dest, src):
+    j = jobs.get(os.path.normpath(os.path.join(HERE, src))) or EXTRA[src]
+    model = 'animagine' if 'anim' in j.get('ckpt', '') else 'sdxl-base'
+    return f'| `{dest}` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")} |'
+
+
+lines = ['# Art prompts', '', 'All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in tools/art/. '
+         'Animagine XL 4.0: 28 steps, CFG 5, euler_ancestral/normal. SDXL base 1.0: 30 steps, CFG 6.5, dpmpp_2m/karras. '
+         'Effects were drawn glowing on black; pack.py turns brightness into alpha.', '']
+used_neg = set()
+sections = [('roles', 'img/roles/{}.webp', picks.get('roles', {})), ('scenes', 'img/scenes/{}.webp', picks.get('scenes', {}))]
+sections += [(g, DEST[g], picks2[g]) for g in DEST if g in picks2]
+for name, dest, items in sections:
+    lines += [f'## {TITLE[name]}', '', '| File | Model | Seed | Prompt |', '|---|---|---|---|']
+    for k, src in items.items():
+        lines.append(row(dest.format(k), src))
+        j = jobs.get(os.path.normpath(os.path.join(HERE, src)))
+        if j:
+            used_neg.add(j['neg'])
     lines.append('')
-neg = {j['neg'] for j in jobs.values() if any(os.path.normpath(os.path.join(HERE, v)) == os.path.normpath(j['out']) for d in ('roles', 'scenes') for v in picks[d].values())}
-lines += ['## Negative prompts', ''] + [f'- {n}' for n in sorted(neg)]
+lines += ['## Negative prompts used', ''] + [f'- {n}' for n in sorted(used_neg)]
 out = sys.argv[1] if len(sys.argv) > 1 else f'{HERE}/PROMPTS.md'
 open(out, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
-print(out)
+print(out, len(lines))

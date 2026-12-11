@@ -3,7 +3,8 @@
 Usage: python gen.py jobs.json
 jobs.json: [{"out": "path.png", "pos": "...", "neg": "...", "seed": 1, "w": 896, "h": 1152,
              "ckpt": "...", "steps": 28, "cfg": 5, "sampler": "euler_ancestral", "sched": "normal"}, ...]
-Skips jobs whose output already exists. Queues everything, then collects results.
+Skips jobs whose output exists, and does not re-queue a job that is already queued or finished in ComfyUI's history.
+Results are matched to jobs by their prompt content, so a restarted run picks up work queued by an earlier one.
 """
 import json, os, sys, time, urllib.request, urllib.parse
 
@@ -24,32 +25,62 @@ def wf(j):
     }
 
 
+def key(g):
+    """Identity of a workflow: prompt texts, seed, size, checkpoint."""
+    try:
+        return (g['2']['inputs']['text'], g['3']['inputs']['text'], g['5']['inputs']['seed'],
+                g['4']['inputs']['width'], g['4']['inputs']['height'], g['1']['inputs']['ckpt_name'])
+    except (KeyError, TypeError):
+        return None
+
+
+def get(path):
+    with urllib.request.urlopen(HOST + path) as r:
+        return r.read()
+
+
 def main():
-    jobs = [j for j in json.load(open(sys.argv[1], encoding='utf-8')) if not os.path.exists(j['out'])]
-    pend = {}
-    for j in jobs:
+    jobs = {key(wf(j)): j for j in json.load(open(sys.argv[1], encoding='utf-8')) if not os.path.exists(j['out'])}
+    hist = json.loads(get('/history?max_items=3000'))
+    q = json.loads(get('/queue'))
+    known = {key(e['prompt'][2]) for e in hist.values()} | {key(p[2]) for p in q['queue_running'] + q['queue_pending']}
+    n = 0
+    for k, j in jobs.items():
         os.makedirs(os.path.dirname(j['out']), exist_ok=True)
+        if k in known:
+            continue
         req = urllib.request.Request(HOST + '/prompt', json.dumps({'prompt': wf(j)}).encode(), {'Content-Type': 'application/json'})
-        pend[json.load(urllib.request.urlopen(req))['prompt_id']] = j
-    print(f'queued {len(pend)}', flush=True)
+        with urllib.request.urlopen(req) as r:
+            r.read()
+        n += 1
+    print(f'queued {n}, waiting for {len(jobs)}', flush=True)
     t0 = time.time()
-    while pend:
-        time.sleep(2)
-        for pid in list(pend):
-            h = json.load(urllib.request.urlopen(f'{HOST}/history/{pid}'))
-            if pid not in h:
+    while jobs:
+        time.sleep(3)
+        try:
+            hist = json.loads(get('/history?max_items=3000'))
+        except OSError as e:
+            print('retry:', e, flush=True)
+            continue
+        for e in hist.values():
+            k = key(e['prompt'][2])
+            j = jobs.get(k)
+            if not j:
                 continue
-            j = pend.pop(pid)
             try:
-                img = h[pid]['outputs']['7']['images'][0]
+                img = e['outputs']['7']['images'][0]
             except (KeyError, IndexError):
-                print('FAILED', j['out'], h[pid].get('status'), flush=True)
+                if e.get('status', {}).get('completed') is False:
+                    print('FAILED', j['out'], flush=True)
+                    jobs.pop(k)
                 continue
-            q = urllib.parse.urlencode({'filename': img['filename'], 'subfolder': img['subfolder'], 'type': img['type']})
-            open(j['out'], 'wb').write(urllib.request.urlopen(f'{HOST}/view?{q}').read())
-            print(f'{time.time() - t0:6.0f}s saved {j["out"]} ({len(pend)} left)', flush=True)
-        if time.time() - t0 > 7200:
+            qs = urllib.parse.urlencode({'filename': img['filename'], 'subfolder': img['subfolder'], 'type': img['type']})
+            open(j['out'], 'wb').write(get(f'/view?{qs}'))
+            jobs.pop(k)
+            print(f'{time.time() - t0:6.0f}s saved {j["out"]} ({len(jobs)} left)', flush=True)
+        if time.time() - t0 > 4 * 3600:
             sys.exit('timeout')
+    print('done', flush=True)
 
 
 main()

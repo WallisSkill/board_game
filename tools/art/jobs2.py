@@ -1,0 +1,253 @@
+"""Job lists for the second round: effects, Xếp Màu extras, Bụi Đỏ. Usage: python jobs2.py <group|all> <seeds...> [keys...]
+Writes jobs2_<group>_<seeds>.json for gen.py; outputs go to raw/<group>/<key>_<seed>.png."""
+import json, os, sys
+
+OUT = os.path.dirname(os.path.abspath(__file__))
+Q = 'masterpiece, high score, great score, absurdres'
+BASE_NEG = ('text, letters, numbers, words, watermark, signature, logo, username, lowres, worst quality, low quality, '
+            'low score, bad score, average score, blurry, jpeg artifacts, frame, border')
+PEOPLE_NEG = 'people, 1girl, 1boy, character, human, '
+BOOK_NEG = 'book, open book, books, bookshelf, paper, page, scroll, letter, picture frame, easel, canvas, painting (object), framed, poster, sunset, landscape, '
+
+# kind -> (width, height, style suffix, extra negative)
+KINDS = {
+    'fxb': (1024, 1024, 'no humans, simple background, black background, pure black background, glowing, magic effect, '
+            'centered, isolated, high contrast, vivid light, dark fantasy, painterly', PEOPLE_NEG),
+    'full': (1344, 768, 'no humans, scenery, dark fantasy, storybook illustration, painterly, highly detailed, wide shot', PEOPLE_NEG),
+    'medal_d': (1024, 1024, 'no humans, round emblem, circular medallion icon, centered, flat bold shapes, clean, simple white '
+                'background, storybook game icon, painterly', PEOPLE_NEG),
+    'medal_n': (1024, 1024, 'no humans, round emblem, circular medallion icon, centered, flat bold shapes, clean, simple dark '
+                'purple background, glowing, storybook game icon, painterly', PEOPLE_NEG),
+    'sfull': (1344, 768, 'storybook illustration, dark fantasy, painterly, highly detailed, dramatic lighting, wide angle',
+              'people, person, '),
+    'scene': (1344, 768, 'no humans, dark, painterly, highly detailed', PEOPLE_NEG),
+    'cardback': (832, 1216, 'no humans, ornate playing card back design, perfectly symmetrical, full frame, flat illustration, '
+                 'art nouveau ornaments, highly detailed', PEOPLE_NEG),
+    'wchar': (1024, 1024, 'solo, portrait, head and shoulders, looking at viewer, old west, wild west frontier, dusty red town '
+              'at sundown in background, warm orange rim light, painterly, storybook illustration', 'modern clothes, '),
+    'wobj': (832, 1216, 'no humans, object focus, old west, wild west, single object, centered, simple background, '
+             'beige background, warm light, highly detailed, game card art', PEOPLE_NEG + BOOK_NEG),
+    'wsq': (1024, 1024, 'no humans, object focus, old west, wild west, single object, centered, simple background, '
+            'beige background, warm light, highly detailed, game item icon', PEOPLE_NEG + BOOK_NEG),
+    'wevent': (832, 1216, 'no humans, scenery, old west, wild west frontier desert town, painterly, storybook illustration, '
+               'dramatic sky', PEOPLE_NEG),
+    'wevent2': (832, 1216, 'no humans, scenery, old west, wild west, painting, detailed illustration, dramatic sky',
+                PEOPLE_NEG + BOOK_NEG),
+    'sobj': (832, 1216, 'isolated on a plain light beige background, wild west, old west, vintage western illustration, '
+             'painterly, warm golden light, highly detailed, centered, single subject', 'frame, border, card, book, easel, '),
+    'ssq': (1024, 1024, 'isolated on a plain light beige background, wild west, old west, vintage western illustration, '
+            'painterly, warm golden light, highly detailed, centered, single object, product shot', 'frame, border, card, book, box, easel, '),
+    'sevent': (832, 1216, 'wild west, vintage western illustration, painterly, dramatic, highly detailed', ''),
+    'wfull': (1344, 768, 'no humans, scenery, old west, wild west frontier town main street at sundown, painterly, storybook '
+              'illustration, highly detailed, wide shot', PEOPLE_NEG),
+    'wfx': (1024, 1024, 'no humans, simple background, black background, pure black background, effect, centered, isolated, '
+            'high contrast, painterly', PEOPLE_NEG),
+}
+
+G = {}
+G['wsfx'] = [  # Ma Sói effects -> public/img/fx/<key>.webp
+    ('night-fall', 'full', 'dusk turning to night, huge full moon rising over a sleeping medieval village, thatched cottages, glowing windows, deep blue and violet sky, first stars, mist'),
+    ('dawn', 'full', 'sunrise over a medieval village, golden sun rays breaking over pine hills, pink and gold sky, morning mist, thatched cottages, chimney smoke'),
+    ('bite', 'fxb', 'three glowing red claw slash marks, torn scratches, blood red light trails, sparks'),
+    ('death', 'fxb', 'a single snuffed candle, thin wisp of white smoke rising and curling, last dim ember glow'),
+    ('lynch', 'full', 'silhouette of an old wooden gallows on a hill against a blood red dusk sky, crows, dramatic clouds'),
+    ('heal', 'fxb', 'glowing green healing light, swirling green sparkles and leaves rising from a small potion bottle'),
+    ('poison', 'fxb', 'purple poison splash, dripping violet liquid, toxic purple smoke, glowing'),
+    ('holy-water', 'fxb', 'splash of clear holy water, droplets catching white golden light, radiant glow'),
+    ('shield', 'fxb', 'glowing blue magic shield barrier, translucent hexagonal energy dome, round knight shield of light'),
+    ('lovers', 'fxb', 'two glowing red hearts tied together by a single red thread, red string of fate, soft pink sparkles'),
+    ('bear-growl', 'fxb', 'roaring brown bear head, open jaws, fierce, warm rim light, fur, dramatic lighting'),
+    ('silence', 'fxb', 'glowing yellow paper talisman with red brush strokes floating, golden sparks, mystic glow'),
+    ('cult', 'fxb', 'glowing purple magic sigil circle, occult geometric circle, runes like dots, violet light'),
+    ('gunshot', 'fxb', 'muzzle flash, bright orange yellow gunfire burst, sparks, smoke puff'),
+    ('wolf-win', 'full', 'pack of black wolves howling on a cliff under a blood red full moon, burning village glow below, dramatic'),
+    ('village-win', 'full', 'joyful medieval village festival at sunrise, banners and lanterns, golden light over thatched cottages, flower petals in the air'),
+    ('white-wolf', 'fxb', 'white wolf howling, glowing silver fur, ethereal moonlight aura, side view'),
+]
+G['wsfx2'] = [  # redo of the full-bleed Ma Sói pictures with SDXL base
+    ('dawn', 'sfull', 'storybook illustration of the sun rising over a small medieval village in a forest valley, golden rays, pink and gold sky, morning mist, thatched cottages, chimney smoke'),
+    ('lynch', 'sfull', 'silhouette of an old wooden gallows on a lonely hill against a blood red dusk sky, crows flying, dramatic clouds, medieval'),
+    ('wolf-win', 'sfull', 'silhouettes of a pack of wolves howling on a cliff under a huge blood red full moon, a medieval village burning far below, embers'),
+    ('village-win', 'sfull', 'joyful medieval village festival at sunrise, colorful bunting and paper lanterns strung between thatched cottages, golden light, flower petals in the air'),
+    ('holy-water', 'fxb', 'crown splash of clear water, water droplets flying, blue and white light, sparkling, liquid splash'),
+]
+G['xmfx'] = [  # Xếp Màu effects -> public/img/fx/<key>.webp (SCENE_IMG key fx_<key>)
+    ('burst', 'fxb', 'golden starburst, radial light rays, sparkles, small stars exploding from the center'),
+    ('puff', 'fxb', 'soft white dust smoke ring seen from above, thin in the middle, puffy at the edge'),
+    ('crack', 'fxb', 'jagged red orange lightning crack burst, shattered glass pattern, glowing hot core'),
+    ('clash', 'fxb', 'two crossed energy slashes, orange gold sparks flying where they cross'),
+    ('ring', 'fxb', 'thin glowing white magic circle, several concentric rings, small dots around the rings, white light'),
+    ('flip', 'fxb', 'glowing disc split in half, golden sun on the left half, silver crescent moon on the right half, swirling light trail'),
+    ('swap', 'fxb', 'two curved glowing arrows crossing in a swirl, exchange, motion trails, cyan and gold light'),
+    ('pass', 'fxb', 'ring of glowing curved arrows chasing each other in a circle, rotation, motion trails, golden light'),
+    ('roulette', 'fxb', 'spinning color wheel with four segments red yellow green blue, glowing rim, motion blur sparks'),
+    ('roulette-dk', 'fxb', 'spinning color wheel with four segments purple orange teal pink, glowing rim, motion blur sparks'),
+    ('dump', 'fxb', 'burst of many blank playing cards flying outward from the center, motion trails, sparkles'),
+    ('skipAll', 'fxb', 'glowing red circle with a diagonal slash, prohibition sign, expanding red shockwave rings'),
+    ('out', 'fxb', 'crumpled pile of blank cards crushed, cracked red stamp ring around it, dust, impact'),
+    ('splash', 'fxb', 'huge explosive impact splash, orange and magenta energy blast, shockwave, debris sparks'),
+]
+G['xmcard'] = [  # Xếp Màu round emblems -> public/img/cards/<key>.webp
+    ('flip', 'medal_d', 'circle split in half, golden sun on one half and blue night with crescent moon on the other half'),
+    ('flip-dk', 'medal_n', 'circle split in half, pale sun on one half and purple night with glowing crescent moon on the other half'),
+    ('skipAll', 'medal_d', 'red prohibition circle with diagonal bar surrounded by shockwave rings'),
+    ('skipAll-dk', 'medal_n', 'glowing pink prohibition circle with diagonal bar surrounded by shockwave rings'),
+    ('dump', 'medal_d', 'stack of cards pouring out of a tipped box, cascade'),
+    ('roul', 'medal_d', 'color wheel with four segments red yellow green blue and a small pointer at the top'),
+    ('wcol-dk', 'medal_n', 'crosshair target reticle over a color wheel with purple orange teal pink segments'),
+    ('wild-dk', 'medal_n', 'round disc with four segments purple orange teal pink, glowing star in the middle'),
+]
+G['xmscene'] = [
+    ('table_night', 'scene', 'from above, tabletop, dark wood table, deep violet velvet tablecloth with silver embroidery border, '
+                             'moonlight from a window, blue candles, empty center, nothing on the table, cold glow'),
+    ('cardback_night', 'cardback', 'card back, crescent moon and stars emblem in the center, deep violet and silver filigree, night sky'),
+]
+
+W = 'dusty red frontier town'
+G['mtchar'] = [  # Bụi Đỏ characters -> public/art/mien-tay/char/<key>.webp
+    ('ba-rau', 'wchar', '1boy, male focus, old blacksmith, thick grey beard, leather apron, soot on face, muscular arms, hammer on shoulder'),
+    ('co-sao', 'wchar', '1girl, young woman, holding a reed flute, quick lively eyes, braided hair, bandana, light vest'),
+    ('lao-tho', 'wchar', '1boy, male focus, old porter, huge travel pack on his back, weathered face, white stubble, wide hat'),
+    ('bay-tia', 'wchar', '1boy, male focus, squinting marksman, one eye narrowed, long rifle, dark duster coat, stubble'),
+    ('sau-bac', 'wchar', '1boy, male focus, gambler, slick black hair, thin mustache, waistcoat, flipping a silver coin, smirk'),
+    ('tam-thuoc', 'wchar', '1boy, male focus, old herbal doctor, round glasses, grey hair, medicine bag, bundles of herbs, kind face'),
+    ('chin-bai', 'wchar', '1girl, card dealer woman, green visor, elegant dress, holding a fan of cards, confident smile'),
+    ('mat-ung', 'wchar', '1boy, male focus, sharp-eyed young pickpocket, eagle feather in hat band, sly grin, patched coat'),
+    ('ut-gan', 'wchar', '1girl, bold youngest daughter, red cowboy hat, freckles, determined grin, revolver on hip'),
+    ('bon-thep', 'wchar', '1boy, male focus, stocky man, iron grey hair, square jaw, unflinching stare, steel buttons, thick coat'),
+    ('tu-nhan', 'wchar', '1boy, male focus, lazy old man, long white beard, sleepy eyes, straw hat, sitting in a rocking chair on a porch'),
+    ('hong-quan', 'wchar', '1girl, mature woman, saloon owner, wide pink hat with feathers, pearl necklace, warm laugh'),
+    ('thay-dong', 'wchar', '1boy, male focus, fortune teller, many bead necklaces, scarf on head, mystic eyes, holding a crystal'),
+    ('chi-dao', 'wchar', '1girl, knife woman, red bandana, holding a throwing knife, fierce eyes, leather vest, scar'),
+    ('hai-lua', 'wchar', '1boy, male focus, farmer, straw hat, overalls, sunburnt cheerful face, holding a pitchfork'),
+    ('be-le', 'wchar', '1boy, male focus, child, fast kid gunslinger, oversized cowboy hat, toy-sized revolver, cheeky grin'),
+    ('ong-mo', 'wchar', '1boy, male focus, coal miner, head lamp on helmet, dusty face, pickaxe, black beard'),
+    ('co-dan', 'wchar', '1girl, singer, holding a lute, flowing hair, flower behind ear, saloon stage lights'),
+    ('lao-san', 'wchar', '1boy, male focus, old hunter, fur coat, coonskin cap, weathered face, rifle'),
+    ('chu-tiem', 'wchar', '1boy, male focus, shopkeeper, round glasses, apron, sleeve garters, pencil behind ear, friendly'),
+    ('ke-la', 'wchar', '1boy, male focus, mysterious stranger in black, black hat, black mask over lower face, cold eyes'),
+    ('ba-goa', 'wchar', '1girl, widow in black, black lace veil over face, black dress, pale skin, red lips, revolver'),
+    ('cuoi-khay', 'wchar', '1boy, male focus, smirking gunman, crooked smirk, toothpick, tilted hat, twin revolvers'),
+    ('so-hien', 'wchar', '1girl, gentle nun healer, simple hood, soft smile, holding bandages and a small medicine box'),
+]
+G['mtchar2'] = [
+    ('lao-tho', 'wchar', '1boy, male focus, very old man, wrinkled face, white stubble, carrying an enormous overloaded backpack piled high with pots and bundles, leather straps over his shoulders, wide brim hat, tired smile'),
+]
+G['mtcard2'] = None  # placeholder, filled below
+G['mtrole'] = [
+    ('sheriff', 'wsq', 'shiny gold sheriff star badge, five-pointed star in a circle'),
+    ('deputy', 'wsq', 'silver deputy star badge, six-pointed star'),
+    ('outlaw', 'wsq', 'red bandana outlaw mask, folded red cloth with paisley pattern'),
+    ('traitor', 'wsq', 'green snake coiled, hissing, forked tongue'),
+]
+G['mtcard'] = [
+    ('shot', 'wobj', 'revolver firing, muzzle flash, smoke'), ('dodge', 'wobj', 'cowboy hat flying, bullet streak passing by, dust cloud from a dive'),
+    ('beer', 'wobj', 'foaming wooden beer mug'), ('saloon', 'wobj', 'swinging saloon doors, warm light and confetti behind them'),
+    ('store', 'wobj', 'market stall with goods, crates, striped awning'), ('duel', 'wobj', 'two revolvers facing each other at high noon, sun'),
+    ('volley', 'wobj', 'hail of bullets flying, many bullet streaks'), ('ambush', 'wobj', 'glowing eyes peeking out of a desert bush'),
+    ('steal', 'wobj', 'hand lifting a coin purse'), ('sabot', 'wobj', 'hammer smashing a wooden crate, splinters'),
+    ('mail', 'wobj', 'parcel wrapped with string and an envelope with wax seal'), ('coach', 'wobj', 'mail stagecoach with horses'),
+    ('jail', 'wobj', 'iron jail cell bars, keys on a ring'), ('dyn', 'wobj', 'bundle of dynamite sticks with a lit sparking fuse'),
+    ('barrel', 'wobj', 'wooden water barrel, water splashing'), ('scope', 'wobj', 'brass spyglass telescope'),
+    ('horse', 'wobj', 'black horse rearing'), ('w1', 'wobj', 'two small revolvers crossed'),
+    ('w2', 'wobj', 'silver engraved revolver'), ('w3', 'wobj', 'short carbine rifle'),
+    ('w4', 'wobj', 'long hunting rifle'), ('w5', 'wobj', 'rifle with a long scope'),
+    ('whiskey', 'wobj', 'amber whiskey bottle with a cork'), ('trap', 'wobj', 'open iron jaw trap'),
+    ('hide', 'wobj', 'cowboy hat peeking over a big rock'), ('knife', 'wobj', 'thrown knife spinning, motion lines'),
+    ('shotgun', 'wobj', 'double-barrel shotgun'), ('swap', 'wobj', 'two hands trading a pouch and a bottle'),
+    ('fire', 'wobj', 'wooden storehouse on fire, flames, smoke'), ('back', 'wobj', 'ornate card back, sheriff star inside a circle, rope border, symmetrical, red and gold'),
+]
+G['mtevent'] = [
+    ('calm', 'wevent', 'calm still day, clear sky, windmill not moving, peaceful'), ('heat', 'wevent', 'scorching sun, heat haze, cracked ground'),
+    ('rain', 'wevent', 'first rain of the season, rain shower over the town, puddles'), ('dust', 'wevent', 'huge dust storm sweeping over the town, tumbleweeds'),
+    ('fest', 'wevent', 'town fair, bunting flags, lanterns, stalls'), ('moon', 'wevent', 'blood red full moon over the desert, night'),
+    ('sunday', 'wevent', 'small wooden chapel with a church bell, quiet sunday morning'), ('rail', 'wevent', 'new railroad tracks stretching to the horizon, steam train far away'),
+    ('snake', 'wevent', 'rattlesnake coiled on sand, rattling tail, close-up'), ('brew', 'wevent', 'hidden moonshine still, copper pot, barrels in a shed'),
+    ('drought', 'wevent', 'drought, dry riverbed, dead tree, cow skull'), ('bounty', 'wevent', 'blank wanted poster nailed to a wooden wall, bullet holes'),
+    ('dusk', 'wevent', 'blazing red sunset over the town, long shadows'),
+]
+G['mtitem'] = [
+    ('whistle', 'wsq', 'brass train whistle'), ('tonic', 'wsq', 'small glass tonic bottle with a label-less cork, glowing liquid'),
+    ('map', 'wsq', 'rolled treasure map with a red X'), ('bullet', 'wsq', 'shiny silver bullets'), ('spurs', 'wsq', 'pair of riding spurs'),
+    ('charm', 'wsq', 'lucky horseshoe charm on a string'), ('lens', 'wsq', 'brass gun sight lens, round scope'),
+    ('boots', 'wsq', 'snakeskin cowboy boots'), ('vest', 'wsq', 'cowhide leather vest'),
+]
+G['mthome'] = [('home', 'wfull', 'saloon, cactus, wooden boardwalk, red sunset sky, a sheriff star glinting on a post, dusty street')]
+G['mtfx'] = [
+    ('muzzle', 'wfx', 'muzzle flash, bright yellow orange gunfire burst with small smoke puff'),
+    ('streak', 'wfx', 'single bullet streak, glowing horizontal motion trail, side view'),
+    ('hit', 'wfx', 'impact burst, red dust puff explosion, small debris'),
+    ('dodge', 'wfx', 'motion swoosh curve with kicked up dust cloud'),
+    ('splash', 'wfx', 'water splash, droplets, blue water burst'),
+    ('boom', 'wfx', 'dynamite explosion, orange fireball, smoke and flying debris'),
+    ('heal', 'wfx', 'foam and golden sparkles rising, bubbles'),
+    ('confetti', 'wfx', 'colorful confetti burst, paper streamers'),
+    ('hat', 'wfx', 'cowboy hat falling, dust cloud, warm rim light'),
+    ('bars', 'wfx', 'iron jail bars slamming, motion lines, metallic glint'),
+    ('check-ok', 'wfx', 'warm red heart glow, soft radiant light'),
+    ('check-fail', 'wfx', 'red flash burst, cracked energy'),
+    ('duel', 'wfx', 'two crossed muzzle flashes, sparks'),
+    ('volley', 'wfx', 'many small muzzle flashes scattered, sparks'),
+    ('ambush', 'wfx', 'dark bush with two glowing yellow eyes'),
+    ('tumbleweed', 'wfx', 'rolling tumbleweed with dust trail, warm light'),
+    ('dust', 'wfx', 'swirling sandstorm dust cloud, orange'),
+    ('redmoon', 'wfx', 'blood red full moon glow, red halo'),
+    ('coin', 'wfx', 'gold coin glint, sparkle star, shine'),
+    ('win-law', 'wfx', 'shining gold sheriff star badge, radiant rays'),
+    ('win-outlaw', 'wfx', 'red bandana fluttering in the wind'),
+    ('win-traitor', 'wfx', 'green snake coiled, glowing eyes'),
+]
+
+G['mtevent2'] = [
+    ('dust', 'wevent2', 'giant wall of orange sand storm engulfing a wooden frontier town, flying dust, tumbleweeds blown by wind, low visibility'),
+    ('rain', 'wevent2', 'heavy rain pouring over a wooden frontier town main street, rain streaks, puddles, dark storm clouds, wet boardwalk'),
+    ('heat', 'wevent2', 'blazing white hot sun high in the sky, shimmering heat haze, cracked dry earth, bleached cattle skull, wilting cactus'),
+    ('snake', 'wevent2', 'close-up of a coiled rattlesnake on desert sand, raised rattle tail, hissing open mouth, sharp fangs, desert rocks'),
+]
+G['mtfx2'] = [
+    ('ambush', 'wfx', 'two glowing yellow eyes peering out from dark leaves of a bush, glowing eyes in darkness, rim lit leaves'),
+    ('bars', 'wfx', 'glowing silver iron jail bars, vertical metal bars with a crossbar, bright metallic highlights, impact sparks'),
+    ('hat', 'wfx', 'brown cowboy hat tumbling in the air, rim lit, glowing warm edges, dust trail'),
+]
+G['mtcard2'] = [x for x in G['mtcard']]
+G['mtevent3'] = [('dust', 'sevent', 'a massive wall of orange dust storm swallowing a small wooden wild west town, swirling sand, tumbleweeds blowing in the wind, low visibility')]
+G['mtfix'] = [
+    ('trap', 'sobj', 'an open steel bear trap with jagged teeth and a chain, jaw trap lying on sand'),
+    ('tonic', 'ssq', 'a small blank glass bottle of glowing amber tonic with a cork stopper, no label, plain glass'),
+    ('outlaw', 'ssq', 'a red paisley bandana neckerchief tied in a knot, folded red cloth, outlaw mask'),
+]
+G['mtcard3'] = [(k, 'sobj', 'a ' + p) for k, _, p in G['mtcard']]
+G['mtrole3'] = [(k, 'ssq', 'a ' + p) for k, _, p in G['mtrole']]
+G['mtitem3'] = [(k, 'ssq', 'a ' + p) for k, _, p in G['mtitem']]
+G['mtrole2'] = [x for x in G['mtrole']]
+G['mtitem2'] = [x for x in G['mtitem']]
+
+
+def make(group, seeds, keys=None):
+    jobs = []
+    for key, kind, p in G[group]:
+        if keys and key not in keys:
+            continue
+        w, h, style, xneg = KINDS[kind]
+        sd = kind.startswith('s') and kind != 'scene'
+        for s in seeds:
+            if sd:  # SDXL base: plain sentences, no danbooru quality tags
+                jobs.append({'out': f'{OUT}/raw/{group}/{key}_{s}.png', 'pos': f'{p}, {style}', 'neg': xneg + 'text, letters, watermark, signature, logo, blurry, lowres, jpeg artifacts, frame, border, ugly',
+                             'seed': s, 'w': w, 'h': h, 'ckpt': 'sd_xl_base_1.0.safetensors', 'steps': 30, 'cfg': 6.5,
+                             'sampler': 'dpmpp_2m', 'sched': 'karras', 'group': group, 'key': key, 'kind': kind})
+                continue
+            jobs.append({'out': f'{OUT}/raw/{group}/{key}_{s}.png', 'pos': f'{p}, {style}, {Q}', 'neg': xneg + BASE_NEG,
+                         'seed': s, 'w': w, 'h': h, 'ckpt': 'animagine-xl-4.0-opt.safetensors', 'steps': 28, 'cfg': 5.0,
+                         'sampler': 'euler_ancestral', 'sched': 'normal', 'group': group, 'key': key, 'kind': kind})
+    return jobs
+
+
+if __name__ == '__main__':
+    g, rest = sys.argv[1], sys.argv[2:]
+    seeds = [int(a) for a in rest if a.isdigit()]
+    keys = [a for a in rest if not a.isdigit()] or None
+    groups = list(G) if g == 'all' else g.split(',')
+    jobs = [j for gr in groups for j in make(gr, seeds, keys)]
+    path = f'{OUT}/jobs2_{g.replace(",", "-")}_{"_".join(map(str, seeds))}{"_" + "-".join(keys) if keys else ""}.json'
+    json.dump(jobs, open(path, 'w', encoding='utf-8'), indent=1)
+    print(path, len(jobs))
