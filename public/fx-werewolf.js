@@ -1,20 +1,12 @@
 // Ma Sói visual effects. Plays the `fx` list that src/games/werewolf.js adds to each view:
-// public events (night, dawn, hang, shot, die, win) reach everyone; secret ones (claw, bite,
-// guard, seer, heal, poison) arrive only on the acting player's device and carry `own: 1`.
+// public events (night, dawn, bear, hang, shot, die, win) reach everyone; secret ones (claw, bite, guard,
+// seer, heal, poison, white, water, silence, lovers, cult) arrive only on the devices of the players
+// involved and carry `own: 1`.
 // Each event plays once by seq; whatever was already in the list when the page joined is skipped.
 // Effects run on a fixed layer above the page, so re-renders underneath never cut them off.
-// Portraits: replace `portrait` (or put a background image on .wfx-por) to show art behind the effects.
-// AI art: any id listed in public/img/fx/manifest.js replaces the SVG drawing of that piece.
-//   Backdrops (opaque, fill the screen, keep the middle calm for text):
-//     night (village under a starry sky, no moon), dawn (village at sunrise, no sun),
-//     win_wolf (wolf pack on a hill under a red moon), win_village (villagers cheering at sunrise),
-//     win_other (lone figure under a purple sky, for the tanner, the cult or a draw),
-//     cardback (back of a role card, 5:7)
-//   Sprites on pure black, blended with `screen`: moon, sun, claw (three red glowing scratches,
-//     diagonal), shield (glowing blue magic shield, front view), splash_heal (green glowing splash),
-//     smoke_poison (purple smoke cloud), muzzle (gunshot flash burst)
+// Painted art: art.js marks every image it has with an `art-<name>` class and an `--art-<name>` variable on
+// <html>. IMG maps the pieces used here to those names; a piece without an image keeps its SVG drawing.
 import { icon } from './art.js';
-import { FX_IMG } from './img/fx/manifest.js';
 import { endTitle } from './ws-ui.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,10 +28,25 @@ function A(el, kf, o = {}) {
 export let portrait = (v, i) => icon(v.players[i]?.role || 'unknown');
 export const setPortrait = (fn) => (portrait = fn);
 const nameOf = (v, i) => esc(v.players[i]?.name ?? '?');
-const has = (id) => !!FX_IMG[id];
-// Sprites are drawn on black; a luminance mask turns the black transparent wherever they sit.
-const pic = (id, cls = '') => (has(id) ? `<i class="wfx-pic ${cls}" style="--src:url('${FX_IMG[id]}')"></i>` : '');
-const bgimg = (id, shade = '') => (has(id) ? `background:${shade ? shade + ',' : ''}url(${FX_IMG[id]}) center/cover` : '');
+const IMG = {
+  night: 'fx_night-fall', dawn: 'fx_dawn', lynch: 'fx_lynch', win_wolf: 'fx_wolf-win', win_village: 'fx_village-win', cardback: 'cardback',
+  claw: 'fx_bite', shield: 'fx_shield', bottle: 'fx_heal', burst: 'fx_poison', muzzle: 'fx_gunshot', candle: 'fx_death',
+  white: 'fx_white-wolf', water: 'fx_holy-water', silence: 'fx_silence', lovers: 'fx_lovers', cult: 'fx_cult', bear: 'fx_bear-growl',
+};
+const has = (id) => document.documentElement.classList.contains('art-' + IMG[id]);
+const pic = (id, cls = '') => (has(id) ? `<i class="wfx-pic ${cls}" style="background-image:var(--art-${IMG[id]})"></i>` : '');
+// Fetch the art while players sit in the lobby, so the first effect does not race its own download.
+let warm = null;
+function preload() {
+  if (warm) return;
+  const css = getComputedStyle(document.documentElement);
+  warm = Object.keys(IMG).filter(has).map((id) => {
+    const im = new Image();
+    im.src = css.getPropertyValue('--art-' + IMG[id]).trim().replace(/^url\(["']?|["']?\)$/g, '');
+    return im;
+  });
+}
+const bgimg = (id, shade, pos = 'center') => (has(id) ? `background:linear-gradient(${shade}),var(--art-${IMG[id]}) ${pos}/cover` : '');
 const card = (v, i, cls = '') => `<div class="wfx-card ${cls}"><div class="wfx-por">${portrait(v, i)}</div><b>${nameOf(v, i)}</b></div>`;
 
 /* ---------- Layer, queue and stages ---------- */
@@ -80,11 +87,12 @@ const fadeIn = (el, ms = 500, delay = 0) => A(el, [{ opacity: 0, transform: 'tra
 const wipe = (el, ms = 320) => A(el, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: ms, easing: 'ease-in' });
 const clawArt = (svg) => pic('claw') || svg;
 const drawClaw = (box, ms, gap) => (box.querySelector('.wfx-pic') ? wipe(box.querySelector('.wfx-pic'), ms * 1.6) : draw([...box.querySelectorAll('path')], ms, gap));
+const TILT = [{ transform: 'translateY(-22%)' }, { transform: 'none' }]; // painted skies are 130% tall
 const draw = (paths, ms = 260, gap = 90) => Promise.all(paths.map((p, k) => A(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: ms, delay: k * gap, easing: 'ease-in' })));
 
 /* ---------- Art ---------- */
 const STARS = Array.from({ length: 34 }, (_, k) => `<i style="left:${(k * 37) % 100}%;top:${(k * 53) % 62}%;--d:${(k % 7) * 0.25}s"></i>`).join('');
-const SCRATCH = `<svg class="wfx-scr" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">${['M22 10C34 48 44 92 58 132', 'M40 6C52 46 62 90 76 128', 'M58 10C68 44 78 82 90 118']
+const SCRATCH = `<svg viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">${['M22 10C34 48 44 92 58 132', 'M40 6C52 46 62 90 76 128', 'M58 10C68 44 78 82 90 118']
   .map((d) => `<path d="${d}" pathLength="1"/>`).join('')}</svg>`;
 const slashes = (box, ds) => `<svg viewBox="${box}" preserveAspectRatio="none" aria-hidden="true">${ds.map((d) => `<path d="${d}" pathLength="1"/>`).join('')}</svg>`;
 const CLAW = slashes('0 0 120 80', ['M30 6Q40 40 52 74', 'M52 4Q62 38 74 72', 'M74 6Q84 38 94 70']); // over a name button
@@ -139,7 +147,7 @@ const guard = (v, e) => stage('guard', `<div class="wfx-mid"><div class="wfx-hol
   await hold(1500);
 });
 
-const seer = (v, e) => stage('seer', `<div class="wfx-mid"><div class="wfx-flip"><div class="wfx-in"><div class="wfx-face bk" style="${bgimg('cardback')}">${has('cardback') ? '' : icon('seer')}</div>${card(v, e.i, 'wfx-face fr ' + (e.wolf ? 'bad' : 'good'))}</div></div><p class="wfx-cap ${e.wolf ? 'bad' : 'good'}">${nameOf(v, e.i)} ${e.wolf ? 'LÀ MA SÓI' : 'không phải sói'}</p></div>`, async (st, q) => {
+const seer = (v, e) => stage('seer', `<div class="wfx-mid"><div class="wfx-flip"><div class="wfx-in"><div class="wfx-face bk" style="${bgimg('cardback', 'transparent,transparent')}">${has('cardback') ? '' : icon('seer')}</div>${card(v, e.i, 'wfx-face fr ' + (e.wolf ? 'bad' : 'good'))}</div></div><p class="wfx-cap ${e.wolf ? 'bad' : 'good'}">${nameOf(v, e.i)} ${e.wolf ? 'LÀ MA SÓI' : 'không phải sói'}</p></div>`, async (st, q) => {
   await A(q('.wfx-flip'), [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], 350);
   await W(350);
   await A(q('.wfx-in'), [{ transform: 'rotateY(0)' }, { transform: 'rotateY(180deg)' }], { duration: 900, easing: 'cubic-bezier(.5,0,.3,1)' });
@@ -153,7 +161,7 @@ function potion(v, e) {
   const heal = e.k === 'heal';
   const smoke = Array.from({ length: 8 }, (_, k) => `<i style="--x:${rnd(-60, 60).toFixed(0)}px;--y:${rnd(-120, -40).toFixed(0)}px;--s:${rnd(1.6, 2.6).toFixed(2)}"></i>`).join('');
   const shards = Array.from({ length: 9 }, () => '<i></i>').join('');
-  return stage('witch', `<div class="wfx-mid"><div class="wfx-hold">${card(v, e.i)}<div class="wfx-tint ${heal ? 'heal' : 'poison'}"></div>${heal ? pic('splash_heal', 'wfx-splash') || SPLASH : `<div class="wfx-smoke">${pic('smoke_poison', 'wfx-smokeimg')}${smoke}</div>`}<div class="wfx-shards">${shards}</div>${BOTTLE(heal ? '#46d39a' : '#9b4dff')}</div><p class="wfx-cap">${heal ? `Bình cứu: <b>${nameOf(v, e.i)}</b> được cứu sống` : `Bình độc: <b>${nameOf(v, e.i)}</b> sẽ không qua khỏi đêm nay`}</p></div>`, async (st, q, qa) => {
+  return stage(`witch ${e.k}`, `<div class="wfx-mid"><div class="wfx-hold">${card(v, e.i)}<div class="wfx-tint ${heal ? 'heal' : 'poison'}"></div>${pic('burst', 'wfx-burst') || (heal ? SPLASH : '')}${heal ? '' : `<div class="wfx-smoke">${smoke}</div>`}<div class="wfx-shards">${shards}</div>${pic('bottle', 'wfx-bottle') || BOTTLE(heal ? '#46d39a' : '#9b4dff')}</div><p class="wfx-cap">${heal ? `Bình cứu: <b>${nameOf(v, e.i)}</b> được cứu sống` : `Bình độc: <b>${nameOf(v, e.i)}</b> sẽ không qua khỏi đêm nay`}</p></div>`, async (st, q, qa) => {
     fadeIn(q('.wfx-card'), 300);
     // Throw the bottle along a parabola from the lower left corner onto the card.
     const sx = -Math.min(innerWidth * 0.42, 360), sy = innerHeight * 0.42, top = innerHeight * 0.32;
@@ -162,12 +170,12 @@ function potion(v, e) {
     await A(q('.wfx-bottle'), path, { duration: 1000, easing: 'cubic-bezier(.35,.1,.6,1)' });
     qa('.wfx-shards i').forEach((s, k) => { const a = (k / 9) * Math.PI * 2 + rnd(-0.3, 0.3), d = rnd(70, 140); A(s, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 40}px) rotate(${rnd(-400, 400)}deg)`, opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.2,.8,.4,1)' }); });
     A(q('.wfx-card'), [{ transform: 'none' }, { transform: 'scale(.95)' }, { transform: 'none' }], 300);
+    A(q('.wfx-burst'), [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.4 }, { transform: 'scale(1)', opacity: 0.6 }], 1100);
     if (heal) {
       A(q('.wfx-splash'), [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 0.95, offset: 0.4 }, { transform: 'scale(1)', opacity: 0.55 }], 900);
       A(q('.wfx-tint'), [{ opacity: 0 }, { opacity: 1 }], 700);
     } else {
       qa('.wfx-smoke i').forEach((s, k) => A(s, [{ transform: 'translate(0,0) scale(.3)', opacity: 0.95 }, { transform: 'translate(var(--x),var(--y)) scale(var(--s))', opacity: 0.4 }], { duration: 1700, delay: k * 70, easing: 'ease-out' }));
-      A(q('.wfx-smokeimg'), [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1) translateY(-20px)', opacity: 0.95, offset: 0.4 }, { transform: 'scale(1.5) translateY(-50px)', opacity: 0.6 }], 1900);
       A(q('.wfx-tint'), [{ opacity: 0 }, { opacity: 1 }], 900);
     }
     await fadeIn(q('.wfx-cap'), 400, 300);
@@ -175,8 +183,10 @@ function potion(v, e) {
   });
 }
 
-const night = (v, e) => stage('night', `<div class="wfx-sky" style="${bgimg('night', 'linear-gradient(rgba(4,6,22,.25),rgba(4,6,22,.55))')}"></div><div class="wfx-stars">${STARS}</div><div class="wfx-col"><div class="wfx-moon${has('moon') ? ' img' : ''}">${pic('moon')}</div><h2 class="wfx-big">Đêm thứ ${e.n}</h2><p class="wfx-sub">Trời tối rồi, cả làng đi ngủ…</p></div>`, async (st, q, qa) => {
+// With the painted village the camera tilts up to its moon; without it the drawn moon rises.
+const night = (v, e) => stage(`night${has('night') ? ' img' : ''}`, `<div class="wfx-sky" style="${bgimg('night', 'rgba(4,6,22,.1),rgba(4,6,22,.6)', '82% 0')}"></div>${has('night') ? '' : `<div class="wfx-stars">${STARS}</div>`}<div class="wfx-col">${has('night') ? '' : '<div class="wfx-moon"></div>'}<h2 class="wfx-big">Đêm thứ ${e.n}</h2><p class="wfx-sub">Trời tối rồi, cả làng đi ngủ…</p></div>`, async (st, q, qa) => {
   A(q('.wfx-sky'), [{ opacity: 0 }, { opacity: 1 }], 900);
+  if (has('night')) A(q('.wfx-sky'), TILT, { duration: 2600, easing: 'cubic-bezier(.3,.1,.2,1)' });
   qa('.wfx-stars i').forEach((s, k) => A(s, [{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0.5 }], { duration: 1400, delay: 400 + (k % 9) * 120 }));
   A(q('.wfx-moon'), [{ transform: 'translateY(60vh) scale(.6)', opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 1700, easing: 'cubic-bezier(.2,.7,.2,1)' });
   fadeIn(q('.wfx-big'), 600, 900);
@@ -185,13 +195,14 @@ const night = (v, e) => stage('night', `<div class="wfx-sky" style="${bgimg('nig
 });
 
 function deadRow(v, list) {
-  return `<div class="wfx-row">${list.map((i) => `<div class="wfx-hold dead">${card(v, i)}${SCRATCH}<span class="wfx-tag">Đã chết</span></div>`).join('')}</div>`;
+  return `<div class="wfx-row">${list.map((i) => `<div class="wfx-hold dead">${card(v, i)}<div class="wfx-scr">${clawArt(SCRATCH)}</div>${pic('candle', 'wfx-candle')}<span class="wfx-tag">Đã chết</span></div>`).join('')}</div>`;
 }
 // Show the dead one by one: card in, scratch across it, card fades to grey.
 async function showDead(q, qa) {
   for (const el of qa('.wfx-row .dead')) {
     await A(el, [{ opacity: 0, transform: 'translateY(30px) scale(.9)' }, { opacity: 1, transform: 'none' }], 450);
-    await draw([...el.querySelectorAll('.wfx-scr path')], 230, 110);
+    await drawClaw(el.querySelector('.wfx-scr'), 230, 110);
+    A(el.querySelector('.wfx-candle'), [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.8 }], 900);
     A(el.querySelector('.wfx-card'), [{ filter: 'none' }, { filter: 'grayscale(.85) brightness(.75)' }], 600);
     A(el, [{ transform: 'none' }, { transform: 'rotate(-3deg)' }], 600);
     await A(el.querySelector('.wfx-tag'), [{ opacity: 0, transform: 'scale(1.6) rotate(-8deg)' }, { opacity: 1, transform: 'rotate(-8deg)' }], 300);
@@ -199,9 +210,10 @@ async function showDead(q, qa) {
   }
 }
 
-const dawn = (v, e) => stage('dawn', `<div class="wfx-dark"></div><div class="wfx-warm" style="${bgimg('dawn', 'linear-gradient(rgba(255,226,160,.25),rgba(255,226,160,.5))')}"></div><div class="wfx-col"><div class="wfx-sun">${pic('sun') || SUN}</div><h2 class="wfx-big">Trời sáng</h2><p class="wfx-sub">${e.dead.length ? 'Đêm qua làng mất ' + (e.dead.length > 1 ? e.dead.length + ' người' : 'một người') + '…' : 'Đêm qua không ai chết.'}</p>${deadRow(v, e.dead)}</div>`, async (st, q, qa) => {
+const dawn = (v, e) => stage(`dawn${has('dawn') ? ' img' : ''}`, `<div class="wfx-dark"></div><div class="wfx-warm" style="${bgimg('dawn', 'rgba(40,12,40,.1),rgba(40,12,40,.6)', '50% 0')}"></div><div class="wfx-col">${has('dawn') ? '' : `<div class="wfx-sun">${SUN}</div>`}<h2 class="wfx-big">Trời sáng</h2><p class="wfx-sub">${e.dead.length ? 'Đêm qua làng mất ' + (e.dead.length > 1 ? e.dead.length + ' người' : 'một người') + '…' : 'Đêm qua không ai chết.'}</p>${deadRow(v, e.dead)}</div>`, async (st, q, qa) => {
   A(q('.wfx-dark'), [{ opacity: 1 }, { opacity: 0 }], { duration: 1600, delay: 300 });
   A(q('.wfx-warm'), [{ opacity: 0 }, { opacity: 1 }], { duration: 1600, delay: 300 });
+  if (has('dawn')) A(q('.wfx-warm'), TILT, { duration: 2600, easing: 'cubic-bezier(.3,.1,.2,1)' });
   A(q('.wfx-sun'), [{ transform: 'translateY(55vh) scale(.7)' }, { transform: 'none' }], { duration: 1800, easing: 'cubic-bezier(.2,.7,.2,1)' });
   if (!reduced()) q('.wfx-rays')?.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 16000, iterations: Infinity });
   fadeIn(q('.wfx-big'), 600, 900);
@@ -212,11 +224,11 @@ const dawn = (v, e) => stage('dawn', `<div class="wfx-dark"></div><div class="wf
 
 const die = (v, e) => stage('hang', `<div class="wfx-col">${deadRow(v, e.dead)}</div>`, async (st, q, qa) => { await showDead(q, qa); await hold(900); });
 
-const hang = (v, e) => stage('hang', `<div class="wfx-mid"><div class="wfx-hold">${ROPE}${card(v, e.i)}</div><p class="wfx-cap">Làng đã treo cổ <b>${nameOf(v, e.i)}</b></p></div>`, async (st, q) => {
+const hang = (v, e) => stage('hang', `<div class="wfx-bgimg" style="${bgimg('lynch', 'rgba(10,4,12,.45),rgba(10,4,12,.7)')}"></div><div class="wfx-mid"><div class="wfx-hold">${ROPE}${card(v, e.i)}</div><p class="wfx-cap">Làng đã treo cổ <b>${nameOf(v, e.i)}</b></p></div>`, async (st, q) => {
   fadeIn(q('.wfx-card'), 300);
   await A(q('.wfx-rope'), [{ transform: 'translate(-50%,-70vh)' }, { transform: 'translate(-50%,0)', offset: 0.7 }, { transform: 'translate(-50%,-14px)', offset: 0.85 }, { transform: 'translate(-50%,0)' }], { duration: 900, easing: 'ease-in' });
   await A(q('.wfx-card'), [{ transform: 'rotate(0)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(2deg)' }, { transform: 'rotate(0)' }], { duration: 900, easing: 'ease-in-out' });
-  await A(q('.wfx-card'), [{ transform: 'rotate(0)', filter: 'none', transformOrigin: '100% 100%' }, { transform: 'rotate(80deg) translate(10px,-6px)', filter: 'grayscale(.85) brightness(.75)', transformOrigin: '100% 100%' }], { duration: 750, easing: 'cubic-bezier(.55,0,.9,.6)' });
+  await A(q('.wfx-card'), [{ transform: 'translateX(0) rotate(0)', filter: 'none', transformOrigin: '100% 100%' }, { transform: 'translateX(-44%) rotate(80deg) translate(10px,-6px)', filter: 'grayscale(.85) brightness(.75)', transformOrigin: '100% 100%' }], { duration: 750, easing: 'cubic-bezier(.55,0,.9,.6)' });
   A(q('.wfx-rope'), [{ transform: 'translate(-50%,0) rotate(0)' }, { transform: 'translate(-50%,0) rotate(4deg)' }, { transform: 'translate(-50%,0) rotate(-3deg)' }, { transform: 'translate(-50%,0) rotate(0)' }], { duration: 1400, easing: 'ease-in-out' });
   await fadeIn(q('.wfx-cap'), 400);
   await hold(1600);
@@ -230,7 +242,7 @@ const shot = (v, e) => stage('shot', `<div class="wfx-flash"></div><div class="w
   A(q('.wfx-muzzle'), [{ transform: 'scale(0) rotate(0)', opacity: 1 }, { transform: 'scale(1.3) rotate(20deg)', opacity: 1, offset: 0.35 }, { transform: 'scale(.4) rotate(40deg)', opacity: 0 }], 260);
   A(q('.wfx-flash'), [{ opacity: 0 }, { opacity: 0.75, offset: 0.2 }, { opacity: 0 }], 320);
   A(q('.wfx-cross'), [{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 200 });
-  await A(q('.wfx-card'), [{ transform: 'none', filter: 'none', transformOrigin: '0 100%' }, { transform: 'translateX(-10px) rotate(-4deg)', offset: 0.15, transformOrigin: '0 100%' }, { transform: 'rotate(-84deg) translate(-12px,10px)', filter: 'grayscale(.85) brightness(.75)', transformOrigin: '0 100%' }], { duration: 900, easing: 'cubic-bezier(.5,0,.8,.6)' });
+  await A(q('.wfx-card'), [{ transform: 'none', filter: 'none', transformOrigin: '0 100%' }, { transform: 'translateX(-10px) rotate(-4deg)', offset: 0.15, transformOrigin: '0 100%' }, { transform: 'translateX(44%) rotate(-84deg) translate(-12px,10px)', filter: 'grayscale(.85) brightness(.75)', transformOrigin: '0 100%' }], { duration: 900, easing: 'cubic-bezier(.5,0,.8,.6)' });
   await fadeIn(q('.wfx-cap'), 400);
   await hold(1600);
 });
@@ -241,19 +253,20 @@ function win(v, e) {
   const wolf = kind === 'wolf';
   const [title, sub] = v.winner ? endTitle(v) : wolf ? ['Phe Ma sói thắng', 'Bầy sói đã áp đảo cả làng.'] : ['Dân làng thắng', 'Mọi con sói đã bị tiêu diệt.'];
   const confetti = kind !== 'village' ? '' : `<div class="wfx-conf">${Array.from({ length: 36 }, (_, k) => `<i style="left:${rnd(0, 100).toFixed(1)}%;background:${['#ffd166', '#ff7a59', '#46d39a', '#8fb3ff', '#fbefe6'][k % 5]}"></i>`).join('')}</div>`;
-  const back = { wolf: 'win_wolf', village: 'win_village', other: 'win_other' }[kind], shade = 'radial-gradient(circle,rgba(0,0,0,.15),rgba(0,0,0,.6))';
+  const back = 'win_' + kind;
   const claws = `<div class="wfx-slash">${clawArt(slashes('0 0 400 300', ['M40 20L240 290', 'M120 10L320 280', 'M200 20L380 260']))}</div>`;
   const art = {
     wolf: (has(back) ? '' : `<div class="wfx-wolf">${icon(e.side)}</div>`) + claws,
-    village: has(back) ? '' : `<div class="wfx-sun">${pic('sun') || SUN}</div><div class="wfx-houses">${icon('villager').repeat(3)}</div>`,
-    other: has(back) ? '' : `<div class="wfx-wolf">${icon(e.side)}</div>`,
+    village: has(back) ? '' : `<div class="wfx-sun">${SUN}</div><div class="wfx-houses">${icon('villager').repeat(3)}</div>`,
+    other: `<div class="wfx-wolf">${(e.side === 'cult' && pic('cult')) || icon(e.side)}</div>`,
   }[kind];
-  return stage(`win ${kind}${has(back) ? ' img' : ''}`, `<div class="wfx-bgimg" style="${bgimg(back, shade)}"></div>${confetti}<div class="wfx-col">${art}<h2 class="wfx-big">${title}</h2><p class="wfx-sub">${sub}</p></div>`, async (st, q, qa) => {
+  return stage(`win ${kind}${has(back) ? ' img' : ''}`, `<div class="wfx-bgimg" style="${bgimg(back, 'rgba(0,0,0,.2),rgba(0,0,0,.5)')}"></div>${confetti}<div class="wfx-col">${art}<h2 class="wfx-big">${title}</h2><p class="wfx-sub">${sub}</p></div>`, async (st, q, qa) => {
     A(st, [{ opacity: 0 }, { opacity: 1 }], 500);
     if (kind !== 'village') {
       A(q('.wfx-wolf'), [{ transform: 'scale(.4) translateY(40px)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.3,1.4,.5,1)' });
       await W(700);
       if (q('.wfx-slash')) await drawClaw(q('.wfx-slash'), 220, 110);
+      if (has(back)) A(q('.wfx-slash'), [{ opacity: 1 }, { opacity: 0 }], 900);
     } else {
       A(q('.wfx-sun'), [{ transform: 'translateY(40vh) scale(.6)' }, { transform: 'none' }], { duration: 1400, easing: 'cubic-bezier(.2,.7,.2,1)' });
       if (!reduced()) q('.wfx-rays')?.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 14000, iterations: Infinity });
@@ -275,7 +288,7 @@ function flipRole(at = 0) {
   if (!el || reduced() || el.classList.contains('wfx-rc')) return;
   root(); // makes sure the styles are in
   el.classList.add('wfx-rc');
-  const back = h(`<div class="wfx-rcback" aria-hidden="true" style="${bgimg('cardback')}">${has('cardback') ? '' : '<div class="wfx-moonlet"></div>'}</div>`);
+  const back = h(`<div class="wfx-rcback" aria-hidden="true" style="${bgimg('cardback', 'transparent,transparent')}">${has('cardback') ? '' : '<div class="wfx-moonlet"></div>'}</div>`);
   el.append(back);
   const o = { duration: FLIP, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' };
   const turn = el.animate([{ transform: 'perspective(900px) rotateY(180deg) scale(.92)' }, { transform: 'perspective(900px) rotateY(180deg) scale(.92)', offset: 0.35 }, { transform: 'perspective(900px) rotateY(0) scale(1)' }], o);
@@ -284,13 +297,49 @@ function flipRole(at = 0) {
   hide.finished.then(() => back.remove(), () => {});
 }
 
-const PLAY = { claw, bite, guard, seer, heal: potion, poison: potion, night, dawn, die, hang, shot, win };
+// One target and one emblem for the rarer roles: the painted sprite, or the role's icon without it.
+const me = (v, e) => v.me === e.i;
+const SPELLS = {
+  white: { role: 'whitewolf', rgb: '120,190,255', cap: (v, e) => `Bạn lén kết liễu <b>${nameOf(v, e.i)}</b>` },
+  water: { role: 'priest', rgb: '130,200,255', cap: (v, e) => `Nước thánh hắt trúng <b>${nameOf(v, e.i)}</b>` },
+  silence: { role: 'silencer', rgb: '255,170,70', cap: (v, e) => `<b>${nameOf(v, e.i)}</b> bị yểm bùa câm` },
+  cult: { role: 'cult', rgb: '210,80,255', cap: (v, e) => (me(v, e) ? 'Bạn đã bị lôi kéo vào giáo phái' : `<b>${nameOf(v, e.i)}</b> đã thành tín đồ`) },
+};
+const emblem = (id, role) => `<div class="wfx-emblem">${pic(id) || icon(role)}</div>`;
+const spell = (v, e) => {
+  const s = SPELLS[e.k];
+  return stage('spell', `<div class="wfx-mid"><div class="wfx-hold">${card(v, e.i)}${emblem(e.k, s.role)}</div><p class="wfx-cap">${s.cap(v, e)}</p></div>`, async (st, q) => {
+    await fadeIn(q('.wfx-card'), 300);
+    await A(q('.wfx-emblem'), [{ transform: 'scale(2.6) rotate(-14deg)', opacity: 0 }, { transform: 'scale(.9)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 650, easing: 'cubic-bezier(.5,0,.7,1)' });
+    A(q('.wfx-card'), [{ transform: 'none' }, { transform: 'translateX(-6px) rotate(-2deg)' }, { transform: 'translateX(5px) rotate(1deg)' }, { transform: 'none' }], 280);
+    A(q('.wfx-card'), [{ boxShadow: `0 0 0 0 rgba(${s.rgb},0)` }, { boxShadow: `0 0 70px 20px rgba(${s.rgb},.9)`, offset: 0.3 }, { boxShadow: `0 0 36px 8px rgba(${s.rgb},.7)` }], 900);
+    await fadeIn(q('.wfx-cap'), 400);
+    await hold(1600);
+  });
+};
+// Cupid and both lovers see the two cards drawn together by a heart.
+const lovers = (v, e) => stage('spell lovers', `<div class="wfx-mid"><div class="wfx-pair"><div class="wfx-hold">${card(v, e.i)}</div><div class="wfx-hold">${card(v, e.j)}</div>${emblem('lovers', 'cupid')}</div><p class="wfx-cap"><b>${nameOf(v, e.i)}</b> và <b>${nameOf(v, e.j)}</b> đã nên duyên</p></div>`, async (st, q, qa) => {
+  await Promise.all(qa('.wfx-pair .wfx-hold').map((el, k) => A(el, [{ transform: `translateX(${k ? 30 : -30}vw) rotate(${k ? 12 : -12}deg)`, opacity: 0 }, { transform: `rotate(${k ? 4 : -4}deg)`, opacity: 1 }], { duration: 800, easing: 'cubic-bezier(.3,1.2,.5,1)' })));
+  await A(q('.wfx-emblem'), [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.2)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], 600);
+  await fadeIn(q('.wfx-cap'), 400);
+  await hold(1800);
+});
+// The bear trainer's bear growls at dawn: a wolf sits next to its owner.
+const bear = () => stage('bear', `<div class="wfx-mid"><div class="wfx-growl">${pic('bear') || icon('bear')}</div><p class="wfx-cap">Con gấu gầm gừ dữ dội!</p></div>`, async (st, q) => {
+  await A(q('.wfx-growl'), [{ transform: 'scale(.5)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], 600);
+  A(q('.wfx-growl'), [0, -8, 7, -6, 5, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), 520);
+  await fadeIn(q('.wfx-cap'), 400);
+  await hold(1500);
+});
+
+const PLAY = { ...Object.fromEntries(Object.keys(SPELLS).map((k) => [k, spell])), lovers, bear, claw, bite, guard, seer, heal: potion, poison: potion, night, dawn, die, hang, shot, win };
 // Play one event by hand (handy for tuning effects from the console).
 export const playFx = (e, v) => (e.k === 'claw' ? claw(v, e) : enqueue(() => PLAY[e.k]?.(v, e)));
 
 /* ---------- Entry point: call after every render of a Ma Sói room ---------- */
 let seen = null, lastView, lastPhase, lastCode;
 export function wsFx(v, code) {
+  preload();
   if (code !== lastCode) { lastCode = code; seen = null; lastPhase = undefined; lastView = undefined; }
   if (!v) { seen = { pub: 0, own: 0 }; lastPhase = null; lastView = null; return; } // lobby: the next game starts from zero
   if (v.phase === 'reveal' && lastPhase !== 'reveal' && v !== lastView) flipAt = performance.now();
@@ -322,7 +371,7 @@ const CSS = `
 .wfx-card{position:relative;width:100%;height:100%;display:grid;grid-template-rows:1fr auto;padding:9px;border-radius:18px;background:linear-gradient(160deg,#f4ecd2,#d9cfae);color:#141a3a;box-shadow:0 14px 40px rgba(0,0,0,.55)}
 .wfx-por{display:grid;place-items:center;border-radius:12px;background:#1a2350 var(--por,none) center/cover;overflow:hidden}
 .wfx-por>svg{width:62%;height:auto}
-.wfx-por>img{width:100%;height:100%;object-fit:cover}
+.wfx-por>svg.ph{width:100%;height:100%;background:var(--pf) center 20%/cover} /* painted portrait */
 .wfx-card>b{font:800 clamp(17px,4.4vw,21px)/1.1 "Baloo 2",sans-serif;padding-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wfx-cap{margin:0;font:800 clamp(22px,5vw,32px)/1.15 "Baloo 2",sans-serif;color:#fbefe6;text-shadow:0 2px 14px #000;max-width:22ch}
 .wfx-cap b{color:#ffd166}.wfx-cap.bad{color:#ff8a7a}.wfx-cap.good{color:#7af0d4}
@@ -343,10 +392,10 @@ const CSS = `
 .wfx-rays{transform-origin:0 0}
 .wfx-row{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:6px;--cw:clamp(104px,28vw,150px)}
 .wfx-row .dead{opacity:0}
-.wfx-scr{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none}
+.wfx-scr{position:absolute;inset:4%;pointer-events:none}.wfx-scr svg{width:100%;height:100%}
 .wfx-scr path,.wfx-claw path,.wfx-cclaw path,.wfx-slash path{fill:none;stroke:#b3001b;stroke-width:7;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 3px rgba(0,0,0,.6))}
 .wfx-tag{position:absolute;left:50%;top:38%;translate:-50% 0;padding:3px 12px;border-radius:8px;background:#b3001b;color:#fff;font:800 16px "Baloo 2",sans-serif;opacity:0;white-space:nowrap}
-.hang,.shot,.bite,.guard,.seer,.witch{background:rgba(6,8,26,.78)}
+.hang,.shot,.bite,.guard,.seer,.witch,.spell,.bear{background:rgba(6,8,26,.78)}
 .bite{background:rgba(40,2,10,.8)}.witch{background:rgba(22,6,32,.78)}.shot{background:rgba(26,10,4,.8)}
 /* claw and bite */
 .wfx-claw{position:fixed;pointer-events:none}
@@ -399,16 +448,29 @@ const CSS = `
 .wfx-rc{position:relative;transform-style:preserve-3d}
 .wfx-rcback{position:absolute;inset:0;border-radius:inherit;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#1a2350 0 12px,#243068 12px 24px);border:4px solid #f4ecd2;pointer-events:none}
 .wfx-moonlet{width:42%;aspect-ratio:1;border-radius:50%;background:#f4ecd2;box-shadow:0 0 40px 10px rgba(244,236,210,.35)}
-/* AI images (public/img/fx): sprites drawn on black, made see-through by a luminance mask */
-.wfx-pic{display:block;width:100%;height:100%;background:var(--src) center/contain no-repeat;-webkit-mask:var(--src) center/contain no-repeat luminance;mask:var(--src) center/contain no-repeat luminance;pointer-events:none}
-.wfx-moon.img{background:none;box-shadow:none}.wfx-moon .wfx-pic{width:150%;height:150%;margin:-25%}
-.wfx-sun .wfx-pic{width:140%;aspect-ratio:1;margin:-20%}
-.wfx-pic.wfx-smokeimg{position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px;opacity:0}
-.wfx-pic.wfx-splash{width:140%;height:120%}
-.wfx-muzzle .wfx-pic{width:160%;aspect-ratio:1;margin:-30%}
+/* rarer roles */
+.wfx-emblem{position:absolute;left:50%;top:44%;width:calc(var(--cw)*1.35);aspect-ratio:1;margin:calc(var(--cw)*-.675) 0 0 calc(var(--cw)*-.675);display:grid;place-items:center;opacity:0;pointer-events:none}
+.wfx-emblem>svg{width:46%;filter:drop-shadow(0 4px 10px #000)}
+.wfx-pair{position:relative;display:flex;gap:10px;--cw:clamp(110px,32vw,160px)}
+.wfx-pair .wfx-emblem{top:50%}
+.wfx-growl{width:clamp(200px,60vw,320px);aspect-ratio:1;display:grid;place-items:center}
+.wfx-growl>svg{width:60%;height:auto}
+/* painted art (see IMG): sprites carry their own transparency */
+.wfx-pic{display:block;width:100%;height:100%;background:center/contain no-repeat;pointer-events:none}
 .wfx-bgimg{position:absolute;inset:0}
-.wfx-slash .wfx-pic,.wfx-claw .wfx-pic,.wfx-cclaw .wfx-pic{background-size:100% 100%;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.night.img .wfx-sky,.dawn.img .wfx-warm{height:130%;bottom:auto}
+.dawn.img,.win.village.img{color:#fff3d9}
+.dawn.img .wfx-big,.win.img .wfx-big,.night.img .wfx-big{text-shadow:0 3px 20px rgba(0,0,0,.85)}
+.dawn.img .wfx-sub,.win.img .wfx-sub,.night.img .wfx-sub{text-shadow:0 1px 10px #000}
+.wfx-slash .wfx-pic,.wfx-claw .wfx-pic,.wfx-cclaw .wfx-pic,.wfx-scr .wfx-pic{background-size:100% 100%}
+.wfx-pic.wfx-candle{position:absolute;left:14%;top:10%;width:72%;height:auto;aspect-ratio:1;opacity:0}
+.wfx-pic.wfx-bottle{width:110px;height:110px;margin:-55px}
+.wfx-pic.wfx-burst{position:absolute;left:-40%;top:-14%;width:180%;height:auto;aspect-ratio:1;opacity:0}
+.heal .wfx-burst{filter:hue-rotate(-140deg)}.poison .wfx-bottle.wfx-pic{filter:hue-rotate(175deg)}
+.wfx-muzzle .wfx-pic{width:180%;height:auto;aspect-ratio:1;margin:-40%}
+.wfx-wolf .wfx-pic{height:auto;aspect-ratio:1}
+.wfx-pic.wfx-sh.full{inset:-12%;width:124%;height:124%}
 .win.img{background:#000}
-.wfx-face.bk[style*=url],.wfx-rcback[style*=url]{border-color:#e2c98a}
+.wfx-face.bk[style*=art],.wfx-rcback[style*=art]{border-color:#e2c98a}
 @media (prefers-reduced-motion:reduce){.wfx-st{cursor:default}}
 `;

@@ -657,9 +657,9 @@ function rulesView(g, pid) {
 
 /* ---------- Visual effects (played by public/fx-werewolf.js) ----------
  * Effects are derived from what an action changed, so the rules above stay untouched.
- * Public events (night, dawn, hang, shot, die, win) carry a shared seq. Secret events
- * (claw, bite, guard, seer, heal, poison) are stored per recipient with that player's
- * own counter, so the numbering never hints at what others did at night. */
+ * Public events (night, dawn, bear, hang, shot, die, win) carry a shared seq. Secret events (claw, bite,
+ * guard, seer, heal, poison, white, water, silence, lovers, cult) are stored per recipient with that
+ * player's own counter, so the numbering never hints at what others did at night. */
 const FX_KEEP = 30;
 function pushFx(g, e, to) {
   g.fxp ||= {};
@@ -676,7 +676,9 @@ function deriveFx(g, b, me) {
     const pack = new Set([me, ...Object.keys(g.wolfVotes || {}).map(Number)].filter((i) => P[i]?.alive));
     for (const t of list(pk.wolf)) pack.forEach((i) => pushFx(g, { k: 'bite', i: t }, i));
   }
-  if (was('white')) pushFx(g, { k: 'bite', i: pk.white }, me);
+  for (const k of ['white', 'water', 'silence']) if (was(k)) pushFx(g, { k, i: pk[k] }, me);
+  if (g.lovers && !b.lovers) for (const i of new Set([me, ...g.lovers])) pushFx(g, { k: 'lovers', i: g.lovers[0], j: g.lovers[1] }, i);
+  P.forEach((p, t) => p.cult && !b.cult[t] && [me, t].forEach((i) => pushFx(g, { k: 'cult', i: t }, i)));
   if (was('guard')) pushFx(g, { k: 'guard', i: pk.guard }, me);
   if (was('doctor')) pushFx(g, { k: 'guard', i: pk.doctor }, me);
   if (was('seer')) pushFx(g, { k: 'seer', i: pk.seer, wolf: P[pk.seer].role === 'wolf' }, me);
@@ -685,8 +687,10 @@ function deriveFx(g, b, me) {
   if (was('heal')) pushFx(g, { k: 'heal', i: pk.heal }, me);
   if (was('poison')) pushFx(g, { k: 'poison', i: pk.poison }, me);
   const dead = P.map((p, i) => i).filter((i) => b.alive[i] && !P[i].alive);
-  if (b.phase === 'night' && g.phase !== 'night') pushFx(g, { k: 'dawn', dead });
-  else if (dead.length && b.phase === 'vote') pushFx(g, { k: 'hang', i: dead[0] });
+  if (b.phase === 'night' && g.phase !== 'night') {
+    pushFx(g, { k: 'dawn', dead });
+    if (P.some((p, i) => p.alive && p.role === 'bear' && neighbours(g, i).some((j) => isBiter(P[j])))) pushFx(g, { k: 'bear' });
+  } else if (dead.length && b.phase === 'vote') pushFx(g, { k: 'hang', i: dead[0] });
   else if (dead.length && b.phase === 'hunter') pushFx(g, { k: 'shot', by: b.hunter, i: dead[0] });
   else if (dead.length) pushFx(g, { k: 'die', dead });
   if (g.phase === 'night' && b.phase !== 'night') pushFx(g, { k: 'night', n: g.night });
@@ -694,7 +698,7 @@ function deriveFx(g, b, me) {
 }
 export function act(g, pid, a, isHost) {
   const me = idxOf(g, pid);
-  const b = { phase: g.phase, hunter: g.hunter, alive: g.players.map((p) => p.alive), picks: { ...g.picks }, wolfVotes: { ...g.wolfVotes }, knows: { ...g.players[me]?.knows } };
+  const b = { phase: g.phase, hunter: g.hunter, alive: g.players.map((p) => p.alive), picks: { ...g.picks }, wolfVotes: { ...g.wolfVotes }, knows: { ...g.players[me]?.knows }, lovers: g.lovers, cult: g.players.map((p) => p.cult) };
   const r = rulesAct(g, pid, a, isHost);
   deriveFx(g, b, me);
   return r;
