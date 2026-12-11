@@ -1,12 +1,7 @@
 // Drawings and card faces shared by every screen. Swap these for generated art later.
-export const ROLES = {
-  wolf: { n: 'Ma sói', d: 'Mỗi đêm cùng bầy chọn một người để cắn. Phe sói thắng khi số sói bằng số người còn lại.' },
-  seer: { n: 'Tiên tri', d: 'Mỗi đêm chọn một người để biết họ có phải sói hay không.' },
-  guard: { n: 'Bảo vệ', d: 'Mỗi đêm che chở một người khỏi nanh sói. Không được chọn cùng một người hai đêm liền.' },
-  witch: { n: 'Phù thủy', d: 'Có một bình cứu người bị cắn và một bình độc giết một người. Mỗi bình chỉ dùng một lần.' },
-  hunter: { n: 'Thợ săn', d: 'Khi chết được bắn chết theo một người bất kỳ.' },
-  villager: { n: 'Dân làng', d: 'Không có năng lực ban đêm. Ban ngày thảo luận và bỏ phiếu để tìm ra sói.' },
-};
+import { ROLES } from './ws-roles.js';
+import { WS_ICONS } from './ws-icons.js';
+export { ROLES };
 export const SPECIAL = ['wolf', 'seer', 'guard', 'witch', 'hunter'];
 
 const ICON = {
@@ -18,6 +13,7 @@ const ICON = {
   villager: '<path d="M8 30L32 10l24 20z" fill="#c4553a"/><path d="M13 29h38v25H13z" fill="#e7c99a"/><path d="M27 38h10v16H27z" fill="#6b3a24"/><path d="M17 34h7v6h-7z" fill="#ffd166"/>',
   unknown: '<circle cx="32" cy="32" r="24" fill="#3b4270"/><text x="32" y="42" text-anchor="middle" font-size="30" font-weight="800" fill="#c9cfee" font-family="Baloo 2,sans-serif">?</text>',
 };
+Object.assign(ICON, WS_ICONS);
 export const icon = (r) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[r] || ICON.unknown}</svg>`;
 
 export const CN = { r: 'Đỏ', y: 'Vàng', g: 'Lá', b: 'Dương' };
