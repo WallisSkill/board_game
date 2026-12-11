@@ -1,5 +1,4 @@
-import { ROLES, icon, CN, VN, cardHTML, wolfArt, fanArt } from './art.js';
-import { lobbyHTML, nightScene, dayAskPanel, notesHTML, revealNotes, endTitle, wsClick } from './ws-ui.js';
+import { ROLES, SPECIAL, icon, CN, VN, cardHTML, wolfArt, fanArt } from './art.js';
 
 const $app = document.getElementById('app');
 const $where = document.getElementById('where');
@@ -126,6 +125,7 @@ function cmOpts(R, host) {
 const netBadge = () => `<span class="net">${S.net === 'on' ? 'Đã kết nối' : S.net === 'connecting' ? 'Đang kết nối…' : 'Mất kết nối, đang thử lại…'}</span>`;
 
 /* ---------- Ma Sói ---------- */
+import { lobbyHTML, nightScene, dayAskPanel, notesHTML, revealNotes, endTitle, wsClick } from './ws-ui.js';
 const PH = { reveal: 'Nhận vai', night: 'Ban đêm', day: 'Ban ngày', vote: 'Bỏ phiếu', verdict: 'Kết quả', hunter: 'Thợ săn', end: 'Kết thúc' };
 function wsView() {
   const v = S.view, P = v.players, me = v.me;
