@@ -10,6 +10,8 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
   - Chế độ **Không khoan nhượng**: bộ 142 lá nặng đô hơn (Rút 4, Xả màu, Cấm cả bàn, Ngược rút 4, Đổi màu rút 6/10, Vòng quay màu), luôn cộng dồn, luật 7-0, ôm từ 25 lá là bị loại.
   - `npm test` chạy mô phỏng hàng trăm ván mỗi chế độ (`test/colors-sim.mjs`).
 
+- **Bụi Đỏ**: đấu súng miền Viễn Tây với vai ẩn (Cảnh sát trưởng, Phó cảnh sát, Kẻ cướp, Kẻ phản bội), 3–8 người, máy ngồi ghế trống. Khoảng cách quanh bàn, tầm súng, trang bị, rút kiểm tra cho Song sắt, Bó thuốc nổ, Thùng nước; 24 nhân vật. Bốn bản mở rộng bật/tắt trong phòng chờ: Gió Cát (sự kiện mỗi vòng), Vàng Ròng (vàng và tiệm), Tay Súng Lạ (8 nhân vật), Hàng Lậu (lá bài mới). Kiểm thử bằng mô phỏng: `node test/mien-tay.sim.mjs`.
+
 `demo/offline.html` là bản cũ chơi trên một máy, không cần server.
 
 ## Chạy trên máy

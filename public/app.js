@@ -1,6 +1,8 @@
 import { ROLES, SPECIAL, icon, CN, cardHTML, wolfArt, fanArt } from './art.js';
 import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf } from './cm-cards.js';
+import { wsFx } from './fx-werewolf.js';
 import { cardFx, cardFxReset } from './fx-cards.js';
+import * as MT from './mien-tay.js';
 
 const $app = document.getElementById('app');
 const $where = document.getElementById('where');
@@ -13,6 +15,7 @@ const store = {
 const GAMES = {
   'ma-soi': { n: 'Ma Sói', art: wolfArt, cls: 'ws', sub: '4–18 người · mỗi người một điện thoại · server làm quản trò' },
   'xep-mau': { n: 'Xếp Màu', art: fanArt, cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' },
+  'mien-tay': MT.meta,
 };
 
 const S = { route: 'home', game: null, code: null, name: store.get('name', ''), ws: null, net: 'off', retry: 0, room: null, view: null, me: null, skew: 0, gone: null, ui: {}, create: null };
@@ -34,7 +37,7 @@ function connect(code, game) {
     if (m.t === 'hello') store.set('tok-' + code, m.token);
     else if (m.t === 'state') {
       const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
-      const runFx = cardFx(S.view, m.view);
+      const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? m.view : null); // card animations read Xếp Màu views only
       if (S.view?.phase !== m.view?.phase || S.view?.step !== m.view?.step) S.ui = {};
       Object.assign(S, { room: m.room, view: m.view, me: m.me, skew: m.now - Date.now() });
       if (!wasTurn && (m.view?.myTurn || isMyColorTurn(m.view)) && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(150); } catch {}
@@ -104,7 +107,7 @@ function needNameView() {
 function lobbyView() {
   const R = S.room, host = isHost(), g = GAMES[R.game];
   const players = `<ul class="plist">${R.players.map((p) => `<li><span class="dot${p.online ? '' : ' off'}" title="${p.online ? 'Đang kết nối' : 'Mất kết nối'}"></span><span>${esc(p.name)}</span>${p.id === S.me ? '<span class="tag">Bạn</span>' : ''}${p.id === R.host ? '<span class="tag">Chủ phòng</span>' : ''}${host && p.id !== S.me ? B('kick', 'Mời ra', { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
-  const opts = R.game === 'ma-soi' ? wsOpts(R, host) : cmOpts(R, host);
+  const opts = R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : cmOpts(R, host);
   return shell(g.cls, `<div class="status"><b>${g.n} · phòng chờ</b>${netBadge()}</div>
    <div class="cols" style="margin-top:0">
     <div class="panel"><h3>Mã phòng</h3><div class="code-big">${esc(R.code)}</div><p class="hint">Gửi mã này cho bạn bè, hoặc gửi đường link.</p>
@@ -227,7 +230,7 @@ function render() {
   else if (!S.name) html = needNameView();
   else if (!S.room) html = shell('ws', `<p class="wait">Đang vào phòng ${esc(S.code)}…</p>`);
   else if (!S.view) html = lobbyView();
-  else html = S.room.game === 'ma-soi' ? wsView() : cmView();
+  else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : cmView();
   $app.innerHTML = html;
   $where.textContent = S.room && S.route === 'room' ? '· ' + GAMES[S.room.game].n : S.game ? '· ' + GAMES[S.game].n : '';
   const gid = S.route === 'room' ? S.room?.game : S.game; // the guide button follows whatever game is on screen
@@ -235,6 +238,7 @@ function render() {
   $guide.dataset.g = gid || '';
   if (fid) document.getElementById(fid)?.focus?.();
   tickTimer();
+  if (S.route === 'room' && S.room?.game === 'ma-soi') wsFx(S.view, S.room.code);
 }
 function route() {
   const h = location.hash.slice(1);
@@ -274,6 +278,7 @@ function onClick(e) {
   const b = e.target.closest('[data-a]');
   if (!b || b.disabled) return;
   const a = b.dataset.a, i = b.dataset.i != null ? +b.dataset.i : null, R = S.room;
+  if (a.startsWith('mt-')) return MT.click(a, b);
   switch (a) {
     case 'create': if (saveName()) { S.create = S.game; location.hash = 'phong-' + newCode(); } return;
     case 'join': {
@@ -331,6 +336,7 @@ document.addEventListener('keydown', (e) => {
   if (id === 'code') document.querySelector('[data-a="join"]')?.click();
   else if (id === 'name') document.querySelector('[data-a="create"],[data-a="enter"]')?.click();
 });
+MT.init({ S, esc, B, act, toast, render, isHost, netBadge });
 addEventListener('hashchange', route);
 addEventListener('resize', () => S.view?.hand && render());
 route();
