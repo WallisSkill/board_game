@@ -27,6 +27,8 @@ npm run deploy
 
 Gói miễn phí của Workers chạy được Durable Objects (loại dùng SQLite, đã khai báo trong `wrangler.jsonc`).
 
+Trang chạy ở https://board-game.wis237.online. Tên miền khai báo trong `routes` của `wrangler.jsonc` (custom domain). Vì `wis237.online` đã dùng DNS của Cloudflare, lần deploy đầu sẽ tự tạo bản ghi DNS và chứng chỉ HTTPS. Tài khoản đăng nhập bằng `wrangler login` phải là tài khoản sở hữu zone đó.
+
 ## Cấu trúc
 
 - `src/worker.js`: định tuyến `/ws/<MÃ>` tới phòng, phục vụ file tĩnh trong `public/`; lớp `Room` quản lý người chơi, chủ phòng, tuỳ chọn luật và chạy luật game.
