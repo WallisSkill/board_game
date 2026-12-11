@@ -6,23 +6,36 @@ svg.ph{background:var(--p) center 28%/cover no-repeat,#1a2350;border-radius:50%;
 .rolecard svg.ph{display:block;width:min(100%,260px);height:auto;aspect-ratio:4/5;margin:0 auto 10px;border-radius:16px;
   background-image:var(--pf);background-position:center;box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 0 3px rgba(20,26,58,.25)}
 .roster .dead svg.ph{filter:grayscale(1)}
+.wfx-por>svg.ph{width:100%;height:100%;border-radius:0;box-shadow:none;background-image:var(--pf)} /* player cards in the Ma Sói effects */
+.wfx-st.win.village.img{color:#fff0c9} /* light text on the painted village festival (the plain gradient uses dark text) */
 svg.ph.scene{background:var(--p) center/cover no-repeat,#141c44;border-radius:0;box-shadow:none}
 
+/* Game backdrops sit on a layer fixed to the viewport, so a long lobby neither stretches nor scrolls them.
+   (background-attachment:fixed is not reliable on iOS.) */
+html.art-village_night .ws::before,html.art-table .cm::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none}
+html.art-table .cm>.wrap{position:relative} /* paints above the backdrop; .ws .wrap already is */
+
 /* Ma Sói: moonlit village by night, the same village at dawn for the day phases. */
-html.art-village_night .ws{background:linear-gradient(180deg,rgba(8,12,36,.5),rgba(10,15,42,.78) 40%,rgba(12,16,40,.94)),
-  var(--art-village_night) center top/cover no-repeat,#121836}
+html.art-village_night .ws{background:#121836}
+html.art-village_night .ws::before{background:linear-gradient(180deg,rgba(8,12,36,.5),rgba(10,15,42,.78) 40%,rgba(12,16,40,.9)),
+  var(--art-village_night) center/cover no-repeat}
 html.art-village_night .ws .deco{display:none}
-html.art-village_dawn body:is([data-phase=day],[data-phase=vote],[data-phase=verdict],[data-phase=hunter]) .ws{
-  background:linear-gradient(180deg,rgba(40,20,40,.42),rgba(24,18,46,.8) 40%,rgba(16,16,40,.94)),
-  var(--art-village_dawn) center top/cover no-repeat,#2a1e3c}
+html.art-village_dawn body:is([data-phase=day],[data-phase=vote],[data-phase=verdict],[data-phase=hunter]) .ws::before{
+  background:linear-gradient(180deg,rgba(40,20,40,.42),rgba(24,18,46,.76) 40%,rgba(16,16,40,.9)),
+  var(--art-village_dawn) center/cover no-repeat}
 
 /* Xếp Màu: velvet card table and the painted card back. */
-html.art-table .cm{background:radial-gradient(ellipse at 50% 38%,rgba(60,10,30,.15),rgba(26,5,14,.72) 78%),
-  var(--art-table) center/cover no-repeat,#3d0d20}
-html.art-cardback .back{background:var(--art-cardback) center/cover no-repeat,#2a0d18}
-html.art-cardback .fan i{background:var(--art-cardback) center/cover no-repeat,#2a0d18}
+html.art-table .cm{background:#3d0d20}
+html.art-table .cm::before{background:radial-gradient(ellipse at 50% 38%,rgba(60,10,30,.15),rgba(26,5,14,.72) 78%),
+  var(--art-table) center/cover no-repeat}
+html.art-cardback .back,html.art-cardback .fan i{background:var(--art-cardback) center/cover no-repeat,#2a0d18}
 
 /* Xếp Màu night side (the .cm section gets class "night"): the same table by moonlight and a night card back. */
-html.art-table_night .cm.night{background:radial-gradient(ellipse at 50% 38%,rgba(40,20,80,.12),rgba(8,6,24,.72) 78%),
-  var(--art-table_night) center/cover no-repeat,#1a1240}
+html.art-table_night .cm.night{background:#1a1240}
+html.art-table_night .cm.night::before{background:radial-gradient(ellipse at 50% 38%,rgba(40,20,80,.12),rgba(8,6,24,.72) 78%),
+  var(--art-table_night) center/cover no-repeat}
 html.art-cardback_night .cm.night .back,html.art-cardback_night .cm.night .fan i{background:var(--art-cardback_night) center/cover no-repeat,#1a1240}
+
+/* Small text needs a darker panel over a picture. */
+html.art-village_night .ws .panel{background:rgba(12,16,44,.66)}
+html.art-table .cm .panel{background:rgba(36,8,20,.66)}

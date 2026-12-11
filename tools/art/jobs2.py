@@ -37,6 +37,8 @@ KINDS = {
              'painterly, warm golden light, highly detailed, centered, single subject', 'frame, border, card, book, easel, '),
     'ssq': (1024, 1024, 'isolated on a plain light beige background, wild west, old west, vintage western illustration, '
             'painterly, warm golden light, highly detailed, centered, single object, product shot', 'frame, border, card, book, box, easel, '),
+    'sfx': (1024, 1024, 'isolated on a pure black background, glowing, centered, nothing else, digital painting, high contrast',
+            'people, landscape, ground, stars, frame, border, '),
     'sevent': (832, 1216, 'wild west, vintage western illustration, painterly, dramatic, highly detailed', ''),
     'wfull': (1344, 768, 'no humans, scenery, old west, wild west frontier town main street at sundown, painterly, storybook '
               'illustration, highly detailed, wide shot', PEOPLE_NEG),
@@ -221,6 +223,32 @@ G['mtrole3'] = [(k, 'ssq', 'a ' + p) for k, _, p in G['mtrole']]
 G['mtitem3'] = [(k, 'ssq', 'a ' + p) for k, _, p in G['mtitem']]
 G['mtrole2'] = [x for x in G['mtrole']]
 G['mtitem2'] = [x for x in G['mtitem']]
+
+G['wfx'] = [  # ids read by public/fx-werewolf.js through public/img/fx/manifest.js (FX_IMG)
+    ('win_village', 'sfull', 'crowd of medieval villagers seen from behind cheering with raised arms in a village square at sunrise, lanterns, bunting, golden warm light, thatched cottages'),
+    ('win_other', 'sfull', 'a lone hooded figure seen from behind standing on a bare hill under a vast purple twilight sky, swirling violet clouds, quiet and eerie, small silhouette'),
+    ('moon', 'sfx', 'a full moon with craters, pale warm white, soft glowing halo'),
+    ('sun', 'sfx', 'a stylized golden rising sun disc with radiating rays of light, warm glow'),
+    ('claw', 'sfx', 'three parallel glowing red claw scratch marks, diagonal slashes from top left to bottom right'),
+    ('shield', 'sfx', 'a translucent glowing blue magic heater shield, front view, made of light, symmetrical'),
+    ('splash_heal', 'sfx', 'a splash of glowing green liquid with flying droplets and sparkles'),
+    ('smoke_poison', 'sfx', 'a billowing cloud of glowing purple poison smoke'),
+    ('muzzle', 'sfx', 'a gunshot muzzle flash burst, star shaped, yellow white fire, sparks'),
+]
+G['wfxb'] = [
+    ('moon', 'fxb', 'full moon, bright pale yellow white moon, perfect round disc, subtle light grey craters, soft halo, sky object, nothing else'),
+    ('sun', 'fxb', 'sun, bright golden sun disc, perfect round disc, radiating sun rays, warm orange halo'),
+    ('shield', 'fxb', 'single kite shield, translucent blue hologram shield, glowing cyan outline, front view, symmetrical, simple shape'),
+]
+G['wfxc'] = [
+    ('shield', 'sfx', 'a single medieval heater shield made of bright blue neon light, luminous hologram, glowing blue energy filling the shield, simple clean shape, front view'),
+]
+G['wfxa'] = [
+    ('claw', 'fxb', 'claw marks, three parallel diagonal slashes, glowing red scratch marks'),
+    ('shield', 'fxb', 'shield, heater shield made of glowing blue light, translucent, front view, symmetrical'),
+    ('smoke_poison', 'fxb', 'purple smoke cloud, billowing poison gas, glowing'),
+    ('splash_heal', 'fxb', 'green liquid splash, glowing green water drops, sparkles'),
+]
 
 
 def make(group, seeds, keys=None):

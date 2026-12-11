@@ -1,22 +1,18 @@
 {
- "wsfx": {
-  "night-fall": "raw/wsfx/night-fall_1.png",
-  "bite": "raw/wsfx/bite_1.png",
-  "death": "raw/wsfx/death_2.png",
-  "heal": "raw/wsfx/heal_2.png",
-  "poison": "raw/wsfx/poison_2.png",
-  "shield": "raw/wsfx/shield_2.png",
-  "lovers": "raw/wsfx/lovers_1.png",
-  "bear-growl": "raw/wsfx/bear-growl_1.png",
-  "silence": "raw/wsfx/silence_1.png",
-  "cult": "raw/wsfx/cult_2.png",
-  "gunshot": "raw/wsfx/gunshot_1.png",
-  "white-wolf": "raw/wsfx/white-wolf_2.png",
-  "dawn": "raw/wsfx2/dawn_4.png",
-  "holy-water": "raw/wsfx2/holy-water_5.png",
-  "lynch": "raw/wsfx2/lynch_4.png",
-  "village-win": "raw/wsfx2/village-win_4.png",
-  "wolf-win": "raw/wsfx2/wolf-win_5.png"
+ "wfx": {
+  "night": "raw/wfx/night_nomoon.png",
+  "dawn": "raw/a_dawn_w_2.png",
+  "win_wolf": "raw/wsfx2/wolf-win_5.png",
+  "win_village": "raw/wfx/win_village_22.png",
+  "win_other": "raw/wfx/win_other_23.png",
+  "cardback": "raw/xmscene/cardback_night_1.png",
+  "moon": "raw/wfxb/moon_cut.png",
+  "sun": "raw/wfxb/sun_cut.png",
+  "claw": "raw/wfxa/claw_22.png",
+  "shield": "raw/wfxc/shield_cut.png",
+  "splash_heal": "raw/wfxa/splash_heal_23.png",
+  "smoke_poison": "raw/wfx/smoke_poison_lift.png",
+  "muzzle": "raw/xmfx/burst_2.png"
  },
  "xmfx": {
   "burst": "raw/xmfx/burst_2.png",

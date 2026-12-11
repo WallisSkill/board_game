@@ -16,25 +16,32 @@ EXTRA = {
     'raw/xmscene/table_night_tint.png': {'seed': 3, 'ckpt': 'sd_xl_base', 'pos': 'recoloured from scenes/table (cloth to violet, '
         'wood and gold cooled to moonlight) with Pillow; no new generation'},
 }
-DEST = {'wsfx': 'img/fx/{}.webp', 'xmfx': 'img/fx/{}.webp', 'xmcard': 'img/cards/{}.webp', 'xmscene': 'img/scenes/{}.webp',
+# touched up by post.py: report the prompt of the picture it started from
+BASE = {'raw/wfx/night_nomoon.png': ('raw/a_village_night_2.png', 'moon painted out'),
+        'raw/wfxb/moon_cut.png': ('raw/wfx/moon_21.png', 'disc cut out, dark areas lifted, halo added'),
+        'raw/wfxb/sun_cut.png': ('raw/wfxb/sun_34.png', 'core cut out and faded'),
+        'raw/wfxc/shield_cut.png': ('raw/wfxc/shield_42.png', 'luminous inner shield cut out, glow added'),
+        'raw/wfx/smoke_poison_lift.png': ('raw/wfx/smoke_poison_21.png', 'brightened')}
+DEST = {'wfx': 'img/fx/{}.webp', 'xmfx': 'img/fx/{}.webp', 'xmcard': 'img/cards/{}.webp', 'xmscene': 'img/scenes/{}.webp',
         'mtchar': 'art/mien-tay/char/{}.webp', 'mtrole': 'art/mien-tay/role/{}.webp', 'mtcard': 'art/mien-tay/card/{}.webp',
         'mtevent': 'art/mien-tay/event/{}.webp', 'mtitem': 'art/mien-tay/item/{}.webp', 'mthome': 'art/mien-tay/{}.webp',
         'mtfx': 'art/mien-tay/fx/{}.webp'}
-TITLE = {'roles': 'Ma Sói portraits', 'scenes': 'Scenes', 'wsfx': 'Ma Sói effects', 'xmfx': 'Xếp Màu effects',
+TITLE = {'roles': 'Ma Sói portraits', 'scenes': 'Scenes', 'wfx': 'Ma Sói effects', 'xmfx': 'Xếp Màu effects',
          'xmcard': 'Xếp Màu card emblems', 'xmscene': 'Xếp Màu night side', 'mtchar': 'Bụi Đỏ characters', 'mtrole': 'Bụi Đỏ roles',
          'mtcard': 'Bụi Đỏ cards', 'mtevent': 'Bụi Đỏ events', 'mtitem': 'Bụi Đỏ shop items', 'mthome': 'Bụi Đỏ home picture',
          'mtfx': 'Bụi Đỏ effects'}
 
 
 def row(dest, src):
+    src, note = BASE.get(src, (src, ''))
     j = jobs.get(os.path.normpath(os.path.join(HERE, src))) or EXTRA[src]
     model = 'animagine' if 'anim' in j.get('ckpt', '') else 'sdxl-base'
-    return f'| `{dest}` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")} |'
+    return f'| `{dest}` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")}{f" (then in post.py: {note})" if note else ""} |'
 
 
 lines = ['# Art prompts', '', 'All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in tools/art/. '
          'Animagine XL 4.0: 28 steps, CFG 5, euler_ancestral/normal. SDXL base 1.0: 30 steps, CFG 6.5, dpmpp_2m/karras. '
-         'Effects were drawn glowing on black; pack.py turns brightness into alpha.', '']
+         'Effects were drawn glowing on black; pack.py turns brightness into alpha, except for the Ma Sói sprites, which stay on black.', '']
 used_neg = set()
 sections = [('roles', 'img/roles/{}.webp', picks.get('roles', {})), ('scenes', 'img/scenes/{}.webp', picks.get('scenes', {}))]
 sections += [(g, DEST[g], picks2[g]) for g in DEST if g in picks2]

@@ -1,0 +1,37 @@
+/* Ma Sói role pool: lobby picker, balance meter, action screens, private notes */
+.wpre{flex-wrap:wrap;margin:6px 0 14px}
+.bal{margin:4px 0 12px}
+.bal-l{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:#aab2d8}
+.bal-l b{font:700 16px "Baloo 2",sans-serif;color:var(--moon);text-align:center}
+.bal-bar{position:relative;height:12px;border-radius:999px;margin:6px 0;background:linear-gradient(90deg,#c43c3c,#7a5a8a 45%,#5a6a8a 55%,#2f9e6f)}
+.bal-bar i{position:absolute;top:-5px;width:6px;height:22px;margin-left:-3px;border-radius:3px;background:var(--moon);box-shadow:0 0 0 2px #141a3a}
+.wside{margin-top:10px;border:1px solid var(--line);border-radius:16px;padding:0 12px 8px;background:rgba(0,0,0,.12)}
+.wside summary{justify-content:space-between;gap:10px}
+.wside summary b{font:700 18px "Baloo 2",sans-serif}
+.wside summary span{color:#aab2d8;font-size:14px;margin-left:auto}
+.wside.wolf summary b{color:#ff9a7a}.wside.village summary b{color:#9fe0bf}.wside.solo summary b{color:#e2b8ff}
+.wside>.hint{margin:0 0 6px}
+.wr{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);opacity:.72}
+.wr.on{opacity:1}
+.wr svg{width:40px;height:40px}
+.wr small{display:block;color:#aab2d8;font-size:13px;line-height:1.35}
+.wr .wn{display:inline-block;font-size:12px;color:#141a3a;background:#c9cfee;border-radius:999px;padding:0 8px;margin-left:6px}
+.ww{font-size:12px;font-weight:700;border-radius:999px;padding:0 6px}
+.ww.v{color:#9fe0bf;background:rgba(47,158,111,.2)}.ww.w{color:#ffb4a2;background:rgba(196,60,60,.2)}
+.wc{display:flex;align-items:center;gap:6px}
+.vcount{width:40px;text-align:center;font-size:18px}
+.x2{font-size:13px;color:#aab2d8}
+.sw{width:52px;height:30px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.35);padding:3px;position:relative;flex:none}
+.sw i{display:block;width:22px;height:22px;border-radius:50%;background:#7a7f9e;transition:transform .15s}
+.sw.on{background:var(--acc);border-color:var(--acc)}
+.sw.on i{transform:translateX(22px);background:#fff}
+.sw:disabled{cursor:default}
+.wnight{margin-top:14px}
+.rolecard.solo{background:linear-gradient(160deg,#e2b8ff,#8a5ab0);color:#1a0b20}
+.rnotes{text-align:left;margin:10px 0 0;padding-left:18px;font-size:15px}
+.notes{max-width:640px;margin:16px auto 0;background:rgba(8,12,34,.55);border:1px solid var(--line);border-radius:16px;padding:0 16px 8px}
+.notes ul{margin:0;padding-left:20px;color:#d7dbf2}
+.dayask{margin:16px auto;max-width:560px;padding:14px;border-radius:18px;border:2px solid var(--acc);background:rgba(0,0,0,.25)}
+.dayask h3{font-size:22px}
+.dayask p{margin:6px 0 12px;color:#d7dbf2}
+.wask .picks{margin-top:4px}

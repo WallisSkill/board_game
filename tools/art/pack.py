@@ -2,7 +2,8 @@
 Usage: python pack.py <repo_public_dir>     (reads picks.json and, if present, picks2.json next to this script)
 picks.json:  {"roles": {"wolf": "raw/wolf_22.png", ...}, "scenes": {"village_night": "raw/...png", ...}}
 picks2.json: {"<group>": {"<key>": "raw/<group>/<key>_<seed>.png", ...}, ...}  (groups from jobs2.py)
-Writes public/img/manifest.js (ROLE_IMG, SCENE_IMG, CARD_IMG) and public/art/mien-tay/manifest.js (MT_IMG).
+Writes public/img/manifest.js (ROLE_IMG, SCENE_IMG, CARD_IMG), public/img/fx/manifest.js (FX_IMG, Ma Sói effects)
+and public/art/mien-tay/manifest.js (MT_IMG).
 """
 import json, os, sys
 import numpy as np
@@ -83,10 +84,21 @@ for name, p in picks.get('scenes', {}).items():
     save(fit(src(p), w, h), f'{pub}/img/scenes/{name}.webp')
     scenes[name] = f'/img/scenes/{name}.webp'
 
-KIND_OF = {}  # group -> how to pack it
-for g in ('wsfx', 'xmfx'):
-    KIND_OF[g] = 'fx'
-for key, p in picks2.get('wsfx', {}).items() | picks2.get('xmfx', {}).items():
+fx_img = {}
+for key, p in picks2.get('wfx', {}).items():  # Ma Sói effects: opaque, sprites stay on black (masked by brightness in the page)
+    im, dest = src(p), f'{pub}/img/fx/{key}.webp'
+    if key == 'cardback':
+        save(im.resize((640, 896), Image.LANCZOS), dest, 110_000)  # 5:7; the 4% squeeze keeps the border whole
+    elif im.width > im.height * 1.3:
+        save(fit(im, 1536, 0), dest, 110_000)
+    else:
+        a = np.asarray(fit(im, 512, 512), dtype=np.float32)
+        yy, xx = np.mgrid[0:512, 0:512]
+        edge = np.clip((258 - np.maximum(abs(xx - 256), abs(yy - 256))) / 26, 0, 1)[..., None]  # no hard cut at the square's edge
+        a = np.clip(a - 10, 0, None) * (255 / 245) * edge
+        save(Image.fromarray(a.astype(np.uint8)), dest, FX_LIMIT)
+    fx_img[key] = f'/img/fx/{key}.webp'
+for key, p in picks2.get('xmfx', {}).items():
     im = src(p)
     full = im.width > im.height * 1.3
     dest = f'{pub}/img/fx/{key}.webp'
@@ -129,6 +141,12 @@ js = (HEAD + '// Maps role ids, scene names and card emblems to images in public
       f'export const SCENE_IMG = {json.dumps(scenes, indent=2)};\n'
       f'export const CARD_IMG = {json.dumps(cards, indent=2)};\n')
 open(f'{pub}/img/manifest.js', 'w', encoding='utf-8', newline='\n').write(js)
+js = ('// AI-drawn images for the Ma Sói effects (public/fx-werewolf.js), written by tools/art/pack.py.\n'
+      '// Every entry is optional: an id missing here keeps the built-in SVG drawing. Files: public/img/fx/<id>.webp.\n'
+      '// Backdrops are opaque and cover the screen; sprites are drawn on pure black, which the page masks out by\n'
+      '// brightness. Ids and specs: see the comment at the top of public/fx-werewolf.js.\n'
+      f'export const FX_IMG = {json.dumps(fx_img, indent=2)};\n')
+open(f'{pub}/img/fx/manifest.js', 'w', encoding='utf-8', newline='\n').write(js)
 if any(mt[k] for k in mt):
     js = (HEAD + '// Bụi Đỏ (mien-tay) art: MT_IMG[kind][key] -> path. Kinds: char, role, card, event, item, fx; plus home.\n'
           f'export const MT_IMG = {json.dumps(mt, indent=2, ensure_ascii=False)};\n')

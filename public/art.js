@@ -1,5 +1,6 @@
 // Drawings and card faces shared by every screen. Painted art from public/img/manifest.js wins when it exists;
 // the SVG drawings below are the fallback.
+import { XSYM, cardLabel } from './cm-cards.js';
 import { ROLE_IMG, SCENE_IMG } from './img/manifest.js';
 
 // Painted art: an empty <svg> sized by the existing CSS, painted with a CSS background. Small icons use the
@@ -25,8 +26,13 @@ export const ROLES = {
   villager: { n: 'Dân làng', d: 'Không có năng lực ban đêm. Ban ngày thảo luận và bỏ phiếu để tìm ra sói.' },
 };
 export const SPECIAL = ['wolf', 'seer', 'guard', 'witch', 'hunter'];
+// The full Ma Sói role pool (names, descriptions) lives in ws-roles.js and its icons in ws-icons.js.
+import { ROLES as WS_ROLES } from './ws-roles.js';
+import { WS_ICONS } from './ws-icons.js';
+Object.assign(ROLES, WS_ROLES);
 
 const ICON = {
+  ...WS_ICONS,
   wolf: '<path d="M10 8l12 14h20L54 8l2 24c0 13-11 24-24 26C19 56 8 45 8 32z" fill="#3a2230"/><path d="M22 34l6 3-6 2zM42 34l-6 3 6 2z" fill="#ffd166"/><path d="M27 46h10l-5 6z" fill="#1a0b0b"/>',
   seer: '<path d="M4 32C12 18 22 12 32 12s20 6 28 20c-8 14-18 20-28 20S12 46 4 32z" fill="#6b5bb5"/><circle cx="32" cy="32" r="11" fill="#f4ecd2"/><circle cx="32" cy="32" r="5" fill="#141a3a"/>',
   guard: '<path d="M32 5l23 8v17c0 14-10 25-23 29C19 55 9 44 9 30V13z" fill="#2f6fe0"/><path d="M32 13l15 5v12c0 9-6 16-15 19z" fill="#8fb3ff"/>',
@@ -37,17 +43,18 @@ const ICON = {
 };
 export const icon = (r) => (ROLE_IMG[r] ? rolePic(ROLE_IMG[r]) : `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[r] || ICON.unknown}</svg>`);
 
-export const CN = { r: 'Đỏ', y: 'Vàng', g: 'Lá', b: 'Dương' };
-export const VN = { skip: 'Mất lượt', rev: 'Đảo chiều', '+2': 'Rút 2', wild: 'Đổi màu', '+4': 'Đổi màu rút 4' };
+export { CN, VN } from './cm-cards.js';
 const SYM = {
+  ...XSYM,
   skip: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 18L18 6" stroke="currentColor" stroke-width="3"/></svg>',
   rev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg>',
 };
 const WILD = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M12 2a10 10 0 0 1 10 10H12z" fill="#e5383b"/><path d="M22 12a10 10 0 0 1-10 10V12z" fill="#2f6fe0"/></svg>';
+const WILD_NIGHT = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#120a1c"/><path d="M12 2a10 10 0 0 1 10 10H12z" fill="#8b5cf6"/><path d="M22 12a10 10 0 0 1-10 10V12z" fill="#14b8a6"/></svg>';
+// cls "dk" draws the night face of a double-sided card.
 export function cardHTML(c, attrs = '', cls = '') {
   const s = SYM[c.v] || (c.v === 'wild' ? '' : c.v);
-  const label = c.c === 'w' ? VN[c.v] : (VN[c.v] || c.v) + ' ' + CN[c.c];
-  return `<button class="card ${c.c} ${cls}" ${attrs} aria-label="${label}"><i>${s}</i><b>${c.v === 'wild' ? WILD : s}</b><i>${s}</i></button>`;
+  return `<button class="card ${c.c} ${cls}" ${attrs} aria-label="${cardLabel(c)}"><i>${s}</i><b>${c.v === 'wild' ? (/\bdk\b/.test(cls) ? WILD_NIGHT : WILD) : s}</b><i>${s}</i></button>`;
 }
 
 const stars = [[40, 30], [90, 60], [150, 24], [200, 50], [360, 30], [240, 90], [30, 90], [120, 100]];
