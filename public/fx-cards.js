@@ -3,6 +3,7 @@
 // never cuts them off. While a card is in flight the rendered page is "held" one step behind (old top
 // card on the pile, old count on a chip, freshly drawn cards hidden) and caught up when the card lands.
 import { cardHTML } from './art.js';
+import { nightCls } from './cm-cards.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const $app = document.getElementById('app');
@@ -111,7 +112,7 @@ function applyHolds() {
   if (nowCard) {
     const want = hold.top || (nowCard.dataset.fxId ? latest.top : null);
     if (want && nowCard.dataset.fxId !== String(want.id)) {
-      nowCard.outerHTML = cardHTML(want, `tabindex="-1" aria-disabled="true" data-fx-id="${want.id}"`, 'lg');
+      nowCard.outerHTML = cardHTML(want, `tabindex="-1" aria-disabled="true" data-fx-id="${want.id}"`, 'lg' + nightCls(want, latest.side));
     }
   }
   latest.ps.forEach((p, i) => setCount(i, hold.counts[i] ?? p.n));
@@ -149,7 +150,7 @@ const box = (el) => {
   return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height } : null;
 };
 const pileBox = () => box($app.querySelector('.now .card')) || { x: innerWidth / 2 + 60, y: innerHeight * 0.45, w: 96, h: 144 };
-const deckBox = () => box($app.querySelector('.deck .back')) || { x: innerWidth / 2 - 60, y: innerHeight * 0.45, w: 86, h: 129 };
+const deckBox = () => box($app.querySelector('.deck .back, .deck .dface')) || { x: innerWidth / 2 - 60, y: innerHeight * 0.45, w: 86, h: 129 };
 function seatBox(who) {
   if (who === latest?.me) {
     const h = box($app.querySelector('.hand'));
@@ -196,7 +197,7 @@ function fly(el, from, to, { dur = 520, delay = 0, spin = 0, lift = 60, bounce =
 
 function faceEl(c) {
   const t = document.createElement('template');
-  t.innerHTML = cardHTML(c, 'tabindex="-1"', 'lg fx-card');
+  t.innerHTML = cardHTML(c, 'tabindex="-1"', 'lg fx-card' + nightCls(c, latest?.side));
   return t.content.firstElementChild;
 }
 function backEl() {

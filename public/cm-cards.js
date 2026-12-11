@@ -1,0 +1,65 @@
+// Xếp Màu: names, symbols and lobby text for every card, including the "Hai mặt" and
+// "Không khoan nhượng" modes. Card faces are drawn by cardHTML in art.js with these symbols.
+export const CN = { r: 'Đỏ', y: 'Vàng', g: 'Lá', b: 'Dương', v: 'Tím', o: 'Cam', t: 'Ngọc', p: 'Hồng' };
+export const VN = { skip: 'Mất lượt', rev: 'Đảo chiều', '+1': 'Rút 1', '+2': 'Rút 2', '+4': 'Rút 4', '+5': 'Rút 5', skipAll: 'Cấm cả bàn', flip: 'Lật mặt', dump: 'Xả màu' };
+export const WVN = { wild: 'Đổi màu', '+4': 'Đổi màu rút 4', 'w+2': 'Đổi màu rút 2', wcol: 'Săn màu', 'r+4': 'Ngược rút 4', '+6': 'Đổi màu rút 6', '+10': 'Đổi màu rút 10', roul: 'Vòng quay màu' };
+export const NIGHT = 'votp';
+
+// Extra class for cardHTML: night faces of "Hai mặt" (night colours, or a wild while the night side is up).
+export const nightCls = (c, side) => (c && (NIGHT.includes(c.c) || (c.c === 'w' && (c.v === 'wcol' || side === 'D'))) ? ' dk' : '');
+
+export const cardLabel = (c) => (c.c === 'w' ? WVN[c.v] || c.v : `${VN[c.v] || c.v} ${CN[c.c] || ''}`);
+// What a card matches by, for hints: "số 7", "Rút 2"...
+export const valName = (c) => (c.c === 'w' ? WVN[c.v] : VN[c.v] || 'số ' + c.v);
+
+const svg = (inner, extra = '') => `<svg viewBox="0 0 24 24" ${extra}>${inner}</svg>`;
+const st = 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+// Symbols for the new cards (the classic ones live in art.js).
+export const XSYM = {
+  'w+2': '+2',
+  // A barred circle ringed by the other seats.
+  skipAll: svg(`<circle cx="12" cy="12" r="6.5" ${st}/><path d="M7.6 16.4l8.8-8.8" ${st}/><circle cx="12" cy="2.6" r="1.8" fill="currentColor"/><circle cx="21.4" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="21.4" r="1.8" fill="currentColor"/><circle cx="2.6" cy="12" r="1.8" fill="currentColor"/>`),
+  // A half-light, half-dark disc with a turning chevron.
+  flip: svg(`<circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 3.4a8.6 8.6 0 0 1 0 17.2z" fill="currentColor"/><path d="M9.4 7.6L6.2 12l3.2 4.4" ${st}/>`),
+  // Three cards sliding down into a tray.
+  dump: svg(`<path d="M6 3h7v9H6zM9 5h7v9H9z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 15v4M9.5 16.8L12 19.3l2.5-2.5M4 18v3h16v-3" ${st}/>`),
+  // A crosshair: hunt down one colour.
+  wcol: svg(`<circle cx="12" cy="12" r="8" ${st}/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" ${st}/>`),
+  // A spinning wheel with a pointer.
+  roul: svg(`<circle cx="12" cy="13" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 13l0-8.5M12 13l7.4 4.2M12 13l-7.4 4.2" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13" r="2" fill="currentColor"/><path d="M9.5 1h5L12 4.6z" fill="currentColor"/>`),
+  // A 4 between reverse arrows.
+  'r+4': svg(`<path d="M5 4.5h13l-2.6-2.6M19 19.5H6l2.6 2.6" ${st}/><text x="12" y="15.6" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor" font-family="Baloo 2,sans-serif">+4</text>`),
+};
+// Short text for the small faces shown on opponents' hands and the draw pile.
+const SHORT = { skip: '⊘', rev: '⇄', skipAll: '⊛', flip: '◐', dump: '⇣', wild: '✦', wcol: '◎', roul: '✺', 'w+2': '+2', 'r+4': '⇄4' };
+const short = (f) => SHORT[f.v] || f.v;
+
+// A small face, for the turned-down side of opponents' cards (no button: not playable).
+export const miniHTML = (f, dark) => `<span class="mini ${f.c}${dark ? ' dk' : ''}" title="${cardLabel(f)}">${short(f)}</span>`;
+// The top of the draw pile in "Hai mặt" shows its other face.
+export const deckFaceHTML = (f, dark) => `<span class="dface card ${f.c}${dark ? ' dk' : ''}" aria-label="Mặt sau lá trên cùng: ${cardLabel(f)}"><b>${XSYM[f.v] || (f.c === 'w' ? '✦' : short(f))}</b></span>`;
+
+export const MODE_NAME = { flip: 'Hai mặt', nomercy: 'Không khoan nhượng' };
+export const modeOf = (o) => (o.flip ? 'flip' : o.nomercy ? 'nomercy' : null);
+
+// Lobby: the two mode toggles and which classic toggles still apply.
+export const MODE_HINT = {
+  flip: 'Bộ 232 mặt in trên 116 lá. Mặt Ngày gần bài thường, có Rút 1 và Lật mặt; Mặt Đêm có Rút 5, Cấm cả bàn, Săn màu và bốn màu Tím, Cam, Ngọc, Hồng. Đánh Lật mặt là cả ván lật sang mặt kia. Bạn nhìn thấy mặt sau bài của người khác.',
+  nomercy: 'Bộ 142 lá: Rút 4, Xả màu, Cấm cả bàn, Ngược rút 4, Đổi màu rút 6 và rút 10, Vòng quay màu. Luôn cộng dồn. Không đánh được thì rút tới khi đánh được. Lá 7 đổi bài với một người, lá 0 chuyền bài cả bàn. Ôm từ 25 lá là bị loại.',
+};
+// For each classic toggle: null = applies as usual, otherwise { forced: value, note }.
+export function toggleNote(key, o) {
+  if (o.nomercy && key === 'stack') return { forced: true, note: 'Luôn bật trong Không khoan nhượng: đè lá rút bằng lá rút bằng hoặc lớn hơn.' };
+  if (o.nomercy && key === 'challenge') return { forced: false, note: 'Không áp dụng trong Không khoan nhượng.' };
+  if (o.flip && key === 'stack') return { note: 'Hai mặt: Rút 1 đè Rút 1, Đổi màu rút 2 đè cả hai; Mặt Đêm Rút 5 đè Rút 5.' };
+  if (o.flip && key === 'challenge') return { note: 'Hai mặt: áp dụng cho lá Đổi màu rút 2 ở Mặt Ngày.' };
+  if ((o.flip || o.nomercy) && key === 'noWildLast') return { note: `Áp dụng cho mọi lá đổi màu của chế độ này (${o.flip ? 'Đổi màu rút 2, Săn màu' : 'Ngược rút 4, Đổi màu rút 6/10, Vòng quay màu'}).` };
+  return null;
+}
+export function modeRules(o) {
+  if (o.flip)
+    return ['Đánh lá cùng màu hoặc cùng số/ký hiệu. Không đánh được thì rút 1 lá.', 'Mặt Ngày: Rút 1, Đảo chiều, Mất lượt, Lật mặt, Đổi màu, Đổi màu rút 2.', 'Mặt Đêm: Rút 5, Đảo chiều, Cấm cả bàn (bạn đánh tiếp), Lật mặt, Đổi màu, Săn màu (người sau rút tới khi gặp màu bạn chọn).', 'Lật mặt: mọi lá trên bàn, trong nọc và trên tay đều lật sang mặt kia.', 'Còn 2 lá thì bấm Báo trước khi đánh lá áp chót.'];
+  if (o.nomercy)
+    return ['Đánh lá cùng màu hoặc cùng số/ký hiệu. Không đánh được thì rút tới khi đánh được.', 'Lá rút luôn cộng dồn: đè bằng lá rút bằng hoặc lớn hơn, người cuối cùng rút hết.', 'Xả màu: bỏ luôn mọi lá cùng màu trên tay. Cấm cả bàn: bạn đánh tiếp. Vòng quay màu: người sau rút tới khi gặp màu bạn chọn.', 'Lá 7: đổi cả tay bài với một người. Lá 0: mọi người chuyền bài cho người kế tiếp.', 'Ôm từ 25 lá là bị loại. Hết bài hoặc là người cuối cùng trụ lại thì thắng.'];
+  return ['Đánh lá cùng màu hoặc cùng số/ký hiệu với lá trên cùng.', 'Không đánh được thì rút 1 lá; đánh được thì đánh luôn, không thì qua lượt.', 'Mất lượt, Đảo chiều, Rút 2, Đổi màu, Đổi màu rút 4.', 'Còn 2 lá thì bấm Báo trước khi đánh lá áp chót.'];
+}
