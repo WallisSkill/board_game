@@ -1,4 +1,5 @@
 import { ROLES, SPECIAL, icon, CN, VN, cardHTML, wolfArt, fanArt } from './art.js';
+import { cardFx, cardFxReset } from './fx-cards.js';
 
 const $app = document.getElementById('app');
 const $where = document.getElementById('where');
@@ -23,6 +24,7 @@ function connect(code, game) {
   ws.onopen = () => {
     S.net = 'on';
     S.retry = 0;
+    cardFxReset();
     ws.send(JSON.stringify({ t: 'join', name: S.name, token: store.get('tok-' + code, null) }));
   };
   ws.onmessage = (e) => {
@@ -30,10 +32,12 @@ function connect(code, game) {
     if (m.t === 'hello') store.set('tok-' + code, m.token);
     else if (m.t === 'state') {
       const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
+      const runFx = cardFx(S.view, m.view);
       if (S.view?.phase !== m.view?.phase || S.view?.step !== m.view?.step) S.ui = {};
       Object.assign(S, { room: m.room, view: m.view, me: m.me, skew: m.now - Date.now() });
       if (!wasTurn && (m.view?.myTurn || isMyColorTurn(m.view))) try { navigator.vibrate?.(150); } catch {}
       render();
+      runFx?.();
     } else if (m.t === 'err') toast(m.msg);
     else if (m.t === 'gone') {
       S.gone = m.msg;
@@ -122,6 +126,7 @@ function cmOpts(R, host) {
   return `<p>Số máy chơi cùng</p>${seg('bots', [0, 1, 2, 3, 4, 5], 'Số máy')}<p>Số lá chia mỗi người</p>${seg('hand', [5, 6, 7, 8, 9, 10], 'Số lá')}
    ${tg('stack', 'Cộng dồn lá rút', 'Bị Rút 2 thì đè Rút 2 hoặc Rút 4, bị Rút 4 thì đè Rút 4. Người cuối cùng rút hết.')}
    ${tg('challenge', 'Thách thức lá Rút 4', 'Nghi người đánh Rút 4 còn bài cùng màu: thắng thì họ rút 4, thua thì bạn rút thêm 2.')}
+   ${tg('noWildLast', 'Cấm kết thúc bằng lá Đổi màu', 'Lá cuối cùng không được là Đổi màu hay Đổi màu rút 4: còn mỗi lá đó thì phải rút thêm.')}
    ${tg('catchCall', 'Bắt lỗi quên báo', 'Quên hô Báo 1 lá thì người khác được bấm bắt lỗi, phạt rút 2. Tắt thì tự phạt.')}
    <ol class="rules"><li>Đánh lá cùng màu hoặc cùng số/ký hiệu với lá trên cùng.</li><li>Không đánh được thì rút 1 lá; đánh được thì đánh luôn, không thì qua lượt.</li><li>Mất lượt, Đảo chiều, Rút 2, Đổi màu, Đổi màu rút 4.</li><li>Còn 2 lá thì bấm Báo trước khi đánh lá áp chót.</li></ol>`;
 }
@@ -190,7 +195,7 @@ const AVA = ['#f2b705', '#ff7a59', '#8fb3ff', '#5ad19a', '#e78fd1', '#ffd166', '
 function cmView() {
   const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null, n = v.ps.length;
   const order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
-  const opps = order.map((i) => { const p = v.ps[i]; return `<div class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ' <small>(máy)</small>' : ''}<br><span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span></span><span class="cnt">${p.n} lá${v.vuln === i ? ' · quên báo!' : p.n === 1 ? ' · báo!' : ''}</span></div>`; }).join('');
+  const opps = order.map((i) => { const p = v.ps[i]; return `<div class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}" data-p="${i}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ' <small>(máy)</small>' : ''}<br><span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span></span><span class="cnt">${p.n} lá${v.vuln === i ? ' · quên báo!' : p.n === 1 ? ' · báo!' : ''}</span></div>`; }).join('');
   const h = v.hand.length, mid = (h - 1) / 2, cw = Math.max(76, Math.min(104, innerWidth * 0.14)), room = Math.min(innerWidth, 1100) - 32;
   const stepX = h > 1 ? Math.min(cw * 0.62, (room - cw) / (h - 1)) : cw, ov = Math.max(0, cw - stepX), spread = Math.min(5, 44 / Math.max(h, 1));
   const hand = v.hand.map((c, i) => { const d = i - mid; return cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="--a:${(d * spread).toFixed(1)}deg;--dy:${(Math.abs(d) ** 2 * spread * 0.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, myTurn ? (v.ok[i] ? 'ok' : 'no') : ''); }).join('');
@@ -300,6 +305,7 @@ function onClick(e) {
     // Xếp Màu
     case 'play': {
       const c = S.view.hand[i];
+      if (!S.view.ok[i] && c.c === 'w' && S.view.hand.length === 1 && S.view.o.noWildLast) return toast('Không được kết thúc bằng lá Đổi màu. Hãy rút bài.');
       if (!S.view.ok[i]) return toast(S.view.drawn != null ? 'Chỉ được đánh lá vừa rút, hoặc bỏ lượt.' : `Lá này không khớp. Cần màu ${CN[S.view.color]} hoặc ${VN[S.view.top.v] || 'số ' + S.view.top.v}.`);
       if (c.c === 'w') { S.ui.pick = i; return render(); }
       return act({ k: 'play', i });

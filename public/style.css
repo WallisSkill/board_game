@@ -157,3 +157,48 @@ summary{cursor:pointer;color:#c9cfee;min-height:44px;display:flex;align-items:ce
 .pulse{animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 0 6px rgba(244,236,210,.25)}}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+
+/* Xếp Màu card animations (public/fx-cards.js) */
+.fx-layer{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.fx-layer>*{position:absolute}
+.fx-layer .card{transition:none;width:auto;margin:0;will-change:transform}
+.fx-back{border-radius:12px;border:3px solid #fbefe6;background:repeating-linear-gradient(45deg,#2a0d18 0 8px,#4a1428 8px 16px);box-shadow:0 6px 14px rgba(0,0,0,.4);will-change:transform}
+.hand .card.fx-hide{visibility:hidden}
+.fx-hold-over .cm .shade{visibility:hidden}
+.fx-puff{transform:translate(-50%,-50%);border-radius:16px;border:3px solid rgba(255,255,255,.7);animation:fx-puff .45s ease-out forwards}
+@keyframes fx-puff{from{opacity:.9;transform:translate(-50%,-50%) scale(.95)}to{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
+.fx-ring{transform:translate(-50%,-50%);border-radius:50%;border:8px solid;box-shadow:0 0 24px currentColor;animation:fx-ring 1.05s ease-out both}
+@keyframes fx-ring{from{opacity:.95;transform:translate(-50%,-50%) scale(.55)}to{opacity:0;transform:translate(-50%,-50%) scale(1.7)}}
+.fx-bubble{transform:translate(-50%,-100%);white-space:nowrap;padding:8px 16px;border-radius:18px;background:var(--moon);color:#2a0d12;font:800 20px/1.1 "Baloo 2",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:fx-bubble 1.6s ease-out both}
+.fx-bubble::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:inherit;border-top-color:var(--moon)}
+.fx-bubble.bad{background:var(--r);color:#fff}.fx-bubble.bad::after{border-top-color:var(--r)}
+.fx-bubble.big{font-size:28px;padding:10px 22px;animation-duration:2.2s}
+@keyframes fx-bubble{0%{opacity:0;transform:translate(-50%,-60%) scale(.3)}12%{opacity:1;transform:translate(-50%,-100%) scale(1.15)}20%{transform:translate(-50%,-100%) scale(1)}80%{opacity:1;transform:translate(-50%,-115%)}100%{opacity:0;transform:translate(-50%,-135%)}}
+.fx-flash{border-radius:999px;box-shadow:0 0 0 4px var(--r),0 0 32px 8px rgba(229,56,59,.8);background:rgba(229,56,59,.28);animation:fx-shake .7s ease-in-out both}
+@keyframes fx-shake{0%,100%{transform:none;opacity:0}8%{opacity:1}15%,45%,75%{transform:translateX(-9px) rotate(-2deg)}30%,60%,90%{transform:translateX(9px) rotate(2deg)}85%{opacity:1}}
+.fx-vignette{inset:0;box-shadow:inset 0 0 120px 40px rgba(229,56,59,.75);animation:fx-vig .9s ease-out both}
+@keyframes fx-vig{0%,100%{opacity:0}15%,50%{opacity:1}}
+.fx-banner{transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;padding:14px 40px;min-width:min(520px,92vw);background:linear-gradient(90deg,transparent,rgba(20,4,12,.92) 18%,rgba(20,4,12,.92) 82%,transparent);text-align:center;animation:fx-banner 1.75s ease-out both}
+.fx-banner b{font:800 clamp(34px,7vw,56px)/1 "Baloo 2",sans-serif;color:var(--acc);letter-spacing:1px;text-shadow:0 3px 0 #2a0d12}
+.fx-banner small{color:var(--mut);font-weight:600}
+@keyframes fx-banner{0%{opacity:0;transform:translate(-50%,-50%) scaleY(.1)}10%{opacity:1;transform:translate(-50%,-50%) scaleY(1)}88%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.05)}}
+.fx-stamp{position:absolute;left:50%;top:58%;white-space:nowrap;padding:4px 18px;border:5px solid;border-radius:12px;font:800 clamp(30px,6vw,46px)/1 "Baloo 2",sans-serif;text-transform:uppercase;background:rgba(20,4,12,.6);animation:fx-stamp .35s cubic-bezier(.2,1.6,.5,1) both}
+.fx-stamp.win{color:#5ad19a;border-color:#5ad19a}.fx-stamp.lose{color:#ff6b6b;border-color:#ff6b6b}
+@keyframes fx-stamp{from{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(3)}to{opacity:1;transform:translate(-50%,-50%) rotate(-14deg) scale(1)}}
+.fx-confetti{top:0;width:10px;height:16px;border-radius:2px}
+/* Painted light effects from the art manifest (fx_* scenes); each shows only when its picture exists. */
+.fx-glow{position:fixed;inset:0;pointer-events:none;z-index:29;overflow:hidden;mix-blend-mode:screen}
+.fx-art{position:absolute;display:none;transform:translate(-50%,-50%);background:center/contain no-repeat;animation:fx-art .9s ease-out both}
+@keyframes fx-art{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-8deg)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25) rotate(8deg)}}
+html.art-fx_burst .fx-art-burst{display:block;background-image:var(--art-fx_burst);animation-name:fx-art-spin}
+@keyframes fx-art-spin{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0)}15%{opacity:1}70%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3) rotate(40deg)}}
+html.art-fx_puff .fx-art-puff{display:block;background-image:var(--art-fx_puff)}
+html.art-fx_crack .fx-art-crack{display:block;background-image:var(--art-fx_crack);animation-name:fx-art-hit}
+@keyframes fx-art-hit{0%{opacity:0;transform:translate(-50%,-50%) scale(1.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0}}
+html.art-fx_clash .fx-art-clash{display:block;background-image:var(--art-fx_clash);animation-name:fx-art-hit}
+html.art-fx_ring_r .fx-art-ring.ring-r{display:block;background-image:var(--art-fx_ring_r);animation-name:fx-art-spin}
+html.art-fx_ring_y .fx-art-ring.ring-y{display:block;background-image:var(--art-fx_ring_y);animation-name:fx-art-spin}
+html.art-fx_ring_g .fx-art-ring.ring-g{display:block;background-image:var(--art-fx_ring_g);animation-name:fx-art-spin}
+html.art-fx_ring_b .fx-art-ring.ring-b{display:block;background-image:var(--art-fx_ring_b);animation-name:fx-art-spin}
+html.art-cardback .fx-back{background:var(--art-cardback) center/cover no-repeat,#2a0d18}
+@media (prefers-reduced-motion:reduce){.fx-layer,.fx-glow{display:none}}
