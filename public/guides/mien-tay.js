@@ -12,7 +12,8 @@ const diagram = `<svg viewBox="0 0 100 100" width="260" height="260" role="img" 
 ${seats.map(([d, x, y, n]) => `<circle cx="${x}" cy="${y}" r="9" fill="${n ? '#3a140e' : '#ffd166'}" stroke="#f6ead0" stroke-width="1.5"/><text x="${x}" y="${y + 1.5}" text-anchor="middle" font-size="${n ? 7 : 5.5}" font-weight="700" fill="${n ? '#ffd166' : '#3a140e'}">${n ? d : 'Bạn'}</text>${n ? `<text x="${x}" y="${y + 15}" text-anchor="middle" font-size="5" fill="#f6ead0">${n}</text>` : ''}`).join('')}
 </svg>`;
 
-const ul = (items) => `<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+// An item may start with {kind:id …}: the pictures guide.js draws beside it.
+const ul = (items) => `<ul>${items.map((x) => x.replace(/^(?:\{([^}]*)\} )?(.*)$/s, (_, p, y) => (p ? `<li data-pic="${p}">${y}</li>` : `<li>${y}</li>`))).join('')}</ul>`;
 
 export default {
   title: 'Bụi Đỏ',
@@ -22,10 +23,10 @@ export default {
       h: 'Mục tiêu và các vai',
       html: `<p>Bụi Đỏ là trò đấu súng miền Viễn Tây với vai ẩn, cho 3 đến 8 người. Mỗi người nhận một vai bí mật; chỉ <b>Cảnh sát trưởng</b> lộ mặt. Ai bị hạ thì lật vai.</p>
 ${ul([
-  '<b>Cảnh sát trưởng</b>: lộ mặt, có thêm 1 máu và đi trước. Thắng cùng phe luật pháp khi mọi Kẻ cướp và Kẻ phản bội đều bị loại.',
-  '<b>Phó cảnh sát</b>: bảo vệ Cảnh sát trưởng, thắng cùng phe luật pháp (kể cả khi Phó đã gục).',
-  '<b>Kẻ cướp</b>: thắng khi Cảnh sát trưởng gục (kể cả khi Kẻ cướp đã gục), trừ trường hợp người duy nhất còn sống là Kẻ phản bội.',
-  '<b>Kẻ phản bội</b>: chỉ thắng khi Cảnh sát trưởng gục và mình là người duy nhất còn sống. Nghĩa là phải dọn sạch mọi người, hạ Cảnh sát trưởng sau cùng.',
+  '{role:sheriff} <b>Cảnh sát trưởng</b>: lộ mặt, có thêm 1 máu và đi trước. Thắng cùng phe luật pháp khi mọi Kẻ cướp và Kẻ phản bội đều bị loại.',
+  '{role:deputy} <b>Phó cảnh sát</b>: bảo vệ Cảnh sát trưởng, thắng cùng phe luật pháp (kể cả khi Phó đã gục).',
+  '{role:outlaw} <b>Kẻ cướp</b>: thắng khi Cảnh sát trưởng gục (kể cả khi Kẻ cướp đã gục), trừ trường hợp người duy nhất còn sống là Kẻ phản bội.',
+  '{role:traitor} <b>Kẻ phản bội</b>: chỉ thắng khi Cảnh sát trưởng gục và mình là người duy nhất còn sống. Nghĩa là phải dọn sạch mọi người, hạ Cảnh sát trưởng sau cùng.',
 ])}
 <p>Số vai theo số người:</p>
 ${ul([
@@ -119,21 +120,21 @@ ${ul([
       h: 'Tất cả lá bài',
       html: `<p>Bộ bài cơ bản có 79 lá. Màu viền: đỏ là tấn công, xanh dương là phòng thủ, cam là hồi máu, tím là hành động, xanh lục là trang bị, nâu là súng.</p>
 ${ul([
-  '<b>Nổ súng</b> (24 lá): bắn một người trong tầm súng; họ phải Lăn né, không thì mất 1 máu. Mỗi lượt 1 lần.',
-  '<b>Lăn né</b> (12): chỉ dùng khi bị Nổ súng, Phi dao hoặc Mưa đạn.',
-  '<b>Vại bia</b> (6): hồi 1 máu. Chỉ đánh được khi đang mất máu. Dùng được lúc sắp gục. Vô dụng khi chỉ còn 2 người.',
-  '<b>Tiệc quán</b> (1): mọi người còn sống hồi 1 máu. Đánh được khi có ít nhất một người đang mất máu.',
-  '<b>Chợ phiên</b> (2): lật số lá bằng số người còn sống. Lần lượt từ bạn theo chiều kim đồng hồ, mỗi người chọn 1 lá.',
-  '<b>Tay đôi</b> (3): thách một người bất kỳ (xem Phản ứng khi bị tấn công).',
-  '<b>Mưa đạn</b> (1): bắn mọi người khác, ai không né được mất 1 máu.',
-  '<b>Phục kích</b> (2): mọi người khác phải bỏ 1 Nổ súng, không thì mất 1 máu.',
-  '<b>Móc túi</b> (4): lấy 1 lá của người cách 1: hoặc 1 lá ngẫu nhiên trên tay, hoặc một món bạn chọn trước mặt họ.',
-  '<b>Phá bĩnh</b> (4): như Móc túi nhưng nhắm ai cũng được, và lá đó bị bỏ chứ không về tay bạn.',
-  '<b>Bưu kiện</b> (2): rút 2 lá. <b>Xe thư</b> (1): rút 3 lá.',
-  '<b>Song sắt</b> (3): đặt trước mặt người khác (trừ Cảnh sát trưởng).',
-  '<b>Bó thuốc nổ</b> (1): đặt trước mặt bạn, chuyền dần quanh bàn tới khi nổ.',
-  '<b>Thùng nước</b> (2), <b>Ống nhòm</b> (1), <b>Ngựa ô</b> (2): trang bị cho bạn (xem các mục trên).',
-  '<b>Súng</b>: Súng kíp liên thanh (2 lá, tầm 1, Nổ súng không giới hạn), Súng lục nòng bạc (3 lá, tầm 2), Súng trường ngắn (tầm 3), Súng săn (tầm 4), Súng bắn tỉa (tầm 5).',
+  '{card:shot} <b>Nổ súng</b> (24 lá): bắn một người trong tầm súng; họ phải Lăn né, không thì mất 1 máu. Mỗi lượt 1 lần.',
+  '{card:dodge} <b>Lăn né</b> (12): chỉ dùng khi bị Nổ súng, Phi dao hoặc Mưa đạn.',
+  '{card:beer} <b>Vại bia</b> (6): hồi 1 máu. Chỉ đánh được khi đang mất máu. Dùng được lúc sắp gục. Vô dụng khi chỉ còn 2 người.',
+  '{card:saloon} <b>Tiệc quán</b> (1): mọi người còn sống hồi 1 máu. Đánh được khi có ít nhất một người đang mất máu.',
+  '{card:store} <b>Chợ phiên</b> (2): lật số lá bằng số người còn sống. Lần lượt từ bạn theo chiều kim đồng hồ, mỗi người chọn 1 lá.',
+  '{card:duel} <b>Tay đôi</b> (3): thách một người bất kỳ (xem Phản ứng khi bị tấn công).',
+  '{card:volley} <b>Mưa đạn</b> (1): bắn mọi người khác, ai không né được mất 1 máu.',
+  '{card:ambush} <b>Phục kích</b> (2): mọi người khác phải bỏ 1 Nổ súng, không thì mất 1 máu.',
+  '{card:steal} <b>Móc túi</b> (4): lấy 1 lá của người cách 1: hoặc 1 lá ngẫu nhiên trên tay, hoặc một món bạn chọn trước mặt họ.',
+  '{card:sabot} <b>Phá bĩnh</b> (4): như Móc túi nhưng nhắm ai cũng được, và lá đó bị bỏ chứ không về tay bạn.',
+  '{card:mail card:coach} <b>Bưu kiện</b> (2): rút 2 lá. <b>Xe thư</b> (1): rút 3 lá.',
+  '{card:jail} <b>Song sắt</b> (3): đặt trước mặt người khác (trừ Cảnh sát trưởng).',
+  '{card:dyn} <b>Bó thuốc nổ</b> (1): đặt trước mặt bạn, chuyền dần quanh bàn tới khi nổ.',
+  '{card:barrel card:scope card:horse} <b>Thùng nước</b> (2), <b>Ống nhòm</b> (1), <b>Ngựa ô</b> (2): trang bị cho bạn (xem các mục trên).',
+  '{card:w1 card:w2 card:w3 card:w4 card:w5} <b>Súng</b>: Súng kíp liên thanh (2 lá, tầm 1, Nổ súng không giới hạn), Súng lục nòng bạc (3 lá, tầm 2), Súng trường ngắn (tầm 3), Súng săn (tầm 4), Súng bắn tỉa (tầm 5).',
 ])}`,
     },
     {
@@ -141,33 +142,33 @@ ${ul([
       h: 'Nhân vật',
       html: `<p>Nhân vật có 4 máu, trừ những người ghi 3 máu. Bấm giữ hoặc rê chuột lên tên nhân vật trên bàn để xem tài.</p>
 ${ul([
-  '<b>Ba Râu</b>: rút bài đầu lượt mà chưa có súng thì rút thêm 1 lá.',
-  '<b>Cô Sáo</b>: mỗi lần né được Nổ súng, Phi dao hay Mưa đạn (bằng Lăn né hoặc Thùng nước), rút 1 lá.',
-  '<b>Lão Thồ</b>: cuối lượt được giữ số lá bằng máu tối đa, không phải máu hiện tại.',
-  '<b>Bảy Tỉa</b>: Nổ súng của bạn không bị Thùng nước chặn.',
-  '<b>Sáu Bạc</b>: lá rút kiểm tra của bạn có chất ♦ thật thì bạn lấy luôn lá đó lên tay (kết quả kiểm tra vẫn tính như bình thường).',
-  '<b>Tám Thuốc</b> (3 máu): Vại bia và Rượu mạnh hồi cho bạn thêm 1 máu.',
-  '<b>Cô Chín Bài</b>: mỗi lượt một lần, bỏ 1 lá bất kỳ để rút 1 lá (nút "Tài: bỏ 1 rút 1").',
-  '<b>Mắt Ưng</b>: Móc túi được người ở bất kỳ khoảng cách nào.',
-  '<b>Út Gan</b>: trong Tay đôi và Phục kích được bỏ Lăn né thay cho Nổ súng.',
-  '<b>Bốn Thép</b> (3 máu): Mưa đạn và Phục kích không ảnh hưởng tới bạn.',
-  '<b>Ông Tư Nhàn</b>: hết lượt mà cả lượt không đánh lá nào thì hồi 1 máu (bán bài, mua đồ, dùng tài không tính là đánh).',
-  '<b>Bà Hồng Quán</b>: mỗi khi có người uống Vại bia hoặc Rượu mạnh (kể cả bạn), bạn rút 1 lá.',
-  '<b>Thầy Đồng</b>: thuốc nổ không bao giờ nổ ở chỗ bạn, luôn chuyền đi; thoát Song sắt khi rút ra ♥ hoặc ♦.',
-  '<b>Chị Dao</b>: Nổ súng của bạn trúng người đang không còn lá nào trên tay thì gây 2 máu.',
-  '<b>Hai Lúa</b>: mỗi khi hạ được một người, hồi 1 máu.',
-  '<b>Bé Lẹ</b> (3 máu): mỗi lượt được Nổ súng 2 lần.',
+  '{char:ba-rau} <b>Ba Râu</b>: rút bài đầu lượt mà chưa có súng thì rút thêm 1 lá.',
+  '{char:co-sao} <b>Cô Sáo</b>: mỗi lần né được Nổ súng, Phi dao hay Mưa đạn (bằng Lăn né hoặc Thùng nước), rút 1 lá.',
+  '{char:lao-tho} <b>Lão Thồ</b>: cuối lượt được giữ số lá bằng máu tối đa, không phải máu hiện tại.',
+  '{char:bay-tia} <b>Bảy Tỉa</b>: Nổ súng của bạn không bị Thùng nước chặn.',
+  '{char:sau-bac} <b>Sáu Bạc</b>: lá rút kiểm tra của bạn có chất ♦ thật thì bạn lấy luôn lá đó lên tay (kết quả kiểm tra vẫn tính như bình thường).',
+  '{char:tam-thuoc} <b>Tám Thuốc</b> (3 máu): Vại bia và Rượu mạnh hồi cho bạn thêm 1 máu.',
+  '{char:chin-bai} <b>Cô Chín Bài</b>: mỗi lượt một lần, bỏ 1 lá bất kỳ để rút 1 lá (nút "Tài: bỏ 1 rút 1").',
+  '{char:mat-ung} <b>Mắt Ưng</b>: Móc túi được người ở bất kỳ khoảng cách nào.',
+  '{char:ut-gan} <b>Út Gan</b>: trong Tay đôi và Phục kích được bỏ Lăn né thay cho Nổ súng.',
+  '{char:bon-thep} <b>Bốn Thép</b> (3 máu): Mưa đạn và Phục kích không ảnh hưởng tới bạn.',
+  '{char:tu-nhan} <b>Ông Tư Nhàn</b>: hết lượt mà cả lượt không đánh lá nào thì hồi 1 máu (bán bài, mua đồ, dùng tài không tính là đánh).',
+  '{char:hong-quan} <b>Bà Hồng Quán</b>: mỗi khi có người uống Vại bia hoặc Rượu mạnh (kể cả bạn), bạn rút 1 lá.',
+  '{char:thay-dong} <b>Thầy Đồng</b>: thuốc nổ không bao giờ nổ ở chỗ bạn, luôn chuyền đi; thoát Song sắt khi rút ra ♥ hoặc ♦.',
+  '{char:chi-dao} <b>Chị Dao</b>: Nổ súng của bạn trúng người đang không còn lá nào trên tay thì gây 2 máu.',
+  '{char:hai-lua} <b>Hai Lúa</b>: mỗi khi hạ được một người, hồi 1 máu.',
+  '{char:be-le} <b>Bé Lẹ</b> (3 máu): mỗi lượt được Nổ súng 2 lần.',
 ])}
 <p>Bản mở rộng Tay Súng Lạ thêm 8 người:</p>
 ${ul([
-  '<b>Ông Mỏ</b>: dùng được Lăn né như Vại bia (hồi 1 máu), trong lượt mình hay lúc sắp gục. Lá này không làm Bà Hồng Quán rút bài và không được Tám Thuốc cộng thêm.',
-  '<b>Cô Đàn</b> (3 máu): mỗi khi có người khác bị loại, hồi 1 máu.',
-  '<b>Lão Săn</b>: mỗi khi Nổ súng hay Phi dao của bạn bị né (cả bằng Thùng nước), rút 1 lá.',
-  '<b>Chủ Tiệm</b>: 2 lá đầu tiên rút đầu lượt cùng chất thì rút thêm 1 lá.',
-  '<b>Kẻ Lạ</b>: không ai Móc túi, Phá bĩnh hay Đổi chác được với bạn.',
-  '<b>Bà Góa Đen</b>: ai dùng Nổ súng làm bạn mất máu phải bỏ 1 lá ngẫu nhiên trên tay.',
-  '<b>Cười Khẩy</b>: mỗi khi Nổ súng của bạn làm người khác mất máu, rút 1 lá.',
-  '<b>Sơ Hiền</b>: đầu lượt, nếu đang mất máu, rút kiểm tra; ra ♥ thì hồi 1 máu.',
+  '{char:ong-mo} <b>Ông Mỏ</b>: dùng được Lăn né như Vại bia (hồi 1 máu), trong lượt mình hay lúc sắp gục. Lá này không làm Bà Hồng Quán rút bài và không được Tám Thuốc cộng thêm.',
+  '{char:co-dan} <b>Cô Đàn</b> (3 máu): mỗi khi có người khác bị loại, hồi 1 máu.',
+  '{char:lao-san} <b>Lão Săn</b>: mỗi khi Nổ súng hay Phi dao của bạn bị né (cả bằng Thùng nước), rút 1 lá.',
+  '{char:chu-tiem} <b>Chủ Tiệm</b>: 2 lá đầu tiên rút đầu lượt cùng chất thì rút thêm 1 lá.',
+  '{char:ke-la} <b>Kẻ Lạ</b>: không ai Móc túi, Phá bĩnh hay Đổi chác được với bạn.',
+  '{char:ba-goa} <b>Bà Góa Đen</b>: ai dùng Nổ súng làm bạn mất máu phải bỏ 1 lá ngẫu nhiên trên tay.',
+  '{char:cuoi-khay} <b>Cười Khẩy</b>: mỗi khi Nổ súng của bạn làm người khác mất máu, rút 1 lá.',
+  '{char:so-hien} <b>Sơ Hiền</b>: đầu lượt, nếu đang mất máu, rút kiểm tra; ra ♥ thì hồi 1 máu.',
 ])}`,
     },
     {
@@ -176,39 +177,39 @@ ${ul([
       html: `<h3>Gió Cát: bộ sự kiện</h3>
 <p>Bộ gồm 9 thẻ rút ngẫu nhiên trong 12 thẻ dưới đây, cộng thẻ Hoàng hôn đỏ luôn nằm cuối. Từ vòng 2, mỗi khi tới lượt Cảnh sát trưởng thì lật một thẻ. Thẻ đó có hiệu lực với mọi người tới khi lật thẻ tiếp theo. Hoàng hôn đỏ giữ tới hết ván.</p>
 ${ul([
-  '<b>Trời yên gió lặng</b>: không có gì đặc biệt.',
-  '<b>Nắng cháy da</b>: Vại bia và Rượu mạnh không có tác dụng, kể cả lúc sắp gục.',
-  '<b>Mưa đầu mùa</b>: rút bài đầu lượt thêm 1 lá.',
-  '<b>Bão cát</b>: mọi khoảng cách đều bằng 1.',
-  '<b>Hội chợ</b>: Nổ súng không giới hạn số lần mỗi lượt.',
-  '<b>Trăng máu</b>: mọi lá rút kiểm tra coi như ♥.',
-  '<b>Ngày nghỉ</b>: không ai được Nổ súng hay đấu Tay đôi.',
-  '<b>Đường ray mới</b>: Ngựa ô, Ống nhòm, Kính ngắm và Ủng da rắn mất tác dụng.',
-  '<b>Rắn chuông</b>: đầu lượt rút kiểm tra; ra ♠ thì mất 1 máu.',
-  '<b>Rượu lậu</b>: Vại bia và Rượu mạnh hồi thêm 1 máu.',
-  '<b>Hạn hán</b>: cuối lượt chỉ được giữ tối đa 3 lá.',
-  '<b>Treo thưởng</b>: ai hạ được người khác rút thêm 2 lá.',
-  '<b>Hoàng hôn đỏ</b> (thẻ cuối): cần 2 lá Lăn né để né một phát Nổ súng.',
+  '{event:calm} <b>Trời yên gió lặng</b>: không có gì đặc biệt.',
+  '{event:heat} <b>Nắng cháy da</b>: Vại bia và Rượu mạnh không có tác dụng, kể cả lúc sắp gục.',
+  '{event:rain} <b>Mưa đầu mùa</b>: rút bài đầu lượt thêm 1 lá.',
+  '{event:dust} <b>Bão cát</b>: mọi khoảng cách đều bằng 1.',
+  '{event:fest} <b>Hội chợ</b>: Nổ súng không giới hạn số lần mỗi lượt.',
+  '{event:moon} <b>Trăng máu</b>: mọi lá rút kiểm tra coi như ♥.',
+  '{event:sunday} <b>Ngày nghỉ</b>: không ai được Nổ súng hay đấu Tay đôi.',
+  '{event:rail} <b>Đường ray mới</b>: Ngựa ô, Ống nhòm, Kính ngắm và Ủng da rắn mất tác dụng.',
+  '{event:snake} <b>Rắn chuông</b>: đầu lượt rút kiểm tra; ra ♠ thì mất 1 máu.',
+  '{event:brew} <b>Rượu lậu</b>: Vại bia và Rượu mạnh hồi thêm 1 máu.',
+  '{event:drought} <b>Hạn hán</b>: cuối lượt chỉ được giữ tối đa 3 lá.',
+  '{event:bounty} <b>Treo thưởng</b>: ai hạ được người khác rút thêm 2 lá.',
+  '{event:dusk} <b>Hoàng hôn đỏ</b> (thẻ cuối): cần 2 lá Lăn né để né một phát Nổ súng.',
 ])}
 <h3>Vàng Ròng: vàng và tiệm tạp hóa</h3>
 ${ul([
   'Mỗi người bắt đầu với 1 vàng và nhận thêm 1 vàng mỗi khi rút bài đầu lượt. Hạ được một người: thêm 2 vàng.',
   'Trong lượt của mình, mỗi lượt được bán 1 lá trên tay lấy 1 vàng.',
   'Tiệm luôn bày 3 món. Mua trong lượt của mình bao nhiêu tùy túi tiền; món đã mua được thay ngay bằng món mới.',
-  'Dùng ngay: <b>Còi tàu</b> (1 vàng, rút 1 lá), <b>Thuốc bổ</b> (2 vàng, hồi 1 máu), <b>Bản đồ kho báu</b> (2 vàng, rút 2 lá), <b>Đạn bạc</b> (2 vàng, lượt này mỗi phát Nổ súng của bạn cần thêm 1 Lăn né mới né được).',
-  'Giữ trước mặt (không có hai món cùng tên): <b>Đinh thúc ngựa</b> (3 vàng, Nổ súng thêm 1 lần mỗi lượt), <b>Bùa móng ngựa</b> (3 vàng, lần đầu sắp gục thì bùa vỡ và bạn còn 1 máu), <b>Kính ngắm</b> (3 vàng, nhìn mọi người gần hơn 1), <b>Ủng da rắn</b> (3 vàng, mọi người nhìn bạn xa hơn 1), <b>Áo da bò</b> (4 vàng, +1 máu tối đa và hồi 1 máu).',
+  '{item:whistle item:tonic item:map item:bullet} Dùng ngay: <b>Còi tàu</b> (1 vàng, rút 1 lá), <b>Thuốc bổ</b> (2 vàng, hồi 1 máu), <b>Bản đồ kho báu</b> (2 vàng, rút 2 lá), <b>Đạn bạc</b> (2 vàng, lượt này mỗi phát Nổ súng của bạn cần thêm 1 Lăn né mới né được).',
+  '{item:spurs item:charm item:lens item:boots item:vest} Giữ trước mặt (không có hai món cùng tên): <b>Đinh thúc ngựa</b> (3 vàng, Nổ súng thêm 1 lần mỗi lượt), <b>Bùa móng ngựa</b> (3 vàng, lần đầu sắp gục thì bùa vỡ và bạn còn 1 máu), <b>Kính ngắm</b> (3 vàng, nhìn mọi người gần hơn 1), <b>Ủng da rắn</b> (3 vàng, mọi người nhìn bạn xa hơn 1), <b>Áo da bò</b> (4 vàng, +1 máu tối đa và hồi 1 máu).',
 ])}
 <h3>Tay Súng Lạ: 8 nhân vật mới</h3>
 <p>Thêm Ông Mỏ, Cô Đàn, Lão Săn, Chủ Tiệm, Kẻ Lạ, Bà Góa Đen, Cười Khẩy, Sơ Hiền vào nhóm nhân vật được chia (xem mục Nhân vật).</p>
 <h3>Hàng Lậu: 14 lá mới</h3>
 ${ul([
-  '<b>Rượu mạnh</b> (2 lá): hồi 2 máu, dùng như Vại bia (cả lúc sắp gục).',
-  '<b>Bẫy thú</b> (2): đặt trước mặt người khác; đầu lượt họ rút kiểm tra, ra ♣ thì mất 1 máu. Bẫy bị bỏ sau đó.',
-  '<b>Ẩn nấp</b> (3): khi bị tấn công, thoát Mưa đạn, Phục kích hoặc chấm dứt Tay đôi.',
-  '<b>Phi dao</b> (3): tấn công người cách 1, không tính vào giới hạn Nổ súng, né bằng Lăn né.',
-  '<b>Súng hai nòng</b> (1): tầm 2; Nổ súng của bạn không bị Thùng nước chặn.',
-  '<b>Đổi chác</b> (2): lấy 1 lá ngẫu nhiên trên tay một người, rồi trả họ 1 lá ngẫu nhiên trên tay bạn (có thể đúng lá vừa lấy).',
-  '<b>Cháy kho</b> (1): mọi người khác bỏ 1 lá ngẫu nhiên trên tay.',
+  '{card:whiskey} <b>Rượu mạnh</b> (2 lá): hồi 2 máu, dùng như Vại bia (cả lúc sắp gục).',
+  '{card:trap} <b>Bẫy thú</b> (2): đặt trước mặt người khác; đầu lượt họ rút kiểm tra, ra ♣ thì mất 1 máu. Bẫy bị bỏ sau đó.',
+  '{card:hide} <b>Ẩn nấp</b> (3): khi bị tấn công, thoát Mưa đạn, Phục kích hoặc chấm dứt Tay đôi.',
+  '{card:knife} <b>Phi dao</b> (3): tấn công người cách 1, không tính vào giới hạn Nổ súng, né bằng Lăn né.',
+  '{card:shotgun} <b>Súng hai nòng</b> (1): tầm 2; Nổ súng của bạn không bị Thùng nước chặn.',
+  '{card:swap} <b>Đổi chác</b> (2): lấy 1 lá ngẫu nhiên trên tay một người, rồi trả họ 1 lá ngẫu nhiên trên tay bạn (có thể đúng lá vừa lấy).',
+  '{card:fire} <b>Cháy kho</b> (1): mọi người khác bỏ 1 lá ngẫu nhiên trên tay.',
 ])}`,
     },
     {

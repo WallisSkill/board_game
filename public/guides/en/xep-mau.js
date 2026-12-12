@@ -35,13 +35,14 @@ export default {
       h: 'Special cards',
       html: `<p><b>Classic deck</b></p>
 <ul>
-<li><b>Miss a Turn</b>: the next player is skipped.</li>
-<li><b>Turnabout</b>: turns now go the other way round. With only 2 players left it works like Miss a Turn: you go again.</li>
-<li><b>Take 2</b>: the next player draws 2 cards and misses the turn, unless they may answer it (see Pile up draw cards).</li>
-<li><b>Change Colour</b>: you pick the new colour.</li>
-<li><b>Change &amp; Take 4</b>: you pick the new colour, and the next player draws 4 and misses the turn. It is only fair play when you hold no card of the <i>colour</i> in play; the player who has to draw may challenge you.</li>
+<li data-pic="r.skip"><b>Miss a Turn</b>: the next player is skipped.</li>
+<li data-pic="y.rev"><b>Turnabout</b>: turns now go the other way round. With only 2 players left it works like Miss a Turn: you go again.</li>
+<li data-pic="g.+2"><b>Take 2</b>: the next player draws 2 cards and misses the turn, unless they may answer it (see Pile up draw cards).</li>
+<li data-pic="w.wild"><b>Change Colour</b>: you pick the new colour.</li>
+<li data-pic="w.+4"><b>Change &amp; Take 4</b>: you pick the new colour, and the next player draws 4 and misses the turn. It is only fair play when you hold no card of the <i>colour</i> in play; the player who has to draw may challenge you.</li>
 </ul>
-<p><b>Two Sides mode</b>: Take 1, Turn Over, Change &amp; Take 2 (Day Side); Take 5, Freeze the Table, Colour Hunt (Night Side). <b>No Quarter mode</b>: Take 4, Colour Dump, Freeze the Table, Turnabout Take 4, Change &amp; Take 6, Change &amp; Take 10, Colour Wheel. Each card is explained in the section on its mode below.</p>
+<p data-pic="r.+1 b.flip w.w+2 t.+5 v.skipAll w.wcol"><b>Two Sides mode</b>: Take 1, Turn Over, Change &amp; Take 2 (Day Side); Take 5, Freeze the Table, Colour Hunt (Night Side).</p>
+<p data-pic="b.+4 r.dump y.skipAll w.r+4 w.+6 w.+10 w.roul"><b>No Quarter mode</b>: Take 4, Colour Dump, Freeze the Table, Turnabout Take 4, Change &amp; Take 6, Change &amp; Take 10, Colour Wheel. Each card is explained in the section on its mode below.</p>
 <p>If a special card is your last card, you win at once and the card has no effect.</p>`,
     },
     {
@@ -75,11 +76,11 @@ export default {
 <p><b>Day Side</b>: each colour has one 0, two of each number 1–9, two Take 1, two Turnabout, two Miss a Turn and two Turn Over. There are also 4 Change Colour and 4 Change &amp; Take 2.</p>
 <p><b>Night Side</b>: each colour has one 0, two of each number 1–9, two Take 5, two Turnabout, two Freeze the Table and two Turn Over. There are also 4 Change Colour and 4 Colour Hunt.</p>
 <ul>
-<li><b>Take 1 / Take 5</b>: the next player draws 1 / 5 cards and misses the turn. Piling up: Take 1 answers Take 1, Change &amp; Take 2 answers Take 1 or Change &amp; Take 2, Take 5 answers Take 5.</li>
-<li><b>Change &amp; Take 2</b>: pick a colour; the next player draws 2 and misses the turn. With the challenge rule on, it can be challenged just like Change &amp; Take 4.</li>
-<li><b>Freeze the Table</b>: everyone else misses a turn and you play again at once.</li>
-<li><b>Colour Hunt</b>: you pick a colour. The next player draws until a card of that colour turns up (colour changers do not count), keeps everything they drew and misses the turn. It does not pile up, and it cannot be played while you are told to draw.</li>
-<li><b>Turn Over</b>: the whole game flips to the other side. The other side of a Turn Over is always a Turn Over too, so after the flip the card in the middle is still a Turn Over, and its colour is the colour in play. The draw pile, the cards in the middle and everyone's hands all flip, and then the next player goes as usual.</li>
+<li data-pic="r.+1 t.+5"><b>Take 1 / Take 5</b>: the next player draws 1 / 5 cards and misses the turn. Piling up: Take 1 answers Take 1, Change &amp; Take 2 answers Take 1 or Change &amp; Take 2, Take 5 answers Take 5.</li>
+<li data-pic="w.w+2"><b>Change &amp; Take 2</b>: pick a colour; the next player draws 2 and misses the turn. With the challenge rule on, it can be challenged just like Change &amp; Take 4.</li>
+<li data-pic="v.skipAll"><b>Freeze the Table</b>: everyone else misses a turn and you play again at once.</li>
+<li data-pic="w.wcol"><b>Colour Hunt</b>: you pick a colour. The next player draws until a card of that colour turns up (colour changers do not count), keeps everything they drew and misses the turn. It does not pile up, and it cannot be played while you are told to draw.</li>
+<li data-pic="b.flip o.flip"><b>Turn Over</b>: the whole game flips to the other side. The other side of a Turn Over is always a Turn Over too, so after the flip the card in the middle is still a Turn Over, and its colour is the colour in play. The draw pile, the cards in the middle and everyone's hands all flip, and then the next player goes as usual.</li>
 </ul>
 <p><b>Seeing the backs</b>: you can see the other side of everyone else's cards and of the top card of the draw pile, but not of your own cards. Watch out: a player who is nearly out of cards may be holding nothing but strong ones on the other side.</p>`,
     },
@@ -90,13 +91,13 @@ export default {
 <ul>
 <li><b>Draws always pile up</b> and there is no challenge: answer a draw card with one that draws as many or more. Take 2 → Take 4 / Turnabout Take 4 → Change &amp; Take 6 → Change &amp; Take 10.</li>
 <li><b>Draw until you can play</b>: if no card fits, you keep drawing until one does.</li>
-<li><b>Take 4</b> (in a colour): the next player draws 4 and misses the turn.</li>
-<li><b>Turnabout Take 4</b>: pick a colour, turn play around, and the next player <i>in the new direction</i> draws 4.</li>
-<li><b>Change &amp; Take 6 / Take 10</b>: pick a colour; the next player draws 6 / 10.</li>
-<li><b>Colour Dump</b>: throw away every card in your hand with the same colour as the Colour Dump. If that empties your hand, you win.</li>
-<li><b>Freeze the Table</b>: everyone else misses a turn and you play again.</li>
-<li><b>Colour Wheel</b>: you pick a colour. The next player draws until a card of that colour turns up (colour changers do not count), or until they hold 25 cards and are knocked out. They keep it all and miss the turn.</li>
-<li><b>A 7</b>: swap your whole hand with a player you pick (with a single opponent left, it is always them). <b>A 0</b>: everyone still in the game passes their whole hand to the next player in the direction of play. If a 7 or a 0 is your last card, you win at once and nothing is swapped.</li>
+<li data-pic="b.+4"><b>Take 4</b> (in a colour): the next player draws 4 and misses the turn.</li>
+<li data-pic="w.r+4"><b>Turnabout Take 4</b>: pick a colour, turn play around, and the next player <i>in the new direction</i> draws 4.</li>
+<li data-pic="w.+6 w.+10"><b>Change &amp; Take 6 / Take 10</b>: pick a colour; the next player draws 6 / 10.</li>
+<li data-pic="r.dump"><b>Colour Dump</b>: throw away every card in your hand with the same colour as the Colour Dump. If that empties your hand, you win.</li>
+<li data-pic="y.skipAll"><b>Freeze the Table</b>: everyone else misses a turn and you play again.</li>
+<li data-pic="w.roul"><b>Colour Wheel</b>: you pick a colour. The next player draws until a card of that colour turns up (colour changers do not count), or until they hold 25 cards and are knocked out. They keep it all and miss the turn.</li>
+<li data-pic="g.7 r.0"><b>A 7</b>: swap your whole hand with a player you pick (with a single opponent left, it is always them). <b>A 0</b>: everyone still in the game passes their whole hand to the next player in the direction of play. If a 7 or a 0 is your last card, you win at once and nothing is swapped.</li>
 <li><b>Knocked out</b>: anyone holding <b>25 cards</b> or more (by drawing, swapping or passing hands) is out at once. Their cards are shuffled into the draw pile. They can stay and watch. When only one player is left, that player wins.</li>
 </ul>`,
     },

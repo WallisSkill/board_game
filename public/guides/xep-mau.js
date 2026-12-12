@@ -36,13 +36,14 @@ export default {
       h: 'Các lá đặc biệt',
       html: `<p><b>Bài thường</b></p>
 <ul>
-<li><b>Mất lượt</b>: người kế tiếp bị bỏ qua.</li>
-<li><b>Đảo chiều</b>: đổi chiều đi của lượt. Khi chỉ còn 2 người chơi, lá này giống Mất lượt: bạn được đi tiếp.</li>
-<li><b>Rút 2</b>: người kế tiếp phải rút 2 lá và mất lượt, trừ khi được đè tiếp (xem luật Cộng dồn).</li>
-<li><b>Đổi màu</b>: bạn chọn màu mới.</li>
-<li><b>Đổi màu rút 4</b>: bạn chọn màu mới, người kế tiếp rút 4 và mất lượt. Chỉ đúng luật khi bạn không còn lá nào <i>cùng màu</i> đang chơi; người bị phạt có thể thách thức.</li>
+<li data-pic="r.skip"><b>Mất lượt</b>: người kế tiếp bị bỏ qua.</li>
+<li data-pic="y.rev"><b>Đảo chiều</b>: đổi chiều đi của lượt. Khi chỉ còn 2 người chơi, lá này giống Mất lượt: bạn được đi tiếp.</li>
+<li data-pic="g.+2"><b>Rút 2</b>: người kế tiếp phải rút 2 lá và mất lượt, trừ khi được đè tiếp (xem luật Cộng dồn).</li>
+<li data-pic="w.wild"><b>Đổi màu</b>: bạn chọn màu mới.</li>
+<li data-pic="w.+4"><b>Đổi màu rút 4</b>: bạn chọn màu mới, người kế tiếp rút 4 và mất lượt. Chỉ đúng luật khi bạn không còn lá nào <i>cùng màu</i> đang chơi; người bị phạt có thể thách thức.</li>
 </ul>
-<p><b>Chế độ Hai mặt</b>: Rút 1, Lật mặt, Đổi màu rút 2 (Mặt Ngày); Rút 5, Cấm cả bàn, Săn màu (Mặt Đêm). <b>Chế độ Không khoan nhượng</b>: Rút 4, Xả màu, Cấm cả bàn, Ngược rút 4, Đổi màu rút 6, Đổi màu rút 10, Vòng quay màu. Cách dùng từng lá nằm ở mục của mỗi chế độ bên dưới.</p>
+<p data-pic="r.+1 b.flip w.w+2 t.+5 v.skipAll w.wcol"><b>Chế độ Hai mặt</b>: Rút 1, Lật mặt, Đổi màu rút 2 (Mặt Ngày); Rút 5, Cấm cả bàn, Săn màu (Mặt Đêm).</p>
+<p data-pic="b.+4 r.dump y.skipAll w.r+4 w.+6 w.+10 w.roul"><b>Chế độ Không khoan nhượng</b>: Rút 4, Xả màu, Cấm cả bàn, Ngược rút 4, Đổi màu rút 6, Đổi màu rút 10, Vòng quay màu. Cách dùng từng lá nằm ở mục của mỗi chế độ bên dưới.</p>
 <p>Lá đặc biệt đánh ra làm lá cuối cùng thì bạn thắng luôn, hiệu ứng của lá không xảy ra.</p>`,
     },
     {
@@ -76,11 +77,11 @@ export default {
 <p><b>Mặt Ngày</b>: mỗi màu có một lá 0, hai lá mỗi số 1–9, hai Rút 1, hai Đảo chiều, hai Mất lượt, hai Lật mặt. Ngoài ra có 4 Đổi màu và 4 Đổi màu rút 2.</p>
 <p><b>Mặt Đêm</b>: mỗi màu có một lá 0, hai lá mỗi số 1–9, hai Rút 5, hai Đảo chiều, hai Cấm cả bàn, hai Lật mặt. Ngoài ra có 4 Đổi màu và 4 Săn màu.</p>
 <ul>
-<li><b>Rút 1 / Rút 5</b>: người kế tiếp rút 1 / 5 lá và mất lượt. Cộng dồn: Rút 1 đè Rút 1, Đổi màu rút 2 đè Rút 1 hoặc Đổi màu rút 2, Rút 5 đè Rút 5.</li>
-<li><b>Đổi màu rút 2</b>: chọn màu, người kế tiếp rút 2 và mất lượt. Khi bật luật thách thức, lá này bị thách thức được như Đổi màu rút 4.</li>
-<li><b>Cấm cả bàn</b>: mọi người khác mất lượt, bạn đánh tiếp ngay.</li>
-<li><b>Săn màu</b>: bạn chọn một màu. Người kế tiếp rút liên tục tới khi rút được lá màu đó (lá Đổi màu không tính), giữ hết số bài đã rút và mất lượt. Lá này không cộng dồn và không đánh được khi đang bị phạt rút.</li>
-<li><b>Lật mặt</b>: cả ván lật sang mặt kia. Mặt kia của lá Lật mặt cũng là một lá Lật mặt, nên lá giữa bàn sau khi lật vẫn là Lật mặt, và màu của nó là màu đang chơi. Nọc bài, chồng bài giữa bàn và bài trên tay mọi người đều lật theo, rồi lượt chuyển cho người kế tiếp như thường.</li>
+<li data-pic="r.+1 t.+5"><b>Rút 1 / Rút 5</b>: người kế tiếp rút 1 / 5 lá và mất lượt. Cộng dồn: Rút 1 đè Rút 1, Đổi màu rút 2 đè Rút 1 hoặc Đổi màu rút 2, Rút 5 đè Rút 5.</li>
+<li data-pic="w.w+2"><b>Đổi màu rút 2</b>: chọn màu, người kế tiếp rút 2 và mất lượt. Khi bật luật thách thức, lá này bị thách thức được như Đổi màu rút 4.</li>
+<li data-pic="v.skipAll"><b>Cấm cả bàn</b>: mọi người khác mất lượt, bạn đánh tiếp ngay.</li>
+<li data-pic="w.wcol"><b>Săn màu</b>: bạn chọn một màu. Người kế tiếp rút liên tục tới khi rút được lá màu đó (lá Đổi màu không tính), giữ hết số bài đã rút và mất lượt. Lá này không cộng dồn và không đánh được khi đang bị phạt rút.</li>
+<li data-pic="b.flip o.flip"><b>Lật mặt</b>: cả ván lật sang mặt kia. Mặt kia của lá Lật mặt cũng là một lá Lật mặt, nên lá giữa bàn sau khi lật vẫn là Lật mặt, và màu của nó là màu đang chơi. Nọc bài, chồng bài giữa bàn và bài trên tay mọi người đều lật theo, rồi lượt chuyển cho người kế tiếp như thường.</li>
 </ul>
 <p><b>Nhìn mặt sau</b>: bạn thấy mặt kia của bài trên tay người khác và của lá trên cùng nọc bài, nhưng không thấy mặt kia của bài chính mình. Hãy để ý: người sắp hết bài có thể đang giữ toàn lá mạnh ở mặt kia.</p>`,
     },
@@ -91,13 +92,13 @@ export default {
 <ul>
 <li><b>Luôn cộng dồn</b>, không có thách thức: đè lá rút bằng lá rút có số rút bằng hoặc lớn hơn. Rút 2 → Rút 4 / Ngược rút 4 → Đổi màu rút 6 → Đổi màu rút 10.</li>
 <li><b>Rút tới khi đánh được</b>: không đánh được thì rút liên tục cho tới khi được lá đánh được.</li>
-<li><b>Rút 4</b> (có màu): người kế tiếp rút 4 và mất lượt.</li>
-<li><b>Ngược rút 4</b>: chọn màu, đảo chiều đi, rồi người kế tiếp <i>theo chiều mới</i> rút 4.</li>
-<li><b>Đổi màu rút 6 / rút 10</b>: chọn màu, người kế tiếp rút 6 / 10.</li>
-<li><b>Xả màu</b>: bỏ luôn mọi lá cùng màu với lá Xả màu trên tay bạn. Hết bài là thắng.</li>
-<li><b>Cấm cả bàn</b>: mọi người khác mất lượt, bạn đánh tiếp.</li>
-<li><b>Vòng quay màu</b>: bạn chọn màu. Người kế tiếp rút tới khi gặp lá màu đó (lá Đổi màu không tính) hoặc tới khi đủ 25 lá và bị loại, giữ hết và mất lượt.</li>
-<li><b>Lá 7</b>: đổi cả tay bài với một người bạn chọn (nếu chỉ còn một đối thủ thì tự động đổi với người đó). <b>Lá 0</b>: mọi người chưa bị loại chuyền cả tay bài cho người kế tiếp theo chiều đang đi. Nếu 7 hoặc 0 là lá cuối cùng thì bạn thắng luôn, không đổi bài.</li>
+<li data-pic="b.+4"><b>Rút 4</b> (có màu): người kế tiếp rút 4 và mất lượt.</li>
+<li data-pic="w.r+4"><b>Ngược rút 4</b>: chọn màu, đảo chiều đi, rồi người kế tiếp <i>theo chiều mới</i> rút 4.</li>
+<li data-pic="w.+6 w.+10"><b>Đổi màu rút 6 / rút 10</b>: chọn màu, người kế tiếp rút 6 / 10.</li>
+<li data-pic="r.dump"><b>Xả màu</b>: bỏ luôn mọi lá cùng màu với lá Xả màu trên tay bạn. Hết bài là thắng.</li>
+<li data-pic="y.skipAll"><b>Cấm cả bàn</b>: mọi người khác mất lượt, bạn đánh tiếp.</li>
+<li data-pic="w.roul"><b>Vòng quay màu</b>: bạn chọn màu. Người kế tiếp rút tới khi gặp lá màu đó (lá Đổi màu không tính) hoặc tới khi đủ 25 lá và bị loại, giữ hết và mất lượt.</li>
+<li data-pic="g.7 r.0"><b>Lá 7</b>: đổi cả tay bài với một người bạn chọn (nếu chỉ còn một đối thủ thì tự động đổi với người đó). <b>Lá 0</b>: mọi người chưa bị loại chuyền cả tay bài cho người kế tiếp theo chiều đang đi. Nếu 7 hoặc 0 là lá cuối cùng thì bạn thắng luôn, không đổi bài.</li>
 <li><b>Luật bị loại</b>: ai ôm từ <b>25 lá</b> trở lên (vì rút, bị đổi hay được chuyền bài) là bị loại ngay. Bài của họ được xáo vào nọc. Người bị loại ở lại xem tiếp. Khi chỉ còn một người, người đó thắng.</li>
 </ul>`,
     },
