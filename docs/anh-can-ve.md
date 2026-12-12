@@ -15,7 +15,8 @@ trong `public/img/cards/`: `flip`, `flip-dk`, `roul`, `wcol-dk`, dùng tiếp đ
 
 | File | Tên mới | Đang vẽ | Cần |
 |---|---|---|---|
-| `card/mail` | Wells Fargo (sau khi hoán với `coach`) | gói bưu kiện | hòm tiền sắt của hãng xe ngựa |
+| `card/coach` | Wells Fargo | xe ngựa (đang hiện `mail`, gói bưu kiện) | hòm tiền sắt của hãng xe ngựa |
+| `card/mail` | Stagecoach | gói bưu kiện (đang hiện `coach`, xe ngựa) | chép hình xe ngựa sang đây |
 | `card/fire` | Brawl | nhà cháy | ẩu đả trong quán, ghế bay |
 | `event/heat` | The Reverend | mặt trời trên hẻm núi | mục sư cầm sách, chặn cốc bia (đang tạm dùng hình `sunday`) |
 | `event/rain` | Train Arrival | phố mưa đêm | tàu hơi nước vào ga (đang tạm dùng hình `rail`) |
@@ -26,6 +27,8 @@ trong `public/img/cards/`: `flip`, `flip-dk`, `roul`, `wcol-dk`, dùng tiếp đ
 | `event/dusk` | High Noon | hoàng hôn đỏ | phố vắng giữa trưa, tháp đồng hồ (đang tạm dùng hình `heat`) |
 | `item/whistle` | Union Pacific | còi đồng | đầu máy hơi nước |
 | `item/lens` | Binocular | ống kính tròn | ống nhòm hai mắt |
+
+Những hình đang mượn tạm nằm trong bảng `SWAP` của `public/mien-tay-art.js`: có hình mới thì xoá dòng đó, không thì hình cũ vẫn hiện.
 
 Bốn chân dung đã hoán cho hợp tên trong `mien-tay-art.js` (`SWAP`): `chi-dao` với `mat-ung`, `co-dan` với `ong-mo`.
 
