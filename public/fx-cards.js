@@ -71,16 +71,18 @@ export function cardFx(prev, next) {
   const snap = bigEv && prev ? snapshot(prev, evs.find((e) => e.k === 'play' && e.who === me)?.card.id) : null;
   const newHand = evs.some((e) => (e.k === 'swap' && (e.who === me || e.with === me)) || (e.k === 'pass' && !prev?.ps[me]?.out));
   const cur = (prev?.ps || next.ps).map((p) => p.n); // hand sizes as the events go by
+  let paint = null; // colours of the last card played: one for a coloured card, all four for a wild
   let under = prev?.top ? { ...prev.top, side: prev.side } : null;
   for (const e of evs) {
     const x = { ...e };
     if (e === bigEv) x.snap = snap;
+    if (e.k === 'play') paint = e.card.c === 'w' ? [...((flips ? prev : next)?.cols || 'rygb')] : [e.card.c];
+    x.paint = paint;
     if (e.k === 'play') {
       if (e.who === me) x.from = handCardRect(prev, e.card.id); // measured now, before the card leaves the hand
       x.card = { ...e.card, side: flips ? prev?.side : next.side };
       x.under = under;
       under = x.card;
-      x.col = next.color;
       x.more = evs.some((f) => MODE_EVENTS.includes(f.k));
       cur[e.who]--;
       if (!playsPending++ && x.under) hold.top = x.under;
@@ -144,7 +146,7 @@ export function cardFx(prev, next) {
 // Fetch the painted effects when a game starts: they are short, so loading on first use would miss them.
 const asked = new Set();
 function preload(v) {
-  const keys = ['burst', 'puff', 'crack', 'clash', 'ring_r', 'ring_y', 'ring_g', 'ring_b'];
+  const keys = ['burst', 'crack', 'clash', 'ring_r', 'ring_y', 'ring_g', 'ring_b'];
   if (v.o?.flip) keys.push('flip', 'skipAll', 'roulette-dk');
   if (v.o?.nomercy) keys.push('swap', 'pass', 'dump', 'skipAll', 'roulette', 'splash', 'out');
   for (const k of keys) {
@@ -299,10 +301,16 @@ function pop(cls, text, at, { dur = 1600, sub = '' } = {}) {
 
 // Painted light effect (fx_<key> in the art manifest). Hidden by CSS unless html.art-fx_<key> is set,
 // so without the pictures this adds an invisible element and nothing else.
-function art(key, at, size, dur = 900) {
+// With `paint` (a list of colour keys) the picture is recoloured: its light and shade stay, its hues do not.
+function art(key, at, size, dur = 900, paint = null) {
   const el = document.createElement('div');
   el.className = `fx-art fx-art-${key}`;
   Object.assign(el.style, { left: at.x + 'px', top: at.y + 'px', width: size + 'px', height: size + 'px', animationDuration: dur + 'ms' });
+  if (paint) {
+    const pic = `var(--art-fx_${key === 'ring ring-all' ? 'ring_b' : key})`, at4 = (c, k) => `var(--${c}) ${k * 25}% ${k * 25 + 19}%`;
+    const fill = paint.length > 1 ? `conic-gradient(${paint.map(at4).join(',')},var(--${paint[0]}))` : `linear-gradient(var(--${paint[0]}),var(--${paint[0]}))`;
+    Object.assign(el.style, { backgroundImage: `${pic},${fill}`, backgroundBlendMode: 'luminosity', webkitMask: `${pic} center/contain no-repeat` });
+  }
   glowLayer().append(el);
   setTimeout(() => el.remove(), dur + 50);
   return el;
@@ -360,12 +368,11 @@ const RUN = {
       applyHolds();
       el.remove();
       document.querySelectorAll('.fx-snap .now .card').forEach((c) => (c.outerHTML = cardHTML(x.card, '', 'lg' + nightCls(x.card, x.card.side))));
-      landPuff(P);
+      landGlow(P, x.paint);
       if (x.card.v === '+6' || x.card.v === '+10') {
-        art('splash', P, Math.min(innerWidth, 460), 1000);
+        art('splash', P, Math.min(innerWidth, 460), 1000, x.paint);
         pop('fx-bang', x.card.v + '!', P, { dur: 1000 });
       }
-      if (x.card.c === 'w') ring(x.col);
     });
   },
   draw(x, v, g) {
@@ -436,7 +443,7 @@ const RUN = {
       { duration: 750, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' },
     );
     if (shut) setTimeout(() => x.snap.remove(), 750);
-    art('flip', P, Math.min(innerWidth, 600), 1300);
+    art('flip', P, Math.min(innerWidth, 600), 1300, x.paint);
     pop('fx-banner' + (night ? ' night' : ' sun'), night ? 'Mặt Đêm' : 'Mặt Ngày', { x: innerWidth / 2, y: P.y }, { dur: 1500, sub: 'Mọi lá bài lật sang mặt kia' });
     $app.querySelectorAll('.hand .card, .backs .mini, .deck .dface').forEach((el, k) => {
       el.animate([{ scale: '0 1' }, { scale: '1 1' }], { duration: 320, delay: 120 + (k % 24) * 22, easing: 'ease-out', fill: 'backwards' });
@@ -445,14 +452,14 @@ const RUN = {
   swap(x, v, g) {
     const P = pileBox();
     x.snap?.remove();
-    art('swap', P, Math.min(innerWidth, 480), 1200);
+    art('swap', P, Math.min(innerWidth, 480), 1200, x.paint);
     pop('fx-banner', 'Đổi bài!', { x: innerWidth / 2, y: P.y }, { dur: 1350, sub: `${nameOf(v, x.who)} ⇄ ${nameOf(v, x.with)}` });
     moveHands(x, g);
   },
   pass(x, v, g) {
     const P = pileBox();
     x.snap?.remove();
-    const el = art('pass', P, Math.min(innerWidth, 520), 1300);
+    const el = art('pass', P, Math.min(innerWidth, 520), 1300, x.paint);
     if (x.dir < 0) el.style.scale = '-1 1'; // the painted swirl turns the other way
     pop('fx-banner', 'Chuyền bài!', { x: innerWidth / 2, y: P.y }, { dur: 1400, sub: 'Mỗi người đưa cả tay bài cho người kế tiếp' });
     moveHands(x, g);
@@ -467,12 +474,12 @@ const RUN = {
     });
     later(wait, g, () => {
       pop('fx-bubble', `Xả ${x.n} lá ${CN[x.col] || ''}!`, above(x.who));
-      art('dump', P, Math.min(innerWidth, 420), 1000);
+      art('dump', P, Math.min(innerWidth, 420), 1000, x.paint);
     });
   },
   skipAll(x, v) {
     const P = pileBox();
-    art('skipAll', P, Math.min(innerWidth, 420), 1100);
+    art('skipAll', P, Math.min(innerWidth, 420), 1100, x.paint);
     pop('fx-bang', 'Cấm cả bàn!', P, { dur: 1100 });
     v.ps.forEach((p, i) => {
       if (i !== x.who && !p.out) pop('fx-ban', '⊘', chipBox(i) || seatBox(i), { dur: 1000 });
@@ -573,25 +580,23 @@ function landOne(who, id) {
 const bumpCount = (who) =>
   $app.querySelector(`.opp[data-p="${who}"] .cnt`)?.animate([{ transform: 'scale(1.35)', color: 'var(--moon)' }, { transform: 'none' }], { duration: 260 });
 
-function landPuff(P) {
+// The flash when a card lands: rings of light in the card's own colour, or in all four for a wild.
+function landGlow(P, paint) {
+  const wild = paint.length > 1, d = Math.max(P.w, P.h), edge = paint.map((c) => `var(--${c})`).join(' ');
   const el = document.createElement('div');
   el.className = 'fx-puff';
-  Object.assign(el.style, { left: P.x + 'px', top: P.y + 'px', width: P.w * 1.1 + 'px', height: P.h * 1.1 + 'px' });
+  Object.assign(el.style, { left: P.x + 'px', top: P.y + 'px', width: P.w * 1.1 + 'px', height: P.h * 1.1 + 'px', borderColor: edge });
   layer().append(el);
   setTimeout(() => el.remove(), 500);
-  art('puff', P, P.h * 2, 600);
-}
-
-function ring(col) {
-  const P = pileBox();
-  art('ring ring-' + col, P, Math.max(P.w, P.h) * 2.3, 1500);
-  for (let k = 0; k < 3; k++) {
-    const el = document.createElement('div');
-    el.className = 'fx-ring';
-    const d = Math.max(P.w, P.h) * 1.25;
-    Object.assign(el.style, { left: P.x + 'px', top: P.y + 'px', width: d + 'px', height: d + 'px', borderColor: `var(--${col})`, animationDelay: k * 260 + 'ms' });
-    layer().append(el);
-    setTimeout(() => el.remove(), 1100 + k * 260);
+  if (wild) art('ring ring-all', P, d * 2.5, 1500, paint);
+  else art('ring ring-' + paint[0], P, d * 2.6, 1000);
+  for (let k = 0; k < (wild ? 3 : 1); k++) {
+    const r = document.createElement('div');
+    r.className = 'fx-ring';
+    // Four border colours make four equal arcs.
+    Object.assign(r.style, { left: P.x + 'px', top: P.y + 'px', width: d * 1.25 + 'px', height: d * 1.25 + 'px', borderColor: edge, color: wild ? '#fff' : edge, animationDelay: k * 260 + 'ms' });
+    layer().append(r);
+    setTimeout(() => r.remove(), 1100 + k * 260);
   }
 }
 

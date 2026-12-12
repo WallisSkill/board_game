@@ -192,7 +192,6 @@ summary{cursor:pointer;color:#c9cfee;min-height:44px;display:flex;align-items:ce
 @keyframes fx-art{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-8deg)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25) rotate(8deg)}}
 html.art-fx_burst .fx-art-burst{display:block;background-image:var(--art-fx_burst);animation-name:fx-art-spin}
 @keyframes fx-art-spin{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0)}15%{opacity:1}70%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3) rotate(40deg)}}
-html.art-fx_puff .fx-art-puff{display:block;background-image:var(--art-fx_puff)}
 html.art-fx_crack .fx-art-crack{display:block;background-image:var(--art-fx_crack);animation-name:fx-art-hit}
 @keyframes fx-art-hit{0%{opacity:0;transform:translate(-50%,-50%) scale(1.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0}}
 html.art-fx_clash .fx-art-clash{display:block;background-image:var(--art-fx_clash);animation-name:fx-art-hit}
@@ -200,6 +199,7 @@ html.art-fx_ring_r .fx-art-ring.ring-r{display:block;background-image:var(--art-
 html.art-fx_ring_y .fx-art-ring.ring-y{display:block;background-image:var(--art-fx_ring_y);animation-name:fx-art-spin}
 html.art-fx_ring_g .fx-art-ring.ring-g{display:block;background-image:var(--art-fx_ring_g);animation-name:fx-art-spin}
 html.art-fx_ring_b .fx-art-ring.ring-b{display:block;background-image:var(--art-fx_ring_b);animation-name:fx-art-spin}
+html.art-fx_ring_b .fx-art-ring.ring-all{display:block;background-image:var(--art-fx_ring_b);animation-name:fx-art-spin}
 html.art-cardback .fx-back{background:var(--art-cardback) center/cover no-repeat,#2a0d18}
 /* Night colours reuse the nearest ring, shifted in hue. */
 html.art-fx_ring_b .fx-art-ring.ring-v{display:block;background-image:var(--art-fx_ring_b);filter:hue-rotate(40deg);animation-name:fx-art-spin}
