@@ -71,7 +71,7 @@ function canActByDay(g, i) {
 }
 
 const FORBIDDEN_KEYS = ['"picks"', '"wolfVotes"', '"steps"', '"later"', '"knows"', '"lovers"', '"woke"', '"cult"', '"potions"', '"heartbreak"', '"hurt"',
-  '"ghoulVotes"', '"tip"', '"cues"', '"heirOf"', '"debts"', '"bet"', '"pledge"', '"dusk"', '"jail"', '"sick"', '"noHunt"', '"calm"', '"was"', '"used"', '"hanged"', '"extra"'];
+  '"ghoulVotes"', '"tip"', '"cues"', '"heirOf"', '"debts"', '"bet"', '"pledge"', '"dusk"', '"jail"', '"sick"', '"noHunt"', '"calm"', '"was"', '"used"', '"hanged"', '"extra"', '"took"', '"gummy"'];
 
 const FORBIDDEN = new RegExp(`(${FORBIDDEN_KEYS.join('|')}):`);
 
@@ -88,13 +88,14 @@ const FX_OK = {
   seer: by('seer'), peek: by('girl'), fortune: by('fortune'), weigh: by('weigher'), compass: by('geomancer'),
   water: by('priest'), silence: by('silencer'), jail: by('jailer'), jailed: (g, V, me) => g.picks.jail === me, refuge: by('sexton'),
   trap: by('trapper'), snap: by('trapper'), watch: by('watchman'), lit: by('watchman'), stab: by('assassin'), dream: by('dreamer'),
+  shrug: both(self, by('tiger', 'huli')), gummy: by('toothless'), bedrest: (g, V) => isBiter(V) && g.noHunt,
   boom: (g, V, me, e) => is(V, 'pyro') || (isBiter(V) && e.i === me), exposed: by('huli'),
   lovers: (g, V, me) => is(V, 'cupid') || g.lovers.includes(me), cult: (g, V, me, e) => is(V, 'cult') || e.i === me,
-  heir: by('heir'), inherit: both(self, (g, V, me, e) => V.was === 'heir' && V.role === e.role), bet: (g, V, me, e) => V.bet === e.side,
+  heir: by('heir'), inherit: both(self, (g, V, me, e) => V.took === e.from && (V.role === e.role || V.was === e.role)), bet: (g, V, me, e) => V.bet === e.side,
   pledge: (g, V, me, e) => is(V, 'martyr') && V.pledge === e.i, ballot: (g, V, me, e) => g.votes[me] === e.i,
   awake: by('insomniac'), tough: both(self, by('elder')), wounded: both(self, by('wrestler')), gutted: self,
   turn: (g, V, me, e) => (e.i === me ? V.role === 'wolf' && V.was === e.old : (isBiter(V) || is(V, 'minion')) && !('old' in e)),
-  gift: both(self, (g, V) => V.was === 'apprentice'), sober: both(self, (g, V, me, e) => V.was === 'drunk' && e.role === V.role),
+  gift: both(self, (g, V) => V.was === 'apprentice' && V.role === 'seer'), sober: both(self, (g, V, me, e) => V.was === 'drunk' && e.role === V.role),
   twins: (g, V, me, e) => is(V, 'twin') && is(g.players[e.i], 'twin'),
   gossip: (g, V, me, e) => V.tip === e.list || V.tip.join() === e.list.join(), attendant: (g, V, me, e) => V.tip.join() === e.list.join(),
   creditor: (g, V, me, e) => V.debts.join() === e.list.join(),
@@ -102,7 +103,7 @@ const FX_OK = {
 const FX_PUBLIC = ['night', 'dawn', 'bear', 'muted', 'sheltered', 'omen', 'hungry', 'crier', 'mayor', 'spared', 'fool', 'monk', 'martyr', 'hang', 'shame', 'nohang', 'dusk', 'duel', 'shot', 'aim', 'nofire', 'broken', 'die', 'win'];
 // 'die' is a fallback for deaths without a scene of their own; the others need a rare chain of events and
 // are pinned in ws-fx.mjs instead.
-const FX_RARE = ['die', 'gift', 'sick', 'boom', 'exposed', 'took', 'martyr', 'shame', 'snap', 'inherit'];
+const FX_RARE = ['die', 'gift', 'sick', 'boom', 'exposed', 'took', 'martyr', 'shame', 'snap', 'inherit', 'shrug', 'gummy', 'bedrest'];
 const fxSeen = {};
 let fxLast; // per game: viewer -> last seq of each list
 function checkFx(g, V, me, v) {

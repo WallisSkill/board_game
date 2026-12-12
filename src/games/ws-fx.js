@@ -154,8 +154,8 @@ function derive(g, b, me, a, R) {
     }
     for (const i of live((p, i) => p.role !== B[i].role || (p.hurt && !B[i].hurt))) {
       if (P[i].role === B[i].role) tell([i], { k: 'tough', i });
-      else if (P[i].was === 'apprentice') tell([i], { k: 'gift', i });
-      else if (P[i].was === 'heir') {
+      else if (P[i].was === 'apprentice' && P[i].role === 'seer') tell([i], { k: 'gift', i });
+      else if (P[i].took != null && B[i].took == null) {
         tell([i], { k: 'inherit', i, from: B[i].heirOf, role: P[i].role });
         intro(g, i, tell);
         if (isBiter(P[i])) tell(pack.filter((j) => j !== i), { k: 'turn', i });
