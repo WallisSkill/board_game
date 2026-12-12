@@ -129,7 +129,7 @@ export default {
   'Quên báo! +2': 'No call! +2',
   'Bắt được!': 'Caught!',
   'Thách thức!': 'Challenge!',
-  '{0} thách {1} về lá Rút 4': '{0} challenges {1} over a Take 4',
+  '{0} thách {1} về lá Rút 4': '{0} vs {1}: was that card fair?',
   'Thành công!': 'Success!',
   'Thất bại!': 'Failed!',
   'Bạn hết bài!': 'You are out of cards!',
