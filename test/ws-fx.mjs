@@ -222,6 +222,22 @@ test('a shrugged bite, the last toothless wolf and a sick pack', () => {
   same([s[2].some((e) => e.k === 'bedrest'), s[3].some((e) => e.k === 'bedrest')], [true, false], 'only the pack');
 });
 
+test('night falls before anything else is learned, even when nobody is called', () => {
+  let t = game(['villager', 'plague', 'wolf', 'seer', 'villager', 'villager', 'villager', 'villager']);
+  t.start();
+  t.until('wolf');
+  t.night(2, 1);
+  while (t.g.phase !== 'verdict') t.force();
+  same(kinds(t.force()[2]), ['night', 'bedrest'], 'sick pack');
+  t = game(['villager', 'toothless', 'wolf', 'villager', 'villager', 'villager', 'villager', 'villager']);
+  t.start();
+  t.until();
+  t.vote(2, [0, 3, 4]);
+  const s = t.force(); // the last wolf cannot bite and nobody else wakes: straight to the morning
+  same(t.g.phase, 'day', 'the night is over at once');
+  same([kinds(s[1]), kinds(s[3])], [['night', 'dawn', 'gummy'], ['night', 'dawn']], 'toothless and villager');
+});
+
 test('a cue from the rules reaches only its audience, late ones after the scene', () => {
   const t = game(['villager', 'villager', 'wolf', 'villager', 'villager', 'villager']);
   t.start();
