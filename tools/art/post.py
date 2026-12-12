@@ -209,8 +209,10 @@ def more():
     a = arr(Image.open('raw/wfxa/claw_22.png').convert('RGB'))[:, ::-1]
     v, w = a[..., 0], a[..., 1:].min(axis=2)
     out(np.dstack([v, w + (v - w) * .48, w + (v - w) * .02]), o + 'tiger_cut.png')
-    g = np.clip(arr(Image.open(o + 'ghoul_2.png').convert('RGB')) - 12, 0, None) / 243
-    out(g / np.maximum(g.max(axis=2, keepdims=True), 1e-3) * g.max(axis=2, keepdims=True) ** .7 * np.clip(g.max(axis=2, keepdims=True) / .04, 0, 1) * 255, o + 'ghoul_cut.png')
+    for k, gamma in (('ghoul_2', .7), ('gorge_2', .5)):
+        g = np.clip(arr(Image.open(o + k + '.png').convert('RGB')) - 12, 0, None) / 243
+        lum = g.max(axis=2, keepdims=True)
+        out(g / np.maximum(lum, 1e-3) * lum ** gamma * np.clip(lum / .04, 0, 1) * 255, o + k.split('_')[0] + '_cut.png')
 
 
 if __name__ == '__main__':

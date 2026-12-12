@@ -27,6 +27,7 @@ EXTRA.update({
 })
 BASE = {'raw/wfx3/stab_cut.png': ('raw/wfx3/stab_2.png', 'cut out'),
         'raw/wfx3/tiger_cut.png': ('raw/wfxa/claw_22.png', 'mirrored and turned orange'),
+        'raw/wfx3/gorge_cut.png': ('raw/wfx3/gorge_2.png', 'dark fur lifted'),
         'raw/wfx3/ghoul_cut.png': ('raw/wfx3/ghoul_2.png', 'brightened'),
         'raw/wfx/night_nomoon.png': ('raw/a_village_night_2.png', 'moon painted out'),
         'raw/wfxb/moon_cut.png': ('raw/wfx/moon_21.png', 'disc cut out, dark areas lifted, halo added'),
