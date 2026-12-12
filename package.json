@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "pretest": "node test/i18n.mjs",
+    "posttest": "node test/room.mjs",
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",
     "test": "node test/ws-rules.mjs && node test/ws-fx.mjs && node test/ws-sim.mjs 300 && node test/colors-sim.mjs && node test/meo-min.sim.mjs && node test/chat.mjs"

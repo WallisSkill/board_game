@@ -60,9 +60,9 @@ function connect(code, game) {
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
+    if (m.ver) checkVersion(m.ver); // connections live through a deploy, so every state names the version too
     if (m.t === 'hello') {
       setToken(code, m.token);
-      checkVersion(m.ver); // rooms keep running through a deploy, so this catches only those who reconnect; see version.js
     }
     else if (m.t === 'chat') chat.receive(m, S.me);
     else if (m.t === 'state') {
