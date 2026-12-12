@@ -153,7 +153,8 @@
 .dm-bar{display:flex;align-items:center;gap:8px;margin-top:10px;font:800 14px/1 "Baloo 2",sans-serif}
 .dm-bar i{flex:1;height:7px;border-radius:9px;background:#d23a2e;transform-origin:0 50%;animation:dmrun var(--t) linear var(--gone) both}
 @keyframes dmrun{to{transform:scaleX(0)}}
-.dm .dm-dlg{background:#fbf2de;color:var(--ink);width:min(760px,100%);max-height:calc(100dvh - 24px);overflow:auto}
+.dm .shade{--bar:74px;padding:var(--bar) 14px 12px}
+.dm .dm-dlg{background:#fbf2de;color:var(--ink);width:min(760px,100%);max-width:none;max-height:calc(100dvh - var(--bar) - 12px);overflow:auto}
 .dm .dm-dlg h2{text-wrap:balance}
 .dm-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:16px}
 .dm-row .dmc.ok{cursor:pointer;transition:transform .15s}.dm-row .dmc.ok:hover{transform:translateY(-6px)}
@@ -167,6 +168,7 @@
 .dm-champ figure{margin:0;display:grid;justify-items:center;gap:4px}.dm-champ figcaption{font-size:13px;color:#6b5566}
 .dm-scroll{overflow-x:auto;margin-top:18px}
 .dm-over table{width:100%;border-collapse:collapse;font-size:15px;text-align:center}
+.dm-over td:first-child small{display:block}
 .dm-over th{font-size:13px;color:#7a6488;padding:4px 8px;font-weight:600}
 .dm-over td{padding:7px 8px;border-top:1px solid rgba(36,26,44,.14);font-weight:700}
 .dm-over td:first-child,.dm-over th:first-child{text-align:left}.dm-over td small{font-weight:500;color:#7a6488}
@@ -273,3 +275,16 @@
   .dm-info .dmc.xl{--cw:min(140px,40dvh)}
 }
 @media (prefers-reduced-motion:reduce){.dm *,.dm *::before,.dm *::after{animation:none!important;transition:none!important}}
+
+/* The dialogs on phones: everything in one column upright, flat and low on its side. */
+@media (max-width:560px){
+  .dm .dm-dlg{padding:18px 14px}
+  .dm-champ{flex-wrap:wrap;justify-content:center;text-align:center;gap:10px 16px}.dm-champ>div{flex:1 1 100%;order:1}.dm-champ .dm-medal{--md:104px}
+  .dm-over table{font-size:14px}.dm-over th,.dm-over td{padding-inline:5px}.dm-over th{font-size:12px}
+}
+@media (max-height:560px) and (orientation:landscape){
+  .dm .shade{--bar:44px;padding-bottom:6px}
+  .dm .dm-dlg{max-height:calc(100dvh - var(--bar) - 6px);padding:12px 18px}
+  .dm-champ .dm-medal{--md:76px}.dm-champ figure .dmc{--cw:58px}.dm-champ h2{font-size:22px}
+  .dm-scroll{margin-top:8px}.dm-over td{padding-block:3px}
+}
