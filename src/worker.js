@@ -47,7 +47,9 @@ export default {
     if (m) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
       const headers = new Headers(req.headers);
-      headers.set('x-member', (await maySit(req, env)) ? '1' : '');
+      const who = await maySit(req, env);
+      headers.set('x-member', who ? '1' : '');
+      headers.set('x-name', encodeURIComponent(who?.name || ''));
       return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(req, { headers }));
     }
     return serve(req, env);
@@ -245,7 +247,7 @@ export class Room extends DurableObject {
     } else {
       this.s ||= this.fresh(code, game);
       this.ctx.acceptWebSocket(server);
-      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1' });
+      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1', name: decodeURIComponent(req.headers.get('x-name') || '') });
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -358,7 +360,8 @@ export class Room extends DurableObject {
       let p = m.token && S.players.find((x) => x.token === m.token);
       if (S.rank && (!p || p.left || p.free)) return this.dismiss(ws, 4001, 'no seat', { t: 'gone', msg: p ? say('Bạn đã rời trận này.') : say('Đây là phòng đấu rank, chỉ người được ghép mới vào được.'), rank: S.game });
       // A new face needs an account; whoever has a seat keeps it.
-      if (!p && !ws.deserializeAttachment()?.member) return this.dismiss(ws, 4001, 'sign in', { t: 'gone', login: true, msg: say('Hãy đăng nhập để chơi với người khác. Chưa đăng nhập thì chơi với máy được.') });
+      const who = ws.deserializeAttachment() || {}, name = who.name || m.name; // an account goes by its own name
+      if (!p && !who.member) return this.dismiss(ws, 4001, 'sign in', { t: 'gone', login: true, msg: say('Hãy đăng nhập để chơi với người khác. Chưa đăng nhập thì chơi với máy được.') });
       if (S.rank) Object.assign(p, { in: true, off: null });
       else if (!p) {
         if (S.g) return err(say('Ván đang diễn ra, chờ ván sau nhé.'));
@@ -366,9 +369,9 @@ export class Room extends DurableObject {
         // The browser picks its token before it first connects. A second join from the same phone (a double tap, or
         // a line that dropped before the answer came) then brings back the same player instead of adding another.
         const token = /^[a-z0-9]{16,40}$/.test(m.token) ? m.token : rid(16);
-        p = { id: rid(), token, name: cleanName(m.name) };
+        p = { id: rid(), token, name: cleanName(name) };
         S.players.push(p);
-      } else if (!S.g && m.name) p.name = cleanName(m.name);
+      } else if (!S.g && name) p.name = cleanName(name);
       if (!S.rank && (!S.host || !S.players.some((x) => x.id === S.host))) S.host = p.id;
       // A player opening a second tab replaces the old connection.
       for (const [w, id] of this.socks) if (id === p.id && w !== ws) this.dismiss(w, 4000, 'replaced');

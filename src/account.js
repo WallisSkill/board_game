@@ -41,13 +41,14 @@ export async function whoIs(req, env) {
 }
 // May this visitor sit at a table with other people? That takes an account; against the bots the game runs in their own
 // browser (public/solo.js). When accounts are off, or the database does not answer, nobody is kept out.
+// Returns null for "no", or { name }: what their account is called, which is their name in every room.
 export async function maySit(req, env) {
-  if (!enabled(req, env)) return true;
+  if (!enabled(req, env)) return { name: '' };
   try {
-    return !!(await whoIs(req, env));
+    return await whoIs(req, env);
   } catch (e) {
     console.error(e);
-    return true;
+    return { name: '' };
   }
 }
 export async function eloOf(env, user, game) {
@@ -69,13 +70,13 @@ export async function saveResult(env, { match, game, at, uid, won, d }) {
 }
 
 // Signs somebody in: a new session, its cookie in the answer.
-async function enter(req, env, user, { admin = null, google }) {
+async function enter(req, env, user, { admin = null, google, fresh = false }) {
   const token = random(32), now = Date.now();
   await env.DB.batch([
     env.DB.prepare('INSERT INTO sessions (token, user, until, admin, google) VALUES (?, ?, ?, ?, ?)').bind(await hash(token), user, now + DAYS * 864e5, admin, google ? 1 : 0),
     env.DB.prepare('DELETE FROM sessions WHERE user = ? AND until < ?').bind(user, now),
   ]);
-  return json({ ok: true }, 200, { 'Set-Cookie': setCookie(req, token, DAYS * 86400) });
+  return json({ ok: true, fresh }, 200, { 'Set-Cookie': setCookie(req, token, DAYS * 86400) });
 }
 
 /* ---------- With a password ----------
@@ -126,6 +127,7 @@ async function login(req, env) {
   const admin = dev === 'admin' ? 'dev' : account?.email && env.ADMIN_EMAIL && account.email === env.ADMIN_EMAIL.trim().toLowerCase() ? await adminKey(env) : null;
   if (!google) return no(say('Google không xác nhận được lần đăng nhập này. Hãy thử lại.'), 401);
   let user = await env.DB.prepare('SELECT id, name, mail FROM users WHERE google = ?').bind(google).first();
+  const fresh = !user; // the page then asks what they want to be called
   if (!user) {
     // The name they already use at the tables; the one on their Google account stays private.
     const name = cleanName(body.name) || 'Player ' + random(2);
@@ -140,7 +142,7 @@ async function login(req, env) {
       env.DB.prepare('UPDATE users SET mail = ? WHERE id = ?').bind(mail, user.id),
     ]);
   }
-  return enter(req, env, user.id, { admin, google: true });
+  return enter(req, env, user.id, { admin, google: true, fresh });
 }
 
 async function me(req, env, GAMES) {

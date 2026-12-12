@@ -217,7 +217,7 @@ function landingView(k) {
    </div>${ranked}</div></div>`);
   return shell(g.cls, `<div class="setup${ranked ? ' two' : ''}"><h1>${g.n}</h1><p class="lead" style="margin:10px auto 0">${g.sub}</p>
    <div class="rk-two"><div class="panel">${ranked ? `<h3>${t`Chơi thường`}</h3><p>${t`Lập phòng riêng, mời bạn bè, tự chọn luật. Không tính Elo.`}</p>` : ''}
-    <label class="field">${t`Tên của bạn`}<input id="name" maxlength="20" autocomplete="nickname" value="${esc(S.name)}" placeholder="${t`Ví dụ: Minh`}"></label>
+    ${rank.myName() ? '' : `<label class="field">${t`Tên của bạn`}<input id="name" maxlength="20" autocomplete="nickname" value="${esc(S.name)}" placeholder="${t`Ví dụ: Minh`}"></label>`}
     <div class="acts" style="justify-content:flex-start">${B('create', t('Tạo phòng mới'), { cls: 'btn big' })}${solo ? alone : ''}${B('guide', t('Hướng dẫn chơi'), { cls: 'ghost', data: `data-g="${k}"` })}</div>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
     <label class="field">${t`Hoặc nhập mã phòng bạn bè gửi`}<input id="code" class="code" maxlength="6" autocomplete="off" placeholder="ABCD"></label>
@@ -470,6 +470,7 @@ setInterval(tickTimer, 500);
 
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
 function saveName() {
+  if (rank.myName()) return true; // the account's name is the one that counts
   const v = document.getElementById('name')?.value.trim();
   if (!v) { toast('Hãy nhập tên của bạn.'); return false; }
   S.name = v.slice(0, 20);
@@ -566,6 +567,12 @@ document.addEventListener('keydown', (e) => {
 chat.init({ esc, send });
 for (const G of [MT, MM, DM]) G.init({ S, esc, B, act, toast, render, isHost, waitHost, netBadge, tableName });
 rank.init({
+  // The account's name, as soon as it is known. A room opened from a link may have been waiting for one.
+  named(name) {
+    S.name = name;
+    store.set('name', name);
+    if (S.route === 'room' && !solo && !S.ws && !S.room && !S.gone) { connect(S.code, S.create); S.create = null; render(); }
+  },
   S, GAMES, esc, B, toast, setToken, fmt,
   render: () => (S.route === 'room' ? render() : keepPlace(render)),
   async leave() {
