@@ -35,3 +35,13 @@ and need Pillow and numpy (run them with ComfyUI's own venv Python). Raw PNGs ar
 
 Lessons: in Animagine, "storybook illustration" or "parchment" pulls in books, and "painting" pulls in picture frames. The
 western objects therefore use SDXL base.
+
+## Dungeon Mayhem
+
+It has its own small set of files, with the same `gen.py` and `sheet.py`:
+
+1. `python jobs_dungeon.py <dmhero|dmcard|dmone> 1 2 3 [key ...]` writes the job list. A hero's look is one line in `HERO`;
+   a card that starts with `@` in `CARDS` shows its hero, so a change of look reaches all of their cards.
+2. Put the chosen pictures in `picks_dungeon.json`, then run `python pack_dungeon.py ../../public ../../docs/art-prompts-dungeon.md`.
+   It writes heroes 512×512, cards 400×380 (cropped close to the subject), the card back, the front page picture,
+   `public/art/dungeon/manifest.js` (DM_IMG) and the list of prompts.
