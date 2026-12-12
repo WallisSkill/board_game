@@ -67,6 +67,21 @@ for (const f of readdirSync(new URL('public/guides/', ROOT)).filter((x) => x.end
   for (const s of en.sections) if (vietnamese(s.h + s.html)) fail(`guide en/${f}#${s.id} still has Vietnamese: ${(s.h + s.html).match(/.{0,30}[À-ÖØ-öø-ỹ].{0,30}/)?.[0]}`);
 }
 
+// Every card, character and so on is pictured in the guide, and both languages show the same pictures.
+{
+  const pics = async (f) => (await import(new URL('public/guides/' + f, ROOT))).default.sections.flatMap((s) => [...s.html.matchAll(/data-pic="([^"]+)"/g)].flatMap((x) => x[1].split(' ')));
+  const mt = await import(new URL('public/mien-tay-art.js', ROOT)), cm = await import(new URL('public/cm-cards.js', ROOT));
+  const want = {
+    'mien-tay.js': Object.entries({ card: mt.CARD, char: mt.CHAR, event: mt.EVENT, item: mt.ITEM, role: mt.ROLE }).flatMap(([k, t]) => Object.keys(t).map((id) => k + ':' + id)),
+    'xep-mau.js': [...Object.keys(cm.VN), ...Object.keys(cm.WVN).map((v) => 'w.' + v)],
+  };
+  for (const [f, ids] of Object.entries(want)) {
+    const [vi, en] = await Promise.all([pics(f), pics('en/' + f)]);
+    if (vi.join() !== en.join()) fail(`guide ${f}: the two languages show different pictures`);
+    for (const id of ids) if (!vi.some((p) => p === id || (p[0] !== 'w' && p.slice(2) === id))) fail(`guide ${f}: no picture of ${id}`);
+  }
+}
+
 setLang('vi');
 
 /* ---------- The module itself ---------- */

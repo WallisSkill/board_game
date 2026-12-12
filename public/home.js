@@ -27,7 +27,7 @@ const T = loc({
       facts: (n) => [[String(n), t('vai, bật tắt từng vai')], ['4–24', t('người chơi')], ['0', t('lần phải chuyền máy')]],
     },
     'xep-mau': {
-      short: '1–10 người, có máy',
+      short: '1–8 người, có máy',
       head: 'Hết bài trước thì thắng',
       text: 'Đánh theo màu hoặc số, đè +2 lên +2, thách thức lá +4, và nhớ báo khi còn một lá. Rê chuột hoặc chạm vào lá bài để nhấc lên.',
       modes: [

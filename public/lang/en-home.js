@@ -12,7 +12,7 @@ export default {
   'vai, bật tắt từng vai': 'roles, each one can be switched on or off',
   'người chơi': 'players',
   'lần phải chuyền máy': 'times you pass the phone around',
-  '1–10 người, có máy': '1–10 players, with bots',
+  '1–8 người, có máy': '1–8 players, with bots',
   'Hết bài trước thì thắng': 'First out of cards wins',
   'Đánh theo màu hoặc số, đè +2 lên +2, thách thức lá +4, và nhớ báo khi còn một lá. Rê chuột hoặc chạm vào lá bài để nhấc lên.': 'Match colours or numbers, answer a +2 with a +2, challenge a +4, and remember to call your last card. Point at a card or tap it to lift it.',
   'Luật thường': 'Classic',

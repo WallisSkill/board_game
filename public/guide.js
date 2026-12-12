@@ -4,6 +4,9 @@
 // language inside an open guide is instant.
 import { t, getLang } from './i18n.js';
 import { langSwitch } from './lang-switch.js';
+import { cardHTML } from './art.js';
+import { nightCls } from './cm-cards.js';
+import { cardFace, portrait, roleIcon, evIcon, itemIcon } from './mien-tay-art.js';
 
 const STYLE = `
 .gd-shade{position:fixed;inset:0;z-index:30;background:rgba(10,3,8,.72);display:grid;place-items:center;padding:12px}
@@ -27,10 +30,41 @@ const STYLE = `
 .gd-body .gd-tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:2px}
 .gd-tag.village{background:#2f6d5a;color:#e8fff4}.gd-tag.wolf{background:#a83232;color:#fff0ec}.gd-tag.solo{background:#6b3f8a;color:#f6e8ff}
 .gd-body dt{font-weight:700;margin-top:10px}.gd-body dd{margin:2px 0 0}
+.gd-body [data-pic]{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;list-style:none}
+.gd-body li[data-pic]{margin-left:-22px;padding:9px 0;border-top:1px solid rgba(255,255,255,.1)}
+.gd-body [data-pic].many{grid-template-columns:minmax(0,1fr)}
+.gd-pics{display:flex;flex-wrap:wrap;gap:7px}
+.gd-pics .card{width:60px;border-width:2.5px;box-shadow:0 3px 8px rgba(0,0,0,.4)}.gd-pics .card b{font-size:21px}.gd-pics .card>i{font-size:11px;top:3px;left:5px}.gd-pics .card>i:last-child{top:auto;left:auto;bottom:3px;right:5px}
+.gd-pics .mtc{--cw:78px;box-shadow:0 3px 8px rgba(0,0,0,.4)}.gd-pics .mtc .cr{display:none}.gd-pics .mtc b{font-size:10px}
+.gd-pics .gp-char :is(svg,img){display:block;width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid #f6ead0}
+.gd-pics .gp-role :is(svg,img){display:block;width:56px;height:56px;border-radius:50%;object-fit:cover}
+.gd-pics .gp-event :is(svg,img){display:block;width:72px;height:92px;border-radius:9px;object-fit:cover;border:3px solid #f6ead0;background:#f6ead0}
+.gd-pics .gp-item :is(svg,img){display:block;width:56px;height:56px;border-radius:10px;object-fit:cover;background:#f6ead0}
 @media (max-width:420px){.gd-shade{padding:0}.gd{max-height:100%;height:100%;border-radius:0}}
 `;
 
 let open = null;
+
+/* ---------- Pictures ---------- */
+// data-pic on a list item or paragraph names what to show beside it, separated by spaces:
+//   r.skip, w.+4, t.flip            an Xếp Màu card: colour and value (night colours get the night face)
+//   card:shot, char:ba-rau, role:…  a Bụi Đỏ card, character, role, event or item
+const MT = { card: (k) => cardFace({ k, r: 2, s: 's' }), char: portrait, role: roleIcon, event: evIcon, item: itemIcon };
+function picture(id) {
+  const [, kind, k] = id.match(/^(\w+):(.+)$/) || [];
+  if (kind) return `<span class="gp-${kind}">${MT[kind](k)}</span>`;
+  const c = { c: id[0], v: id.slice(2) };
+  return cardHTML(c, '', nightCls(c));
+}
+// Buttons become plain boxes: nothing here can be pressed, and the dialog's Tab order stays short.
+const still = (html) => html.replace(/<(\/?)button\b/g, '<$1span');
+function illustrate(el) {
+  for (const x of el.querySelectorAll('[data-pic]')) {
+    const ids = x.dataset.pic.split(' ');
+    x.classList.toggle('many', ids.length > 2);
+    x.innerHTML = `<span class="gd-pics" aria-hidden="true">${still(ids.map(picture).join(''))}</span><div>${x.innerHTML}</div>`;
+  }
+}
 
 function close() {
   if (!open) return;
@@ -65,6 +99,7 @@ function draw(el, guides) {
     ${secs.length > 1 ? `<nav class="gd-nav" aria-label="${t`Mục lục`}">${secs.map((s) => `<button data-gd="${s.id}">${s.h}</button>`).join('')}</nav>` : ''}
     <div class="gd-body" tabindex="-1">${secs.length ? secs.map((s) => `<section id="gd-${s.id}" aria-labelledby="gd-h-${s.id}"><h3 id="gd-h-${s.id}" tabindex="-1">${s.h}</h3>${s.html}</section>`).join('') : `<p>${t`Chưa có hướng dẫn cho trò này.`}</p>`}</div>
   </div>`;
+  illustrate(el);
 }
 
 export async function openGuide(gameId) {
