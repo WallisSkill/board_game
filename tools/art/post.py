@@ -1,5 +1,5 @@
 """Pillow touch-ups on raw pictures before packing (no new generation). Usage: python post.py"""
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
 
 yy, xx = np.mgrid[0:1024, 0:1024]
@@ -158,9 +158,17 @@ def props():
     lit(cut('raw/wfx2/medicine_54.png', 40)).save(out_dir + 'medicine_cut.png')
     lit(cut('raw/wfx2/crown_53.png', floor=70)).save(out_dir + 'crown_cut.png')
     lit(cut('raw/wfx2/jester_54.png', 30, also=((260, 520, 34), (200, 900, 26), (400, 908, 26), (700, 900, 26)))).save(out_dir + 'jester_cut.png')
-    lit(cut('raw/wfx2/medal_53.png', floor=95, box=(300, 20, 740, 960))).save(out_dir + 'medal_cut.png')
+    lit(cut('raw/wfx2/medal_53.png', floor=95, box=(300, 400, 740, 960))).save(out_dir + 'medal_cut.png')
     lit(cut('raw/wfx2b/orb_63.png', 30, also=((450, 720, 30), (590, 720, 30), (250, 862, 22), (780, 862, 22)))).save(out_dir + 'orb_cut.png')
-    lit(cut('raw/wfx2b/ballot_62.png', 46, also=((230, 772, 24), (380, 840, 24), (600, 880, 24))), 1.15, 1).save(out_dir + 'ballot_cut.png')
+    # the animation drops its own slip in, so paint out the drawn one and show the open slot
+    b = Image.open('raw/wfx2b/ballot_62.png').convert('RGB')
+    d = ImageDraw.Draw(b)
+    d.polygon([(366, 88), (640, 88), (655, 246), (400, 222)], fill=b.getpixel((4, 4)))
+    d.polygon([(398, 224), (648, 247), (652, 292), (404, 306)], fill=(222, 178, 130))
+    d.polygon([(368, 266), (606, 258), (652, 288), (412, 305)], fill=(10, 6, 4))
+    d.line([(396, 222), (650, 246)], fill=(10, 6, 4), width=6)
+    b.save('raw/wfx2b/ballot_62_empty.png')
+    lit(cut('raw/wfx2b/ballot_62_empty.png', 46, also=((230, 772, 24), (380, 840, 24), (600, 880, 24))), 1.15, 1).save(out_dir + 'ballot_cut.png')
     lit(cut('raw/wfx2/gun_54.png', 30, box=(40, 430, 1000, 960), flip=True,
             erase=((0, 0, 960, 12), (0, 0, 425, 115), (0, 0, 150, 190)), pockets=250)).save(out_dir + 'gun_cut.png')
     # two fangs from one drawing, each snapped along a jagged line with the tip knocked aside

@@ -32,7 +32,7 @@ BASE = {'raw/wfx/night_nomoon.png': ('raw/a_village_night_2.png', 'moon painted 
         'raw/wfx2/medal_cut.png': ('raw/wfx2/medal_53.png', 'cut out'),
         'raw/wfx2/fang_cut.png': ('raw/wfx2c/fang_71.png', 'cut out, doubled and snapped'),
         'raw/wfx2/orb_cut.png': ('raw/wfx2b/orb_63.png', 'cut out'),
-        'raw/wfx2/ballot_cut.png': ('raw/wfx2b/ballot_62.png', 'cut out'),
+        'raw/wfx2/ballot_cut.png': ('raw/wfx2b/ballot_62.png', 'paper slip painted out, cut out'),
         'raw/wfx2/gun_cut.png': ('raw/wfx2/gun_54.png', 'lower pistol cut out and mirrored'),
         'raw/wfx2/bear_sleep_cut.png': ('raw/wfx2a/bear_sleep_52.png', 'dark fur lifted'),
         'raw/wfx/smoke_poison_lift.png': ('raw/wfx/smoke_poison_21.png', 'brightened')}
