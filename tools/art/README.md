@@ -47,3 +47,15 @@ It has its own small set of files, with the same `gen.py` and `sheet.py`:
 2. Put the chosen pictures in `picks_dungeon.json`, then run `python pack_dungeon.py ../../public ../../docs/art-prompts-dungeon.md`.
    It writes heroes 512×512, cards 400×380 (cropped close to the subject), the card back, the front page picture,
    `public/art/dungeon/manifest.js` (DM_IMG) and the list of prompts.
+
+## Coup
+
+Same `gen.py`, `sheet.py`, `img2img.py` and `picks2.json` (groups `cocard`, `coone`); all SDXL base.
+
+1. `python jobs_coup.py <cocard|cocard2|coone|all> 1 2 3 [key ...]` writes the job list. `STYLE` is shared, so the six cards read as one set.
+2. `python coguide.py ...` does what words cannot: mirrors the card back, sketches the throne room, puts the table with its coins and
+   face down cards into the painted room, and touches up three cards (star map, red sleeves, a fake signature).
+3. `python cofinish.py 0.3 1,2,3` runs a light img2img pass over the chosen cards, so touch-ups and brushwork blend; `home` and `throne`
+   finish the front page picture.
+4. `python pack_coup.py ../../public` writes the cards and the back 504×706, `home.webp` 1600×914 and `public/art/coup/manifest.js` (CO_IMG).
+   The bottom quarter of each card is darkened there, because the page prints the name on it.
