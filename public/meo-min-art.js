@@ -5,8 +5,8 @@ import { CARDS, GHOSTS, isCat } from './meo-min-cards.js';
 import { t } from './i18n.js';
 
 const INK = '#10242c', CREAM = '#fff3d9', AMBER = '#ffb52e', RED = '#e4412f', STEEL = '#b9c9cf', TEAL = '#1f7a80', PINK = '#f29a94', GREEN = '#3fae72', BLUE = '#3f8fc4', PLUM = '#8a5fa8';
-const pic = (kind, k) => (MM_IMG[kind]?.[k] ? `<img src="${MM_IMG[kind][k]}" alt="" decoding="sync" draggable="false">` : '');
-export const allImgs = () => ['card', 'ghost', 'cat', 'fx'].flatMap((kind) => Object.values(MM_IMG[kind] || {}));
+const pic = (kind, k, cls = '') => (MM_IMG[kind]?.[k] ? `<img${cls && ` class="${cls}"`} src="${MM_IMG[kind][k]}" alt="" decoding="sync" draggable="false">` : '');
+export const allImgs = () => ['card', 'ghost', 'cat', 'move', 'fx'].flatMap((kind) => Object.values(MM_IMG[kind] || {}));
 export const fxImg = (k) => MM_IMG.fx?.[k] || '';
 
 const svg = (inner, box = '0 0 100 100') => `<svg viewBox="${box}" aria-hidden="true">${inner}</svg>`;
@@ -74,8 +74,9 @@ function cat(L, { eyes = 'open', mouth = 'smile', gear = true } = {}) {
   const whisk = line('M8 60l16 3M8 71l16-2M92 60l-16 3M92 71l-16-2', L.f === '#33343f' ? '#8a8c9a' : '#fff', 2);
   return `${ears}<ellipse cx="50" cy="58" rx="34" ry="30" fill="${L.f}"/>${MARK[L.mark](L)}${EYES[eyes](L.e)}<path d="M45 64h10l-5 5z" fill="${PINK}"/>${jaw}${whisk}${gear && L.gear ? GEAR[L.gear] : ''}`;
 }
-export const catFace = (k, mood) => pic('cat', k) || svg(`<circle cx="50" cy="50" r="50" fill="${LOOK[k].bg}"/><g transform="translate(5 8) scale(.9)">${cat(LOOK[k], mood)}</g>`);
-export const ghostFace = () => pic('cat', 'ma') || svg(`<circle cx="50" cy="50" r="50" fill="#27445a"/><path d="M20 90V46L24 18l16 12c6-3 14-3 20 0l16-12 4 28v44l-10-8-10 8-10-8-10 8-10-8z" fill="#e3f4ff" opacity=".92"/>${dot(38, 52, 6, '#27445a')}${dot(62, 52, 6, '#27445a')}<ellipse cx="50" cy="66" rx="5" ry="7" fill="#27445a"/>`);
+// A painted cat has one face; a mood only tints it (.mm-round in meo-min.css).
+export const catFace = (k, mood) => pic('cat', k, `mm-round ${mood?.eyes || ''}`.trim()) || svg(`<circle cx="50" cy="50" r="50" fill="${LOOK[k].bg}"/><g transform="translate(5 8) scale(.9)">${cat(LOOK[k], mood)}</g>`);
+export const ghostFace = () => pic('cat', 'ma', 'mm-round') || svg(`<circle cx="50" cy="50" r="50" fill="#27445a"/><path d="M20 90V46L24 18l16 12c6-3 14-3 20 0l16-12 4 28v44l-10-8-10 8-10-8-10 8-10-8z" fill="#e3f4ff" opacity=".92"/>${dot(38, 52, 6, '#27445a')}${dot(62, 52, 6, '#27445a')}<ellipse cx="50" cy="66" rx="5" ry="7" fill="#27445a"/>`);
 
 /* ---------- Card pictures ---------- */
 const ART = {
@@ -138,7 +139,7 @@ const MOVE = {
   dodge: `<path d="M14 74c4-30 24-44 40-38 4-12 14-16 22-14l10-10 2 14c6 8 2 16-6 18-2 18-10 30-24 34" fill="none" stroke="${SPIRIT}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>${line('M8 40h14M4 54h12', TEAL, 5)}`,
   feint: `<path d="M10 50c12-22 68-22 80 0-12 22-68 22-80 0z" fill="${CREAM}"/>${dot(50, 50, 15, PLUM)}<ellipse cx="50" cy="50" rx="5" ry="14" fill="${INK}"/>${line('M14 22 86 78', RED, 6)}`,
 };
-export const moveIcon = (k) => svg(MOVE[k]);
+export const moveIcon = (k) => pic('move', k, 'mm-round') || svg(MOVE[k]);
 export const PIECE = {
   tin: svg(at(50, 66, 1, `${fuse()}${tin(STEEL, RED, `${dot(-7, -2, 5, CREAM)}${dot(7, -2, 5, CREAM)}${dot(-7, -2, 2, INK)}${dot(7, -2, 2, INK)}`)}`)),
   plain: svg(at(50, 55, 1.2, tin())),
