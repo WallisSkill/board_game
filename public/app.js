@@ -13,7 +13,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('bc-' + k, JSON.stringify(v)); } catch {} },
 };
 const GAMES = {
-  'ma-soi': { n: 'Ma Sói', art: wolfArt, cls: 'ws', sub: '4–18 người · mỗi người một điện thoại · server làm quản trò' },
+  'ma-soi': { n: 'Ma Sói', art: wolfArt, cls: 'ws', sub: '4–24 người · mỗi người một điện thoại · server làm quản trò' },
   'xep-mau': { n: 'Xếp Màu', art: fanArt, cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' },
   'mien-tay': MT.meta,
 };
@@ -162,7 +162,7 @@ function wsView() {
       `<div class="rolecard ${ROLES[v.role].side}">${icon(v.role)}<h2>${ROLES[v.role].n}</h2><p>${ROLES[v.role].d}</p>${revealNotes(v)}</div><p class="hint">${ready}/${P.length} người đã sẵn sàng</p>`,
       (P[me].ready ? '<span class="chip">Đã sẵn sàng</span>' : B('ready', 'Tôi đã nhớ vai', { cls: 'btn big' })) + force('Bắt đầu đêm luôn'));
   } else if (v.phase === 'night') {
-    if (!v.alive) body = scene(`Đêm thứ ${v.night}`, 'Bạn đã chết. Hãy im lặng theo dõi ván chơi.', roster, force('Bỏ qua bước đang chờ'));
+    if (!v.alive && !v.step) body = scene(`Đêm thứ ${v.night}`, 'Bạn đã chết. Hãy im lặng theo dõi ván chơi.', roster, force('Bỏ qua bước đang chờ'));
     else if (!v.step) body = `<div class="scene wait"><div class="moon" aria-hidden="true"></div><h2>Đêm thứ ${v.night}</h2><p class="say">Trời tối rồi. Úp điện thoại xuống, nhắm mắt chờ. Máy sẽ rung khi tới lượt bạn.</p><div class="acts">${force('Bỏ qua bước đang chờ')}</div></div>`;
     else body = nightScene(v, S.ui);
   } else if (v.phase === 'day') {
@@ -170,7 +170,7 @@ function wsView() {
   } else if (v.phase === 'vote') {
     const mine = v.myVote;
     body = v.canVote && mine === undefined
-      ? scene('Bỏ phiếu', 'Chọn người bạn nghi là sói. Ai nhiều phiếu nhất sẽ bị treo cổ; hoà thì không ai.', picks((p, i) => i !== me), B('vote', 'Bỏ phiếu', { dis: sel == null }) + B('vote', 'Bỏ qua', { cls: 'ghost', data: 'data-skip="1"' }))
+      ? scene('Bỏ phiếu', 'Chọn người bạn nghi là sói. Ai nhiều phiếu nhất sẽ bị treo cổ; hoà thì không ai.', picks((p, i) => i !== me, (p, i) => i === v.refuge), B('vote', 'Bỏ phiếu', { dis: sel == null }) + B('vote', 'Bỏ qua', { cls: 'ghost', data: 'data-skip="1"' }))
       : scene('Bỏ phiếu', !v.alive ? 'Người chết không bỏ phiếu.' : !v.canVote ? 'Hôm nay bạn không được bỏ phiếu.' : `Bạn đã bỏ phiếu ${mine === -1 ? 'trắng' : 'cho ' + nm(mine)}. Chờ mọi người…`, `<p class="hint">${v.voted}/${v.voters} người đã bỏ phiếu</p>`, force('Chốt phiếu'));
   } else if (v.phase === 'hunter') {
     body = v.myTurn
@@ -178,7 +178,7 @@ function wsView() {
       : scene('Thợ săn', `${nm(v.hunter)} là Thợ săn và đang ngắm bắn…`, '', force('Bỏ qua'));
   } else if (v.phase === 'verdict') {
     const vl = (v.lastVotes || []).map(([a, b, w]) => `<li>${esc(P[a].name)}${w > 1 ? ` (×${w})` : ''} → ${b === -1 ? 'bỏ trắng' : esc(P[b].name)}</li>`).join('');
-    body = scene('Kết quả', esc(v.news), (vl ? `<ul class="vlist">${vl}</ul>` : '') + log, host ? B('force', 'Đi ngủ', { cls: 'btn big' }) : '<p class="hint">Chờ chủ phòng cho cả làng đi ngủ…</p>');
+    body = scene('Kết quả', esc(v.news), (vl ? `<ul class="vlist">${vl}</ul>` : '') + log, host ? B('force', v.second ? 'Bỏ phiếu lượt hai' : 'Đi ngủ', { cls: 'btn big' }) : `<p class="hint">Chờ chủ phòng ${v.second ? 'mở lượt bỏ phiếu thứ hai' : 'cho cả làng đi ngủ'}…</p>`);
   } else if (v.phase === 'end') {
     body = scene(...endTitle(v), roster + log, host ? B('lobby', 'Về phòng chờ, chơi ván mới', { cls: 'btn big' }) : '<p class="hint">Chờ chủ phòng mở ván mới…</p>');
   }

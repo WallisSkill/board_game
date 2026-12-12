@@ -1,6 +1,6 @@
 // Ma Sói screens that grew with the role pool: lobby role picker, generic night/day action screens,
 // private notes and the end banner. app.js calls these from wsOpts/wsView and forwards clicks to wsClick.
-import { ROLES, SIDES, NIGHT, BITERS, PRESETS, PICKABLE, maxOf, roleCount, balance, balanceLabel } from './ws-roles.js';
+import { ROLES, SIDES, KINDS, NIGHT, BITERS, CORE_WOLVES, PACKISH, PRESETS, PICKABLE, maxOf, roleCount, balance, balanceLabel } from './ws-roles.js';
 import { icon } from './art.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -13,6 +13,9 @@ export const WIN = {
   whitewolf: ['Sói trắng thắng', 'Kẻ phản bầy là người cuối cùng còn đứng.'],
   cult: ['Giáo phái thắng', 'Mọi người còn sống đều đã quy phục Trưởng giáo phái.'],
   lovers: ['Đôi tình nhân thắng', 'Giữa làng hoang chỉ còn lại hai người yêu nhau.'],
+  ghoul: ['Ma lai thắng', 'Đêm xuống, chẳng còn ai dám ở lại ngôi làng này.'],
+  tiger: ['Ông Ba Mươi thắng', 'Cả làng chỉ còn tiếng hổ gầm.'],
+  huli: ['Hồ ly thắng', 'Ai cũng tưởng mình đã thắng, trừ con cáo đang mỉm cười.'],
   none: ['Hoà, không ai thắng', 'Làng rơi vào bế tắc, không phe nào thắng được.'],
 };
 
@@ -26,14 +29,33 @@ function nightOrder(roles) {
 }
 
 function problems(roles, n) {
-  const out = [], used = roleCount(roles), biters = BITERS.reduce((a, r) => a + (roles[r] || 0), 0);
+  const out = [], used = roleCount(roles), biters = PACKISH.reduce((a, r) => a + (roles[r] || 0), 0);
   if (used > n) out.push(`Đã chọn ${used} vai nhưng phòng chỉ có ${n} người.`);
-  if (!['wolf', 'cub', 'wolfseer'].some((r) => roles[r])) out.push('Cần ít nhất một con sói (Ma sói, Sói con hoặc Sói tiên tri).');
-  if (biters * 2 >= n) out.push('Quá nhiều sói so với số người.');
+  if (!CORE_WOLVES.some((r) => roles[r])) out.push('Cần ít nhất một con sói thật sự (không tính Sói trắng, Sói móm, Sói ngủ đông).');
+  if (biters * 2 >= n) out.push('Quá nhiều sói và Ma lai so với số người.');
   return out;
 }
 
 const sideOpen = { village: true, wolf: true, solo: true };
+// Finding one role among sixty: a search box plus one chip per group. Both survive re-renders, and typing
+// only hides rows in place, so the box never loses focus.
+const find = { text: '', kind: 'all', more: new Set() };
+const plain = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+const matches = (r, roles) =>
+  (find.kind === 'all' || (find.kind === 'on' ? roles[r] > 0 : ROLES[r].kind === find.kind)) && (!find.text || plain(`${ROLES[r].n} ${ROLES[r].d}`).includes(plain(find.text)));
+let lobbyRoles = {};
+function applyFind() {
+  for (const el of document.querySelectorAll('.wr[data-r]')) el.hidden = !matches(el.dataset.r, lobbyRoles);
+  for (const g of document.querySelectorAll('.wside')) g.hidden = !g.querySelector('.wr[data-r]:not([hidden])');
+  const none = document.querySelector('.wnone');
+  if (none) none.hidden = !!document.querySelector('.wside:not([hidden])');
+}
+document.addEventListener('focusin', (e) => e.target.id === 'wfind' && e.target.setSelectionRange(999, 999)); // keep typing at the end after a re-render
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'wfind') return;
+  find.text = e.target.value.trim();
+  applyFind();
+});
 document.addEventListener('toggle', (e) => {
   const s = e.target.dataset?.side;
   if (s) sideOpen[s] = e.target.open;
@@ -41,19 +63,20 @@ document.addEventListener('toggle', (e) => {
 
 export function lobbyHTML(R, host) {
   const o = R.opts, roles = o.roles || {}, n = R.players.length, dis = host ? '' : 'disabled';
+  lobbyRoles = roles;
   const used = roleCount(roles), b = balance(roles, n), pos = Math.max(2, Math.min(98, 50 + b * 2.5));
   const row = (r) => {
     const R0 = ROLES[r], c = roles[r] || 0, many = maxOf(r) > 1 && !R0.pair;
     const ctl = many
       ? `<div class="step"><button data-a="wcnt" data-r="${r}" data-d="-1" ${dis} aria-label="Bớt ${R0.n}">−</button><b>${c}</b><button data-a="wcnt" data-r="${r}" data-d="1" ${dis} aria-label="Thêm ${R0.n}">+</button></div>`
       : `<button class="sw${c ? ' on' : ''}" data-a="wrole" data-r="${r}" role="switch" aria-checked="${!!c}" aria-label="${R0.n}" ${dis}><i></i></button>${R0.pair ? '<span class="x2">×2</span>' : ''}`;
-    return `<div class="wr${c ? ' on' : ''}">${icon(r)}<div><b>${R0.n}</b> <span class="ww ${R0.w > 0 ? 'v' : 'w'}">${R0.w > 0 ? '+' : ''}${R0.w}</span>${R0.night ? `<span class="wn">${R0.night}</span>` : ''}<small>${R0.d}</small></div><div class="wc">${ctl}</div></div>`;
+    return `<div class="wr${c ? ' on' : ''}" data-r="${r}" ${matches(r, roles) ? '' : 'hidden'}>${icon(r)}<button class="wtext${find.more.has(r) ? ' open' : ''}" data-a="wmore" data-r="${r}" aria-label="${R0.n}: ${R0.d}"><span><b>${R0.n}</b> <span class="ww ${R0.w > 0 ? 'v' : 'w'}">${R0.w > 0 ? '+' : ''}${R0.w}</span></span>${R0.night ? `<span class="wn">${R0.night}</span>` : ''}<small>${R0.d}</small></button><div class="wc">${ctl}</div></div>`;
   };
   const groups = Object.entries(SIDES).map(([s, S0]) => {
     const list = PICKABLE.filter((r) => ROLES[r].side === s);
     const k = list.reduce((a, r) => a + (roles[r] || 0), 0);
-    return `<details class="wside ${s}" data-side="${s}" ${sideOpen[s] ? 'open' : ''}><summary><b>${S0.n}</b><span>${k} vai</span></summary><p class="hint">${S0.d}</p>${list.map(row).join('')}${
-      s === 'village' ? `<div class="wr">${icon('villager')}<div><b>${ROLES.villager.n}</b> <span class="ww v">+1</span><small>Tự động lấp các chỗ còn trống.</small></div><div class="wc"><b class="vcount">${Math.max(0, n - used)}</b></div></div>` : ''
+    return `<details class="wside ${s}" data-side="${s}" ${sideOpen[s] ? 'open' : ''} ${list.some((r) => matches(r, roles)) ? '' : 'hidden'}><summary><b>${S0.n}</b><span>${k} vai</span></summary><p class="hint">${S0.d}</p>${list.map(row).join('')}${
+      s === 'village' ? `<div class="wr on">${icon('villager')}<div class="wtext"><span><b>${ROLES.villager.n}</b> <span class="ww v">+1</span></span><small>Tự động lấp các chỗ còn trống.</small></div><div class="wc"><b class="vcount">${Math.max(0, n - used)}</b></div></div>` : ''
     }</details>`;
   });
   const warn = problems(roles, n);
@@ -61,7 +84,10 @@ export function lobbyHTML(R, host) {
    <div class="bal"><div class="bal-l"><span>Phe sói</span><b>${b > 0 ? '+' : ''}${b} · ${balanceLabel(b)}</b><span>Dân làng</span></div><div class="bal-bar" role="img" aria-label="Cân bằng ${b}: ${balanceLabel(b)}"><i style="left:${pos}%"></i></div>
    <p class="hint">${used} vai đặc biệt + ${Math.max(0, n - used)} dân làng cho ${n} người. Điểm cân bằng là tổng trọng số các vai.</p></div>
    ${warn.map((w) => `<p class="err">${w}</p>`).join('')}
+   <label class="field wfind"><span>Tìm trong ${PICKABLE.length} vai. Chạm vào tên vai để đọc đủ mô tả.</span><input id="wfind" type="search" autocomplete="off" value="${esc(find.text)}" placeholder="Tên hoặc năng lực"></label>
+   <div class="wchips" role="group" aria-label="Lọc vai">${[['all', 'Tất cả'], ['on', 'Đang bật'], ...Object.entries(KINDS)].map(([k, t]) => `<button class="${find.kind === k ? 'on' : ''}" data-a="wkind" data-k="${k}" aria-pressed="${find.kind === k}">${t}</button>`).join('')}</div>
    ${groups.join('')}
+   <p class="hint wnone" ${PICKABLE.some((r) => matches(r, roles)) ? 'hidden' : ''}>Không có vai nào khớp.</p>
    <p class="hint wnight"><b>Thứ tự gọi ban đêm:</b> ${nightOrder(roles) || 'chưa có'}</p>
    <label class="chk"><input type="checkbox" id="reveal" ${o.reveal ? 'checked' : ''} ${dis}> Lật vai người chết</label>
    <label class="field">Thời gian thảo luận ban ngày<select id="dayLen" ${dis}>${[60, 120, 180, 240, 300, 420, 600].map((s) => `<option value="${s}" ${s === o.dayLen ? 'selected' : ''}>${fmt(s)} phút</option>`).join('')}</select></label>`;
@@ -110,6 +136,14 @@ export function endTitle(v) {
 export function wsClick(a, b, S, { act, send, render }) {
   const v = S.view, R = S.room;
   switch (a) {
+    case 'wmore':
+      find.more.delete(b.dataset.r) || find.more.add(b.dataset.r);
+      b.classList.toggle('open');
+      return true;
+    case 'wkind':
+      find.kind = b.dataset.k;
+      render();
+      return true;
     case 'wrole':
     case 'wcnt': {
       const r = b.dataset.r, roles = { ...(R.opts.roles || {}) };

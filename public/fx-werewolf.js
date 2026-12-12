@@ -1,6 +1,7 @@
 // Ma Sói visual effects. Plays the `fx` list that src/games/werewolf.js adds to each view:
 // public events (night, dawn, bear, hang, shot, die, win) reach everyone; secret ones (claw, bite, guard,
-// seer, heal, poison, white, water, silence, lovers, cult) arrive only on the devices of the players
+// seer, heal, poison, white, water, silence, jail, refuge, trap, gorge, infect, ghoul, tiger, stab, dream,
+// lovers, cult) arrive only on the devices of the players
 // involved and carry `own: 1`.
 // Each event plays once by seq; whatever was already in the list when the page joined is skipped.
 // Effects run on a fixed layer above the page, so re-renders underneath never cut them off.
@@ -10,7 +11,8 @@
 //   Glows on black (a luminance mask drops the black): moon, sun, claw, shield, splash_heal, smoke_poison, muzzle
 //   Solid pictures on black or transparent (the #wfx-key filter drops only the black and keeps deep colours):
 //     candle (beside the dead) and one emblem per rarer role effect: white (white wolf), water (holy water),
-//     silence (talisman), lovers (heart), cult (sigil), bear (growling head)
+//     silence (talisman), lovers (heart), cult (sigil), bear (growling head), jail, refuge, trap, gorge, infect,
+//     ghoul, tiger, stab, dream (these nine still use the role icon)
 import { icon } from './art.js';
 import { FX_IMG } from './img/fx/manifest.js';
 import { endTitle } from './ws-ui.js';
@@ -299,6 +301,15 @@ const SPELLS = {
   white: { role: 'whitewolf', rgb: '120,190,255', cap: (v, e) => `Bạn lén kết liễu <b>${nameOf(v, e.i)}</b>` },
   water: { role: 'priest', rgb: '130,200,255', cap: (v, e) => `Nước thánh hắt trúng <b>${nameOf(v, e.i)}</b>` },
   silence: { role: 'silencer', rgb: '255,170,70', cap: (v, e) => `<b>${nameOf(v, e.i)}</b> bị yểm bùa câm` },
+  jail: { role: 'jailer', rgb: '190,200,220', cap: (v, e) => `<b>${nameOf(v, e.i)}</b> bị nhốt tới sáng` },
+  refuge: { role: 'sexton', rgb: '255,205,110', cap: (v, e) => `<b>${nameOf(v, e.i)}</b> được mời vào đình` },
+  trap: { role: 'trapper', rgb: '200,150,90', cap: (v, e) => `Bẫy đã đặt trước nhà <b>${nameOf(v, e.i)}</b>` },
+  gorge: { role: 'glutton', rgb: '255,90,70', cap: (v, e) => `Bạn cắn thêm <b>${nameOf(v, e.i)}</b>` },
+  infect: { role: 'alpha', rgb: '255,70,90', cap: (v, e) => `Nọc sói ngấm vào <b>${nameOf(v, e.i)}</b>` },
+  ghoul: { role: 'ghoul', rgb: '150,255,120', cap: (v, e) => `Ma lai đã ghé nhà <b>${nameOf(v, e.i)}</b>` },
+  tiger: { role: 'tiger', rgb: '255,160,60', cap: (v, e) => `Bạn vồ lấy <b>${nameOf(v, e.i)}</b>` },
+  stab: { role: 'assassin', rgb: '220,230,255', cap: (v, e) => `Nhát dao nhắm vào <b>${nameOf(v, e.i)}</b>` },
+  dream: { role: 'dreamer', rgb: '170,170,255', cap: (v, e) => `Giấc mơ đêm nay chỉ vào <b>${nameOf(v, e.i)}</b>` },
   cult: { role: 'cult', rgb: '210,80,255', cap: (v, e) => (me(v, e) ? 'Bạn đã bị lôi kéo vào giáo phái' : `<b>${nameOf(v, e.i)}</b> đã thành tín đồ`) },
 };
 const emblem = (id, role) => `<div class="wfx-emblem">${pic(id) || icon(role)}</div>`;
