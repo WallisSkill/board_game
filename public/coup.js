@@ -56,7 +56,7 @@ function boxVars(k, n) {
   return `;--bx:${x.toFixed(3)};--by:${y}`;
 }
 // Two places for cards: face down, or face up once lost. After the game everybody's cards are shown.
-const minis = (p) => [...(p.cards ? p.cards.map((k) => cardFace(k, '', 'mini won', 'span')) : Array.from({ length: p.n }, () => backFace('', 'mini'))), ...p.lost.map((k) => cardFace(k, '', 'mini lost', 'span'))].join('');
+const minis = (p) => [...(p.cards ? p.cards.map((k) => cardFace(k, '', 'tiny won', 'span')) : Array.from({ length: p.n }, () => backFace('', 'tiny'))), ...p.lost.map((k) => cardFace(k, '', 'tiny lost', 'span'))].join('');
 function marks(v, j) {
   const p = v.ps[j], seen = v.seen[j];
   return `${seen ? `<i class="co-seen" title="${t`Bạn đã xem lá này bằng Examine`}">${sign(seen)}</i>` : ''}${p.said.map((k) => `<i title="${t`Đã nhận là ${ROLES[k].n}`}">${sign(k)}</i>`).join('')}`;
@@ -75,7 +75,7 @@ function seat(v, j, k, tgs) {
 
 /* ---------- The middle: what is being claimed ---------- */
 function middle(v) {
-  const piles = `<div class="co-piles"><span class="co-court">${backFace('', 'mini')}<small>${t`Court: ${v.deck} lá`}</small></span>${v.o.reform ? `<span class="co-fund">${coin}<b>${v.reserve}</b><small>Treasury Reserve</small></span>` : ''}</div>`;
+  const piles = `<div class="co-piles"><span class="co-court">${backFace('', 'tiny')}<small>${t`Court: ${v.deck} lá`}</small></span>${v.o.reform ? `<span class="co-fund">${coin}<b>${v.reserve}</b><small>Treasury Reserve</small></span>` : ''}</div>`;
   return `<div class="co-mid">${piles}${claim(v)}</div>`;
 }
 // In the middle of the table; on an upright phone it lies right above your buttons instead (coup.css).
