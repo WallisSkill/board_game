@@ -1,4 +1,4 @@
-# Bàn chơi
+# WiS BoardGame
 
 Board game online cho cả nhóm: mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi. Server chạy trên Cloudflare Workers, mỗi phòng là một Durable Object giữ trạng thái ván và nói chuyện với người chơi qua WebSocket.
 
@@ -15,6 +15,11 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 - **Mèo Nổ** (tiếng Anh: Exploding Kittens): rút lá tới khi chỉ còn một con mèo chưa nổ; 2–10 người, máy ngồi ghế trống. Defuse rồi giấu Exploding Kitten lại vào chồng, Attack để đẩy lượt, đánh đôi/bộ ba/bộ năm để lấy bài, và Nope để chặn bài trong vài giây do server đếm. Bốn bản mở rộng bật/tắt và kết hợp được: Imploding Kittens (bom không gỡ được), Streaking Kittens (giữ bom, đánh mò, dồn bom), Barking Kittens (gườm nhau, Tower of Power, I’ll Take That), Zombie Kittens (hồn ma quậy người sống và sống lại). Kiểm thử bằng mô phỏng: `node test/meo-min.sim.mjs`.
 - **Dungeon Mayhem**: mỗi người chọn một trong 12 tướng với bộ 28 thẻ riêng rồi đánh nhau tới khi còn một kẻ đứng; 2–6 người, máy ngồi ghế trống (ba mức). Khiên đứng chắn đòn, tia chớp cho chơi thêm thẻ. Bật tắt được: Battle for Baldur's Gate, Monster Madness, Vùng ảnh hưởng, Hồn ma báo hận. Luật nằm ở `public/games/dungeon-engine.js` (máy trạng thái thuần), `dungeon.js` lo chọn tướng, đồng hồ và phần mỗi người được thấy. Kiểm thử: `node test/dungeon-rules.mjs` và `node test/dungeon.sim.mjs`.
   - Luật ở `public/games/meo-min.js`, bảng lá bài ở `public/meo-min-cards.js` (dùng chung với trình duyệt và hướng dẫn), hình SVG ở `public/meo-min-art.js`, hiệu ứng ở `public/meo-min-fx.js`. Tranh vẽ thêm vào `public/art/meo-min/manifest.js` thì tự thay cho SVG.
+
+## Trang bìa và trang chọn trò
+
+- `#` là trang bìa WiS BoardGame, `#tro-choi` là trang chọn trò (mở ra trò xem lần trước), `#<mã game>` là trang chọn trò với đúng trò đó. Link phòng `#phong-XXXX` vào thẳng phòng, không qua trang bìa.
+- Cả hai trang ở `public/home.js` và `public/home.css`. Thêm game mới thì thêm một mục vào bảng `SHOW` trong `home.js` (số người, hình bìa, màu nền, câu giới thiệu) và chữ tiếng Anh trong `public/lang/en-home.js`; không có chỗ nào đếm số game.
 
 ## Phòng chơi
 

@@ -230,6 +230,7 @@ const rankName = (r) => (r <= 10 ? String(r) : 'JQKA'[r - 11]);
 export const cardStr = (c) => `${rankName(c.r)}${SUIT[c.s]}`;
 export const icon = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[art('card', k)] || ICON.back}</svg>`;
 export const evIcon = (k) => pic('event', k) || `<svg viewBox="0 0 64 64" aria-hidden="true">${EV_ICON[k] || EV_ICON.calm}</svg>`;
+export const homeArt = () => (MT_IMG.home ? `<img src="${MT_IMG.home}" alt="">` : evIcon('dusk')); // the front page
 export const itemSvg = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ITEM_ICON[k] || ICON.back}</svg>`; // for small chips
 export const itemIcon = (k) => pic('item', k) || itemSvg(k);
 const attr = (s) => String(s).replace(/"/g, '&quot;');
