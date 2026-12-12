@@ -276,7 +276,7 @@ const STEPS = {
     g.players[me].uses = (g.players[me].uses || 0) + 1;
     return { text: m`Quanh nhà ${nm(g, t)} có ${k} con sói`, note: m`Quanh nhà ${nm(g, t)} (${names(g, three)}) có ${k} con sói.`, bad: k > 0 };
   }, m('Để dành')),
-  assassin: pickStep('stab', others, m('Bạn có một nhát dao duy nhất. Ra tay đêm nay chứ?'), 'Ra tay', m('Để dành'), {
+  assassin: pickStep('stab', others, m('Bạn có một nhát dao duy nhất. Ra tay đêm nay chứ?'), m('Ra tay'), m('Để dành'), {
     when: (g) => g.night >= 2,
     then: (g, me) => (g.players[me].used = true),
   }),
@@ -437,7 +437,7 @@ const STEPS = {
         toggles: g.potions.heal ? vic.map((i) => ({ k: 'h' + i, label: m`Dùng bình cứu cho ${nm(g, i)}` })) : [],
         pick: g.potions.kill ? { n: 1, ok: alive(g), opt: true } : null,
         info: [g.potions.heal ? (vic.length ? '' : m('Bình cứu còn nguyên.')) : m('Bình cứu đã dùng.'), g.potions.kill ? m('Bình độc: chạm một người để đầu độc, chạm lại để bỏ chọn.') : m('Bình độc đã dùng.')].filter(Boolean),
-        buttons: [{ k: 'ok', label: 'Xong' }],
+        buttons: [{ k: 'ok', label: m('Xong') }],
       };
     },
     act(g, me, a) {
@@ -964,7 +964,7 @@ function markOf(g, me, i) {
 
 function askOf(g, s, me) {
   const base = { id: s, title: s === 'wolf' ? m('Bầy sói') : roleName(s) };
-  if (g.res) return { ...base, say: m('Kết quả chỉ mình bạn thấy:'), result: g.res, buttons: [{ k: 'done', label: 'Xong' }] };
+  if (g.res) return { ...base, say: m('Kết quả chỉ mình bạn thấy:'), result: g.res, buttons: [{ k: 'done', label: m('Xong') }] };
   return { ...base, info: [], toggles: [], buttons: [], ...STEPS[s].ask(g, me) };
 }
 

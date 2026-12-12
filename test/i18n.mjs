@@ -21,9 +21,9 @@ const files = [...js('src/'), ...js('src/games/'), ...js('public/')];
 const used = new Set(), words = (k) => /\p{L}/u.test(k.replace(/\{\d+\}/g, ''));
 const source = (f) => readFileSync(new URL(f, ROOT), 'utf8');
 for (const f of files) {
-  const { keys, bare } = scan(source(f));
+  const { keys, bare } = scan(source(f), (x) => x in EN);
   const gameLine = (b) => f === 'public/app.js' && b.text in EN && source(f).split('\n')[b.line - 1].includes("sub: '"); // GAMES goes through loc() as a whole
-  for (const b of bare) if (vietnamese(b.text) && !gameLine(b) && !(f === 'public/lang-switch.js' && b.text === 'Tiếng Việt')) fail(`${f}:${b.line} is not wrapped for translation: ${b.text.slice(0, 90)}`);
+  for (const b of bare) if ((vietnamese(b.text) || b.text in EN) && !gameLine(b) && !(f === 'public/lang-switch.js' && b.text === 'Tiếng Việt')) fail(`${f}:${b.line} is not wrapped for translation: ${b.text.slice(0, 90)}`);
   for (const k of keys) {
     if (!words(k.key) || (!VI.test(k.key) && !(k.key in EN))) continue; // codes such as m(x === 'law' ? …)
     used.add(k.key);
@@ -94,7 +94,7 @@ function checkRaw(x, where) {
       else if (y && typeof y === 'object') fail(`${where}: a message carries an object: ${x.$}`);
       else if (vietnamese(y)) fail(`${where}: untranslated value "${y}" in ${x.$}`);
     }
-  } else if (typeof x === 'string') vietnamese(x) && fail(`${where}: finished Vietnamese text sent: ${x.slice(0, 80)}`);
+  } else if (typeof x === 'string') (vietnamese(x) || /^\p{Lu}\p{Ll}/u.test(x)) && fail(`${where}: finished text sent, not a message: ${x.slice(0, 80)}`); // codes are never capitalised (catches "Xong")
   else if (x && typeof x === 'object') Object.values(x).forEach((y) => checkRaw(y, where));
 }
 const flaws = new Set();

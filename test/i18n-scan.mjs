@@ -6,7 +6,8 @@ const CALLS = new Set(['m', 't', 'fail', 'say', 'toast']); // say: the worker's 
 const TAGS = new Set(['m', 't', 'say']);
 
 // Returns { keys: [{ key, line }], bare: [{ text, line }] }: keys to translate, and Vietnamese text nobody wrapped.
-export function scan(src) {
+// plain(text): also report an unwrapped literal without Vietnamese letters, such as 'Xong'.
+export function scan(src, plain = () => false) {
   const keys = [], bare = [];
   const line = (i) => src.slice(0, i).split('\n').length;
   const word = /[\w$]/;
@@ -36,7 +37,7 @@ export function scan(src) {
         const call = calls.at(-1);
         // A property name is code, not text.
         if (CALLS.has(call) && prev !== '[') keys.push({ key: s, line: line(at) });
-        else if (VI.test(s) && !calls.includes('loc')) bare.push({ text: s, line: line(at) });
+        else if ((VI.test(s) || plain(s)) && !calls.includes('loc')) bare.push({ text: s, line: line(at) });
         prev = 'str';
         continue;
       }
