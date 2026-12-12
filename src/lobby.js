@@ -4,7 +4,7 @@
 // away from a running match by queueing again.
 import { DurableObject } from 'cloudflare:workers';
 import { m as say } from '../public/i18n.js';
-import { nextMatch } from './rank.js';
+import { nextMatch, ladders } from './rank.js';
 import { bansOf } from './bans.js';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -13,7 +13,7 @@ const pick = (n, from) => Array.from(crypto.getRandomValues(new Uint8Array(n)), 
 export const makeLobby = (GAMES) => class Lobby extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.queue = new Map(); // WebSocket -> { uid, name, elo, game, at }
+    this.queue = new Map(); // WebSocket -> { uid, name, elo, game: the ladder, at }
     for (const ws of ctx.getWebSockets()) {
       const p = ws.deserializeAttachment();
       if (p?.in) this.queue.set(ws, p);
@@ -76,35 +76,36 @@ export const makeLobby = (GAMES) => class Lobby extends DurableObject {
   async run() {
     let next = Infinity;
     const starts = [];
-    for (const [game, { ranked }] of Object.entries(GAMES)) {
+    for (const L of ladders(GAMES)) {
+      const { ranked } = L;
       for (;;) {
-        const here = [...this.queue].filter(([, p]) => p.game === game), now = Date.now();
+        const here = [...this.queue].filter(([, p]) => p.game === L.key), now = Date.now();
         const found = nextMatch(here.map(([, p]) => p), ranked, now);
         if (!found || found.at > now) {
           if (found) next = Math.min(next, found.at);
-          const msg = JSON.stringify({ t: 'queue', game, n: here.length, min: ranked.min, max: ranked.max, now });
+          const msg = JSON.stringify({ t: 'queue', game: L.key, n: here.length, min: ranked.min, max: ranked.max, now });
           for (const [ws, p] of here) try { ws.send(JSON.stringify({ ...JSON.parse(msg), at: p.at, elo: p.elo })); } catch {}
           break;
         }
         const group = here.filter(([, p]) => found.group.includes(p));
         for (const [ws] of group) this.queue.delete(ws);
-        starts.push(this.start(game, group));
+        starts.push(this.start(L, group));
       }
     }
     if (next < Infinity) await this.ctx.storage.setAlarm(next);
     await Promise.all(starts);
   }
 
-  async start(game, group) {
+  async start({ key, game }, group) {
     const code = pick(8, LETTERS), players = group.map(([, p]) => ({ uid: p.uid, name: p.name, elo: p.elo, token: pick(24, 'abcdefghijkmnpqrstuvwxyz23456789') }));
     let msg = null;
     try {
-      await this.room(code).seat({ code, game, players, ban: await bansOf(this.env, GAMES, game) });
+      await this.room(code).seat({ code, game, ladder: key, players, ban: await bansOf(this.env, GAMES, game) });
       await this.ctx.storage.put(Object.fromEntries(players.map((p) => ['in:' + p.uid, code])));
     } catch (e) {
       console.error(e);
       msg = { t: 'err', msg: say('Không mở được phòng đấu, hãy tìm lại.') };
     }
-    group.forEach(([ws], i) => this.drop(ws, 4002, 'match', msg || { t: 'match', code, game, token: players[i].token }));
+    group.forEach(([ws], i) => this.drop(ws, 4002, 'match', msg || { t: 'match', code, game, ladder: key, token: players[i].token }));
   }
 };

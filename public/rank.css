@@ -34,6 +34,9 @@
 .panel>p{margin:0 0 14px}
 .rk-offer{border-color:rgba(242,183,5,.45);background:linear-gradient(180deg,rgba(242,183,5,.12),rgba(255,255,255,.05) 60%)}
 .rk-offer .acts,.rk-offer .rk-me{justify-content:flex-start}
+.rk-modes{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.rk-modes li{padding:12px 14px;border-radius:16px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.rk-modes h4{margin:0;font:800 20px/1.1 "Baloo 2",sans-serif;color:var(--y)}.rk-modes p{margin:4px 0}.rk-modes .acts{margin-top:10px}
 .rk-me{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}.rk-me span:last-child{color:var(--mut)}
 .rk-bans{font-size:14px;color:var(--mut)}.rk-bans b{color:var(--ink)}
 .rk-link{display:inline-flex;align-items:center;text-decoration:none}

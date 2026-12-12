@@ -6,8 +6,15 @@ import { mailId, passKey, MIN } from './login-key.js';
 
 let C = null; // { S, GAMES, named, esc, B, toast, render, setToken, fmt }
 let me = null; // /api/me: { on, client, dev, user: { name, admin, ratings }, bans, size }; null while loading
-let q = null; // the queue: { game, n, min, max, at, elo, ws, skew }
-const tops = {}; // game -> the ladder
+let q = null; // the queue: { game: the ladder, n, min, max, at, elo, ws, skew }
+const tops = {}; // ladder -> who is on it
+// A ladder is a game for full tables ("party"), or 'solo-' + a game for one against one (src/rank.js).
+export const gameOf = (l) => l.replace(/^solo-/, '');
+const isSolo = (l) => l !== gameOf(l);
+const both = (game) => ['solo-' + game, game].filter((l) => me.size[l]);
+const mode = (l) => (isSolo(l) ? t`Solo 1v1` : t`Party`);
+const named = (l) => C.GAMES[gameOf(l)].n + (me.size['solo-' + gameOf(l)] ? ' · ' + mode(l) : '');
+export const isLadder = (l) => !!C.GAMES[gameOf(l)] && l !== 'solo-ma-soi';
 let history = null, admin = null;
 
 export function init(ctx) {
@@ -144,7 +151,7 @@ export function confirm(title, text, ok, run) {
 }
 
 /* ---------- The queue ---------- */
-const searching = (game) => q && (!game || q.game === game);
+const searching = (l) => q && q.game === l;
 function find(game) {
   if (!me?.user) return login(() => find(game));
   cancel();
@@ -172,7 +179,7 @@ function connect() {
         C.toast(t`Đã tìm được trận!`);
         if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.([200, 100, 200]); } catch {}
         if (document.hidden) document.title = t`Đã tìm được trận!`;
-      } else if (m.game !== game) C.toast(t`Bạn còn một trận đang đấu.`);
+      } else if ((m.ladder || m.game) !== game) C.toast(t`Bạn còn một trận đang đấu.`);
       location.hash = 'phong-' + m.code;
     } else if (m.t === 'err') C.toast(m.msg);
   };
@@ -206,7 +213,7 @@ function pill() {
   const show = q && !['rank', 'room'].includes(C.S.route);
   if (!show) return el?.remove();
   if (!el) document.body.append((el = Object.assign(document.createElement('div'), { id: 'rk-pill' })));
-  el.innerHTML = `<a href="#rank-${q.game}"><i class="rk-spin"></i>${t`Đang tìm trận ${C.GAMES[q.game].n}`} <b data-rkwait>${waited()}</b></a>${C.B('rk-cancel', t`Hủy`, { cls: 'ghost' })}`;
+  el.innerHTML = `<a href="#rank-${q.game}"><i class="rk-spin"></i>${t`Đang tìm trận ${named(q.game)}`} <b data-rkwait>${waited()}</b></a>${C.B('rk-cancel', t`Hủy`, { cls: 'ghost' })}`;
 }
 function searchBox(game) {
   const need = Math.max(0, (q.min || 0) - (q.n || 0)), k = Math.min(q.max || 4, Math.max(q.min || 4, q.n || 1));
@@ -222,30 +229,35 @@ function draw() {
 
 /* ---------- Pages ---------- */
 const lost = (d) => `<span class="rk-d ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</span>`;
-const bans = (game) => (me.bans[game].length ? `<p class="rk-bans"><b>${t`Đang cấm:`}</b> ${C.esc(banNames(game, me.bans[game]))}</p>` : '');
+const bans = (l, game = gameOf(l)) => (me.bans[game].length ? `<p class="rk-bans"><b>${t`Đang cấm:`}</b> ${C.esc(banNames(game, me.bans[game]))}</p>` : '');
 // The right half of a game's own page.
 export function offer(game) {
   if (!on()) return '';
-  const r = mine(game);
+  const list = both(game), row = (l) => {
+    const r = mine(l);
+    return `<li>${list.length > 1 ? `<h4>${mode(l)}</h4>` : ''}<p>${isSolo(l) ? t`Một đấu một.` : t`Đủ ${size(l)} người thì ván bắt đầu.`}</p>
+    ${me.user ? `<p class="rk-me">${eloTag(r.elo)}<span>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</span></p>` : ''}
+    <div class="acts">${C.B('rk-find', me.user ? t`Tìm trận` : t`Đăng nhập và tìm trận`, { cls: 'btn', data: `data-g="${l}"` })}<a class="ghost rk-link" href="#rank-${l}">${t`Bảng xếp hạng`}</a></div></li>`;
+  };
   return `<div class="panel rk-offer"><h3>${t`Đấu rank`}</h3>
-   <p>${t`Máy chủ ghép bạn với người ngang Elo, từng người một. Đủ ${size(game)} người thì ván bắt đầu.`}</p>
-   ${me.user ? `<p class="rk-me">${eloTag(r.elo)}<span>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</span></p>` : ''}
-   ${bans(game)}
-   <div class="acts">${C.B('rk-find', me.user ? t`Tìm trận` : t`Đăng nhập và tìm trận`, { cls: 'btn big', data: `data-g="${game}"` })}<a class="ghost rk-link" href="#rank-${game}">${t`Bảng xếp hạng`}</a></div></div>`;
+   <p>${t`Máy chủ ghép bạn với người ngang Elo, từng người một.`}${list.length > 1 ? ' ' + t`Solo và Party tính Elo riêng.` : ''}</p>
+   <ul class="rk-modes">${list.map(row).join('')}</ul>${bans(game)}</div>`;
 }
 export function rankView(game) {
-  const g = C.GAMES[game];
+  const g = C.GAMES[gameOf(game)];
   if (!me) return page(`<p class="wait">${t`Đang tải…`}</p>`);
   if (!on()) return page(`<h1>${g.n}</h1><p>${t`Đấu rank chưa được bật.`}</p>`);
   const r = mine(game), top = tops[game];
   if (!top) loadTop(game);
-  return page(`<div class="rk-head"><h1>${t`Đấu rank ${g.n}`}</h1><nav class="rk-tabs">${Object.entries(C.GAMES).map(([k, x]) => `<a href="#rank-${k}" ${k === game ? 'aria-current="page"' : ''}>${x.n}</a>`).join('')}</nav></div>
+  return page(`<div class="rk-head"><h1>${t`Đấu rank ${g.n}`}</h1><nav class="rk-tabs">${Object.entries(C.GAMES).map(([k, x]) => `<a href="#rank-${isSolo(game) && me.size['solo-' + k] ? 'solo-' : ''}${k}" ${k === gameOf(game) ? 'aria-current="page"' : ''}>${x.n}</a>`).join('')}</nav>
+    ${both(gameOf(game)).length > 1 ? `<nav class="rk-tabs small" aria-label="${t`Loại rank`}">${both(gameOf(game)).map((l) => `<a href="#rank-${l}" ${l === game ? 'aria-current="page"' : ''}>${mode(l)}</a>`).join('')}</nav>` : ''}</div>
    <div class="rk-cols"><div class="panel">${searching(game) ? searchBox(game) : `
     ${me.user ? `<div class="rk-big">${badge(r.elo, 'xl')}<div><b>${r.elo}</b><span>${RANK[rankOf(r.elo)]} · ${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</span></div></div>` : ''}
-    <ul class="rk-rules"><li>${t`Cần đủ ${size(game)} người thật, không có máy.`}</li><li>${t`Tìm trận một mình. Không mời bạn vào cùng được.`}</li><li>${t`Đã vào phòng mà thoát thì bị tính thua và trừ Elo. Mất mạng quá 2 phút cũng vậy.`}</li></ul>${bans(game)}
-    ${C.B('rk-find', me.user ? t`Tìm trận` : t`Đăng nhập và tìm trận`, { cls: 'btn big', data: `data-g="${game}"` })}${q ? `<p class="hint">${t`Bạn đang tìm trận ${C.GAMES[q.game].n}. Bấm Tìm trận thì chuyển sang trò này.`}</p>` : ''}`}</div>
+    <ul class="rk-rules"><li>${isSolo(game) ? t`Một đấu một với người thật. Elo tính riêng, không ảnh hưởng rank Party.` : t`Cần đủ ${size(game)} người thật, không có máy.`}</li>${isSolo(game) && SOLO_NOTE[gameOf(game)] ? `<li>${SOLO_NOTE[gameOf(game)]}</li>` : ''}<li>${t`Tìm trận một mình. Không mời bạn vào cùng được.`}</li><li>${t`Đã vào phòng mà thoát thì bị tính thua và trừ Elo. Mất mạng quá 2 phút cũng vậy.`}</li></ul>${bans(game)}
+    ${C.B('rk-find', me.user ? t`Tìm trận` : t`Đăng nhập và tìm trận`, { cls: 'btn big', data: `data-g="${game}"` })}${q ? `<p class="hint">${t`Bạn đang tìm trận ${named(q.game)}. Bấm Tìm trận thì chuyển sang đây.`}</p>` : ''}`}</div>
    <div class="panel"><h3>${t`Bảng xếp hạng`}</h3>${!top ? `<p class="hint">${t`Đang tải…`}</p>` : top.length ? `<ol class="rk-top">${top.map((p, i) => `<li><i>${i + 1}</i>${badge(p.elo)}<span>${C.esc(p.name)}</span><small>${t`${p.games} trận, thắng ${p.wins}`}</small><b>${p.elo}</b></li>`).join('')}</ol>` : `<p class="hint">${t`Chưa ai đấu rank trò này. Trận đầu tiên có thể là của bạn.`}</p>`}</div></div>`);
 }
+const SOLO_NOTE = loc({ 'mien-tay': 'Cảnh sát trưởng đấu với Kẻ cướp: hai bên máu như nhau, ai cũng có thể bị Jail, người đi sau được thêm 1 lá.' });
 const page = (html) => `<section class="band rk"><div class="wrap">${html}</div></section>`;
 async function loadTop(game) {
   try {
@@ -287,8 +299,8 @@ export function profileView() {
     <div class="panel"><label class="field">${t`Tên hiện trong phòng và trên bảng xếp hạng`}<input id="rkname" maxlength="20" autocomplete="nickname" value="${C.esc(me.user.name)}"></label>
      <div class="row">${C.B('rk-name', t`Đổi tên`, { cls: 'btn' })}${C.B('rk-logout', t`Đăng xuất`, { cls: 'ghost' })}${me.user.admin ? `<a class="ghost rk-link" href="#quan-tri">${t`Trang quản trị`}</a>` : ''}</div></div>
     ${passPanel()}
-    <div class="panel"><ul class="rk-games">${Object.entries(C.GAMES).map(([k, g]) => { const r = mine(k); return `<li><a href="#rank-${k}">${badge(r.elo)}<span><b>${g.n}</b><small>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</small></span><strong>${r.elo}</strong></a></li>`; }).join('')}</ul></div></div>
-   <div class="panel"><h3>${t`Các trận gần đây`}</h3>${!history ? `<p class="hint">${t`Đang tải…`}</p>` : history.length ? `<ul class="rk-hist">${history.map((x) => `<li><span><b>${C.GAMES[x.game]?.n || ''}</b><small>${when(x.at)}</small></span><em>${how(x)}</em>${lost(x.delta)}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có trận nào.`}</p>`}</div></div>`);
+    <div class="panel"><ul class="rk-games">${Object.keys(C.GAMES).flatMap(both).map((k) => { const r = mine(k); return `<li><a href="#rank-${k}">${badge(r.elo)}<span><b>${named(k)}</b><small>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</small></span><strong>${r.elo}</strong></a></li>`; }).join('')}</ul></div></div>
+   <div class="panel"><h3>${t`Các trận gần đây`}</h3>${!history ? `<p class="hint">${t`Đang tải…`}</p>` : history.length ? `<ul class="rk-hist">${history.map((x) => `<li><span><b>${isLadder(x.game) ? named(x.game) : ''}</b><small>${when(x.at)}</small></span><em>${how(x)}</em>${lost(x.delta)}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có trận nào.`}</p>`}</div></div>`);
 }
 
 /* ---------- The owner's page: what ranked matches do without ---------- */
@@ -331,7 +343,7 @@ export const inRank = () => !!room();
 // Before the game: waiting for everybody to arrive.
 export function waitView(cls) {
   const R = room();
-  return `<section class="band ${cls}"><div class="wrap"><div class="scene rk-wait"><h2>${t`Đã ghép xong trận ${C.GAMES[R.game].n}`}</h2><p class="say">${t`Chờ mọi người vào phòng…`} <b data-rkuntil="${R.rank.until}"></b></p>
+  return `<section class="band ${cls}"><div class="wrap"><div class="scene rk-wait"><h2>${t`Đã ghép xong trận ${me?.size ? named(R.rank.ladder) : C.GAMES[R.game].n}`}</h2><p class="say">${t`Chờ mọi người vào phòng…`} <b data-rkuntil="${R.rank.until}"></b></p>
    <ul class="rk-players">${R.players.map((p) => `<li class="${p.online ? 'on' : ''}">${badge(p.elo)}<span>${C.esc(p.name)}${p.id === C.S.me ? ` (${t`bạn`})` : ''}</span><b>${p.elo}</b></li>`).join('')}</ul>
    <p class="hint">${t`Đủ người là ván bắt đầu ngay. Rời phòng lúc này bị tính là bỏ trận.`}</p></div></div></section>`;
 }
@@ -339,7 +351,7 @@ export function waitView(cls) {
 export function endBox() {
   const R = room(), p = R.players.find((x) => x.id === C.S.me);
   if (!R.rank.over || !p) return `<p class="hint">${t`Đang tính điểm…`}</p>`;
-  return `<div class="rk-end"><p>${eloTag(Math.max(100, p.elo + p.d))}${lost(p.d)}</p><div>${C.B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${R.game}"` })}${C.B('rk-home', t`Về trang chủ`, { cls: 'ghost' })}</div></div>`;
+  return `<div class="rk-end"><p>${eloTag(Math.max(100, p.elo + p.d))}${lost(p.d)}</p><div>${C.B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${R.rank.ladder}"` })}${C.B('rk-home', t`Về trang chủ`, { cls: 'ghost' })}</div></div>`;
 }
 // The match is over because the others walked out: the game itself has no final screen then.
 export const early = () => (room()?.rank.over && C.S.view && !['over', 'end'].includes(C.S.view.phase) ? `<div class="shade rk-shade"><div class="dlg" role="dialog" aria-label="${t`Kết thúc ván`}"><h2>${room().players.find((p) => p.id === C.S.me)?.won ? t`Bạn thắng!` : t`Kết thúc ván`}</h2><p>${t`Những người còn lại đã bỏ trận.`}</p>${endBox()}</div></div>` : '');
@@ -371,7 +383,7 @@ export function seen() {
   if (!R?.rank.over || wasOver === R.code) return;
   wasOver = R.code;
   history = null;
-  delete tops[R.game];
+  delete tops[R.rank.ladder];
   setTimeout(load, 1500); // the points are in the table a moment later
 }
 function clocks() {

@@ -47,6 +47,7 @@ ${ul([
   'Everyone draws as many cards as their full health (the Sheriff has 1 extra health, so draws 1 more).',
   'In the lobby the host can switch four expansions on or off: High Noon, Gold Rush, Dodge City (characters) and Dodge City (cards).',
   'The Sheriff goes first, then play goes clockwise.',
+  'Ranked solo 1v1 is not in the printed rules: the Sheriff meets an Outlaw. The Sheriff has no extra health and may be jailed too; the Outlaw goes second and so starts with 1 more card. Beer does nothing, as there are only two of you.',
 ])}`,
     },
     {

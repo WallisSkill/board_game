@@ -354,7 +354,7 @@ function render() {
   let html;
   if (S.route === 'home') html = homeView();
   else if (S.route === 'landing') html = landingView(S.game);
-  else if (S.route === 'rank') html = rank.rankView(S.game);
+  else if (S.route === 'rank') html = rank.rankView(S.ladder);
   else if (S.route === 'profile') html = rank.profileView();
   else if (S.route === 'admin') html = rank.adminView();
   else if (S.gone) html = shell('ws', scene(S.goneRank ? t('Bạn đã rời trận') : t('Không vào được phòng'), esc(tr(S.gone)), '', (S.goneRank ? B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${S.goneRank}"` }) : S.goneLogin ? B('sign-join', t`Đăng nhập và vào phòng`, { cls: 'btn big' }) : '') + `<a class="${S.goneRank || S.goneLogin ? 'ghost rk-link' : 'btn'}" href="#" style="text-decoration:none">${t`Về trang chủ`}</a>`));
@@ -453,8 +453,8 @@ function route() {
   } else {
     closeSolo();
     dropSocket();
-    const r = h.startsWith('rank-') && GAMES[h.slice(5)] ? h.slice(5) : null;
-    Object.assign(S, { route: r ? 'rank' : h === 'ho-so' ? 'profile' : h === 'quan-tri' ? 'admin' : GAMES[h] ? 'landing' : 'home', game: r || (GAMES[h] ? h : null), room: null, view: null, code: null });
+    const r = h.startsWith('rank-') && rank.isLadder(h.slice(5)) ? h.slice(5) : null;
+    Object.assign(S, { route: r ? 'rank' : h === 'ho-so' ? 'profile' : h === 'quan-tri' ? 'admin' : GAMES[h] ? 'landing' : 'home', ladder: r, game: r ? rank.gameOf(r) : GAMES[h] ? h : null, room: null, view: null, code: null });
     document.title = t`Bàn chơi`;
     if (S.route === 'home') checkRooms();
   }

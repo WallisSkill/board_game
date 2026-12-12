@@ -1,6 +1,18 @@
 // The arithmetic of ranked play: who meets whom, and how many points change hands. No storage and no clock of its
 // own, so test/rank.mjs can go through every case.
 
+/* ---------- Ladders ---------- */
+// Every game has a ladder of its own, named after it: full tables, "party" on the pages. All but Ma Sói have a second
+// one, 'solo-' + the game, for one against one. Queue, points and places are kept apart; cards are banned for both.
+export const SOLO = 'solo-';
+export function ladder(GAMES, key) {
+  const solo = !!key?.startsWith(SOLO), game = solo ? key.slice(SOLO.length) : key;
+  if (!Object.hasOwn(GAMES, game || '') || (solo && !GAMES[game].ranked.solo)) return null;
+  const { ranked } = GAMES[game];
+  return { key, game, ranked: solo ? { ...ranked, min: 2, max: 2, ...ranked.solo } : ranked };
+}
+export const ladders = (GAMES) => Object.keys(GAMES).flatMap((g) => [ladder(GAMES, g), ladder(GAMES, SOLO + g)]).filter(Boolean);
+
 /* ---------- Finding a match ---------- */
 // People queue one by one; there is no way to queue as a group. Everyone starts out looking for players within
 // START points and accepts GROW more for every second of waiting. A table needs everybody on it to accept the

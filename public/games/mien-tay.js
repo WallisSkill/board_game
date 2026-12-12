@@ -167,7 +167,9 @@ export const ITEMS = loc({
 }, ['n']);
 
 export const ROLE_N = loc({ sheriff: 'Cảnh sát trưởng', deputy: 'Phó cảnh sát', outlaw: 'Kẻ cướp', traitor: 'Kẻ phản bội' });
+// Two only meet in ranked play. The sheriff and the outlaw are then equals: no extra health, and either may be jailed.
 const ROLESETS = {
+  2: ['sheriff', 'outlaw'],
   3: ['sheriff', 'outlaw', 'traitor'],
   4: ['sheriff', 'traitor', 'outlaw', 'outlaw'],
   5: ['sheriff', 'deputy', 'traitor', 'outlaw', 'outlaw'],
@@ -186,6 +188,7 @@ export function defaults() {
 export const ranked = {
   min: 8,
   max: 8,
+  solo: {}, // one against one is ranked as well (ladder() in src/rank.js); see ROLESETS
   opts: () => ({ ...defaults(), seats: 8 }),
   cards: () => [...Object.keys(BASE).filter((k) => k !== 'shot').map((k) => 'card:' + k), // a game without Bang! may never end
     ...Object.keys(CHARS).filter((k) => !CHARS[k].pack && !CHARS[k].gold).map((k) => 'char:' + k)],
@@ -400,9 +403,9 @@ function lived(g, vi, n, owner) {
 export function create(opts, players, rank) {
   const o = cleanOpts(opts);
   const humans = players.slice(0, 8);
-  const nb = Math.max(0, Math.min(8 - humans.length, o.seats - humans.length, BOTS.length));
+  const nb = rank ? 0 : Math.max(0, Math.min(8 - humans.length, o.seats - humans.length, BOTS.length));
   const list = shuffle([...humans.map((p) => ({ id: p.id, name: p.name, bot: false })), ...BOTS.slice(0, nb).map((name, i) => ({ id: 'bot' + i, name: m(name), bot: true }))]);
-  if (list.length < 3) fail('Cần ít nhất 3 người chơi: mời bạn bè hoặc thêm máy.');
+  if (list.length < (rank ? 2 : 3)) fail('Cần ít nhất 3 người chơi: mời bạn bè hoặc thêm máy.');
   const roles = shuffle(ROLESETS[list.length].slice());
   const pool = shuffle(Object.keys(CHARS).filter((k) => (!CHARS[k].pack || o.chars2) && (!CHARS[k].gold || o.gold) && !rank?.ban.includes('char:' + k)));
   const g = {
@@ -416,10 +419,10 @@ export function create(opts, players, rank) {
   g.total = g.deck.length;
   g.ps = list.map((p, i) => {
     const ch = pool[i];
-    const max = CHARS[ch].hp + (roles[i] === 'sheriff' ? 1 : 0);
+    const max = CHARS[ch].hp + (roles[i] === 'sheriff' && list.length > 2 ? 1 : 0);
     return { ...p, alive: true, role: roles[i], ch, hp: max, max, hand: [], eq: [], gold: 0, items: [], rep: 0 };
   });
-  g.ps.forEach((p, i) => draw(g, i, p.hp));
+  g.ps.forEach((p, i) => draw(g, i, p.hp + (list.length === 2 && p.role === 'outlaw' ? 1 : 0))); // one against one, going second costs about a card
   if (o.gold) stockShop(g);
   g.turn = g.ps.findIndex((p) => p.role === 'sheriff');
   say(g, m`Ván mới: ${g.ps.length} tay súng. ${N(g, g.turn)} là Cảnh sát trưởng và đi trước.`);
@@ -1106,7 +1109,7 @@ export function targets(g, i, c) {
     case 'sabot':
       return others.filter(hasCards);
     case 'jail':
-      return others.filter((j) => g.ps[j].role !== 'sheriff' && !has(g.ps[j], 'jail'));
+      return others.filter((j) => (g.ps[j].role !== 'sheriff' || g.ps.length === 2) && !has(g.ps[j], 'jail'));
   }
   if (CARDS[k].eq === 'self') return has(p, k) ? null : [];
   return null;

@@ -2,7 +2,7 @@
 // database or a Google client id the site works as before and ranked play is simply not offered.
 import { m as say, isMsg } from '../public/i18n.js';
 import { googleUser } from './google.js';
-import { BASE, FLOOR } from './rank.js';
+import { BASE, FLOOR, ladder, ladders } from './rank.js';
 import { allBans, setBans } from './bans.js';
 import { mailId } from '../public/login-key.js';
 
@@ -147,7 +147,7 @@ async function login(req, env) {
 
 async function me(req, env, GAMES) {
   const [user, bans] = await Promise.all([whoIs(req, env), allBans(env, GAMES)]);
-  const size = Object.fromEntries(Object.entries(GAMES).map(([k, { ranked: { min, max } }]) => [k, [min, max]]));
+  const size = Object.fromEntries(ladders(GAMES).map(({ key, ranked: { min, max } }) => [key, [min, max]]));
   const out = { on: true, client: env.GOOGLE_CLIENT_ID || null, dev: local(req, env), user: null, bans, size };
   if (!user) return json(out);
   const { results } = await env.DB.prepare('SELECT game, elo, games, wins FROM ratings WHERE user = ?').bind(user.id).all();
@@ -165,7 +165,7 @@ export async function api(req, env, GAMES) {
     if (what === 'login' && post) return await login(req, env);
     if (what === 'top' && !post) {
       const game = url.searchParams.get('game');
-      if (!GAMES[game]) return no('game', 404);
+      if (!ladder(GAMES, game)) return no('game', 404);
       const { results } = await env.DB.prepare('SELECT u.name, r.elo, r.games, r.wins FROM ratings r JOIN users u ON u.id = r.user WHERE r.game = ? ORDER BY r.elo DESC LIMIT 50').bind(game).all();
       return json(results, 200, { 'Cache-Control': 'public, max-age=20' });
     }

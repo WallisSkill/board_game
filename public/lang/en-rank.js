@@ -6,7 +6,11 @@ export default {
   'Đấu rank chưa được bật.': 'Ranked play is not switched on yet.',
   'Chơi thường': 'Casual',
   'Lập phòng riêng, mời bạn bè, tự chọn luật. Không tính Elo.': 'Open your own room, invite friends, choose the rules. No Elo at stake.',
-  'Máy chủ ghép bạn với người ngang Elo, từng người một. Đủ {0} người thì ván bắt đầu.': 'The server matches you with people of a similar Elo, one by one. The game starts with {0} players.',
+  'Máy chủ ghép bạn với người ngang Elo, từng người một.': 'The server matches you with people of a similar Elo, one by one.',
+  'Solo và Party tính Elo riêng.': 'Solo and Party have separate Elos.', 'Một đấu một.': 'One against one.', 'Đủ {0} người thì ván bắt đầu.': 'The game starts with {0} players.',
+  'Solo 1v1': 'Solo 1v1', 'Party': 'Party', 'Loại rank': 'Kind of ranked play',
+  'Một đấu một với người thật. Elo tính riêng, không ảnh hưởng rank Party.': 'One against one with a real person. Its Elo is separate and leaves your Party rank alone.',
+  'Cảnh sát trưởng đấu với Kẻ cướp: hai bên máu như nhau, ai cũng có thể bị Jail, người đi sau được thêm 1 lá.': 'Sheriff against Outlaw: neither has extra health, either may be jailed, and whoever goes second starts with 1 more card.',
   'Tìm trận': 'Find a match',
   'Tìm trận khác': 'Find another match',
   'Đăng nhập và tìm trận': 'Sign in and find a match',
@@ -79,7 +83,7 @@ export default {
   'Đã tìm được trận!': 'Match found!',
   'Bạn còn một trận đang đấu.': 'You still have a match going on.',
   'Bạn đang tìm trận ở một tab khác.': 'You are looking for a match in another tab.',
-  'Bạn đang tìm trận {0}. Bấm Tìm trận thì chuyển sang trò này.': 'You are looking for a match of {0}. Press Find a match to switch to this game.',
+  'Bạn đang tìm trận {0}. Bấm Tìm trận thì chuyển sang đây.': 'You are looking for a match of {0}. Press Find a match to switch to this one.',
   'Không mở được phòng đấu, hãy tìm lại.': 'The match could not be opened. Please search again.',
 
   // A ranked room

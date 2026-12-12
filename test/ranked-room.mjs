@@ -75,7 +75,7 @@ try {
   /* Accounts */
   const guest = new Player('Guest');
   const first = await guest.api('me');
-  assert.deepEqual([first.on, first.user, first.bans['ham-nguc'], first.size['mien-tay']], [true, null, ['hero:rog'], [8, 8]]);
+  assert.deepEqual([first.on, first.user, first.bans['ham-nguc'], first.size['mien-tay'], first.size['solo-mien-tay'], first.size['solo-ma-soi']], [true, null, ['hero:rog'], [8, 8], [2, 2], undefined]);
   assert.equal(await guest.find('xep-mau'), null, 'nobody queues without signing in');
   for (const [path, body] of [['history'], ['name', { name: 'x' }], ['admin/bans'], ['admin/bans', { game: 'xep-mau', ban: [] }]]) { await guest.api(path, body); assert.equal(guest.status, 401, path); }
   await guest.api('login', { credential: 'a.b.c' });
@@ -234,6 +234,33 @@ try {
   await until(async () => (await b.elo('xep-mau')).games === 2, 'the second loss');
   assert.equal((await a.elo('xep-mau')).games, 1);
   await until(async () => !(await a.api('room/' + a.code)).open, 'the room to close');
+
+  /* One against one: a queue, a ladder and an Elo of its own, next to the one for full tables */
+  const p1 = await new Player('P1').login(), p2 = await new Player('P2').login(), p3 = await new Player('P3').login();
+  assert.equal(await p1.find('solo-ma-soi'), null, 'Ma Sói has no such ladder');
+  await p3.find('mien-tay');
+  await p1.find('solo-mien-tay');
+  assert.deepEqual((({ game, n, min, max }) => [game, n, min, max])(await p1.next(is('queue'))), ['solo-mien-tay', 1, 2, 2]);
+  await p2.find('solo-mien-tay');
+  await Promise.all([p1, p2].map((p) => p.enter()));
+  assert.deepEqual([p1.game, p1.ladder, p1.code === p2.code, p3.got.some(is('match'))], ['mien-tay', 'solo-mien-tay', true, false]);
+  p3.ws.close();
+  const duel = await p1.state((m) => m.view);
+  assert.deepEqual([duel.view.ps.length, duel.view.ps.some((p) => p.bot), duel.room.rank.ladder], [2, false, 'solo-mien-tay']);
+  await p2.find('mien-tay');
+  const busy = await p2.next(is('match'));
+  assert.deepEqual([busy.back, busy.ladder], [true, 'solo-mien-tay'], 'one match at a time, whatever the ladder');
+  await p2.open('/ws/' + p1.code);
+  p2.send({ t: 'join', token: p2.token });
+  await p2.next(is('hello'));
+  p2.send({ t: 'leave' });
+  assert.equal((await p2.next(is('gone'))).rank, 'solo-mien-tay');
+  await p1.state((m) => m.room.rank.over);
+  await until(async () => (await p1.elo('solo-mien-tay'))?.elo === 1016, 'the points of the duel');
+  assert.deepEqual([(await p2.elo('solo-mien-tay')).elo, await p1.elo('mien-tay'), (await p1.api('history'))[0].game], [980, undefined, 'solo-mien-tay']);
+  assert.deepEqual([(await p1.api('top?game=solo-mien-tay')).map((p) => p.name), (await p1.api('top?game=mien-tay')).length], [['P1', 'P2'], 0]);
+  await p1.api('top?game=solo-ma-soi');
+  assert.equal(p1.status, 404);
 
   /* A friends' room, deleted from the front page by its host and left by a guest */
   const x = await new Player('X').login(), y = await new Player('Y').login();
