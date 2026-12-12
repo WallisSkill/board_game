@@ -2,6 +2,7 @@
 // Role data (names, sides, weights, night order) lives in public/ws-roles.js, shared with the browser.
 import { ROLES, BITERS, CORE_WOLVES, PACKISH, NIGHT, PICKABLE, PRESETS, maxOf } from '../../public/ws-roles.js';
 import { withFx } from './ws-fx.js';
+import { m, join, fail } from '../../public/i18n.js';
 
 export const title = 'Ma Sói';
 export const minPlayers = 4;
@@ -30,16 +31,13 @@ const shuffle = (a) => {
   }
   return a;
 };
-const fail = (msg) => {
-  throw new Error(msg);
-};
 
 // Village roles a sobered-up drunk can become, if nobody already holds them.
 const DRUNK_POOL = ['seer', 'guard', 'doctor', 'witch', 'hunter', 'priest', 'elder', 'silencer', 'insomniac', 'bodyguard', 'trapper', 'watchman', 'fortune', 'villager'];
 
 export function create(opts, players) {
   const n = players.length;
-  if (n < minPlayers) fail(`Cần ít nhất ${minPlayers} người.`);
+  if (n < minPlayers) fail(m`Cần ít nhất ${minPlayers} người.`);
   const roles = [];
   for (const [r, c] of Object.entries(opts.roles || {})) for (let k = 0; k < c; k++) roles.push(r);
   if (roles.length > n) fail('Số vai đã chọn nhiều hơn số người trong phòng.');
@@ -79,52 +77,54 @@ export function create(opts, players) {
 
 /* ---------- Helpers ---------- */
 const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
-const names = (g, l) => l.map((i) => g.players[i].name).join(', ');
+const names = (g, l) => join(l.map((i) => g.players[i].name));
+const roleName = (r) => m(ROLES[r].n);
+const both = (list) => list.reduce((a, b) => m`${a} và ${b}`), either = (list) => list.reduce((a, b) => m`${a} hoặc ${b}`);
 // What a role knows the moment it is received: at the deal, or when an heir takes it over.
 function brief(g, i) {
   const P = g.players, p = P[i], rest = alive(g).filter((j) => j !== i);
   const pack = rest.filter((j) => isBiter(P[j]));
-  if (isBiter(p)) note(g, i, pack.length ? `Bầy sói của bạn: ${names(g, pack)}.` : 'Bạn là con sói duy nhất.');
-  if (p.role === 'whitewolf') note(g, i, 'Bầy tưởng bạn là sói thường. Đêm chẵn bạn được lén giết một con sói.');
+  if (isBiter(p)) note(g, i, pack.length ? m`Bầy sói của bạn: ${names(g, pack)}.` : m('Bạn là con sói duy nhất.'));
+  if (p.role === 'whitewolf') note(g, i, m('Bầy tưởng bạn là sói thường. Đêm chẵn bạn được lén giết một con sói.'));
   if (p.role === 'minion') {
     pack.forEach((j) => (p.knows[j] = { role: 'wolf' }));
-    note(g, i, `Bầy sói là: ${names(g, pack)}. Chúng không biết bạn.`);
+    note(g, i, m`Bầy sói là: ${names(g, pack)}. Chúng không biết bạn.`);
   }
   if (p.role === 'twin') {
     const o = rest.find((j) => P[j].role === 'twin');
     if (o != null) {
       p.knows[o] = { role: 'twin' };
       P[o].knows[i] = { role: 'twin' };
-      note(g, i, `Anh em song sinh của bạn là ${P[o].name}.`);
+      note(g, i, m`Anh em song sinh của bạn là ${P[o].name}.`);
     }
   }
   if (p.role === 'cult') p.cult = true;
   if (p.role === 'ghoul') {
     const kin = rest.filter((j) => P[j].role === 'ghoul');
-    note(g, i, kin.length ? `Ma lai cùng hội với bạn: ${names(g, kin)}.` : 'Bạn là Ma lai duy nhất.');
+    note(g, i, kin.length ? m`Ma lai cùng hội với bạn: ${names(g, kin)}.` : m('Bạn là Ma lai duy nhất.'));
   }
   if (p.role === 'gossip' && pack.length) {
     const w = pickOne(pack);
     const three = shuffle([w, ...shuffle(rest.filter((j) => j !== w)).slice(0, 2)]);
     p.tip = three;
-    note(g, i, `Nghe khách kháo nhau: trong ${names(g, three)} có ít nhất một con sói.`);
+    note(g, i, m`Nghe khách kháo nhau: trong ${names(g, three)} có ít nhất một con sói.`);
   }
   if (p.role === 'attendant') {
     const s = rest.find((j) => P[j].role === 'seer'), decoy = pickOne(rest.filter((j) => j !== s));
     p.tip = s == null ? [] : shuffle(decoy == null ? [s] : [s, decoy]);
-    note(g, i, s == null ? 'Làng này không có Tiên tri.' : `Một trong hai người này là Tiên tri: ${names(g, p.tip)}.`);
+    note(g, i, s == null ? m('Làng này không có Tiên tri.') : m`Một trong hai người này là Tiên tri: ${names(g, p.tip)}.`);
   }
   if (p.role === 'creditor' && !p.debts) {
     p.debts = shuffle(rest.slice()).slice(0, 2);
-    note(g, i, `Hai con nợ của bạn: ${names(g, p.debts)}. Cả hai chết mà bạn còn sống tới cuối ván thì bạn thắng chung.`);
+    note(g, i, m`Hai con nợ của bạn: ${names(g, p.debts)}. Cả hai chết mà bạn còn sống tới cuối ván thì bạn thắng chung.`);
   }
 }
 // Someone joins the pack mid-game (bitten while cursed, infected, tempted, or a sleeper waking up).
 const TURNED = {
-  cursed: 'Bạn bị sói cắn và đã hoá sói!',
-  alpha: 'Sói đầu đàn cắn bạn và bạn đã hoá sói!',
-  tempted: 'Hai ngày liền làng không xử được ai. Bạn mất niềm tin và hoá sói.',
-  sleeper: 'Một con sói đã chết, bạn tỉnh giấc ngủ đông.',
+  cursed: m('Bạn bị sói cắn và đã hoá sói!'),
+  alpha: m('Sói đầu đàn cắn bạn và bạn đã hoá sói!'),
+  tempted: m('Hai ngày liền làng không xử được ai. Bạn mất niềm tin và hoá sói.'),
+  sleeper: m('Một con sói đã chết, bạn tỉnh giấc ngủ đông.'),
 };
 function turnWolf(g, i, why) {
   const P = g.players, p = P[i];
@@ -132,19 +132,19 @@ function turnWolf(g, i, why) {
   p.role = 'wolf';
   const pack = alive(g).filter((j) => j !== i && isBiter(P[j]));
   note(g, i, TURNED[why]);
-  note(g, i, pack.length ? `Từ đêm tới bạn đi săn cùng bầy: ${names(g, pack)}.` : 'Từ đêm tới bạn đi săn một mình: bạn là con sói duy nhất.');
-  for (const j of pack) note(g, j, `${nm(g, i)} đã thành sói và nhập bầy.`);
-  P.forEach((m, j) => {
-    if (m.role !== 'minion') return;
-    m.knows[i] = { role: 'wolf' };
-    note(g, j, `${nm(g, i)} đã thành sói.`);
+  note(g, i, pack.length ? m`Từ đêm tới bạn đi săn cùng bầy: ${names(g, pack)}.` : m('Từ đêm tới bạn đi săn một mình: bạn là con sói duy nhất.'));
+  for (const j of pack) note(g, j, m`${nm(g, i)} đã thành sói và nhập bầy.`);
+  P.forEach((q, j) => {
+    if (q.role !== 'minion') return;
+    q.knows[i] = { role: 'wolf' };
+    note(g, j, m`${nm(g, i)} đã thành sói.`);
   });
 }
 const idxOf = (g, pid) => g.players.findIndex((p) => p.id === pid);
 const alive = (g) => g.players.map((p, i) => i).filter((i) => g.players[i].alive);
 const isBiter = (p) => BITERS.includes(p.role);
-const label = (g, i) => g.players[i].name + (g.reveal ? ` (${ROLES[g.players[i].role].n})` : '');
-const note = (g, i, text) => g.players[i].notes.push(g.night ? `Đêm ${g.night}: ${text}` : text);
+const label = (g, i) => (g.reveal ? m`${g.players[i].name} (${roleName(g.players[i].role)})` : g.players[i].name);
+const note = (g, i, text) => g.players[i].notes.push(g.night ? m`Đêm ${g.night}: ${text}` : text);
 const nm = (g, i) => g.players[i].name;
 // A moment for the effects that cannot be read off the state afterwards (see ws-fx.js).
 const cue = (g, e, to) => (g.cues ||= []).push({ ...e, to });
@@ -216,74 +216,74 @@ const bitable = (g) => alive(g).filter((i) => !isBiter(g.players[i]));
 const notGhoul = (g) => alive(g).filter((i) => g.players[i].role !== 'ghoul');
 const nightRole = (p) => isBiter(p) || NIGHT.includes(p.role);
 const STEPS = {
-  heir: pickStep('heir', others, 'Chọn người bạn muốn thừa kế. Khi họ chết, bạn nhận vai của họ.', 'Thừa kế người này', null, {
+  heir: pickStep('heir', others, m('Chọn người bạn muốn thừa kế. Khi họ chết, bạn nhận vai của họ.'), m('Thừa kế người này'), null, {
     when: (g) => g.night === 1,
     then: (g, me, t) => {
       g.players[me].heirOf = t;
-      note(g, me, `Bạn sẽ thừa kế vai của ${nm(g, t)} khi người đó chết.`);
+      note(g, me, m`Bạn sẽ thừa kế vai của ${nm(g, t)} khi người đó chết.`);
     },
   }),
   bettor: {
     when: (g) => g.night === 1,
-    ask: () => ({ say: 'Đặt cược: cuối cùng phe nào sẽ thắng?', buttons: [{ k: 'village', label: 'Phe dân' }, { k: 'wolf', label: 'Phe sói' }, { k: 'other', label: 'Một phe riêng' }] }),
+    ask: () => ({ say: m('Đặt cược: cuối cùng phe nào sẽ thắng?'), buttons: [{ k: 'village', label: m('Phe dân') }, { k: 'wolf', label: m('Phe sói') }, { k: 'other', label: m('Một phe riêng') }] }),
     act(g, me, a) {
-      const label = { village: 'phe dân', wolf: 'phe sói', other: 'một phe riêng' }[a.b];
+      const label = { village: m('phe dân'), wolf: m('phe sói'), other: m('một phe riêng') }[a.b];
       if (!label) fail('Hãy chọn một cửa để cược.');
       g.players[me].bet = a.b;
-      note(g, me, `Bạn đã cược ${label} thắng.`);
+      note(g, me, m`Bạn đã cược ${label} thắng.`);
       return true;
     },
   },
-  jailer: pickStep('jail', (g, me) => others(g, me).filter((i) => i !== g.lastJail), 'Chọn một người để nhốt đêm nay. Họ không làm được gì, và không ai hại được họ.', 'Nhốt người này', 'Không nhốt ai', {
-    then: (g, me, t) => note(g, t, 'Bạn bị Cai ngục nhốt tới sáng: không làm được gì, nhưng cũng không ai hại được bạn.'),
+  jailer: pickStep('jail', (g, me) => others(g, me).filter((i) => i !== g.lastJail), m('Chọn một người để nhốt đêm nay. Họ không làm được gì, và không ai hại được họ.'), m('Nhốt người này'), m('Không nhốt ai'), {
+    then: (g, me, t) => note(g, t, m('Bạn bị Cai ngục nhốt tới sáng: không làm được gì, nhưng cũng không ai hại được bạn.')),
   }),
-  sexton: pickStep('refuge', (g, me) => others(g, me).filter((i) => i !== g.lastRefuge), 'Chọn một người để mời vào đình. Ngày mai không ai bỏ phiếu cho họ được, và họ cũng không được bỏ phiếu.', 'Mời vào đình', 'Không mời ai'),
-  bodyguard: pickStep('bodyguard', others, 'Chọn một người để đứng gác. Sói cắn họ thì bạn chết thay.', 'Gác cho người này', 'Đêm nay nghỉ'),
-  trapper: pickStep('trap', (g) => alive(g).filter((i) => i !== g.lastTrap), 'Chọn một nhà để đặt bẫy. Sói mò tới đó thì bạn biết tên một con.', 'Đặt bẫy ở đây', 'Không đặt'),
-  watchman: pickStep('watch', others, 'Chọn một nhà để rình. Sáng ra bạn biết người đó có thức dậy không.', 'Rình nhà này', 'Đêm nay nghỉ'),
+  sexton: pickStep('refuge', (g, me) => others(g, me).filter((i) => i !== g.lastRefuge), m('Chọn một người để mời vào đình. Ngày mai không ai bỏ phiếu cho họ được, và họ cũng không được bỏ phiếu.'), m('Mời vào đình'), m('Không mời ai')),
+  bodyguard: pickStep('bodyguard', others, m('Chọn một người để đứng gác. Sói cắn họ thì bạn chết thay.'), m('Gác cho người này'), m('Đêm nay nghỉ')),
+  trapper: pickStep('trap', (g) => alive(g).filter((i) => i !== g.lastTrap), m('Chọn một nhà để đặt bẫy. Sói mò tới đó thì bạn biết tên một con.'), m('Đặt bẫy ở đây'), m('Không đặt')),
+  watchman: pickStep('watch', others, m('Chọn một nhà để rình. Sáng ra bạn biết người đó có thức dậy không.'), m('Rình nhà này'), m('Đêm nay nghỉ')),
   glutton: pickStep('gorge', (g) => {
     const prey = g.picks.wolf || [];
     return [...new Set(prey.flatMap((t) => neighbours(g, t)))].filter((i) => !isBiter(g.players[i]) && !prey.includes(i));
-  }, 'Một lần trong ván: cắn thêm một người ngồi sát con mồi.', 'Cắn thêm người này', 'Để dành', {
+  }, m('Một lần trong ván: cắn thêm một người ngồi sát con mồi.'), m('Cắn thêm người này'), m('Để dành'), {
     then: (g, me, t) => {
       g.players[me].used = true;
       g.picks.wolf = [...g.picks.wolf, t].sort((x, y) => x - y);
     },
   }),
-  alpha: pickStep('infect', (g) => g.picks.wolf || [], 'Một lần trong ván: biến con mồi thành sói thay vì giết. Chỉ có tác dụng với người phe dân.', 'Biến thành sói', 'Để dành', {
+  alpha: pickStep('infect', (g) => g.picks.wolf || [], m('Một lần trong ván: biến con mồi thành sói thay vì giết. Chỉ có tác dụng với người phe dân.'), m('Biến thành sói'), m('Để dành'), {
     then: (g, me) => (g.players[me].used = true),
   }),
-  tiger: pickStep('tiger', others, 'Đêm nay bạn rời rừng vào làng. Chọn một người để vồ.', 'Vồ người này', 'Tha đêm nay', { when: (g) => g.night >= 3 && g.night % 2 === 1 }),
+  tiger: pickStep('tiger', others, m('Đêm nay bạn rời rừng vào làng. Chọn một người để vồ.'), m('Vồ người này'), m('Tha đêm nay'), { when: (g) => g.night >= 3 && g.night % 2 === 1 }),
   ghoul: {
     ready: (g) => notGhoul(g).length > 0,
-    ask: (g) => ({ say: 'Ma lai phải chọn cùng một người. Nạn nhân sẽ gục vào cuối ngày mai.', pick: { n: 1, ok: notGhoul(g) }, live: true, tags: voteTags(g, g.ghoulVotes) }),
+    ask: (g) => ({ say: m('Ma lai phải chọn cùng một người. Nạn nhân sẽ gục vào cuối ngày mai.'), pick: { n: 1, ok: notGhoul(g) }, live: true, tags: voteTags(g, g.ghoulVotes) }),
     act: (g, me, a) => groupPick(g, me, 'ghoul', g.ghoulVotes, pickN(a, 1, notGhoul(g))),
   },
-  warlock: checkStep(1, 'Chọn một người để dò xem họ có mắt thần không.', 'Dò người này', (g, me, t) => {
+  warlock: checkStep(1, m('Chọn một người để dò xem họ có mắt thần không.'), m('Dò người này'), (g, me, t) => {
     const hit = ['seer', 'apprentice'].includes(g.players[t].role);
-    return { text: hit ? `${nm(g, t)} CÓ mắt thần` : `${nm(g, t)} không có mắt thần`, bad: hit };
+    return { text: hit ? m`${nm(g, t)} CÓ mắt thần` : m`${nm(g, t)} không có mắt thần`, bad: hit };
   }),
-  fortune: checkStep(1, 'Chọn một người để xem quẻ: vai của họ có được gọi dậy ban đêm không?', 'Xem quẻ', (g, me, t) => {
+  fortune: checkStep(1, m('Chọn một người để xem quẻ: vai của họ có được gọi dậy ban đêm không?'), m('Xem quẻ'), (g, me, t) => {
     const hit = nightRole(g.players[t]);
-    return { text: hit ? `${nm(g, t)} CÓ việc ban đêm` : `${nm(g, t)} không có việc ban đêm`, bad: hit };
+    return { text: hit ? m`${nm(g, t)} CÓ việc ban đêm` : m`${nm(g, t)} không có việc ban đêm`, bad: hit };
   }),
-  weigher: checkStep(2, 'Đặt hai người lên cân xem họ có cùng phe không.', 'Cân hai người', (g, me, x, y) => {
+  weigher: checkStep(2, m('Đặt hai người lên cân xem họ có cùng phe không.'), m('Cân hai người'), (g, me, x, y) => {
     const same = side(g, x) === side(g, y);
-    return { text: same ? `${nm(g, x)} và ${nm(g, y)} CÙNG phe` : `${nm(g, x)} và ${nm(g, y)} KHÁC phe`, bad: !same };
+    return { text: same ? m`${nm(g, x)} và ${nm(g, y)} CÙNG phe` : m`${nm(g, x)} và ${nm(g, y)} KHÁC phe`, bad: !same };
   }),
-  geomancer: checkStep(1, 'Đặt la bàn ở nhà ai? Bạn biết có mấy con sói trong ba người: họ và hai người còn sống ngồi sát họ.', 'Đặt la bàn', (g, me, t) => {
+  geomancer: checkStep(1, m('Đặt la bàn ở nhà ai? Bạn biết có mấy con sói trong ba người: họ và hai người còn sống ngồi sát họ.'), m('Đặt la bàn'), (g, me, t) => {
     const three = [t, ...neighbours(g, t)], k = three.filter((i) => isBiter(g.players[i])).length;
     g.players[me].uses = (g.players[me].uses || 0) + 1;
-    return { text: `Quanh nhà ${nm(g, t)} có ${k} con sói`, note: `Quanh nhà ${nm(g, t)} (${names(g, three)}) có ${k} con sói.`, bad: k > 0 };
-  }, 'Để dành'),
-  assassin: pickStep('stab', others, 'Bạn có một nhát dao duy nhất. Ra tay đêm nay chứ?', 'Ra tay', 'Để dành', {
+    return { text: m`Quanh nhà ${nm(g, t)} có ${k} con sói`, note: m`Quanh nhà ${nm(g, t)} (${names(g, three)}) có ${k} con sói.`, bad: k > 0 };
+  }, m('Để dành')),
+  assassin: pickStep('stab', others, m('Bạn có một nhát dao duy nhất. Ra tay đêm nay chứ?'), 'Ra tay', m('Để dành'), {
     when: (g) => g.night >= 2,
     then: (g, me) => (g.players[me].used = true),
   }),
   dreamer: {
     dead: true,
     ready: (g) => alive(g).length > 0,
-    ask: (g) => ({ say: 'Bạn đã chết, nhưng còn về báo mộng được. Sáng ra cả làng sẽ biết giấc mơ chỉ vào ai.', pick: { n: 1, ok: alive(g) }, buttons: OK_SKIP('Báo mộng về người này', 'Không báo mộng') }),
+    ask: (g) => ({ say: m('Bạn đã chết, nhưng còn về báo mộng được. Sáng ra cả làng sẽ biết giấc mơ chỉ vào ai.'), pick: { n: 1, ok: alive(g) }, buttons: OK_SKIP(m('Báo mộng về người này'), m('Không báo mộng')) }),
     act(g, me, a) {
       if (a.b !== 'skip') g.picks.dream = pickN(a, 1, alive(g))[0];
       g.players[me].dreams = (g.players[me].dreams || 0) + 1;
@@ -292,22 +292,23 @@ const STEPS = {
   },
   cupid: {
     when: (g) => g.night === 1,
-    ask: (g) => ({ say: 'Chọn hai người để se duyên. Bạn có thể chọn chính mình.', pick: { n: 2, ok: alive(g) }, buttons: [{ k: 'ok', label: 'Se duyên', need: 2 }] }),
+    ask: (g) => ({ say: m('Chọn hai người để se duyên. Bạn có thể chọn chính mình.'), pick: { n: 2, ok: alive(g) }, buttons: [{ k: 'ok', label: m('Se duyên'), need: 2 }] }),
     act(g, me, a) {
       if (a.b !== 'ok') fail('Hãy chọn hai người.');
       const [x, y] = pickN(a, 2, alive(g));
       g.lovers = [x, y];
       const mixed = mixedLovers(g);
       for (const [i, j] of [[x, y], [y, x]]) {
-        note(g, i, `Ông Tơ đã se duyên bạn với ${nm(g, j)} (${ROLES[g.players[j].role].n}). Một người chết thì người kia chết theo.` + (mixed ? ' Hai bạn khác phe: từ giờ chỉ thắng khi hai bạn là hai người cuối cùng còn sống.' : ''));
+        note(g, i, m`Ông Tơ đã se duyên bạn với ${nm(g, j)} (${roleName(g.players[j].role)}). Một người chết thì người kia chết theo.`);
+        if (mixed) note(g, i, m('Hai bạn khác phe: từ giờ chỉ thắng khi hai bạn là hai người cuối cùng còn sống.'));
       }
-      note(g, me, `Bạn đã se duyên ${nm(g, x)} và ${nm(g, y)}.`);
+      note(g, me, m`Bạn đã se duyên ${nm(g, x)} và ${nm(g, y)}.`);
       return true;
     },
   },
   silencer: {
     ready: (g, me) => others(g, me).some((i) => i !== g.lastSilence),
-    ask: (g, me) => ({ say: 'Chọn một người để yểm bùa câm. Ngày mai họ không được nói và không được bỏ phiếu.', pick: { n: 1, ok: others(g, me).filter((i) => i !== g.lastSilence) }, buttons: OK_SKIP('Yểm bùa', 'Không yểm ai'), info: g.lastSilence != null ? ['Người bị gạch đã bị yểm đêm trước.'] : [] }),
+    ask: (g, me) => ({ say: m('Chọn một người để yểm bùa câm. Ngày mai họ không được nói và không được bỏ phiếu.'), pick: { n: 1, ok: others(g, me).filter((i) => i !== g.lastSilence) }, buttons: OK_SKIP(m('Yểm bùa'), m('Không yểm ai')), info: g.lastSilence != null ? [m('Người bị gạch đã bị yểm đêm trước.')] : [] }),
     act(g, me, a) {
       if (a.b === 'skip') return true;
       g.picks.silence = pickN(a, 1, others(g, me).filter((i) => i !== g.lastSilence))[0];
@@ -316,7 +317,7 @@ const STEPS = {
   },
   guard: {
     ready: (g) => alive(g).some((i) => i !== g.lastGuard),
-    ask: (g) => ({ say: 'Chọn một người để bảo vệ khỏi sói đêm nay.', pick: { n: 1, ok: alive(g).filter((i) => i !== g.lastGuard) }, buttons: OK_SKIP('Bảo vệ người này'), info: g.lastGuard != null ? ['Người bị gạch đã được bảo vệ đêm trước.'] : [] }),
+    ask: (g) => ({ say: m('Chọn một người để bảo vệ khỏi sói đêm nay.'), pick: { n: 1, ok: alive(g).filter((i) => i !== g.lastGuard) }, buttons: OK_SKIP(m('Bảo vệ người này')), info: g.lastGuard != null ? [m('Người bị gạch đã được bảo vệ đêm trước.')] : [] }),
     act(g, me, a) {
       g.picks.guard = pickN(a, 1, alive(g).filter((i) => i !== g.lastGuard))[0];
       return true;
@@ -324,7 +325,7 @@ const STEPS = {
   },
   doctor: {
     ready: (g, me) => others(g, me).length > 0,
-    ask: (g, me) => ({ say: 'Chọn một người để bốc thuốc. Đêm nay họ không chết vì bất cứ thứ gì.', pick: { n: 1, ok: others(g, me) }, buttons: OK_SKIP('Bốc thuốc', 'Không chữa ai') }),
+    ask: (g, me) => ({ say: m('Chọn một người để bốc thuốc. Đêm nay họ không chết vì bất cứ thứ gì.'), pick: { n: 1, ok: others(g, me) }, buttons: OK_SKIP(m('Bốc thuốc'), m('Không chữa ai')) }),
     act(g, me, a) {
       if (a.b === 'skip') return true;
       g.picks.doctor = pickN(a, 1, others(g, me))[0];
@@ -333,19 +334,19 @@ const STEPS = {
   },
   girl: {
     ready: (g) => alive(g).some((i) => isBiter(g.players[i])),
-    ask: () => ({ say: 'Bầy sói sắp đi săn. Bạn có dám hé mắt nhìn trộm không? Cứ ba lần thì một lần bị phát hiện.', buttons: [{ k: 'peek', label: 'Hé mắt nhìn trộm' }, { k: 'skip', label: 'Nhắm chặt mắt', ghost: true }] }),
+    ask: () => ({ say: m('Bầy sói sắp đi săn. Bạn có dám hé mắt nhìn trộm không? Cứ ba lần thì một lần bị phát hiện.'), buttons: [{ k: 'peek', label: m('Hé mắt nhìn trộm') }, { k: 'skip', label: m('Nhắm chặt mắt'), ghost: true }] }),
     act(g, me, a) {
       if (a.b !== 'peek') return true;
       const pack = alive(g).filter((i) => isBiter(g.players[i]));
       const w = pack[Math.floor(Math.random() * pack.length)];
       const caught = Math.random() < 1 / 3;
       g.players[me].knows[w] = { role: 'wolf' };
-      note(g, me, `Bạn nhìn trộm thấy ${nm(g, w)} là sói.` + (caught ? ' Bầy sói đã phát hiện ra bạn.' : ''));
-      g.res = { text: `${nm(g, w)} là sói!` + (caught ? ' Nhưng một con sói vừa quay lại nhìn thấy bạn…' : ''), bad: caught };
+      note(g, me, caught ? m`Bạn nhìn trộm thấy ${nm(g, w)} là sói. Bầy sói đã phát hiện ra bạn.` : m`Bạn nhìn trộm thấy ${nm(g, w)} là sói.`);
+      g.res = { text: caught ? m`${nm(g, w)} là sói! Nhưng một con sói vừa quay lại nhìn thấy bạn…` : m`${nm(g, w)} là sói!`, bad: caught };
       if (caught) {
         for (const i of pack) {
           g.players[i].knows[me] = { role: 'girl' };
-          note(g, i, `Bắt quả tang ${nm(g, me)} là Bé tò mò đang nhìn trộm.`);
+          note(g, i, m`Bắt quả tang ${nm(g, me)} là Bé tò mò đang nhìn trộm.`);
         }
       }
       return false;
@@ -358,7 +359,7 @@ const STEPS = {
     ask(g) {
       const ok = bitable(g), n = Math.min(g.kills, ok.length);
       return {
-        say: n > 1 ? 'Sói con đã chết, bầy nổi điên: đêm nay cắn HAI người. Cả bầy phải chọn giống nhau.' : 'Cả bầy phải chọn cùng một người. Chạm vào tên để bỏ phiếu cắn.',
+        say: n > 1 ? m('Sói con đã chết, bầy nổi điên: đêm nay cắn HAI người. Cả bầy phải chọn giống nhau.') : m('Cả bầy phải chọn cùng một người. Chạm vào tên để bỏ phiếu cắn.'),
         pick: { n, ok },
         live: true,
         tags: voteTags(g, g.wolfVotes),
@@ -372,7 +373,7 @@ const STEPS = {
   whitewolf: {
     when: (g) => g.night % 2 === 0,
     ready: (g, me) => others(g, me).some((i) => isBiter(g.players[i])),
-    ask: (g, me) => ({ say: 'Đêm chẵn: bạn có thể lén giết một con sói trong bầy.', pick: { n: 1, ok: others(g, me).filter((i) => isBiter(g.players[i])) }, buttons: OK_SKIP('Giết con sói này', 'Tha đêm nay') }),
+    ask: (g, me) => ({ say: m('Đêm chẵn: bạn có thể lén giết một con sói trong bầy.'), pick: { n: 1, ok: others(g, me).filter((i) => isBiter(g.players[i])) }, buttons: OK_SKIP(m('Giết con sói này'), m('Tha đêm nay')) }),
     act(g, me, a) {
       if (a.b === 'skip') return true;
       g.picks.white = pickN(a, 1, others(g, me).filter((i) => isBiter(g.players[i])))[0];
@@ -381,45 +382,45 @@ const STEPS = {
   },
   wolfseer: {
     ready: (g, me) => others(g, me).length > 0,
-    ask: (g, me) => ({ say: 'Chọn một người để soi vai thật của họ.', pick: { n: 1, ok: others(g, me) }, buttons: OK_SKIP('Soi người này') }),
+    ask: (g, me) => ({ say: m('Chọn một người để soi vai thật của họ.'), pick: { n: 1, ok: others(g, me) }, buttons: OK_SKIP(m('Soi người này')) }),
     act(g, me, a) {
       const t = pickN(a, 1, others(g, me))[0];
       const r = g.players[t].role === 'whitewolf' ? 'wolf' : g.players[t].role;
       g.players[me].knows[t] = { role: r };
-      note(g, me, `Bạn soi thấy ${nm(g, t)} là ${ROLES[r].n}.`);
-      g.res = { text: `${nm(g, t)} là ${ROLES[r].n}`, bad: ROLES[r].side === 'village' };
+      note(g, me, m`Bạn soi thấy ${nm(g, t)} là ${roleName(r)}.`);
+      g.res = { text: m`${nm(g, t)} là ${roleName(r)}##soi`, bad: ROLES[r].side === 'village' };
       return false;
     },
   },
   seer: {
     ready: (g, me) => others(g, me).length > 0,
-    ask: (g, me) => ({ say: 'Chọn một người để soi.', pick: { n: 1, ok: others(g, me) }, buttons: OK_SKIP('Soi người này') }),
+    ask: (g, me) => ({ say: m('Chọn một người để soi.'), pick: { n: 1, ok: others(g, me) }, buttons: OK_SKIP(m('Soi người này')) }),
     act(g, me, a) {
       const t = pickN(a, 1, others(g, me))[0];
       const r = g.players[t].role, bad = (isBiter(g.players[t]) && r !== 'sheepwolf') || r === 'lycan';
       if (r === 'huli') g.picks.exposed = t; // a fox seen by the seer dies at dawn
       g.players[me].knows[t] = { mark: bad ? 'wolf' : 'clear' };
-      note(g, me, `Bạn soi ${nm(g, t)}: ${bad ? 'LÀ SÓI' : 'không phải sói'}.`);
-      g.res = { text: `${nm(g, t)} ${bad ? 'LÀ MA SÓI' : 'không phải sói'}`, bad };
+      note(g, me, bad ? m`Bạn soi ${nm(g, t)}: LÀ SÓI.` : m`Bạn soi ${nm(g, t)}: không phải sói.`);
+      g.res = { text: bad ? m`${nm(g, t)} LÀ MA SÓI` : m`${nm(g, t)} không phải sói`, bad };
       return false;
     },
   },
   cult: {
     ready: (g) => alive(g).some((i) => !g.players[i].cult),
-    ask: (g) => ({ say: 'Chọn một người để lôi kéo vào giáo phái.', pick: { n: 1, ok: alive(g).filter((i) => !g.players[i].cult) }, buttons: OK_SKIP('Lôi kéo', 'Đêm nay nghỉ') }),
+    ask: (g) => ({ say: m('Chọn một người để lôi kéo vào giáo phái.'), pick: { n: 1, ok: alive(g).filter((i) => !g.players[i].cult) }, buttons: OK_SKIP(m('Lôi kéo'), m('Đêm nay nghỉ')) }),
     act(g, me, a) {
       if (a.b === 'skip') return true;
       const t = pickN(a, 1, alive(g).filter((i) => !g.players[i].cult))[0];
       g.players[t].cult = true;
       g.picks.cult = t;
-      note(g, t, `${nm(g, me)} đã lôi kéo bạn vào giáo phái. Từ giờ bạn bỏ phe cũ, chỉ thắng khi mọi người còn sống đều là tín đồ.`);
-      note(g, me, `${nm(g, t)} đã thành tín đồ.`);
+      note(g, t, m`${nm(g, me)} đã lôi kéo bạn vào giáo phái. Từ giờ bạn bỏ phe cũ, chỉ thắng khi mọi người còn sống đều là tín đồ.`);
+      note(g, me, m`${nm(g, t)} đã thành tín đồ.`);
       return true;
     },
   },
   priest: {
     ready: (g, me) => g.water && others(g, me).length > 0,
-    ask: (g, me) => ({ say: 'Bạn có muốn hắt nước thánh không? Trúng sói thì sói chết, hắt nhầm người thì bạn chết.', pick: { n: 1, ok: others(g, me) }, buttons: OK_SKIP('Hắt nước thánh', 'Để dành') }),
+    ask: (g, me) => ({ say: m('Bạn có muốn hắt nước thánh không? Trúng sói thì sói chết, hắt nhầm người thì bạn chết.'), pick: { n: 1, ok: others(g, me) }, buttons: OK_SKIP(m('Hắt nước thánh'), m('Để dành')) }),
     act(g, me, a) {
       if (a.b === 'skip') return true;
       g.picks.water = pickN(a, 1, others(g, me))[0];
@@ -432,10 +433,10 @@ const STEPS = {
     ask(g) {
       const vic = g.picks.wolf || [];
       return {
-        say: vic.length ? `Đêm nay sói cắn ${vic.map((i) => nm(g, i)).join(' và ')}.` : 'Đêm nay sói không cắn ai.',
-        toggles: g.potions.heal ? vic.map((i) => ({ k: 'h' + i, label: 'Dùng bình cứu cho ' + nm(g, i) })) : [],
+        say: vic.length ? m`Đêm nay sói cắn ${both(vic.map((i) => nm(g, i)))}.` : m('Đêm nay sói không cắn ai.'),
+        toggles: g.potions.heal ? vic.map((i) => ({ k: 'h' + i, label: m`Dùng bình cứu cho ${nm(g, i)}` })) : [],
         pick: g.potions.kill ? { n: 1, ok: alive(g), opt: true } : null,
-        info: [g.potions.heal ? (vic.length ? '' : 'Bình cứu còn nguyên.') : 'Bình cứu đã dùng.', g.potions.kill ? 'Bình độc: chạm một người để đầu độc, chạm lại để bỏ chọn.' : 'Bình độc đã dùng.'].filter(Boolean),
+        info: [g.potions.heal ? (vic.length ? '' : m('Bình cứu còn nguyên.')) : m('Bình cứu đã dùng.'), g.potions.kill ? m('Bình độc: chạm một người để đầu độc, chạm lại để bỏ chọn.') : m('Bình độc đã dùng.')].filter(Boolean),
         buttons: [{ k: 'ok', label: 'Xong' }],
       };
     },
@@ -471,7 +472,7 @@ function actorsOf(g, s) {
 function voteTags(g, votes) {
   const tags = {};
   for (const [w, ts] of Object.entries(votes)) for (const t of ts) (tags[t] ||= []).push(nm(g, +w));
-  return Object.fromEntries(Object.entries(tags).map(([t, ws]) => [t, ws.join(', ')]));
+  return Object.fromEntries(Object.entries(tags).map(([t, ws]) => [t, join(ws)]));
 }
 // Wolves and ghouls: the step ends when every living member has made the same choice.
 function groupPick(g, me, s, votes, arr) {
@@ -497,7 +498,7 @@ function startNight(g) {
       if (p.role !== 'drunk' || !p.later) return;
       p.was = 'drunk';
       p.role = p.later;
-      note(g, i, `Bạn tỉnh rượu và nhận ra mình là ${ROLES[p.role].n}: ${ROLES[p.role].d}`);
+      note(g, i, m`Bạn tỉnh rượu và nhận ra mình là ${roleName(p.role)}: ${m(ROLES[p.role].d)}`);
     });
   }
   g.noHunt = g.sick;
@@ -519,7 +520,7 @@ function startNight(g) {
     const i = alive(g).find((j) => isBiter(g.players[j]));
     if (!g.players[i].gummy) {
       g.players[i].gummy = true;
-      note(g, i, 'Bạn là con sói cuối cùng, và với hàm răng này bạn không cắn nổi ai.');
+      note(g, i, m('Bạn là con sói cuối cùng, và với hàm răng này bạn không cắn nổi ai.'));
       cue(g, { k: 'gummy', late: 1 }, [i]);
     }
   }
@@ -545,12 +546,12 @@ function inherit(g, h, from) {
   p.took = g.players.indexOf(from); // an infected heir also has was 'heir', but took over nothing
   p.role = from.role;
   for (const k of ['later', 'debts', 'bet']) if (from[k] != null) p[k] = from[k];
-  note(g, h, `${from.name} đã chết. Bạn thừa kế vai ${ROLES[p.role].n}: ${ROLES[p.role].d}`);
+  note(g, h, m`${from.name} đã chết. Bạn thừa kế vai ${roleName(p.role)}: ${m(ROLES[p.role].d)}`);
   brief(g, h);
-  if (p.debts) note(g, h, `Hai con nợ của bạn: ${names(g, p.debts)}.`);
+  if (p.debts) note(g, h, m`Hai con nợ của bạn: ${names(g, p.debts)}.`);
   const tell = (f, text) => alive(g).forEach((j) => j !== h && f(g.players[j]) && note(g, j, text));
-  if (isBiter(p)) tell(isBiter, `${nm(g, h)} đã nhập bầy.`);
-  if (p.role === 'ghoul') tell((q) => q.role === 'ghoul', `${nm(g, h)} đã thành Ma lai.`);
+  if (isBiter(p)) tell(isBiter, m`${nm(g, h)} đã nhập bầy.`);
+  if (p.role === 'ghoul') tell((q) => q.role === 'ghoul', m`${nm(g, h)} đã thành Ma lai.`);
 }
 
 // The single place where players die: lovers follow each other, a dead cub enrages the pack, an heir or
@@ -577,7 +578,7 @@ function die(g, list) {
         if (!a.alive || a.role !== 'apprentice') return;
         a.was = 'apprentice';
         a.role = 'seer';
-        note(g, j, 'Tiên tri đã chết. Từ đêm nay bạn là Tiên tri mới.');
+        note(g, j, m('Tiên tri đã chết. Từ đêm nay bạn là Tiên tri mới.'));
       });
     }
     if (isBiter(p)) g.players.forEach((a, j) => a.alive && a.role === 'sleeper' && turnWolf(g, j, 'sleeper'));
@@ -585,7 +586,7 @@ function die(g, list) {
   if (out.length) g.quiet = 0;
   return out;
 }
-const deathList = (g, dead) => dead.map((i) => label(g, i) + (g.players[i].heartbreak ? ' (chết theo người yêu)' : '')).join(', ');
+const deathList = (g, dead) => join(dead.map((i) => (g.players[i].heartbreak ? m`${label(g, i)} (chết theo người yêu)` : label(g, i))));
 
 function dawn(g) {
   const pk = g.picks, P = g.players, kill = new Set(), bitten = [];
@@ -599,28 +600,28 @@ function dawn(g) {
     if (pk.trap === t && trapper != null && hunters.length) {
       const w = pickOne(hunters);
       P[trapper].knows[w] = { role: 'wolf' };
-      note(g, trapper, `Bẫy ở nhà ${nm(g, t)} kẹp trúng ${nm(g, w)}: đó là một con sói!`);
+      note(g, trapper, m`Bẫy ở nhà ${nm(g, t)} kẹp trúng ${nm(g, w)}: đó là một con sói!`);
     }
     const p = P[t];
     if (pk.guard === t || safe(t) || pk.heal === t) continue;
     if (p.role === 'tiger' || p.role === 'huli') {
-      note(g, t, 'Sói cắn bạn đêm qua nhưng chẳng làm gì được bạn.');
+      note(g, t, m('Sói cắn bạn đêm qua nhưng chẳng làm gì được bạn.'));
       cue(g, { k: 'shrug', i: t, late: 1 }, [t]);
       continue;
     }
     if (pk.bodyguard === t && bg != null) {
       if (!safe(bg)) {
         kill.add(bg);
-        note(g, bg, `Bạn đã đỡ đòn thay ${nm(g, t)}.`);
+        note(g, bg, m`Bạn đã đỡ đòn thay ${nm(g, t)}.`);
         cue(g, { k: 'took', i: t, late: 1 }, [bg]);
       }
     } else if (pk.infect === t && baseSide(p) === 'village') turnWolf(g, t, 'alpha');
     else if (p.role === 'elder' && !p.hurt) {
       p.hurt = true;
-      note(g, t, 'Bạn bị sói cắn nhưng vẫn sống sót. Lần sau sẽ không may như vậy.');
+      note(g, t, m('Bạn bị sói cắn nhưng vẫn sống sót. Lần sau sẽ không may như vậy.'));
     } else if (p.role === 'wrestler') {
       p.dusk = true;
-      note(g, t, 'Bạn bị sói cắn trọng thương. Bạn chỉ gượng được tới hết ngày hôm nay.');
+      note(g, t, m('Bạn bị sói cắn trọng thương. Bạn chỉ gượng được tới hết ngày hôm nay.'));
     } else if (p.role === 'cursed') turnWolf(g, t, 'cursed');
     else {
       kill.add(t);
@@ -630,26 +631,26 @@ function dawn(g) {
   if (bitten.some((t) => P[t].role === 'plague')) {
     g.sick = true;
     cue(g, { k: 'sick', i: bitten.find((t) => P[t].role === 'plague'), late: 1 }, hunters);
-    for (const w of hunters) note(g, w, 'Con mồi mang dịch bệnh. Đêm mai cả bầy không đi săn được.');
+    for (const w of hunters) note(g, w, m('Con mồi mang dịch bệnh. Đêm mai cả bầy không đi săn được.'));
   }
   const pyro = bitten.find((t) => P[t].role === 'pyro');
   if (pyro != null && hunters.length) {
     const w = pickOne(hunters);
     kill.add(w);
-    note(g, pyro, `Pháo của bạn nổ, kéo theo ${nm(g, w)}.`);
-    note(g, w, 'Con mồi giắt đầy pháo, và pháo đã nổ trúng bạn.');
+    note(g, pyro, m`Pháo của bạn nổ, kéo theo ${nm(g, w)}.`);
+    note(g, w, m('Con mồi giắt đầy pháo, và pháo đã nổ trúng bạn.'));
     cue(g, { k: 'boom', i: w, late: 1 }, [pyro, w]); // only the two who die of it learn how
   }
   for (const t of [pk.white, pk.poison, pk.tiger, pk.stab]) if (t != null && !safe(t)) kill.add(t);
   if (pk.exposed != null) {
     kill.add(pk.exposed);
-    note(g, pk.exposed, 'Mắt thần của Tiên tri đã soi thấy bộ lông cáo của bạn.');
+    note(g, pk.exposed, m('Mắt thần của Tiên tri đã soi thấy bộ lông cáo của bạn.'));
     cue(g, { k: 'exposed', late: 1 }, [pk.exposed]);
   }
   for (const t of pk.ghoul || []) {
     if (safe(t)) continue;
     P[t].dusk = true;
-    note(g, t, 'Bạn tỉnh dậy thấy ruột gan cồn cào: Ma lai đã ghé. Bạn sẽ gục khi trời tối.');
+    note(g, t, m('Bạn tỉnh dậy thấy ruột gan cồn cào: Ma lai đã ghé. Bạn sẽ gục khi trời tối.'));
   }
   if (burned != null) kill.add(burned);
   const dead = die(g, [...kill]);
@@ -659,28 +660,28 @@ function dawn(g) {
   g.lastJail = pk.jail ?? null;
   g.lastRefuge = pk.refuge ?? null;
   g.lastTrap = pk.trap ?? null;
-  const lines = [dead.length ? `Trời sáng. Đêm qua ${deathList(g, dead)} đã chết.` : 'Trời sáng. Đêm qua không ai chết.'];
+  const lines = [dead.length ? m`Trời sáng. Đêm qua ${deathList(g, dead)} đã chết.` : m('Trời sáng. Đêm qua không ai chết.')];
   P.forEach((p, i) => {
     if (!p.alive) return;
-    if (p.role === 'bear') lines.push(neighbours(g, i).some((j) => isBiter(P[j])) ? 'Con gấu của Người dắt gấu gầm gừ dữ dội!' : 'Con gấu của Người dắt gấu nằm im.');
-    if (p.role === 'watchman' && pk.watch != null && i !== pk.watch) note(g, i, g.woke.includes(pk.watch) ? `Nhà ${nm(g, pk.watch)} đêm qua có sáng đèn.` : `Nhà ${nm(g, pk.watch)} đêm qua tối om, không ai thức.`);
+    if (p.role === 'bear') lines.push(neighbours(g, i).some((j) => isBiter(P[j])) ? m('Con gấu của Người dắt gấu gầm gừ dữ dội!') : m('Con gấu của Người dắt gấu nằm im.'));
+    if (p.role === 'watchman' && pk.watch != null && i !== pk.watch) note(g, i, g.woke.includes(pk.watch) ? m`Nhà ${nm(g, pk.watch)} đêm qua có sáng đèn.` : m`Nhà ${nm(g, pk.watch)} đêm qua tối om, không ai thức.`);
     if (p.role === 'insomniac') {
       const nb = neighbours(g, i), woke = nb.filter((j) => g.woke.includes(j));
-      note(g, i, woke.length ? `Có người ngồi cạnh bạn (${nb.map((j) => nm(g, j)).join(' hoặc ')}) đã thức dậy trong đêm.` : `Hai người ngồi cạnh bạn (${nb.map((j) => nm(g, j)).join(', ')}) ngủ yên cả đêm.`);
+      note(g, i, woke.length ? m`Có người ngồi cạnh bạn (${either(nb.map((j) => nm(g, j)))}) đã thức dậy trong đêm.` : m`Hai người ngồi cạnh bạn (${names(g, nb)}) ngủ yên cả đêm.`);
     }
   });
   if (pk.silence != null && P[pk.silence].alive) {
     g.silenced = pk.silence;
-    lines.push(`${nm(g, pk.silence)} bị yểm bùa câm: hôm nay không được nói và không được bỏ phiếu.`);
+    lines.push(m`${nm(g, pk.silence)} bị yểm bùa câm: hôm nay không được nói và không được bỏ phiếu.`);
   }
   if (pk.refuge != null && P[pk.refuge].alive) {
     g.refuge = pk.refuge;
-    lines.push(`${nm(g, pk.refuge)} được mời vào đình: hôm nay không ai bỏ phiếu cho họ được, và họ cũng không bỏ phiếu.`);
+    lines.push(m`${nm(g, pk.refuge)} được mời vào đình: hôm nay không ai bỏ phiếu cho họ được, và họ cũng không bỏ phiếu.`);
   }
-  if (pk.dream != null) lines.push(`Cả làng cùng mơ một giấc mơ, và giấc mơ chỉ vào ${nm(g, pk.dream)}.`);
-  if (cookGone(g)) lines.push('Không còn xôi ăn sáng, cả làng đói: thời gian thảo luận chỉ còn một nửa.');
-  g.news = lines.join(' ');
-  g.log.push(`Đêm ${g.night}: ` + (dead.length ? deathList(g, dead) + ' chết' : 'bình yên'));
+  if (pk.dream != null) lines.push(m`Cả làng cùng mơ một giấc mơ, và giấc mơ chỉ vào ${nm(g, pk.dream)}.`);
+  if (cookGone(g)) lines.push(m('Không còn xôi ăn sáng, cả làng đói: thời gian thảo luận chỉ còn một nửa.'));
+  g.news = join(lines, ' ');
+  g.log.push(dead.length ? m`Đêm ${g.night}: ${deathList(g, dead)} chết` : m`Đêm ${g.night}: bình yên`);
   afterDeaths(g, dead, 'day');
 }
 
@@ -755,47 +756,47 @@ function resolveVote(g) {
   g.hanged = null;
   const spare = (news, log) => {
     g.news = news;
-    g.log.push(`Ngày ${g.night}: ${log}`);
+    g.log.push(m`Ngày ${g.night}: ${log}`);
     closeDay(g, []);
   };
-  if (!(max > 0 && top.length === 1)) return spare(max > 0 ? 'Phiếu bị hoà, hôm nay không ai bị treo cổ.' : 'Làng không treo cổ ai hôm nay.', 'không treo ai');
-  let k = top[0], news = `Làng đã treo cổ ${label(g, k)} với ${max} phiếu.`;
+  if (!(max > 0 && top.length === 1)) return spare(max > 0 ? m('Phiếu bị hoà, hôm nay không ai bị treo cổ.') : m('Làng không treo cổ ai hôm nay.'), m('không treo ai'));
+  let k = top[0], news = m`Làng đã treo cổ ${label(g, k)} với ${max} phiếu.`;
   const second = Math.max(0, ...Object.keys(tally).filter((t) => +t !== k).map((t) => tally[t]));
   if (max - second === 1 && alive(g).some((i) => i !== k && P[i].role === 'monk')) {
     cue(g, { k: 'monk', i: k });
-    return spare(`${nm(g, k)} chỉ hơn đúng một phiếu. Sư cụ đứng ra xin tha, làng đành thôi.`, `${nm(g, k)} được Sư cụ xin tha`);
+    return spare(m`${nm(g, k)} chỉ hơn đúng một phiếu. Sư cụ đứng ra xin tha, làng đành thôi.`, m`${nm(g, k)} được Sư cụ xin tha`);
   }
-  const m = alive(g).find((i) => i !== k && P[i].role === 'martyr' && P[i].pledge === k);
-  if (m != null) {
-    news = `Làng định treo cổ ${nm(g, k)} với ${max} phiếu, nhưng Nghĩa sĩ ${nm(g, m)} bước lên chết thay.`;
-    cue(g, { k: 'martyr', i: m, j: k });
-    k = m;
+  const friend = alive(g).find((i) => i !== k && P[i].role === 'martyr' && P[i].pledge === k);
+  if (friend != null) {
+    news = m`Làng định treo cổ ${nm(g, k)} với ${max} phiếu, nhưng Nghĩa sĩ ${nm(g, friend)} bước lên chết thay.`;
+    cue(g, { k: 'martyr', i: friend, j: k });
+    k = friend;
   }
   const p = P[k];
   if (p.role === 'tanner') {
     p.alive = false;
     g.hanged = k;
-    g.news = `Làng đã treo cổ ${nm(g, k)} với ${max} phiếu. Hắn là Gã chán đời và cười lớn: đó chính là điều hắn muốn!`;
-    g.log.push(`Ngày ${g.night}: treo cổ ${nm(g, k)} (Gã chán đời)`);
+    g.news = m`Làng đã treo cổ ${nm(g, k)} với ${max} phiếu. Hắn là Gã chán đời và cười lớn: đó chính là điều hắn muốn!`;
+    g.log.push(m`Ngày ${g.night}: treo cổ ${nm(g, k)} (Gã chán đời)`);
     return end(g, 'tanner', [k]);
   }
   if (p.role === 'prince' && !p.spared) {
     p.shown = p.spared = true;
-    return spare(`Làng định treo cổ ${nm(g, k)}, nhưng cậu lộ ra là Cậu ấm và được tha lần này.`, `${nm(g, k)} lộ vai Cậu ấm, thoát chết`);
+    return spare(m`Làng định treo cổ ${nm(g, k)}, nhưng cậu lộ ra là Cậu ấm và được tha lần này.`, m`${nm(g, k)} lộ vai Cậu ấm, thoát chết`);
   }
   if (p.role === 'idiot') {
     p.shown = p.mute = true;
-    return spare(`Làng định treo cổ ${nm(g, k)}, nhưng hắn là Thằng khờ nên được tha. Từ nay hắn mất quyền bỏ phiếu.`, `${nm(g, k)} lộ vai Thằng khờ, thoát chết`);
+    return spare(m`Làng định treo cổ ${nm(g, k)}, nhưng hắn là Thằng khờ nên được tha. Từ nay hắn mất quyền bỏ phiếu.`, m`${nm(g, k)} lộ vai Thằng khờ, thoát chết`);
   }
   g.hanged = k;
   g.hung = true;
   if (p.role === 'scholar') {
     for (const [v, t] of g.lastVotes) if (t === k) P[v].shame = g.night + 1;
-    news += ' Đó là Thầy đồ: những ai đã bỏ phiếu cho thầy phải hổ thẹn, ngày mai không được bỏ phiếu.';
+    news = m`${news} Đó là Thầy đồ: những ai đã bỏ phiếu cho thầy phải hổ thẹn, ngày mai không được bỏ phiếu.`;
   }
   const dead = die(g, [k]);
-  g.news = news + (dead.length > 1 ? ` ${deathList(g, dead.slice(1))} chết theo.` : '');
-  g.log.push(`Ngày ${g.night}: treo cổ ${deathList(g, dead)}`);
+  g.news = dead.length > 1 ? m`${news} ${deathList(g, dead.slice(1))} chết theo.` : news;
+  g.log.push(m`Ngày ${g.night}: treo cổ ${deathList(g, dead)}`);
   closeDay(g, dead);
 }
 
@@ -808,8 +809,8 @@ function closeDay(g, dead) {
     g.hung = false;
     const late = die(g, alive(g).filter((i) => g.players[i].dusk));
     if (late.length) {
-      g.news += ` Trời vừa tối, ${deathList(g, late)} gục chết.`;
-      g.log.push(`Cuối ngày ${g.night}: ${deathList(g, late)} chết`);
+      g.news = m`${g.news} Trời vừa tối, ${deathList(g, late)} gục chết.`;
+      g.log.push(m`Cuối ngày ${g.night}: ${deathList(g, late)} chết`);
     }
     if (g.calm >= 2) alive(g).forEach((i) => g.players[i].role === 'tempted' && turnWolf(g, i, 'tempted'));
     dead = [...dead, ...late];
@@ -823,34 +824,37 @@ function closeDay(g, dead) {
 const DAY = {
   reckless: {
     can: (p) => !p.fired,
-    ask: (g, me) => ({ say: 'Bạn có một phát súng duy nhất. Bắn trúng sói thì tốt; bắn nhầm thì chính bạn cũng chết.', pick: { n: 1, ok: others(g, me) }, buttons: [{ k: 'ok', label: 'Nổ súng', need: 1 }] }),
+    ask: (g, me) => ({ say: m('Bạn có một phát súng duy nhất. Bắn trúng sói thì tốt; bắn nhầm thì chính bạn cũng chết.'), pick: { n: 1, ok: others(g, me) }, buttons: [{ k: 'ok', label: m('Nổ súng'), need: 1 }] }),
     act(g, me, a) {
       const x = pickN(a, 1, others(g, me))[0], P = g.players[me];
       P.fired = P.shown = true;
       const hit = isBiter(g.players[x]);
       const dead = die(g, hit ? [x] : [x, me]);
-      g.news = `Xạ thủ liều ${nm(g, me)} rút súng bắn ${label(g, x)}. ` + (hit ? 'Trúng sói, cả làng reo hò!' : 'Bắn nhầm người lành, dân làng nổi giận xử luôn xạ thủ.') + ` Chết: ${deathList(g, dead)}.`;
-      g.log.push(`Ngày ${g.night}: xạ thủ ${nm(g, me)} bắn ${label(g, x)}`);
+      const list = deathList(g, dead);
+      g.news = hit
+        ? m`Xạ thủ liều ${nm(g, me)} rút súng bắn ${label(g, x)}. Trúng sói, cả làng reo hò! Chết: ${list}.`
+        : m`Xạ thủ liều ${nm(g, me)} rút súng bắn ${label(g, x)}. Bắn nhầm người lành, dân làng nổi giận xử luôn xạ thủ. Chết: ${list}.`;
+      g.log.push(m`Ngày ${g.night}: xạ thủ ${nm(g, me)} bắn ${label(g, x)}`);
       afterDeaths(g, dead, 'dayResume');
     },
   },
   martyr: {
     can: (p) => p.pledge == null,
-    ask: (g, me) => ({ say: 'Thầm chọn một người. Hôm nay nếu làng treo cổ đúng họ, bạn chết thay. Không ai biết bạn đã chọn.', pick: { n: 1, ok: others(g, me) }, buttons: [{ k: 'ok', label: 'Thề chết thay', need: 1 }] }),
+    ask: (g, me) => ({ say: m('Thầm chọn một người. Hôm nay nếu làng treo cổ đúng họ, bạn chết thay. Không ai biết bạn đã chọn.'), pick: { n: 1, ok: others(g, me) }, buttons: [{ k: 'ok', label: m('Thề chết thay'), need: 1 }] }),
     act(g, me, a) {
       const x = pickN(a, 1, others(g, me))[0];
       g.players[me].pledge = x;
-      g.players[me].notes.push(`Ngày ${g.night}: Bạn thề chết thay ${nm(g, x)} nếu họ bị treo cổ.`);
+      g.players[me].notes.push(m`Ngày ${g.night}: Bạn thề chết thay ${nm(g, x)} nếu họ bị treo cổ.`);
     },
   },
   crier: {
     can: (p) => !p.used,
-    ask: () => ({ say: 'Gõ mõ thì hôm nay làng bỏ phiếu hai lượt. Chỉ được một lần trong ván, và bạn sẽ lộ vai.', buttons: [{ k: 'ok', label: 'Gõ mõ' }] }),
+    ask: () => ({ say: m('Gõ mõ thì hôm nay làng bỏ phiếu hai lượt. Chỉ được một lần trong ván, và bạn sẽ lộ vai.'), buttons: [{ k: 'ok', label: m('Gõ mõ') }] }),
     act(g, me, a) {
       if (a.b !== 'ok') fail('Hãy bấm Gõ mõ.');
       g.players[me].used = g.players[me].shown = g.extra = true;
-      g.news += ` Cốc! Cốc! Cốc! Thằng mõ ${nm(g, me)} gõ mõ: hôm nay làng bỏ phiếu hai lượt.`;
-      g.log.push(`Ngày ${g.night}: ${nm(g, me)} gõ mõ, bỏ phiếu hai lượt`);
+      g.news = m`${g.news} Cốc! Cốc! Cốc! Thằng mõ ${nm(g, me)} gõ mõ: hôm nay làng bỏ phiếu hai lượt.`;
+      g.log.push(m`Ngày ${g.night}: ${nm(g, me)} gõ mõ, bỏ phiếu hai lượt`);
     },
   },
 };
@@ -913,8 +917,8 @@ function rulesAct(g, pid, a, isHost) {
       if (!okTarget((p, i) => i !== me)) fail('Không chọn được người này.');
       const dead = die(g, [t]);
       g.shotAt = t;
-      g.news += ` Thợ săn ${nm(g, me)} bắn chết ${deathList(g, dead)}.`;
-      g.log.push(`Thợ săn bắn ${deathList(g, dead)}`);
+      g.news = m`${g.news} Thợ săn ${nm(g, me)} bắn chết ${deathList(g, dead)}.`;
+      g.log.push(m`Thợ săn bắn ${deathList(g, dead)}`);
       return afterDeaths(g, dead, g.after);
     }
     default:
@@ -943,24 +947,24 @@ function seenRole(g, me, i) {
   return V.knows[i]?.role || null;
 }
 function markOf(g, me, i) {
-  const V = g.players[me], p = g.players[i], m = [];
+  const V = g.players[me], p = g.players[i], marks = [];
   if (V && i !== me) {
-    if (V.knows[i]?.mark) m.push(V.knows[i].mark === 'wolf' ? 'Sói' : 'Không phải sói');
-    if (g.lovers?.includes(me) && g.lovers.includes(i)) m.push('Người yêu');
-    if (V.cult && p.cult && p.role !== 'cult') m.push('Tín đồ');
+    if (V.knows[i]?.mark) marks.push(V.knows[i].mark === 'wolf' ? m('Sói') : m('Không phải sói'));
+    if (g.lovers?.includes(me) && g.lovers.includes(i)) marks.push(m('Người yêu'));
+    if (V.cult && p.cult && p.role !== 'cult') marks.push(m('Tín đồ'));
   }
-  if (p.mute) m.push('Mất quyền bỏ phiếu');
+  if (p.mute) marks.push(m('Mất quyền bỏ phiếu'));
   if (g.phase === 'day' || g.phase === 'vote') {
-    if (g.silenced === i) m.push('Bị yểm bùa câm');
-    if (g.refuge === i) m.push('Trong đình');
-    if (p.shame === g.night) m.push('Hổ thẹn, không bỏ phiếu');
+    if (g.silenced === i) marks.push(m('Bị yểm bùa câm'));
+    if (g.refuge === i) marks.push(m('Trong đình'));
+    if (p.shame === g.night) marks.push(m('Hổ thẹn, không bỏ phiếu'));
   }
-  return m.join(' · ') || null;
+  return marks.length ? join(marks, ' · ') : null;
 }
 
 function askOf(g, s, me) {
-  const base = { id: s, title: s === 'wolf' ? 'Bầy sói' : ROLES[s].n };
-  if (g.res) return { ...base, say: 'Kết quả chỉ mình bạn thấy:', result: g.res, buttons: [{ k: 'done', label: 'Xong' }] };
+  const base = { id: s, title: s === 'wolf' ? m('Bầy sói') : roleName(s) };
+  if (g.res) return { ...base, say: m('Kết quả chỉ mình bạn thấy:'), result: g.res, buttons: [{ k: 'done', label: 'Xong' }] };
   return { ...base, info: [], toggles: [], buttons: [], ...STEPS[s].ask(g, me) };
 }
 
@@ -989,7 +993,7 @@ function rulesView(g, pid) {
   };
   if (acting) v.ask = askOf(g, s, me);
   const D = dayPower(g, me);
-  if (D) v.dayAsk = { id: P.role, title: ROLES[P.role].n, info: [], toggles: [], ...D.ask(g, me) };
+  if (D) v.dayAsk = { id: P.role, title: roleName(P.role), info: [], toggles: [], ...D.ask(g, me) };
   if (g.phase === 'vote') {
     v.voted = Object.keys(g.votes).length;
     v.voters = voters(g).length;

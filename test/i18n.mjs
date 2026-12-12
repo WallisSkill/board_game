@@ -16,10 +16,8 @@ let bad = 0;
 const fail = (...a) => (bad++, console.log('  FAIL', ...a));
 
 /* ---------- 1 and 2: the sources ---------- */
-// These files join once other work on them is in (Ma Sói's new roles and effects).
-const LATER = ['src/games/werewolf.js'];
 const js = (dir) => readdirSync(new URL(dir, ROOT)).filter((f) => f.endsWith('.js')).map((f) => dir + f);
-const files = [...js('src/'), ...js('src/games/'), ...js('public/')].filter((f) => !LATER.includes(f));
+const files = [...js('src/'), ...js('src/games/'), ...js('public/')];
 const used = new Set(), words = (k) => /\p{L}/u.test(k.replace(/\{\d+\}/g, ''));
 const source = (f) => readFileSync(new URL(f, ROOT), 'utf8');
 for (const f of files) {
@@ -154,6 +152,56 @@ for (let n = 0; n < 160 && bad < 40; n++) {
     for (const p of g.ps) if (!p.bot && k % 4 === 0) look(B.view(g, p.id), 'Bụi Đỏ');
   }
   look(B.view(g, 'h0'), 'Bụi Đỏ');
+}
+// Ma Sói: random roles and random moves, every player looking at every step.
+const W = await import('../src/games/werewolf.js'), { PICKABLE, CORE_WOLVES, PACKISH, NIGHT } = await import('../public/ws-roles.js');
+for (let n = 0; n < 260 && bad < 40; n++) {
+  const size = 6 + (n % 19), roles = { [rnd(CORE_WOLVES)]: 1 };
+  let packish = 1, count = 1;
+  for (const r of PICKABLE.map((r) => [Math.random(), r]).sort((a, b) => a[0] - b[0]).map((x) => x[1])) {
+    const c = r === 'twin' ? 2 : 1;
+    if (roles[r] || count + c > size || (PACKISH.includes(r) && (packish + 1) * 2 >= size)) continue;
+    roles[r] = c;
+    count += c;
+    if (PACKISH.includes(r)) packish++;
+  }
+  const g = W.create(W.cleanOpts({ roles, reveal: n % 3 > 0, dayLen: 60 }), people(size));
+  const act = (i, a, host = true) => {
+    try {
+      W.act(g, 'h' + i, a, host);
+    } catch (e) {
+      refusal(e, 'Ma Sói');
+    }
+  };
+  for (let k = 0; k < 900 && g.phase !== 'end'; k++) {
+    for (let i = 0; i < size; i++) if (k % 5 === 0 || Math.random() < 0.15) look(W.view(g, 'h' + i), 'Ma Sói');
+    if (Math.random() < 0.02) act(rnd([0, 1, 2]), rnd([{ k: 'night', b: 'ok', i: [0] }, { k: 'vote', i: 99 }, { k: 'shoot', i: 1 }, { k: 'day', b: 'x' }, { k: '?' }, { k: 'force' }]), Math.random() < 0.5);
+    if (g.phase === 'reveal') for (let i = 0; i < size; i++) act(i, { k: 'ready' });
+    else if (g.phase === 'night') {
+      const actors = g.players.map((p, i) => i).filter((i) => W.view(g, 'h' + i).ask);
+      if (!actors.length) { act(0, { k: 'force' }); continue; }
+      const ok = W.view(g, 'h' + actors[0]).ask.pick?.ok || [], same = ok.slice().sort(() => Math.random() - 0.5);
+      for (const i of actors) {
+        const v = W.view(g, 'h' + i);
+        if (!v.ask || g.phase !== 'night') break;
+        look(v, 'Ma Sói');
+        const b = rnd(v.ask.buttons?.length ? v.ask.buttons : [{ k: 'ok' }]).k;
+        act(i, { k: 'night', b, i: b === 'skip' ? [] : same.slice(0, v.ask.pick?.n || 0), o: v.ask.toggles?.length && Math.random() < 0.5 ? [v.ask.toggles[0].k] : [] });
+      }
+    } else if (g.phase === 'day') {
+      for (let i = 0; i < size; i++) {
+        const d = g.phase === 'day' && W.view(g, 'h' + i).dayAsk;
+        if (d && Math.random() < 0.5) act(i, { k: 'day', b: 'ok', i: d.pick ? [rnd(d.pick.ok)] : [] });
+      }
+      if (g.phase === 'day') act(0, { k: 'force' });
+    } else if (g.phase === 'vote') {
+      const t = Math.floor(Math.random() * size);
+      for (let i = 0; i < size && g.phase === 'vote'; i++) if (W.view(g, 'h' + i).canVote) act(i, { k: 'vote', i: Math.random() < 0.7 ? t : -1 });
+      if (g.phase === 'vote') act(0, { k: 'force' });
+    } else if (g.phase === 'hunter') act(g.hunter, { k: 'shoot', i: Math.random() < 0.2 ? -1 : Math.floor(Math.random() * size) });
+    else act(0, { k: 'force' });
+  }
+  for (let i = 0; i < size; i++) look(W.view(g, 'h' + i), 'Ma Sói');
 }
 if (missing.size) fail('asked for in English without a text:', [...missing].slice(0, 20));
 console.log(bad ? `${bad} problem(s)` : 'ok: both languages complete');

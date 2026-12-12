@@ -335,8 +335,8 @@ test('information roles read the table correctly', () => {
 
 test('gossip and attendant start with true hints', () => {
   const { g } = game(['wolf', 'seer', 'gossip', 'attendant', ...vill(4)]);
-  check(g.players[2].notes[0].includes('P0'), 'gossip names the wolf among three');
-  check(g.players[3].notes[0].includes('P1'), 'attendant names the seer among two');
+  check(String(g.players[2].notes[0]).includes('P0'), 'gossip names the wolf among three');
+  check(String(g.players[3].notes[0]).includes('P1'), 'attendant names the seer among two');
 });
 
 test('watchman and trapper', () => {

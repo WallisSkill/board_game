@@ -137,7 +137,7 @@ function checkViews(g) {
     v.players.forEach((q, i) => {
       const p = g.players[i];
       if (i === me) return assert(q.role === V.role, 'own role missing');
-      const mark = q.mark || '';
+      const mark = String(q.mark || ''); // a message prints as Vietnamese
       if (/Sói|sói/.test(mark)) assert(is(V, 'seer'), `${V.role} sees a seer mark`);
       if (mark.includes('Người yêu')) assert(lover && g.lovers.includes(i), 'lover mark leaked');
       if (mark.includes('Tín đồ')) assert(V.cult && p.cult, 'cult mark leaked');
@@ -287,9 +287,9 @@ for (let gi = 0; gi < GAMES; gi++) {
   ev('girl caught', g.players.some((p) => Object.values(p.knows).some((k) => k.role === 'girl')));
   ev('cult converted someone', g.players.some((p) => p.cult && p.role !== 'cult'));
   ev('wolfseer saw a role', g.players.some((p) => p.role === 'wolfseer' && Object.keys(p.knows).length));
-  ev('someone died at dusk', g.log.some((x) => x.startsWith('Cuối ngày')));
-  ev('crier called a second vote', g.log.some((x) => x.includes('gõ mõ')));
-  ev('monk saved someone', g.log.some((x) => x.includes('Sư cụ')));
+  ev('someone died at dusk', g.log.some((x) => String(x).startsWith('Cuối ngày')));
+  ev('crier called a second vote', g.log.some((x) => String(x).includes('gõ mõ')));
+  ev('monk saved someone', g.log.some((x) => String(x).includes('Sư cụ')));
   ev('scholar shamed voters', g.players.some((p) => p.shame));
   ev('dream sent', g.players.some((p) => p.dreams));
   ev('creditor or gambler shared a win', g.winners.some((i) => ['creditor', 'bettor'].includes(g.players[i].role)));
