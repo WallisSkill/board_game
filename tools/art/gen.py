@@ -1,6 +1,6 @@
 """Batch SDXL txt2img through the local ComfyUI API.
 
-Usage: python gen.py jobs.json
+Usage: python gen.py jobs.json [--front]     (--front puts redos ahead of what is already queued)
 jobs.json: [{"out": "path.png", "pos": "...", "neg": "...", "seed": 1, "w": 896, "h": 1152,
              "ckpt": "...", "steps": 28, "cfg": 5, "sampler": "euler_ancestral", "sched": "normal"}, ...]
 Skips jobs whose output exists, and does not re-queue a job that is already queued or finished in ComfyUI's history.
@@ -49,7 +49,7 @@ def main():
         os.makedirs(os.path.dirname(j['out']), exist_ok=True)
         if k in known:
             continue
-        req = urllib.request.Request(HOST + '/prompt', json.dumps({'prompt': wf(j)}).encode(), {'Content-Type': 'application/json'})
+        req = urllib.request.Request(HOST + '/prompt', json.dumps({'prompt': wf(j), 'front': '--front' in sys.argv}).encode(), {'Content-Type': 'application/json'})
         with urllib.request.urlopen(req) as r:
             r.read()
         n += 1

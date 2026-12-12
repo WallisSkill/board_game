@@ -3,11 +3,9 @@
 import { MT_IMG } from './art/mien-tay/manifest.js';
 import { loc } from './i18n.js';
 
-// Names changed after the pictures were painted: some keys show the picture that suits their new name better.
+// Names changed after the portraits were painted: four characters show the picture that suits their new name better.
 const SWAP = {
   char: { 'chi-dao': 'mat-ung', 'mat-ung': 'chi-dao', 'co-dan': 'ong-mo', 'ong-mo': 'co-dan' }, // Jesse Jones, Rose Doolan, Greg Digger, Elena Fuente
-  card: { mail: 'coach', coach: 'mail', fire: 'sabot' }, // Stagecoach, Wells Fargo, Brawl
-  event: { rain: 'rail', rail: 'calm', dusk: 'heat', heat: 'sunday' }, // Train Arrival, Lasso, High Noon, The Reverend
 };
 const art = (kind, k) => SWAP[kind]?.[k] || k;
 // decoding=sync: the page is redrawn on every server push, and async decoding would make pictures blink.
