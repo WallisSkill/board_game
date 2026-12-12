@@ -23,6 +23,7 @@ export function defaults() {
 export const ranked = {
   min: 4,
   max: maxPlayers,
+  solo: {}, // one against one is ranked as well (ladder() in src/rank.js)
   opts: (n) => ({ ...defaults(), seats: n }),
   cards: () => CHARS.flatMap((c) => ['hero:' + c.id, ...c.deck.map((d) => `spell:${c.id}/${d.id}`)]),
   fits: (g) => g.pool.length >= g.ps.length && g.pool.every((cid) => CH[cid].deck.reduce((n, d) => n + (g.cut.includes(`${cid}/${d.id}`) ? 0 : d.n), 0) >= 14),

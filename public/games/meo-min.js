@@ -46,6 +46,7 @@ export function defaults() {
 export const ranked = {
   min: 4,
   max: 8,
+  solo: {}, // one against one is ranked as well (ladder() in src/rank.js)
   opts: (n) => ({ ...defaults(), seats: n }),
   cards: () => Object.keys(BASE).map((k) => 'card:' + k),
   fits: (g) => g.ps.every((p) => p.hand.length === HAND + 1) && g.deck.length >= 2 * g.ps.length,

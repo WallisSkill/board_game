@@ -2,7 +2,7 @@
 // and whole ranked games in which people fall asleep or walk out, for all five games.
 // Run: node test/rank.mjs [games]
 import assert from 'node:assert/strict';
-import { nextMatch, changes, penalty, START, GROW, HOLD } from '../src/rank.js';
+import { nextMatch, changes, penalty, ladder, ladders, START, GROW, HOLD } from '../src/rank.js';
 import { playable } from '../src/bans.js';
 import { googleUser } from '../src/google.js';
 import * as uno from '../public/games/colors.js';
@@ -109,8 +109,11 @@ function move(E, g, id) {
     return v.phase === 'vote' ? { k: 'vote', i: rnd([0, 1, 2, 3, -1]) } : { k: 'shoot', i: -1 };
   }
 }
-for (const [name, E] of Object.entries(GAMES)) {
-  const { ranked } = E, ids = ranked.cards(), seen = { left: 0, won: 0, none: 0, ms: 0 };
+assert.deepEqual(ladders(GAMES).map((l) => l.key), ['uno', 'solo-uno', 'bang', 'solo-bang', 'kittens', 'solo-kittens', 'dungeon', 'solo-dungeon', 'wolf'], 'Ma Sói has no solo');
+for (const key of ['solo-wolf', 'solo-', 'constructor', 'solo-constructor', '', undefined, null]) assert.equal(ladder(GAMES, key), null);
+assert.equal(changes([{ elo: 1000 }, { elo: 1000 }], (p, i) => i === 0).size, 2);
+for (const { key, game: name, ranked } of ladders(GAMES)) {
+  const E = GAMES[name], ids = ranked.cards(), seen = { left: 0, won: 0, none: 0, ms: 0 };
   assert.ok(playable(E, []), name);
   assert.equal(new Set(ids).size, ids.length);
   // Any one thing may be banned, and then it is nowhere in the game.
@@ -166,7 +169,7 @@ for (const [name, E] of Object.entries(GAMES)) {
     seen.ms += clock - begun;
     assert.equal(E.nextTick(g), null);
   }
-  console.log(`${name}: ${MANY} ranked games, ${seen.won} with a winner, ${seen.none} without, ${seen.left} times someone left, ${Math.round(seen.ms / MANY / 60000)} minutes each`);
+  console.log(`${key}: ${MANY} ranked games, ${seen.won} with a winner, ${seen.none} without, ${seen.left} times someone left, ${Math.round(seen.ms / MANY / 60000)} minutes each`);
 }
 Date.now = realNow;
 console.log('OK: ranked play');

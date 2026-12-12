@@ -2,6 +2,7 @@
 // #quan-tri; they apply to matches that start afterwards. Rooms among friends are not affected.
 // An id is kind:key, e.g. card:+4, char:ba-rau, hero:rog, spell:rog/d1, role:seer; a game lists its own in ranked.cards().
 import { m as say } from '../public/i18n.js';
+import { ladders } from './rank.js';
 
 export async function allBans(env, GAMES) {
   const { results } = await env.DB.prepare('SELECT game, card FROM bans').all();
@@ -11,10 +12,11 @@ export async function allBans(env, GAMES) {
 }
 export const bansOf = async (env, GAMES, game) => (await allBans(env, GAMES))[game];
 
-// Can every table size still be dealt?
-export function playable({ ranked, create }, ban) {
+// Can every table size still be dealt, on both ladders?
+export function playable(E, ban) {
+  const { create } = E;
   try {
-    for (let n = ranked.min; n <= ranked.max; n++) {
+    for (const { ranked } of ladders({ E })) for (let n = ranked.min; n <= ranked.max; n++) {
       const g = create(ranked.opts(n, ban), Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i })), { ban });
       if (ranked.fits && !ranked.fits(g)) return false;
     }

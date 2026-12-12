@@ -47,6 +47,7 @@ ${ul([
   'Mỗi người rút số lá bằng số máu tối đa của mình (Cảnh sát trưởng có thêm 1 máu nên rút thêm 1 lá).',
   'Chủ phòng bật/tắt bốn bản mở rộng trong phòng chờ: High Noon, Gold Rush, Dodge City (nhân vật), Dodge City (lá bài).',
   'Cảnh sát trưởng đi trước, rồi lần lượt theo chiều kim đồng hồ.',
+  'Rank solo 1v1 không có trong luật gốc: Cảnh sát trưởng đấu với Kẻ cướp. Cảnh sát trưởng không có thêm máu và cũng có thể bị Jail; Kẻ cướp đi sau nên được thêm 1 lá. Beer không có tác dụng vì chỉ có hai người.',
 ])}`,
     },
     {

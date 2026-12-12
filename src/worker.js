@@ -8,7 +8,7 @@ import { m as say } from '../public/i18n.js';
 import * as chat from './chat.js';
 import { serve } from './assets.js';
 import { api, enabled, whoIs, maySit, eloOf, saveResult } from './account.js';
-import { changes, penalty } from './rank.js';
+import { changes, penalty, ladder } from './rank.js';
 import { makeLobby } from './lobby.js';
 
 // Text for players travels as messages (public/i18n.js): each browser turns them into its own language.
@@ -58,7 +58,7 @@ export default {
 
 async function queue(req, env, game) {
   if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
-  if (!GAMES[game]) return new Response('No such game', { status: 404 });
+  if (!ladder(GAMES, game)) return new Response('No such game', { status: 404 });
   const user = enabled(req, env) && (await whoIs(req, env));
   if (!user) return new Response('Sign in first', { status: 401 });
   const headers = new Headers(req.headers);
@@ -132,20 +132,20 @@ export class Room extends DurableObject {
   }
 
   /* ---------- Ranked matches ----------
-   * S.rank: { id, at, over, due, retry } and, on every player, uid and elo, in: they have been here, off: since when
+   * S.rank: { id, ladder, at, over, due, retry } and, on every player, uid and elo, in: they have been here, off: since when
    * the connection is gone, left: they walked out (counts as a loss), free: they left after being knocked out (their
    * result still counts), d: points won or lost. Nobody is host. due: results not yet in the database.
    *   waiting   until all players are here, at most RANK_JOIN; otherwise nobody plays and nothing is counted
    *   playing   until the game has a winner or at most one player is left
    *   over      the result is shown, then the room closes */
-  seat({ code, game, players, ban }) {
+  seat({ code, game, ladder: key = game, players, ban }) {
     const list = players.slice();
     for (let i = list.length - 1; i > 0; i--) { // nobody should read ratings off the seats
       const j = Math.floor(Math.random() * (i + 1));
       [list[i], list[j]] = [list[j], list[i]];
     }
     this.s = {
-      code, game, host: null, g: null, opts: GAMES[game].ranked.opts(list.length, ban), rank: { id: rid(16), ban, at: Date.now(), over: false, due: [] },
+      code, game, host: null, g: null, opts: ladder(GAMES, key).ranked.opts(list.length, ban), rank: { id: rid(16), ladder: key, ban, at: Date.now(), over: false, due: [] },
       players: list.map((p) => ({ id: rid(), token: p.token, name: cleanName(p.name), uid: p.uid, elo: p.elo, in: false, off: null })),
     };
     this.commit();
@@ -153,14 +153,17 @@ export class Room extends DurableObject {
   // The running match this person belongs to, for the queue.
   seatOf(uid) {
     const S = this.s, p = S?.rank && !S.rank.over && S.players.find((x) => x.uid === uid && !x.left && !x.free);
-    return p ? { code: S.code, game: S.game, token: p.token } : null;
+    return p ? { code: S.code, game: S.game, ladder: this.ladder, token: p.token } : null;
+  }
+  get ladder() {
+    return this.s.rank.ladder || this.s.game; // matches from before there were two ladders
   }
 
   walkOut(id) {
     const S = this.s, p = S.players.find((x) => x.id === id);
     if (!p || p.left || p.free) return;
     const bye = (msg) => {
-      for (const [w, pid] of this.socks) if (pid === id) this.dismiss(w, 4001, 'left', { t: 'gone', msg, rank: S.game });
+      for (const [w, pid] of this.socks) if (pid === id) this.dismiss(w, 4001, 'left', { t: 'gone', msg, rank: this.ladder });
     };
     if (S.rank.over) return bye(say('Bạn đã rời phòng.')), void (p.free = true);
     if (S.g && this.E.isOut(S.g, id)) {
@@ -205,7 +208,7 @@ export class Room extends DurableObject {
     this.saving = true;
     try {
       while (R.due.length) {
-        await saveResult(this.env, { match: R.id, game: S.game, at: R.at, ...R.due[0] });
+        await saveResult(this.env, { match: R.id, game: this.ladder, at: R.at, ...R.due[0] });
         R.due.shift();
       }
       R.retry = null;
@@ -327,7 +330,7 @@ export class Room extends DurableObject {
 
   // The end of the room, for everybody in it.
   close(msg) {
-    const S = this.s, again = S?.rank && !S.rank.over ? { rank: S.game, again: true } : S?.rank ? { rank: S.game } : {};
+    const S = this.s, again = S?.rank && !S.rank.over ? { rank: this.ladder, again: true } : S?.rank ? { rank: this.ladder } : {};
     for (const ws of this.ctx.getWebSockets()) this.dismiss(ws, 4001, 'closed', { t: 'gone', msg, ...again });
     if (S?.rank?.due.length) {
       // Results first: the room goes once they are in the database.
@@ -502,7 +505,7 @@ export class Room extends DurableObject {
       host: S.host,
       opts: S.opts,
       players: S.players.map((p) => ({ id: p.id, name: p.name, online: online.has(p.id), ...(S.rank && { elo: p.elo, left: !!p.left, ...(S.rank.over && { won: !!p.won, d: p.d }) }) })),
-      ...(S.rank && { rank: { over: S.rank.over, until: S.g ? null : S.rank.at + RANK_JOIN } }),
+      ...(S.rank && { rank: { ladder: this.ladder, over: S.rank.over, until: S.g ? null : S.rank.at + RANK_JOIN } }),
     };
     for (const [ws, pid] of this.socks) {
       try {
