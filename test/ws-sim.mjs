@@ -71,20 +71,40 @@ function canActByDay(g, i) {
 }
 
 const FORBIDDEN_KEYS = ['"picks"', '"wolfVotes"', '"steps"', '"later"', '"knows"', '"lovers"', '"woke"', '"cult"', '"potions"', '"heartbreak"', '"hurt"',
-  '"ghoulVotes"', '"heirOf"', '"debts"', '"bet"', '"pledge"', '"dusk"', '"jail"', '"sick"', '"noHunt"', '"calm"', '"was"', '"used"', '"hanged"', '"extra"'];
+  '"cues"', '"hint"', '"ghoulVotes"', '"heirOf"', '"debts"', '"bet"', '"pledge"', '"dusk"', '"jail"', '"sick"', '"noHunt"', '"calm"', '"was"', '"used"', '"hanged"', '"extra"'];
 
 const FORBIDDEN = new RegExp(`(${FORBIDDEN_KEYS.join('|')}):`);
 
 // Visual effect events: a secret one may only reach a player it involves.
 const by = (...rs) => (g, V) => rs.some((r) => is(V, r));
+const self = (...rs) => (g, V, me, e) => e.i === me && rs.some((r) => is(V, r));
+const hinted = (r) => (g, V, me, e) => is(V, r) && JSON.stringify(e.list) === JSON.stringify(V.hint);
 const FX_OK = {
   claw: (g, V) => isBiter(V), bite: (g, V) => isBiter(V), white: by('whitewolf'),
-  guard: by('guard', 'doctor', 'bodyguard'), seer: by('seer'), heal: by('witch'), poison: by('witch'),
-  water: by('priest'), silence: by('silencer'), jail: by('jailer'), refuge: by('sexton'), trap: by('trapper'),
-  gorge: by('glutton'), infect: by('alpha'), tiger: by('tiger'), ghoul: by('ghoul'), stab: by('assassin'), dream: by('dreamer'),
+  guard: by('guard', 'doctor'), seer: by('seer'), heal: by('witch'), poison: by('witch'),
+  water: by('priest'), silence: by('silencer'),
   lovers: (g, V, me) => is(V, 'cupid') || g.lovers.includes(me), cult: (g, V, me, e) => is(V, 'cult') || e.i === me,
+  // Announced by the rules with cue(): what the new roles do at night...
+  heir: (g, V, me, e) => is(V, 'heir') && V.heirOf === e.i, bettor: (g, V, me, e) => is(V, 'bettor') && V.bet === e.side,
+  jail: (g, V, me, e) => is(V, 'jailer') || e.i === me, refuge: by('sexton'), bodyguard: by('bodyguard'), trap: by('trapper'),
+  watchman: by('watchman'), gorge: by('glutton'), infect: by('alpha'), tiger: by('tiger'), stab: by('assassin'),
+  'ghoul-claw': by('ghoul'), ghoul: by('ghoul'), warlock: by('warlock'), fortune: by('fortune'), weigher: by('weigher'),
+  geomancer: by('geomancer'), dream: (g, V) => V.role === 'dreamer' && !V.alive,
+  // ...what they find in the morning...
+  'trap-snap': by('trapper'), 'watchman-lit': by('watchman'), wrestler: self('wrestler'), 'ghoul-rot': (g, V, me, e) => e.i === me && V.dusk,
+  shrug: self('tiger', 'huli'), 'fox-seen': self('huli'), 'bodyguard-fall': by('bodyguard'), plague: (g, V) => isBiter(V),
+  // ...roles changing hands...
+  turn: (g, V, me, e) => (e.i === me || isBiter(V) || is(V, 'minion')) && is(g.players[e.i], 'wolf'),
+  'heir-take': (g, V, me, e) => V.heirOf === e.i && (V.role === e.role || V.was === e.role),
+  join: (g, V, me, e) => (e.role === 'ghoul' ? is(V, 'ghoul') : isBiter(V)),
+  // ...and what some know or learn as night falls.
+  gossip: hinted('gossip'), attendant: hinted('attendant'), creditor: hinted('creditor'), 'ghoul-kin': hinted('ghoul'),
+  'plague-rest': (g, V) => isBiter(V) && g.noHunt, toothless: (g, V) => V.role === 'toothless',
+  martyr: (g, V, me, e) => is(V, 'martyr') && V.pledge === e.i,
 };
-const FX_PUBLIC = ['night', 'dawn', 'bear', 'hang', 'shot', 'die', 'win'];
+const FX_PUBLIC = ['night', 'dawn', 'bear', 'hang', 'shot', 'die', 'win', 'pyro', 'sheltered', 'dream-told', 'cook', 'crier', 'martyr-step', 'monk', 'scholar', 'dusk'];
+// Too rare to count on in a few hundred random games; ws-rules.mjs plays each of them on purpose.
+const FX_RARE = ['ghoul-kin', 'plague', 'plague-rest', 'toothless', 'pyro', 'bodyguard-fall', 'fox-seen', 'shrug', 'join', 'heir-take', 'martyr-step', 'cook', 'dream', 'dream-told', 'wrestler', 'trap-snap', 'scholar', 'crier', 'martyr', 'stab', 'infect', 'turn'];
 const fxSeen = {};
 let fxLast; // per game: viewer -> last seq of each list
 function checkFx(g, V, me, v) {
@@ -98,6 +118,7 @@ function checkFx(g, V, me, v) {
       assert(!('to' in e), 'fx names its recipient');
       if (own) assert(FX_OK[e.k]?.(g, V, me, e), `secret fx ${e.k} reached ${me} (${V.role})`);
       else assert(FX_PUBLIC.includes(e.k), `fx ${e.k} sent publicly`);
+      if (e.k === 'pyro') assert(e.i == null && !e.list, 'the firecracker maker is named');
     }
   }
 }
@@ -291,5 +312,5 @@ console.log('winners:', stats.winners);
 console.log('events:', stats.events);
 console.log('roles dealt:', Object.keys(stats.roles).length, 'distinct');
 if (GAMES >= 300) for (const r of Object.keys(ROLES)) if (!stats.roles[r]) throw new Error(`role ${r} never dealt`);
-for (const k of [...Object.keys(FX_OK), ...FX_PUBLIC]) if (GAMES >= 300 && !fxSeen[k]) throw new Error(`fx ${k} never happened`);
+for (const k of [...Object.keys(FX_OK), ...FX_PUBLIC]) if (GAMES >= (FX_RARE.includes(k) ? 2000 : 300) && !fxSeen[k]) throw new Error(`fx ${k} never happened`);
 console.log('fx events seen', fxSeen);

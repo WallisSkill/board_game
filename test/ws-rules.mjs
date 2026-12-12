@@ -613,5 +613,179 @@ test('dreamer speaks after death, twice', () => {
   check(g.phase === 'day', 'no third dream');
 });
 
+/* ---------- Who sees which effect ---------- */
+// Only the moments the rules announce with cue(); the derived scenes (dawn, hang, bite...) are not checked here.
+const CUES = `heir bettor jail refuge bodyguard trap watchman gorge infect tiger stab ghoul-claw ghoul warlock fortune weigher geomancer dream
+  trap-snap watchman-lit wrestler ghoul-rot shrug fox-seen bodyguard-fall plague pyro sheltered dream-told cook martyr crier martyr-step monk
+  scholar dusk turn heir-take join gossip attendant creditor ghoul-kin plague-rest toothless`.split(/\s+/);
+function watch(g) {
+  const last = g.players.map(() => [0, 0]);
+  return () => g.players.map((p, i) => V(g, i).fx.filter((e) => {
+    const k = e.own ? 1 : 0;
+    if (e.seq <= last[i][k]) return false;
+    last[i][k] = e.seq;
+    return CUES.includes(e.k);
+  }));
+}
+// want: { seat: ['kinds'] }; every other seat must have seen nothing new, unless `all` lists public kinds.
+function saw(seen, want, all, msg) {
+  seen.forEach((l, i) => {
+    const got = l.map((e) => e.k).sort().join(), exp = [...(want[i] || []), ...all].sort().join();
+    check(got === exp, `${msg}: seat ${i} saw [${got}], expected [${exp}]`);
+  });
+}
+
+test('effects: opening hints, jail, trap, watchman, ghouls', () => {
+  const { g, night, start, vote } = game(['wolf', 'gossip', 'attendant', 'seer', 'creditor', 'ghoul', 'ghoul', 'jailer', 'trapper', 'watchman', ...vill(6)]);
+  const seen = watch(g);
+  start();
+  saw(seen(), { 1: ['gossip'], 2: ['attendant'], 4: ['creditor'], 5: ['ghoul-kin'], 6: ['ghoul-kin'] }, [], 'night one');
+  night('jailer', 7, { b: 'ok', i: [10] });
+  saw(seen(), { 7: ['jail'], 10: ['jail'] }, [], 'jail');
+  night('trapper', 8, { b: 'ok', i: [11] });
+  night('watchman', 9, { b: 'ok', i: [0] });
+  night('wolf', 0, { i: [11] });
+  night('ghoul', 5, { i: [12] });
+  night('ghoul', 6, { i: [12] });
+  saw(seen(), { 5: ['ghoul-claw', 'ghoul'], 6: ['ghoul-claw', 'ghoul'], 8: ['trap'], 9: ['watchman'] }, [], 'night work');
+  night('seer', 3, { b: 'ok', i: [0] });
+  night('seer', 3, { b: 'done' });
+  saw(seen(), { 8: ['trap-snap'], 9: ['watchman-lit'], 12: ['ghoul-rot'] }, [], 'morning');
+  vote(-1);
+  saw(seen(), {}, ['dusk'], 'nightfall');
+});
+
+test('effects: readings show the same answer as the screen', () => {
+  const { g, night, start } = game(['wolf', 'warlock', 'fortune', 'weigher', 'geomancer', ...vill(5)]);
+  const seen = watch(g);
+  start();
+  night('wolf', 0, { i: [9] });
+  for (const [r, i, t, want] of [['warlock', 1, [0], { ok: false }], ['fortune', 2, [0], { ok: true }], ['weigher', 3, [0, 1], { ok: true }], ['geomancer', 4, [0], { n: 1 }]]) {
+    seen();
+    night(r, i, { b: 'ok', i: t });
+    const s = seen();
+    saw(s, { [i]: [r] }, [], r);
+    for (const [k, v] of Object.entries(want)) check(s[i][0]?.[k] === v, `${r} effect ${k} should be ${v}`);
+    night(r, i, { b: 'done' });
+  }
+});
+
+test('effects: heir, gambler, alpha, sexton, bodyguard', () => {
+  const { g, night, start, vote } = game(['wolf', 'alpha', 'heir', 'bettor', 'sexton', 'bodyguard', 'minion', ...vill(7)]);
+  const seen = watch(g);
+  start();
+  night('heir', 2, { b: 'ok', i: [0] });
+  night('bettor', 3, { b: 'wolf' });
+  night('sexton', 4, { b: 'ok', i: [7] });
+  night('bodyguard', 5, { b: 'ok', i: [8] });
+  for (const w of [0, 1]) night('wolf', w, { i: [9] });
+  saw(seen(), { 2: ['heir'], 3: ['bettor'], 4: ['refuge'], 5: ['bodyguard'] }, [], 'night');
+  night('alpha', 1, { b: 'ok', i: [9] });
+  saw(seen(), { 0: ['turn'], 1: ['infect', 'turn'], 6: ['turn'], 9: ['turn'] }, ['sheltered'], 'a new wolf');
+  vote(0);
+  saw(seen(), { 1: ['join'], 2: ['heir-take'], 9: ['join'] }, [], 'the heir joins the pack');
+});
+
+test('effects: bodyguard falls, tiger and fox shrug, fox is seen', () => {
+  let t = game(['wolf', 'bodyguard', ...vill(5)]), seen = watch(t.g);
+  t.start();
+  t.night('bodyguard', 1, { b: 'ok', i: [3] });
+  seen();
+  t.night('wolf', 0, { i: [3] });
+  saw(seen(), { 1: ['bodyguard-fall'] }, [], 'swap');
+  t = game(['wolf', 'tiger', ...vill(5)]);
+  seen = watch(t.g);
+  t.start();
+  t.night('wolf', 0, { i: [1] });
+  saw(seen(), { 1: ['shrug'] }, [], 'tiger');
+  t = game(['wolf', 'seer', 'huli', ...vill(5)]);
+  seen = watch(t.g);
+  t.start();
+  t.night('wolf', 0, { i: [2] });
+  t.night('seer', 1, { b: 'ok', i: [2] });
+  t.night('seer', 1, { b: 'done' });
+  saw(seen(), { 2: ['shrug', 'fox-seen'] }, [], 'fox');
+});
+
+test('effects: plague, firecrackers, wrestler, toothless, sleeper', () => {
+  let t = game(['wolf', 'seer', 'plague', ...vill(6)]), seen = watch(t.g);
+  t.start();
+  t.night('wolf', 0, { i: [2] });
+  t.night('seer', 1, { b: 'ok', i: [3] });
+  t.night('seer', 1, { b: 'done' });
+  saw(seen(), { 0: ['plague'] }, [], 'infected pack');
+  t.vote(-1);
+  t.sleep();
+  saw(seen(), { 0: ['plague-rest'] }, [], 'resting pack');
+  t = game(['wolf', 'wolf', 'pyro', ...vill(6)]);
+  seen = watch(t.g);
+  t.start();
+  for (const w of [0, 1]) t.night('wolf', w, { i: [2] });
+  saw(seen(), {}, ['pyro'], 'bang');
+  t = game(['wolf', 'toothless', 'sleeper', 'wrestler', ...vill(8)]);
+  seen = watch(t.g);
+  t.start();
+  for (const w of [0, 1]) t.night('wolf', w, { i: [3] });
+  saw(seen(), { 3: ['wrestler'] }, [], 'wounded');
+  t.vote(0);
+  saw(seen(), { 1: ['turn'], 2: ['turn'] }, ['dusk'], 'sleeper wakes');
+  t.sleep();
+  for (const w of [1, 2]) t.night('wolf', w, { i: [11] });
+  t.vote(2);
+  seen();
+  t.sleep();
+  saw(seen(), { 1: ['toothless'] }, [], 'last wolf has no teeth');
+});
+
+test('effects: daytime powers and the ballot', () => {
+  let t = game(['wolf', 'martyr', 'crier', 'cook', ...vill(7)]), seen = watch(t.g);
+  t.start();
+  t.night('wolf', 0, { i: [3] });
+  saw(seen(), {}, ['cook'], 'no more rice');
+  t.A(1, { k: 'day', b: 'ok', i: [4] });
+  saw(seen(), { 1: ['martyr'] }, [], 'a secret pledge');
+  t.A(2, { k: 'day', b: 'ok', i: [] });
+  saw(seen(), {}, ['crier'], 'the gong');
+  t.vote(4);
+  saw(seen(), {}, ['martyr-step'], 'martyr steps up');
+  t = game(['wolf', 'scholar', 'monk', ...vill(6)]);
+  seen = watch(t.g);
+  t.start();
+  t.night('wolf', 0, { i: [8] });
+  t.toVote();
+  [4, 4, 4, 5, 5, -1, -1, -1].forEach((x, i) => t.A(i, { k: 'vote', i: x }));
+  saw(seen(), {}, ['monk'], 'pardon');
+  t.sleep();
+  t.night('wolf', 0, { i: [7] });
+  t.vote(1);
+  const s = seen();
+  saw(s, {}, ['scholar'], 'shame');
+  check(s[0][0].list.length === 6, 'every voter of the scholar is listed');
+});
+
+test('effects: assassin, tiger, glutton, dreamer, tempted', () => {
+  const { g, night, start, vote, sleep } = game(['glutton', 'assassin', 'tiger', 'dreamer', 'tempted', ...vill(12)]);
+  const seen = watch(g);
+  start();
+  night('wolf', 0, { i: [3] });
+  night('glutton', 0, { b: 'skip' });
+  vote(-1);
+  sleep();
+  seen();
+  night('wolf', 0, { i: [10] });
+  night('glutton', 0, { b: 'ok', i: [11] });
+  night('assassin', 1, { b: 'ok', i: [12] });
+  saw(seen(), { 0: ['gorge'], 1: ['stab'] }, [], 'night two');
+  night('dreamer', 3, { b: 'ok', i: [0] });
+  saw(seen(), { 3: ['dream'] }, ['dream-told'], 'a dream');
+  vote(-1);
+  saw(seen(), { 0: ['turn'], 4: ['turn'] }, [], 'tempted');
+  sleep();
+  for (const w of [0, 4]) night('wolf', w, { i: [13] });
+  seen();
+  night('tiger', 2, { b: 'ok', i: [14] });
+  saw(seen(), { 2: ['tiger'] }, [], 'pounce');
+});
+
 console.log(failed ? `${failed} check(s) failed` : 'All rule scenarios passed');
 process.exit(failed ? 1 : 0);
