@@ -26,14 +26,6 @@
   .cm-table{--ry:45%}.cm-table .center{top:64%}
 }
 
-@media (max-width:760px) and (min-height:561px){
-  .cm.playing{padding-inline:8px}
-  .cm-table{--sw:88px;height:clamp(340px,100dvh - 288px - var(--hh),500px);--ry:42%}
-  .cm .cm-table .card.lg{width:70px}.cm .cm-table :is(.back,.dface){width:58px}.cm-table .back span{font-size:13px;padding:3px 8px}
-  .cm .cm-table .center{gap:10px}.cm-table .nx{display:none}
-  .cm-table[data-n="7"],.cm-table[data-n="8"]{--sw:88px}
-  .cm-table[data-n="9"],.cm-table[data-n="10"]{--sw:72px}
-}
 @media (max-width:760px),(max-height:560px){
   .cm-table .opp{display:block;text-align:center;padding:5px 4px;border-radius:14px}
   .cm-table .opp .ava{width:28px;height:28px;font-size:14px;margin:0 auto}
@@ -81,9 +73,6 @@
   .playing .msg{position:absolute;top:-38px;left:calc(50% - 10px);right:170px;height:32px;min-height:0;max-width:none;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12.5px;line-height:16px;text-align:left;z-index:6}
   .cm .dock>.ctl :is(.btn,.ghost){min-height:38px;padding:4px 12px;font-size:14px}
 }
-/* Upright phones: one quiet reminder that the table is roomier sideways. */
-.turnhint{display:none}
-@media (max-width:480px) and (orientation:portrait){.playing .turnhint{display:block;text-align:center;font-size:13px;color:var(--mut);margin:8px 0 0}}
 /* Sideways in a browser that keeps its bars: about 280px of height is left (an iPhone in Safari). */
 @media (max-height:345px) and (orientation:landscape){
   .cm-table{--sw:108px;--ry:33%}

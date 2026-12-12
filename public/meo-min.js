@@ -1,6 +1,6 @@
 // Mèo Nổ client: lobby options, the table view and its clicks. app.js passes its helpers in init().
 // Effects live in meo-min-fx.js, pictures in meo-min-art.js, card texts in meo-min-cards.js.
-import { seatVars, layHand, turnHint } from './seats.js';
+import { seatVars, tableVars, layHand, moreBtn, moreBox } from './seats.js';
 import { CARDS, GHOSTS, PACKS, comboOf } from './meo-min-cards.js';
 import { cardFace, ghostCard, backFace, catFace, ghostFace, moveIcon, PIECE, SEATS } from './meo-min-art.js';
 import { playFx } from './meo-min-fx.js';
@@ -211,13 +211,13 @@ export function view() {
 
   queueMicrotask(() => after(v));
   return `<section class="band mm playing${v.dark ? ' dark' : ''}${lay.attr}><div class="wrap">
-   <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} mèo · ${v.bombs} bom trong ${v.deck} lá`}</span>${netBadge()}</div>
+   <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} mèo · ${v.bombs} bom trong ${v.deck} lá`}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <p class="msg mm-msg" aria-live="polite">${esc(v.msg)} ${now}</p>
-   <div class="mm-table${v.dir < 0 ? ' rev' : ''}" data-n="${n}"><div class="mm-loop" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="98" rx="49" ry="49" pathLength="240"/></svg></div>${middle(v)}${peek}${seats}</div>
-   ${ctl.length ? `<div class="ctl mm-ctl${v.react?.can ? ' hot' : ''}">${ctl.join('')}</div>` : ''}${turnHint()}
+   <div class="mm-table${v.dir < 0 ? ' rev' : ''}" data-n="${n}" style="${tableVars(n)}"><div class="mm-loop" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="98" rx="49" ry="49" pathLength="240"/></svg></div>${middle(v)}${peek}${seats}</div>
+   ${ctl.length ? `<div class="ctl mm-ctl${v.react?.can ? ' hot' : ''}">${ctl.join('')}</div>` : ''}
    ${over}
-   <div class="mm-cols"><div class="mm-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>${bin ? `<div class="mm-binlist"><h3>${t`Trong chồng bỏ`}</h3><ul>${bin}</ul></div>` : ''}</div>
-   ${isHost() && v.phase === 'play' ? `<div class="ctl" style="margin-top:14px">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}
+   ${moreBox(`<div class="mm-cols"><div class="mm-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>${bin ? `<div class="mm-binlist"><h3>${t`Trong chồng bỏ`}</h3><ul>${bin}</ul></div>` : ''}</div>
+   ${isHost() && v.phase === 'play' ? `<div class="ctl" style="margin-top:14px">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}`)}
   </div>
   ${v.choice ? choiceBox(v, U) : ''}${U.want ? wantBox(v, U) : ''}
   <div class="mm-hand" aria-label="${t`Bài của bạn`}">${hand}</div>

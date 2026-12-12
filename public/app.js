@@ -6,7 +6,7 @@ import { cardFx, cardFxReset } from './fx-cards.js';
 import * as MT from './mien-tay.js';
 import * as MM from './meo-min.js';
 import * as DM from './dungeon.js';
-import { seatVars, layHand, turnHint } from './seats.js';
+import { seatVars, tableVars, layHand } from './seats.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
 import { langSwitch } from './lang-switch.js';
@@ -269,7 +269,7 @@ function cmOpts(R, host) {
    ${tg('catchCall', t('Bắt lỗi quên hô UNO'), t('Quên hô UNO thì người khác được bấm bắt lỗi, phạt rút 2. Tắt thì tự phạt.'))}
    <ol class="rules">${modeRules(o).map((r) => `<li>${r}</li>`).join('')}</ol>`;
 }
-const netBadge = () => S.room?.solo ? '' : `<span class="net">${S.net === 'on' ? t('Đã kết nối') : S.net === 'connecting' ? t('Đang kết nối…') : t('Mất kết nối, đang thử lại…')}</span>`;
+const netBadge = () => S.room?.solo ? '' : `<span class="net ${S.net}">${S.net === 'on' ? t('Đã kết nối') : S.net === 'connecting' ? t('Đang kết nối…') : t('Mất kết nối, đang thử lại…')}</span>`;
 
 /* ---------- Ma Sói ---------- */
 import { lobbyHTML, nightScene, dayAskPanel, notesHTML, revealNotes, endTitle, wsClick } from './ws-ui.js';
@@ -331,7 +331,7 @@ function cmView() {
   const host = isHost();
   return `<section class="band cm playing${dark ? ' night' : ''}${lay.attr}><div class="wrap">
    <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span>` : ''}${netBadge()}</div>
-   <div class="cm-table" data-n="${n}"><div class="cm-felt" aria-hidden="true"></div><div class="opps">${opps}</div>
+   <div class="cm-table" data-n="${n}" style="${tableVars(n)}"><div class="cm-felt" aria-hidden="true"></div><div class="opps">${opps}</div>
    <div class="center">
     <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : `<span class="back"><span>${t`Rút`}</span></span>`}${t`${v.deck} lá`}${v.deckBack ? `<span class="peek">${t`Rút · thấy mặt sau`}</span>` : ''}</button>
     <div class="now">${cardHTML(v.top, 'tabindex="-1" aria-disabled="true"', 'lg' + dk)}<span class="chip"><i style="background:var(--${v.color})"></i>${t`Màu ${CN[v.color]}`}</span>${n > 2 ? `<span class="nx">${t`Sau bạn: ${esc(nextName)}`}</span>` : ''}</div>
@@ -339,7 +339,7 @@ function cmView() {
    <p class="msg" aria-live="polite">${esc(v.msg)} ${v.phase !== 'play' ? '' : v.turn === me ? `<span class="mehint">${t`Đến lượt bạn.`}</span>` : t`Lượt của ${esc(v.ps[v.turn].name)}…`}</p>
    ${meOut && v.phase === 'play' ? `<div class="outme">${t`Bạn ôm từ ${v.limit} lá nên đã bị loại. Ở lại xem ván kết thúc nhé.`}</div>` : ''}
    <div class="dock">${myTurn && v.pending ? `<div class="pending"><b>${t`Bạn bị phạt rút ${v.pending.n} lá.`}</b> ${v.rules?.stack ?? v.o.stack ? t('Đè bằng lá rút đang sáng, hoặc:') : ''}<div class="ctl">${B('take', t`Rút ${v.pending.n} lá`, { cls: 'btn' })}${v.pending.canChallenge ? B('challenge', t`Thách thức ${esc(v.ps[v.pending.by].name)}`, { cls: 'btn say1' }) : ''}</div></div>` : ''}
-   <div class="ctl">${v.vuln === me ? B('say', t('UNO!'), { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', t`Bắt lỗi ${esc(v.ps[v.vuln].name)} quên hô UNO!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', t('Hô UNO'), { cls: 'btn say1' }) : ''}${v.said && myTurn ? `<span class="chip">${t`Đã hô UNO`}</span>` : ''}${myTurn && v.drawn != null ? B('pass', t('Bỏ lượt'), { cls: 'ghost' }) : ''}${host ? B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : ''}</div></div>${turnHint()}
+   <div class="ctl">${v.vuln === me ? B('say', t('UNO!'), { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', t`Bắt lỗi ${esc(v.ps[v.vuln].name)} quên hô UNO!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', t('Hô UNO'), { cls: 'btn say1' }) : ''}${v.said && myTurn ? `<span class="chip">${t`Đã hô UNO`}</span>` : ''}${myTurn && v.drawn != null ? B('pass', t('Bỏ lượt'), { cls: 'ghost' }) : ''}${host ? B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : ''}</div></div>
   </div>
   <div class="hand" aria-label="${t`Bài của bạn`}">${hand}</div>
   ${S.ui.pick != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn màu`}"><h2>${t`Chọn màu mới`}</h2><div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="col" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
@@ -363,7 +363,11 @@ function render() {
   else if (!S.view) html = S.room.rank ? rank.waitView(GAMES[S.room.game].cls) : lobbyView();
   else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : cmView();
   if (S.route === 'room') html += rank.early();
+  const at = document.querySelector('.more')?.scrollTop || 0;
   $app.innerHTML = html;
+  const more = document.querySelector('.more');
+  if (!more || document.querySelector('.mt-ask,.mm-ask,.dm-ask')) document.body.classList.remove('more-open');
+  else more.scrollTop = at;
   rank.header();
   rank.seen();
   document.body.dataset.phase = (S.route === 'room' && S.view?.phase) || '';
@@ -486,6 +490,9 @@ function onClick(e) {
   if (a.startsWith('dm-')) return DM.click(a, b);
   if (a.startsWith('rk-')) return rank.click(a, b);
   switch (a) {
+    case 'more':
+      document.body.classList.toggle('more-open');
+      return b.dataset.v && document.querySelector('.more ' + b.dataset.v)?.scrollIntoView();
     case 'create': {
       if (!saveName()) return;
       const game = S.game, go = () => { S.create = game; location.hash = 'phong-' + newCode(); };

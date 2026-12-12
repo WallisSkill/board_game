@@ -1,0 +1,159 @@
+/* Phones held upright. Top to bottom: a slim header, the others in a U around the cards (--gc, --gr, --rows and --mid come
+   from seats.js), you, your buttons, your hand. The table takes whatever height is left. What a wide screen shows below
+   the table waits in a sheet (.more). The doubled .playing outweighs the games' own style sheets. */
+.morebtn,.moreend,.moreshade{display:none}
+@media (max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait){
+  /* Header */
+  body:has(.playing) .top{--top:44px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));min-height:44px;gap:8px}
+  body:has(.playing) .top .logo{display:none}
+  body:has(.playing) .top .where{display:block;margin-right:auto;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-indent:-10px}
+  body:has(.playing) .top .langs{margin-left:0}
+  body:has(.playing) .top .langs button{min-height:28px;min-width:30px;padding:0 6px}
+  body:has(.playing) .top #guide{flex:none;width:36px;min-height:36px;padding:0;font-size:0}
+  body:has(.playing) .top #guide::after{content:"?";font-size:17px}
+  body:has(.playing) #acct{display:none}
+  body:has(.playing) #chatb{width:36px;min-height:36px}
+
+  /* The column */
+  .band.playing.playing{--hh:calc(var(--hw,80px)*1.4);padding:6px 8px calc(var(--hh) + 16px);min-height:calc(100dvh - 44px);display:flex}
+  .band.playing.playing>.wrap{flex:1;min-width:0;max-width:560px;display:flex;flex-direction:column;gap:6px}
+  .band.playing.playing .status{margin:0;gap:4px 10px;font-size:13px;flex-wrap:nowrap;white-space:nowrap;min-height:32px;overflow:hidden}
+  .band.playing.playing .status>b{display:none}
+  .band.playing.playing .status>span{overflow:hidden;text-overflow:ellipsis}
+  .band.playing.playing .status .net{margin:0}
+  .band.playing.playing .status .net.on{font-size:0;width:10px;height:10px;border-radius:50%;background:#5ad19a;flex:none}
+  .band.playing.playing .morebtn{display:block;flex:none;min-height:32px;padding:3px 12px;font-size:13px}
+  .band.playing.playing .status>:not(.morebtn)+.morebtn{margin-left:auto}
+  .band.playing.playing .msg{font-size:14px;line-height:1.35;min-height:2.7em;margin:0 auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+
+  /* Your buttons, always in sight right above your cards. Their place is kept while it is not your turn. */
+  .band.playing.playing :is(.mt-ctl,.mm-ctl,.dock){position:sticky;bottom:calc(var(--hh) + 12px);left:auto;right:auto;z-index:5;margin:0;padding:0;gap:6px;min-height:44px;align-items:center;flex-wrap:wrap}
+  .band.playing.playing>.wrap:not(:has(>:is(.mt-ctl,.mm-ctl,.dock,.ctl,.dm-me)))::after{content:"";height:44px;flex:none}
+  .band.playing.playing :is(.mt-ctl,.mm-ctl,.dock) :is(.btn,.ghost,.chip){min-height:42px;padding:5px 13px;font-size:14px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+  .band.playing.playing :is(.mt-ctl,.mm-ctl) .chip{min-height:32px;font-size:12.5px;padding:3px 10px}
+  .band.playing.playing :is(.mt-ctl,.mm-ctl) :is(.mt-help,.mm-help){flex:1 1 180px;max-width:none;font-size:13px;line-height:1.3;padding:5px 10px;border-radius:12px;background:rgba(0,0,0,.45);text-align:left}
+  .band.mt .mt-ctl .ghost{background:#3a140e}.band.mm .mm-ctl .ghost{background:#0d323c}
+  .band.playing.playing .aims{flex:1 1 100%}
+  .band.mm .mm-ctl:has(.aims) .mm-help{display:none} /* the buttons say it */
+  /* BANG! can have many: one row that slides, with "End turn" held at its right end. */
+  .band.mt.playing.playing .mt-ctl:not(:has(.mt-help)){flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -8px;padding:0 8px}
+  .band.mt .mt-ctl:not(:has(.mt-help))>*{flex:none}
+  .band.mt .mt-ctl:not(:has(.mt-help))>:first-child{margin-left:auto}
+  .band.mt .mt-ctl:not(:has(.mt-help))>:last-child{margin-right:auto;position:sticky;right:0}
+  .band.playing.playing .mt-ctl .aims:has(:nth-child(3)){display:none}
+
+  /* Your hand stands clear of the edge; prompts sit on top of it. */
+  .band.playing.playing>:is(.hand,.mt-hand,.mm-hand,.dm-hand){height:calc(var(--hh) + 40px);padding:0}
+  .band.playing.playing:not(.stacked)>:is(.hand,.mt-hand,.mm-hand,.dm-hand)>*{--cw:var(--hw);width:var(--hw);transform:translateY(calc(var(--dy) + 6%)) rotate(var(--a))}
+  .band.playing.playing:not(.stacked)>:is(.mt-hand,.mm-hand,.dm-hand)>.sel{transform:translateY(calc(var(--dy) - 10%)) rotate(var(--a))}
+  .band.playing.playing :is(.mt-ask,.mm-ask,.dm-ask,.dm-help){bottom:calc(var(--hh) + 14px);max-height:calc(100dvh - var(--hh) - 70px);overflow:auto}
+
+  /* The table */
+  .band.playing.playing :is(.mt-table,.mm-table,.cm-table){flex:1 0 auto;height:auto;width:100%;max-width:none;margin:0;display:grid;gap:5px 6px;grid-template:repeat(var(--rows),auto) auto/repeat(3,minmax(0,1fr));align-items:center}
+  .band.playing.playing .cm-table .opps{display:contents}
+  .band.playing.playing :is(.mts,.mms,.opp){position:relative;left:auto;top:auto;transform:none;width:100%;grid-area:var(--gr)/var(--gc)}
+  .band.playing.playing :is(.mts,.mms).me{grid-area:calc(var(--rows) + 1)/1/auto/4}
+  .band.playing.playing :is(.mt-mid,.mm-mid,.center){position:relative;left:auto;top:auto;transform:none;grid-area:var(--mid);width:auto;max-width:none;margin:0;justify-self:center}
+
+  /* BANG! */
+  .band.mt .mt-felt{inset:4% 14% 14%;border-width:8px;border-radius:44%}
+  .band.mt .mts{padding:5px 6px;text-align:left}
+  .band.mt .mts .who{display:grid;grid-template-columns:34px minmax(0,1fr);gap:5px}
+  .band.mt .mts .who>:is(svg,img){width:34px;height:34px;margin:0}
+  .band.mt .mts .who .rb{position:absolute;top:-9px;right:-9px}
+  .band.mt .mts .nm b{font-size:12.5px;display:block}
+  .band.mt .mts .nm .ch{font-size:10.5px}
+  .band.mt .mts .hp{justify-content:flex-start;margin:3px 0 1px}.band.mt .mts .hp i{width:7px;height:11px}
+  .band.mt .status>span:not(.me-role,.net){display:none}
+  .band.mt .mts:not(.me){display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 6px;align-items:center}
+  .band.mt .mts:not(.me) :is(.who,.meta){grid-column:1/-1}
+  .band.mt .mts:not(.me) .eqs{grid-area:2/2;margin:0;justify-content:flex-end}
+  .band.mt .mts:not(.me) .hp{margin:0}
+  .band.mt .mts .meta{font-size:11px;line-height:1.3}
+  .band.mt .eqs{justify-content:flex-start;margin-top:3px;gap:2px}
+  .band.mt .mts.me{display:grid;grid-template-columns:minmax(0,1.2fr) auto;gap:2px 12px;align-items:center;padding:5px 12px 5px 6px}
+  .band.mt .mts.me .who{grid-row:1/3}.band.mt .mts.me .who>:is(svg,img){width:40px;height:40px}.band.mt .mts.me .who{grid-template-columns:40px minmax(0,1fr)}
+  .band.mt .mts.me .who .rb{top:-10px;right:auto;left:-10px}
+  .band.mt .mts.me .nm b{font-size:14px}.band.mt .mts.me .nm .ch{font-size:12px}
+  .band.mt .mts.me .hp{margin:0;justify-content:flex-end}.band.mt .mts.me .meta{font-size:12px;text-align:right}
+  .band.mt .mts.me .eqs{grid-column:1/-1;margin:2px 0 0}.band.mt .mts.me .mteq{padding-right:6px}.band.mt .mts.me .mteq span{display:inline}
+  .band.mt .mts.shake{animation-name:upshake}
+  .band.mt .mteq svg{width:14px;height:14px}
+  .band.mt .mt-mid{gap:4px 8px}.band.mt .mt-mid .pile{font-size:11px;gap:2px}.band.mt :is(.mtback,.mtslot,.mt-mid .mtc.sm){width:42px;--cw:42px}
+  .band.mt .mtev{width:100%;max-width:170px;padding:3px 6px;border-width:2px}.band.mt .mtev :is(img,svg){display:none}
+  .band.mt .mt-round{font-size:11.5px;line-height:1}
+  .band.mt .mt-ctl:has(.mt-help) .chip{display:none}
+
+  /* Exploding Kittens */
+  .band.mm .mms{--av:clamp(40px,7.6dvh,62px)}
+  .band.mm .mms.me{display:flex;justify-content:center;align-items:center;gap:8px;--av:44px}
+  .band.mm .mms.me .mm-nm{margin:0}.band.mm .mms.me .mm-bits{margin:0}.band.mm .mms.me .mm-left{position:static}
+  .band.mm .mm-loop{inset:3% 10% 15%}
+  .band.mm .mm-mid{z-index:3;gap:6px 10px}.band.mm .mm-mid small{white-space:nowrap}.band.mm .mm-bin small{font-size:11px}
+  .band.mm .mm-react{position:absolute;bottom:-6px;max-width:200px;min-width:150px;font-size:13px;padding:5px 10px 6px}.band.mm .mm-react>b{font-size:14px}
+  .band.mm .mm-peek{top:0}.band.mm .mm-peek .mmc.xs{--cw:36px}
+  .band.mm .mm-hissb{font-size:20px}
+
+  /* UNO */
+  .band.cm.playing.playing.playing{--hh:calc(var(--hw,80px)*1.5)}
+  .band.cm .cm-felt{inset:6% 12%;border-radius:40%}
+  .band.cm .opp{padding:3px 4px}
+  .band.cm .status{min-height:0}
+  .band.cm .center{gap:8px;align-items:start;font-size:12px}
+  .band.cm .center .card.lg{width:62px}.band.cm .center :is(.back,.dface){width:52px}.band.cm .center .back span{font-size:12px;padding:2px 7px}
+  .band.cm .center .chip{white-space:nowrap;padding:3px 8px;font-size:12px;gap:5px}.band.cm .center .nx{display:none}
+  .band.cm .dock{display:flex;justify-content:center}
+  .band.cm .dock>.pending{width:100%;padding:8px 12px;font-size:14px}
+
+  /* Dungeon Mayhem keeps its arc: at most five others. */
+  .band.dm .dm-table{flex:1 0 270px;height:auto}
+  .band.dm .dm-me{flex:none}
+
+  /* The sheet */
+  .band.playing.playing .more{position:fixed;inset:auto 0 0;z-index:9;max-height:78dvh;overflow:auto;overscroll-behavior:contain;padding:52px 12px max(18px,env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#24121d;box-shadow:0 -14px 50px rgba(0,0,0,.6);transform:translateY(105%);visibility:hidden;transition:transform .22s ease,visibility .22s}
+  .band.playing.playing .moreshade{display:block;position:fixed;inset:0;z-index:8;background:rgba(10,3,8,.6);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
+  .more-open .band.playing.playing .more{transform:none;visibility:visible}
+  .more-open .band.playing.playing .moreshade{opacity:1;visibility:visible}
+  .band.playing.playing .moreend{display:block;position:absolute;top:8px;right:12px;width:38px;min-height:38px;padding:0;font-size:22px;line-height:1}
+  .band.playing.playing .more :is(.mt-log,.mm-log,.dm-log){max-height:34dvh}
+  .band.playing.playing .more .mt-cols{margin-top:0}
+  .band.playing.playing .more .mtitem{max-width:none;width:100%}
+}
+/* Ma Sói: the whole scene on one screen, and what you have to press never below it. */
+@media (max-width:760px) and (orientation:portrait){
+  .ws .status{flex-wrap:nowrap;white-space:nowrap;gap:4px 12px;margin-bottom:10px;font-size:14px}
+  .ws .status .net.on{font-size:0;width:10px;height:10px;border-radius:50%;background:#5ad19a;flex:none}
+  .band.ws{padding-block:14px 24px}
+  .ws .scene{padding:16px 14px}
+  .ws .scene .say{font-size:17px;margin:6px auto 14px}
+  .ws .scene .acts{position:sticky;bottom:8px;z-index:3;margin-top:12px}
+  .ws .scene .acts .ghost{background:#141a3a}
+  .ws .scene .btn:disabled{opacity:1;background:#7d4a44;color:#d9b9ae}
+  .ws .scene .rolecard{padding:14px}
+  .ws .scene .rolecard>svg{width:auto;height:min(29dvh,300px);max-width:100%}
+  .ws .rolecard h2{margin:4px 0}.ws .rolecard p{font-size:15px;line-height:1.4}
+  .ws .picks{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ws .pick{min-height:46px;padding:8px 12px;overflow:hidden;text-overflow:ellipsis}
+  .ws .scene .roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ws .roster div{padding:6px 8px;min-width:0}.ws .roster span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+/* Tall phones have room for bigger faces and letters. */
+@media (max-width:760px) and (min-height:760px) and (orientation:portrait){
+  .band.mt .mts{padding:8px}
+  .band.mt .mts .who{grid-template-columns:42px minmax(0,1fr)}.band.mt .mts .who>:is(svg,img){width:42px;height:42px}
+  .band.mt .mts .nm b{font-size:13.5px}.band.mt .mts .nm .ch{font-size:11.5px}.band.mt .mts .meta{font-size:12px}
+  .band.mt .mts.me .who{grid-template-columns:52px minmax(0,1fr)}.band.mt .mts.me .who>:is(svg,img){width:52px;height:52px}.band.mt .mts.me .nm b{font-size:16px}
+  .band.mt :is(.mtback,.mtslot,.mt-mid .mtc.sm){width:54px;--cw:54px}.band.mt .mtev b{font-size:14px}.band.mt .mtev small{font-size:11px}
+  .band.mm .mm-mid .mmc.sm{--cw:62px}.band.mm .mm-slot{width:62px}
+  .band.cm .opp .ava{width:34px;height:34px;font-size:16px}.band.cm .center .card.lg{width:76px}.band.cm .center :is(.back,.dface){width:62px}
+}
+/* Short phones, or a browser that keeps all its bars. */
+@media (max-width:760px) and (max-height:620px) and (orientation:portrait){
+  .band.playing.playing{padding-top:4px}
+  .band.playing.playing>.wrap{gap:4px}
+  .band.playing.playing .msg{min-height:1.35em;-webkit-line-clamp:1}
+  .band.playing.playing :is(.mt-table,.mm-table,.cm-table){gap:3px 5px}
+  .band.mt .mts.me .eqs{margin:0}
+  .band.dm .dm-table{flex-basis:230px}.band.dm .dm-me .dm-medal{--md:64px}
+}
+@keyframes upshake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}

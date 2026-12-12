@@ -177,28 +177,6 @@
   .mm-ask{padding:10px 12px 8px}.mm-ask p{font-size:16px;margin-bottom:8px}
   .mm-peek .mmc.xs{--cw:40px}.mm-peek small{font-size:11px}
 }
-@media (max-width:760px) and (min-height:561px){
-  .mm.playing{padding-inline:8px;padding-bottom:210px}
-  .mm-table{height:clamp(450px,61dvh,560px);--rx:calc(50% - 46px)}
-  .mms{top:calc(48% + var(--y)*var(--ry,41%))}
-  .mm-table[data-n="8"],.mm-table[data-n="9"],.mm-table[data-n="10"]{height:clamp(490px,65dvh,580px)}
-  :is(.mm-table[data-n="8"],.mm-table[data-n="9"],.mm-table[data-n="10"]) .mms{--sw:80px;--av:46px}
-  .mm-loop{inset:11% 10%}
-  .mm-peek{top:21%}.mm-peek .mmc.xs{--cw:34px}
-  .mm-react{font-size:13px;bottom:-8px;max-width:210px;min-width:150px;padding:5px 10px 6px}.mm-react>b{font-size:14px}
-  .mm.playing .status{margin-bottom:6px;font-size:13px;gap:8px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}.mm.playing .status b{display:none}
-  .mm .mm-msg{font-size:13.5px;line-height:1.35;min-height:2.7em;margin:0 auto}
-  /* Your buttons float just above your cards. */
-  .mm-ctl{position:fixed;left:8px;right:8px;bottom:84px;z-index:5;margin:0;gap:6px}
-  .mm-ctl :is(.btn,.ghost,.chip){min-height:42px;padding:6px 14px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
-  .mm-ctl .ghost{background:#0d323c}
-  .mm-ctl .mm-hissb{font-size:20px}
-  .mm-help{padding:7px 12px;border-radius:12px;background:#0d323c;font-size:13.5px;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.45)}
-  .mm-ask{bottom:84px}
-  .mm-row .mmc{--cw:60px}.mm-row{gap:6px}
-  .mm-hand .mmc{--cw:82px}
-}
-
 /* A phone on its side: the table fills the screen, you sit in the corner behind your hand. */
 @media (max-height:560px) and (orientation:landscape){
   .mm.playing{padding:4px max(8px,env(safe-area-inset-right)) 120px max(8px,env(safe-area-inset-left))}
