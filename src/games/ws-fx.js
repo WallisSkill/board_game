@@ -48,7 +48,7 @@ function derive(g, b, me, a, R) {
     // A fresh `knows` entry is a fresh look, even at someone already checked before.
     for (const [t, k] of Object.entries(P[me].knows || {})) {
       if (k === B[me].knows[t]) continue;
-      if (k.mark) tell([me], { k: 'seer', i: +t, wolf: k.mark === 'Sói' });
+      if (k.mark) tell([me], { k: 'seer', i: +t, wolf: !!g.res?.bad });
       else if (P[me].role === 'wolfseer') tell([me], { k: 'look', i: +t, role: k.role });
       else if (P[me].role === 'girl') {
         const caught = !!g.res?.bad;

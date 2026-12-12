@@ -3,6 +3,8 @@
 // This file has the engine and the main scenes; fx-ws-scenes.js has the scenes for single roles and moments.
 // Each event plays once by seq; whatever was already in the list when the page joined is skipped.
 // Effects run on a fixed layer above the page, so re-renders underneath never cut them off.
+// Captions are translated with the Vietnamese sentence as the key: one whole sentence per string or template,
+// only names and numbers in ${}, built inside the function that plays the scene.
 // Painted art: an id listed in public/img/fx/manifest.js replaces the SVG drawing of that piece; the rest stay SVG.
 //   Backdrops (opaque, fill the screen, calm in the middle): night (no moon), dawn (no sun), lynch (gallows),
 //     win_wolf, win_village, win_other (tanner, cult or a draw); cardback (5:7)
@@ -143,7 +145,7 @@ const guard = (v, e) => stage('guard', `<div class="wfx-mid"><div class="wfx-hol
   await hold(1500);
 });
 
-const seer = (v, e) => stage('seer', `<div class="wfx-mid"><div class="wfx-flip"><div class="wfx-in"><div class="wfx-face bk" style="${bgimg('cardback', '#0000,#0000')}">${has('cardback') ? '' : icon('seer')}</div>${card(v, e.i, 'wfx-face fr ' + (e.wolf ? 'bad' : 'good'))}</div></div><p class="wfx-cap ${e.wolf ? 'bad' : 'good'}">${nameOf(v, e.i)} ${e.wolf ? 'LÀ MA SÓI' : 'không phải sói'}</p></div>`, async (st, q) => {
+const seer = (v, e) => stage('seer', `<div class="wfx-mid"><div class="wfx-flip"><div class="wfx-in"><div class="wfx-face bk" style="${bgimg('cardback', '#0000,#0000')}">${has('cardback') ? '' : icon('seer')}</div>${card(v, e.i, 'wfx-face fr ' + (e.wolf ? 'bad' : 'good'))}</div></div><p class="wfx-cap ${e.wolf ? 'bad' : 'good'}">${e.wolf ? `${nameOf(v, e.i)} LÀ MA SÓI` : `${nameOf(v, e.i)} không phải sói`}</p></div>`, async (st, q) => {
   await A(q('.wfx-flip'), [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], 350);
   await W(350);
   await A(q('.wfx-in'), [{ transform: 'rotateY(0)' }, { transform: 'rotateY(180deg)' }], { duration: 900, easing: 'cubic-bezier(.5,0,.3,1)' });
@@ -207,7 +209,7 @@ async function showDead(q, qa) {
   }
 }
 
-const dawn = (v, e) => stage(`dawn${has('dawn') ? ' img' : ''}`, `<div class="wfx-dark"></div><div class="wfx-warm" style="${bgimg('dawn', 'rgba(40,12,40,.1),rgba(40,12,40,.6)', '50% 0')}"></div><div class="wfx-col"><div class="wfx-sun">${pic('sun') || SUN}</div><h2 class="wfx-big">Trời sáng</h2><p class="wfx-sub">${e.dead.length ? 'Đêm qua làng mất ' + (e.dead.length > 1 ? e.dead.length + ' người' : 'một người') + '…' : 'Đêm qua không ai chết.'}</p>${deadRow(v, e.dead, e.hb)}</div>`, async (st, q, qa) => {
+const dawn = (v, e) => stage(`dawn${has('dawn') ? ' img' : ''}`, `<div class="wfx-dark"></div><div class="wfx-warm" style="${bgimg('dawn', 'rgba(40,12,40,.1),rgba(40,12,40,.6)', '50% 0')}"></div><div class="wfx-col"><div class="wfx-sun">${pic('sun') || SUN}</div><h2 class="wfx-big">Trời sáng</h2><p class="wfx-sub">${e.dead.length > 1 ? `Đêm qua làng mất ${e.dead.length} người…` : e.dead.length ? 'Đêm qua làng mất một người…' : 'Đêm qua không ai chết.'}</p>${deadRow(v, e.dead, e.hb)}</div>`, async (st, q, qa) => {
   A(q('.wfx-dark'), [{ opacity: 1 }, { opacity: 0 }], { duration: 1600, delay: 300 });
   A(q('.wfx-warm'), [{ opacity: 0 }, { opacity: 1 }], { duration: 1600, delay: 300 });
   if (has('dawn')) A(q('.wfx-warm'), TILT, { duration: 2600, easing: 'cubic-bezier(.3,.1,.2,1)' });
@@ -392,7 +394,7 @@ const CSS = `
 .wfx-row .dead{opacity:0}
 .wfx-scr{position:absolute;inset:4%;pointer-events:none}.wfx-scr svg{width:100%;height:100%}
 .wfx-scr path,.wfx-claw path,.wfx-cclaw path,.wfx-slash path{fill:none;stroke:#b3001b;stroke-width:7;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 3px rgba(0,0,0,.6))}
-.wfx-tag{position:absolute;left:50%;top:38%;translate:-50% 0;padding:3px 12px;border-radius:8px;background:#b3001b;color:#fff;font:800 16px "Baloo 2",sans-serif;opacity:0;white-space:nowrap}
+.wfx-tag{position:absolute;left:50%;top:38%;translate:-50% 0;padding:3px 12px;border-radius:8px;background:#b3001b;color:#fff;font:800 16px "Baloo 2",sans-serif;opacity:0;width:max-content;max-width:112%;line-height:1.15;text-align:center}
 .hang,.shot,.bite,.guard,.seer,.witch,.spell,.bear{background:rgba(6,8,26,.78)}
 .bite{background:rgba(40,2,10,.8)}.witch{background:rgba(22,6,32,.78)}.shot{background:rgba(26,10,4,.8)}
 /* claw and bite */

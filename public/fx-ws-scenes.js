@@ -33,7 +33,7 @@ const CSS = `
 .mx-side{right:-42%;bottom:10%;width:66%;aspect-ratio:1}.mx-side.l{right:auto;left:-42%}
 .mx-hat{left:50%;bottom:86%;width:calc(var(--cw)*.74);height:calc(var(--cw)*.74);margin-left:calc(var(--cw)*-.37)}
 .mx-badge{position:absolute;right:-12px;bottom:-10px;min-width:54px;padding:4px 10px;border-radius:999px;background:#b3001b;color:#fff;font:800 26px/1.2 "Baloo 2",sans-serif;box-shadow:0 4px 14px #000}
-.mx-stamp{position:absolute;left:50%;top:62%;translate:-50% 0;padding:3px 12px;border-radius:8px;background:#b3001b;color:#fff;font:800 16px "Baloo 2",sans-serif;white-space:nowrap}
+.mx-stamp{position:absolute;left:50%;top:62%;translate:-50% 0;padding:3px 12px;border-radius:8px;background:#b3001b;color:#fff;font:800 16px/1.15 "Baloo 2",sans-serif;width:max-content;max-width:122%;text-align:center}
 .mx-leaf{position:absolute;left:50%;top:46%;width:30px;height:30px;margin:-15px}
 /* several player cards side by side */
 .mx-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:min(92vw,560px)}
@@ -152,7 +152,7 @@ export function makeScenes(K) {
     }, '<div class="mx-beam"></div>'),
 
     // Kẻ mất ngủ: eyes open in the dark; footsteps pass the neighbours, or everybody snores.
-    awake: (v, e) => scene('', `<div class="mx-eyes"><div>${ART.eyes}</div><div>${ART.eyes}</div></div>${row(v, e.nb)}<div class="mx-steps">${e.up ? Array.from({ length: 6 }, () => `<i>${ART.foot}</i>`).join('') : '<i class="mx-z">z</i><i class="mx-z">z</i><i class="mx-z">Z</i>'}</div>`, e.up ? `Đêm qua có người cạnh bạn đã thức dậy: ${e.nb.map((i) => b(v, i)).join(' hoặc ')}` : `${names(v, e.nb)} ngủ yên cả đêm`, async (st, q, qa) => {
+    awake: (v, e) => scene('', `<div class="mx-eyes"><div>${ART.eyes}</div><div>${ART.eyes}</div></div>${row(v, e.nb)}<div class="mx-steps">${e.up ? Array.from({ length: 6 }, () => `<i>${ART.foot}</i>`).join('') : '<i class="mx-z">z</i><i class="mx-z">z</i><i class="mx-z">Z</i>'}</div>`, e.up ? `Đêm qua có ít nhất một người thức dậy trong số: ${names(v, e.nb)}` : `${names(v, e.nb)} ngủ yên cả đêm`, async (st, q, qa) => {
       await Promise.all(qa('.mx-eyes>div').map((el) => A(el, [{ transform: 'scaleY(.04)' }, { transform: 'scaleY(1)', offset: 0.35 }, { transform: 'scaleY(.1)', offset: 0.5 }, { transform: 'scaleY(1)' }], 900)));
       qa('.mx-row .wfx-hold').forEach((el, k) => fadeIn(el, 350, k * 120));
       if (e.up) qa('.mx-row .wfx-card').forEach((el) => glow(el, '255,209,102', 1400));
@@ -215,7 +215,7 @@ export function makeScenes(K) {
     }),
 
     // Sói con is dead: red eyes open all around and the dark shakes.
-    rage: (v, e) => scene('', `<div class="mx-top">${e.i == null ? '' : one(v, e.i, '<span class="mx-badge">×2</span>')}</div>`, `Sói con ${e.i == null ? '' : b(v, e.i)} đã chết! Đêm tới bầy cắn HAI người`, async (st, q, qa) => {
+    rage: (v, e) => scene('', `<div class="mx-top">${one(v, e.i, '<span class="mx-badge">×2</span>')}</div>`, `Sói con ${b(v, e.i)} đã chết! Đêm tới bầy cắn HAI người`, async (st, q, qa) => {
       await fadeIn(q('.wfx-card'), 300);
       A(q('.wfx-card'), [{ filter: 'none' }, { filter: 'grayscale(.85) brightness(.7)' }], 500);
       A(q('.mx-badge'), [{ opacity: 0 }, { opacity: 0 }], 10);
