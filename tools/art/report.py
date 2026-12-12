@@ -17,7 +17,19 @@ EXTRA = {
         'wood and gold cooled to moonlight) with Pillow; no new generation'},
 }
 # touched up by post.py: report the prompt of the picture it started from
-BASE = {'raw/wfx/night_nomoon.png': ('raw/a_village_night_2.png', 'moon painted out'),
+EXTRA.update({
+    'raw/wfx3/trap_i_4_0.74.png': {'seed': 4, 'ckpt': 'animagine', 'pos': 'img2img over a drawn shape (guide.py), denoise 0.74: metal hunting trap, steel jaws '
+        'with sharp triangular teeth, worn scratched steel, rust stains, warm orange rim light, black background, dark fantasy, painterly'},
+    'raw/wfx3/infect_i_1_0.6.png': {'seed': 1, 'ckpt': 'animagine', 'pos': 'img2img over a drawn shape (guide.py), denoise 0.6: glowing red bite mark, puncture '
+        'wounds, red glowing cracks, magic curse mark, embers, black background, dark fantasy, painterly'},
+    'raw/wfx3/jail_i_2_0.72.png': {'seed': 2, 'ckpt': 'animagine', 'pos': 'img2img over a drawn shape (guide.py), denoise 0.72: iron prison bars, thick vertical '
+        'steel bars, big golden padlock in the middle, rusty scratched metal, black background, dark fantasy, painterly'},
+})
+BASE = {'raw/wfx3/stab_cut.png': ('raw/wfx3/stab_2.png', 'cut out'),
+        'raw/wfx3/tiger_cut.png': ('raw/wfxa/claw_22.png', 'mirrored and turned orange'),
+        'raw/wfx3/gorge_cut.png': ('raw/wfx3/gorge_2.png', 'dark fur lifted'),
+        'raw/wfx3/ghoul_cut.png': ('raw/wfx3/ghoul_2.png', 'brightened'),
+        'raw/wfx/night_nomoon.png': ('raw/a_village_night_2.png', 'moon painted out'),
         'raw/wfxb/moon_cut.png': ('raw/wfx/moon_21.png', 'disc cut out, dark areas lifted, halo added'),
         'raw/wfxb/sun_cut.png': ('raw/wfxb/sun_34.png', 'core cut out and faded'),
         'raw/wfxc/shield_cut.png': ('raw/wfxc/shield_42.png', 'luminous inner shield cut out, glow added'),

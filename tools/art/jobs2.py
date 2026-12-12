@@ -45,6 +45,16 @@ KINDS = {
     'swhite': (1024, 1024, 'fantasy storybook game item illustration, hand painted, bold clean outline, isolated on a plain flat white background, '
                'simple silhouette, whole object visible with wide margins, centered',
                'people, hands, landscape, frame, border, ornament, cropped, dark background, '),
+    'vn': (896, 1152, 'solo, modest clothing, upper body, portrait, looking at viewer, night, full moon, moonlight, old vietnamese village background, '
+           'thatched houses, bamboo, warm paper lanterns, dark fantasy, painterly, soft rim light, deep blue shadows',
+           'book, open book, kimono, hakama, katana, torii, bad anatomy, bad hands, extra fingers, missing fingers, extra arms, deformed, cropped head, '
+           'cleavage, large breasts, revealing clothes, multiple views, nsfw, modern clothes, sci-fi, '),
+    'vnplain': (896, 1152, 'solo, modest clothing, upper body, portrait, looking at viewer, night, full moon, moonlight, old vietnamese village background, '
+           'thatched houses, bamboo, warm paper lanterns, dark fantasy, painterly, soft rim light, deep blue shadows',
+           'hood, veil, turban, headscarf, hat, book, open book, kimono, hakama, katana, torii, bad anatomy, bad hands, extra fingers, missing fingers, extra arms, deformed, cropped head, '
+           'cleavage, large breasts, revealing clothes, multiple views, nsfw, modern clothes, sci-fi, '),
+    'vnbeast': (896, 1152, 'no humans, animal focus, night, full moon, moonlight, old village at the forest edge, bamboo, dark fantasy, painterly, '
+                'soft rim light, deep blue shadows', 'book, human, 1girl, 1boy, deformed, extra legs, clothes, '),
     'sevent': (832, 1216, 'wild west, vintage western illustration, painterly, dramatic, highly detailed', ''),
     'wfull': (1344, 768, 'no humans, scenery, old west, wild west frontier town main street at sundown, painterly, storybook '
               'illustration, highly detailed, wide shot', PEOPLE_NEG),
@@ -289,6 +299,80 @@ G['mtfix2'] = [  # Bụi Đỏ touch-ups: three gun cards that looked alike, and
     ('w1', 'sobj', 'two small pocket pistols crossed in an X shape, dark blued steel, pearl white grips'),
     ('w2', 'sobj', 'a long barrel silver revolver with floral engraving lying in a red velvet lined open wooden case'),
     ('home', 'sfull', 'dusty wild west frontier street at red sundown, wooden saloon with swinging doors and porch, cactus, water barrels, plain wooden walls without any signs, long shadows, vintage western illustration'),
+]
+
+G['vnrole'] = [  # 33 more Ma Sói roles, Vietnamese village and folklore -> ROLE_IMG
+    ('attendant', 'vn', '1boy, child, servant boy, two small hair buns, double bun, simple brown tunic, carrying a wooden tea tray, bright curious eyes'),
+    ('gossip', 'vn', '1girl, old woman, wrinkled cheerful granny, headscarf, brown blouse, holding a small tea cup, clay teapot, sly knowing smile, tea stall'),
+    ('fortune', 'vn', '1boy, old man, blind fortune teller, round dark glasses, black turban, thin goatee, holding a small plate with ancient coins'),
+    ('weigher', 'vn', '1girl, young woman, holding up brass balance scales, weighing scale, serious fair expression, dark green tunic, hair tied back'),
+    ('geomancer', 'vn', '1boy, old man, long grey beard, black turban, holding a round wooden feng shui compass with glowing needle, dark blue robe'),
+    ('watchman', 'vn', '1boy, adult man, village night watchman, conical straw hat, holding up a lantern, wooden staff, alert eyes, short beard'),
+    ('trapper', 'vn', '1boy, adult man, rugged trapper, headband, fur vest, rope over shoulder, holding an iron jaw trap, scar on cheek'),
+    ('dreamer', 'vn', '1girl, gentle ghost woman, translucent, pale glowing skin, long flowing white hair, white dress, drifting mist and clouds, floating sparkles, soft sad smile, closed eyes'),
+    ('bodyguard', 'vn', '1boy, young soldier, small conical red hat with tassel, old fashioned guard uniform, red sash, holding a long spear, loyal determined look'),
+    ('jailer', 'vn', '1boy, big stern man, bald, thick mustache, dark vest, holding a large iron ring of keys, prison bars in background'),
+    ('martyr', 'vn', '1boy, noble young hero, calm resolute face, white headband, white tunic, hand on chest, stepping forward, wind blowing hair, dawn light on face'),
+    ('assassin', 'vn', '1boy, masked assassin, black cloth mask over mouth, black hood, holding a thin dagger, sharp cold eyes, crouching in shadow'),
+    ('pyro', 'vn', '1boy, young man, firecracker maker, strings of red firecrackers draped over shoulders, sparks, soot on cheeks, excited grin'),
+    ('plague', 'vn', '1boy, sick pale villager, wrapped in a grey blanket, sunken tired eyes, greenish skin, sweat, shivering, sickly mist'),
+    ('crier', 'vn', '1boy, town crier, small wooden slit drum, holding a wooden mallet, shouting, open mouth, patched brown clothes, headscarf'),
+    ('sexton', 'vn', '1boy, dignified old man, keeper of a village temple, black turban, red ceremonial robe, holding incense sticks, incense smoke, temple gate behind'),
+    ('scholar', 'vn', '1boy, old teacher, long white beard, black turban, black gauze robe, holding a calligraphy brush, sheet of paper, gentle strict face'),
+    ('monk', 'vn', '1boy, kind elderly buddhist monk, shaved head, long white eyebrows, brown robe, wooden prayer beads, hands together, warm smile'),
+    ('cook', 'vn', '1girl, cheerful middle-aged woman, street food seller, headscarf, conical straw hat on back, steaming bamboo basket of sticky rice, steam, rosy cheeks'),
+    ('heir', 'vn', '1boy, young man, elegant silk tunic, holding a rolled document with a red wax seal, uncertain ambitious look, short black hair'),
+    ('wrestler', 'vn', '1boy, huge muscular wrestler, broad shoulders, sleeveless vest, red waist sash, topknot, crossed arms, proud grin'),
+    ('tempted', 'vn', '1boy, villager, half of the face in deep shadow with glowing yellow eye and wolf fang, other half normal human, torn expression, brown tunic'),
+    ('warlock', 'vn', '1boy, old tribal sorcerer, face paint, feather and bone necklace, holding a gnarled wooden staff with glowing green gem, sinister smile'),
+    ('creditor', 'vn', '1boy, fat greedy moneylender, thin mustache, rich brocade robe, abacus, strings of ancient coins, smug smile'),
+    ('bettor', 'vn', '1boy, young gambler, messy hair, loose open collar shirt, tossing dice, dice in the air, reckless grin'),
+    ('ghoul', 'vn', '1girl, eerie pale woman, very long black hair covering part of the face, glowing pale green eyes, white old dress, green mist, unsettling smile, ghost'),
+    ('huli', 'vn', '1girl, fox spirit in human form, white fox ears, white fox tails behind her, elegant red and white silk dress, golden eyes, enchanting smile, foxfire'),
+    ('tiger', 'vnbeast', 'tiger, majestic old tiger, scarred face, white whiskers, glowing amber eyes, face close-up, looking at viewer'),
+    ('sheepwolf', 'vnbeast', 'wolf hiding under a fluffy white sheepskin, wolf in sheep clothing, wool hood over a grey wolf head, sly yellow eyes, toothy smirk'),
+    ('alpha', 'vnbeast', 'wolf, huge black alpha wolf, battle scars over one eye, thick mane, glowing red eyes, snarling, standing on a rock, pack of wolves behind'),
+    ('glutton', 'vnbeast', 'very fat round wolf, chubby brown wolf, drooling, tongue out, big belly, hungry eyes, holding a bone, funny'),
+    ('toothless', 'vnbeast', 'old grey wolf, elderly, thin scruffy fur, cloudy eyes, toothless open mouth, gums, droopy ears, tired'),
+    ('sleeper', 'vnbeast', 'wolf curled up asleep, sleeping wolf, closed eyes, covered with snow, snowflakes, winter, peaceful'),
+]
+G['vnrole2'] = [  # redo: the object each role is known for, weighted up
+    ('weigher', 'vn', '1girl, young woman, (holding balance scale:1.4), (brass weighing scales with two hanging pans:1.4), scales in front of chest, serious fair expression, green tunic, hair tied back'),
+    ('geomancer', 'vn', '1boy, old man, grey topknot hair, long grey beard, (holding a large round compass:1.4), (golden luopan disc with rings and needle:1.3), compass in front of chest, dark blue robe'),
+    ('jailer', 'vn', '1boy, big stern man, bald, thick mustache, dark vest, (holding a big ring of iron keys:1.4), (keys:1.3), raised hand, iron prison bars behind'),
+    ('pyro', 'vn', '1boy, young man, (strings of red firecrackers hanging around neck:1.4), (bundle of firecrackers:1.3), dynamite, lit fuse, sparks, soot on cheeks, excited grin, sleeveless brown vest'),
+    ('plague', 'vn', '1boy, sick man, very pale skin, dark circles under eyes, (wrapped in a thick blanket:1.3), shivering, sweat, messy black hair, holding a steaming bowl, weak, sad'),
+    ('crier', 'vn', '1boy, middle-aged man, mustache, headscarf, (beating a small drum:1.3), (holding drum and drumstick:1.3), shouting, open mouth, patched brown clothes'),
+    ('sexton', 'vn', '1boy, old man, short white beard, grey hair, black flat round hat, red ceremonial robe, (holding three burning incense sticks with both hands:1.3), incense smoke, red temple gate behind'),
+    ('monk', 'vn', '1boy, (very old man:1.4), (elderly, wrinkled face:1.3), bald, long white eyebrows, white beard, buddhist monk, brown robe, big wooden prayer beads, palms together, warm smile, closed eyes'),
+    ('heir', 'vn', '1boy, young man, elegant dark silk tunic, (holding a rolled letter with a red wax seal:1.4), (scroll:1.2), uncertain ambitious look, black hair'),
+    ('tempted', 'vn', '1boy, (half human half wolf face:1.4), split face, left half werewolf with grey fur and glowing yellow eye and fang, right half normal sad young man, brown tunic'),
+    ('creditor', 'vn', '1boy, fat middle-aged man, greedy moneylender, thin mustache, round black hat, rich gold brocade robe, (holding a handful of gold coins:1.4), (pile of coins:1.2), smug smile'),
+    ('sheepwolf', 'vnbeast', '(wolf wearing a sheep costume:1.4), (white curly sheep wool hood and fleece over its back:1.3), small sheep ears on the hood, grey wolf face peeking out, sly yellow eyes, toothy smirk'),
+    ('toothless', 'vnbeast', '(old wolf:1.3), grey and white muzzle, thin ragged patchy fur, half-closed tired eyes, wrinkles, droopy ears, sunken cheeks, closed mouth, sitting, wooden walking stick beside it'),
+]
+G['vnrole3'] = [
+    ('fortune', 'vnplain', '1boy, old man, blind fortune teller, small round black sunglasses, grey hair in a topknot, thin long goatee, plain brown tunic, (holding a plate with ancient square-holed coins:1.3), mysterious smile'),
+    ('jailer', 'vnplain', '1boy, big stern man, bald, thick black mustache, dark vest, (holding one huge old iron key:1.4), (key:1.4), keyring, iron prison bars behind'),
+]
+G['wfx3b'] = [
+    ('trap', 'swhite', 'antique foothold animal trap, open round steel jaws with sharp sawteeth, flat spring levers on both sides, short chain, top three-quarter view, engraving illustration'),
+    ('trapc', 'swhite', 'cartoon steel bear trap, open jaws like a mouth full of pointed metal teeth, grey iron, game icon'),
+    ('infect', 'fxb', 'glowing red oval bite wound mark, ring of red puncture holes, teeth marks, red glowing cracks spreading outwards'),
+]
+G['wfx3'] = [  # emblems and win backdrops for those roles -> FX_IMG
+    ('jail', 'swhite', 'a small heavy iron prison gate with thick vertical bars and one big old padlock in the middle'),
+    ('refuge', 'fxb', 'glowing golden temple gate, east asian temple entrance with curved roof, warm holy light streaming out of the open door, symmetrical'),
+    ('trap', 'fxb', 'iron bear trap with sharp jagged teeth snapping shut, metal jaws, sparks'),
+    ('trapb', 'swhite', 'a hunting leg-hold trap, two curved steel jaws with big triangular teeth standing open, short chain'),
+    ('gorge', 'fxb', 'wolf mouth close-up, wide open jaws, huge sharp white fangs, red glowing throat, only the mouth'),
+    ('infect', 'fxb', 'glowing red bite mark, two curved rows of tooth punctures, red venom veins spreading, magic curse mark'),
+    ('ghoul', 'fxb', 'ghostly green hand reaching out, spectral glowing skeletal hand with long fingers, green mist'),
+    ('stab', 'swhite', 'a single slim curved dagger flying diagonally, blade pointing to the lower left, wrapped handle, thin silver motion lines'),
+    ('dream', 'fxb', 'glowing crescent moon resting on a fluffy blue dream cloud, small stars, sparkles, soft light'),
+    ('win_ghoul', 'sfull', 'eerie old vietnamese village at night drowned in glowing green mist, a pale long haired ghost woman seen from behind standing far away in the middle of the road, dead trees'),
+    ('win_tiger', 'sfull', 'a majestic old tiger standing on a rocky cliff above a small thatched village at night, huge orange moon behind it, bamboo forest'),
+    ('win_huli', 'sfull', 'a white fox with many tails sitting on a temple roof under a big pink moon, floating blue foxfire flames, cherry petals, night village below'),
 ]
 
 
