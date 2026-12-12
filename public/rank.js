@@ -13,11 +13,14 @@ export const gameOf = (l) => l.replace(/^solo-/, '');
 const isSolo = (l) => l !== gameOf(l);
 const both = (game) => ['solo-' + game, game].filter((l) => me.size[l]);
 const mode = (l) => (isSolo(l) ? t`Solo 1v1` : t`Party`);
+export const ladderName = (l) => named(l);
 const named = (l) => C.GAMES[gameOf(l)].n + (me.size['solo-' + gameOf(l)] ? ' · ' + mode(l) : '');
 // The ladder a game's rank button opens on; null when ranked play is off.
 export const firstLadder = (game) => (on() && both(game)[0]) || null;
 export const isLadder = (l) => !!C.GAMES[gameOf(l)] && l !== 'solo-ma-soi';
 let history = null, admin = null;
+let isReady;
+export const ready = new Promise((ok) => (isReady = ok)); // once it is known who is here
 
 export function init(ctx) {
   C = ctx;
@@ -43,6 +46,8 @@ export async function load() {
   }
   topButton();
   if (me.user) C.named(me.user.name); // one name everywhere: the account's
+  C.signed(me.user?.name || null);
+  isReady();
   if (C.S.route !== 'room') C.render();
 }
 export const on = () => !!me?.on;
@@ -147,8 +152,9 @@ export function closeDialog() {
   box = yes = null;
 }
 addEventListener('keydown', (e) => e.key === 'Escape' && box && closeDialog());
-export function confirm(title, text, ok, run) {
-  dialog(`<h2>${title}</h2><p>${text}</p><div class="acts">${C.B('rk-yes', ok, { cls: 'btn' })}${C.B('rk-close', t`Thôi`, { cls: 'ghost' })}</div>`, title);
+// more: something to choose from instead of a yes.
+export function confirm(title, text, ok, run, more = '') {
+  dialog(`<h2>${title}</h2><p>${text}</p>${more}<div class="acts">${ok ? C.B('rk-yes', ok, { cls: 'btn' }) : ''}${C.B('rk-close', t`Thôi`, { cls: 'ghost' })}</div>`, title);
   yes = run;
 }
 

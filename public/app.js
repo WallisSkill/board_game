@@ -15,6 +15,7 @@ import * as chat from './chat.js';
 import { checkVersion } from './version.js';
 import { smokeSwap, smokeAgain } from './smoke.js';
 import * as rank from './rank.js';
+import * as friends from './friends.js';
 import { openSolo, hasBots } from './solo.js';
 
 addTexts('en', EN);
@@ -114,6 +115,7 @@ function takeState(m) {
   Object.assign(S, { raw: m, room: localize(m.room), view, me: m.me, skew: m.now - Date.now() });
   if (!wasTurn && (m.view?.myTurn || isMyColorTurn(m.view)) && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(150); } catch {}
   render();
+  friends.roomReady();
   runFx?.();
 }
 /* ---------- Against the bots ---------- */
@@ -232,13 +234,13 @@ function needNameView() {
 function lobbyView() {
   const R = S.room, host = isHost(), g = GAMES[R.game];
   if (R.solo) return shell(g.cls, `<div class="status"><b>${tableName(g.n)}</b></div><div class="panel solo"><h3>${t`Luật chơi`}</h3>${optsOf(R, host)}<div class="acts">${B('start', t('Bắt đầu ván'), { cls: 'btn big' })}<a class="ghost rk-link" href="#${R.game}">${t`Thôi`}</a></div></div>`);
-  const players = `<ul class="plist">${R.players.map((p) => `<li><span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span>${esc(p.name)}</span>${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === R.host ? `<span class="tag">${t`Chủ phòng`}</span>` : ''}${host && p.id !== S.me ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
+  const players = `<ul class="plist">${R.players.map((p) => `<li><span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span>${esc(p.name)}</span>${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === R.host ? `<span class="tag">${t`Chủ phòng`}</span>` : ''}${friends.playerBtn(p)}${host && p.id !== S.me ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
   const opts = optsOf(R, host);
   return shell(g.cls, `<div class="status"><b>${t`${g.n} · phòng chờ`}</b>${netBadge()}</div>
    <div class="cols" style="margin-top:0">
     <div class="panel"><h3>${t`Mã phòng`}</h3><div class="code-big">${esc(R.code)}</div><p class="hint">${t`Gửi mã này cho bạn bè, hoặc gửi đường link.`}</p>
      <div class="row">${B('copy', t('Chép link mời'), { cls: 'ghost' })}${B('leave', host ? t('Đóng phòng') : t('Rời phòng'), { cls: 'ghost' })}</div>
-     <h3 style="margin-top:20px">${t`Người chơi · ${R.players.length}`}</h3>${players}</div>
+     <h3 style="margin-top:20px">${t`Người chơi · ${R.players.length}`}</h3>${players}${friends.lobbyBox()}</div>
     <div class="panel"><h3>${t`Luật chơi`}</h3>${opts}
      <div class="acts">${host ? B('start', t('Bắt đầu ván'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng bắt đầu…`}</p>`}</div></div>
    </div>`);
@@ -367,6 +369,7 @@ function render() {
   else more.scrollTop = at;
   rank.header();
   rank.seen();
+  friends.drawButton();
   document.body.dataset.route = S.route;
   $join.hidden = !atFront();
   $logo.href = S.route === 'home' ? '#' : '#tro-choi';
@@ -395,6 +398,7 @@ function applyLang() {
   $guide.textContent = t`Hướng dẫn chơi`;
   $langs.innerHTML = langSwitch();
   chat.redraw();
+  friends.redraw();
   rank.topButton();
 }
 function switchLang(l) {
@@ -454,6 +458,12 @@ function route() {
     Object.assign(S, { route: 'room', code: 'solo', soloGame: h.slice(4), room: null, view: null, gone: null, goneRank: null, goneLogin: null, known: null, game: h.slice(4), ui: {}, net: 'on' });
     playSolo(h.slice(4));
   } else {
+    const pal = h.match(/^ban-([A-Z0-9]{7})$/i);
+    if (pal) {
+      history.replaceState(null, '', '#tro-choi');
+      rank.ready.then(() => friends.fromLink(pal[1].toUpperCase()));
+      return route();
+    }
     closeSolo();
     dropSocket();
     if (GAMES[h]) pickGame(h);
@@ -498,6 +508,7 @@ function onClick(e) {
   if (a.startsWith('dm-')) return DM.click(a, b);
   if (a.startsWith('co-')) return CO.click(a, b);
   if (a.startsWith('rk-')) return rank.click(a, b);
+  if (a.startsWith('fr-')) return a === 'fr-game' && rank.closeDialog(), friends.click(a, b);
   switch (a) {
     case 'more':
       document.body.classList.toggle('more-open');
@@ -588,6 +599,14 @@ document.addEventListener('keydown', (e) => {
   else if (id === 'name') document.querySelector('[data-a="enter"]')?.click();
 });
 chat.init({ esc, send });
+// Opens a room for this game and returns its code.
+function newRoom(game) {
+  const code = newCode();
+  S.create = game;
+  location.hash = 'phong-' + code;
+  return code;
+}
+friends.init({ S, GAMES, esc, toast, render, newRoom });
 for (const G of [MT, MM, DM, CO]) G.init({ S, esc, B, act, toast, render, isHost, waitHost, netBadge, tableName });
 rank.init({
   // The account's name, as soon as it is known. A room opened from a link may have been waiting for one.
@@ -596,6 +615,7 @@ rank.init({
     store.set('name', name);
     if (S.route === 'room' && !solo && !S.ws && !S.room && !S.gone) { connect(S.code, S.create); S.create = null; render(); }
   },
+  signed: (name) => friends.signed(name),
   S, GAMES, esc, B, toast, setToken, fmt,
   render: () => (S.route === 'room' ? render() : keepPlace(render)),
   async leave() {

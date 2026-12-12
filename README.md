@@ -29,6 +29,12 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 - Cloudflare tính tiền theo thời gian phòng thức, không theo số người. Phòng im lặng 10 giây là ngủ, mọi người vẫn giữ kết nối; có thao tác, tin nhắn hoặc hết giờ thì phòng dậy và đọc lại ván từ bộ nhớ lưu. Vì vậy trạng thái ván chỉ được nằm trong `g`, không để trong biến của module.
 - Kiểm thử: `node test/room.mjs` (phòng thật trên máy: ngủ, dậy, vào lại, đóng) và `node --import ./test/twin.mjs test/<game>.sim.mjs` (ván đọc lại từ bộ nhớ lưu phải chạy y như cũ).
 
+## Bạn bè
+
+- Nút hai người ở góc trên (cần đăng nhập): kết bạn bằng tên, bằng mã 7 ký tự hoặc link `#ban-<mã>`, hoặc bấm **Kết bạn** cạnh tên người cùng phòng. Bấm vào một người bạn để nhắn tin, xem Elo từng trò và các trận gần đây.
+- **Rủ chơi**: chọn trò là phòng mở ngay và người kia hiện lời mời, bấm **Vào ngay** là vào phòng, không gõ mã. Người kia chưa mở trang thì lời mời chờ 10 phút.
+- Server ở `src/friends.js`: bảng `friends` và `dms` trong D1, một Durable Object `Friends` giữ kết nối của mọi người đang mở trang (ngủ được như phòng). Trình duyệt chỉ biết nhau qua mã, không bao giờ qua id tài khoản. Giao diện ở `public/friends.js`. Kiểm thử: `node test/friends.mjs`.
+
 ## Chơi với máy
 
 Chưa đăng nhập thì chơi với máy ở `#may-<mã game>`: luật trong `public/games/` chạy ngay trong trình duyệt (`public/solo.js`), không mở phòng và không tốn gì của server. Lập phòng hay vào phòng thì phải đăng nhập Google. Kiểm thử: `node test/solo.mjs`.

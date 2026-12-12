@@ -56,6 +56,7 @@ body:is([data-route=home],[data-route=cover]) .top :is(.langs,#acct){background:
   transform:translateY(calc(var(--far)*var(--far)*var(--w)*.012)) rotate(calc(var(--d)*var(--turn)));transition:transform .18s ease;animation:hm-deal .55s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(var(--i)*80ms + 150ms + var(--age))}
 .hm-fan a::after,.hm-strip a::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(20,8,16,0) 45%,rgba(20,8,16,.9))}
 .hm-fan b{position:absolute;z-index:1;left:8%;right:4%;bottom:30%;text-align:left;font:800 calc(var(--w)*.135)/1 "Baloo 2",sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.9)}
+.hm-fan a:not(:last-child) b{right:calc(var(--ov)*1 + 3px)} /* only as wide as the next card leaves it */
 .hm-fan a::after{background:linear-gradient(rgba(20,8,16,0) 30%,rgba(20,8,16,.85) 72%)}
 .hm-fan a:is(:hover,:focus-visible){transform:translateY(calc(var(--w)*-.2)) rotate(calc(var(--d)*var(--turn))) scale(1.04);z-index:2}
 @keyframes hm-deal{from{transform:translateY(60vh) rotate(0);opacity:0}}
