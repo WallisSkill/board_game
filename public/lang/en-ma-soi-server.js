@@ -3,7 +3,7 @@ export default {
   // Lists
   '{0} và {1}': '{0} and {1}',
   '{0} hoặc {1}': '{0} or {1}',
-  '{0} (chết theo người yêu)': '{0} (of a broken heart)',
+  '{0} (chết theo người yêu)': '{0} (broken heart)',
   'Đêm {0}: {1}': 'Night {0}: {1}',
   'Ngày {0}: {1}': 'Day {0}: {1}',
 
