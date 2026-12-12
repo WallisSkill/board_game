@@ -21,6 +21,7 @@ const LATER = ['public/fx-cards.js', 'public/ws-roles.js', 'public/ws-ui.js', 'p
 const js = (dir) => readdirSync(new URL(dir, ROOT)).filter((f) => f.endsWith('.js')).map((f) => dir + f);
 const files = [...js('src/'), ...js('src/games/'), ...js('public/')].filter((f) => !LATER.includes(f));
 const used = new Set(), words = (k) => /\p{L}/u.test(k.replace(/\{\d+\}/g, ''));
+const SOON = ['4–24 người · mỗi người một điện thoại · server làm quản trò']; // already translated, arrives with Ma Sói's new roles
 // app.js also holds the Ma Sói screens, between these two headings.
 const source = (f) => {
   const src = readFileSync(new URL(f, ROOT), 'utf8');
@@ -46,7 +47,7 @@ for (const [part, texts] of Object.entries(PARTS)) {
   for (const [k, v] of Object.entries(texts)) {
     if (seen.has(k)) fail(`${part}: key listed twice: ${k}`);
     seen.add(k);
-    if (!used.has(k) && !tableKeys.has(k) && !inCode.includes(`'${k}'`)) fail(`${part}: no such Vietnamese sentence any more: ${JSON.stringify(k)}`);
+    if (!SOON.includes(k) && !used.has(k) && !tableKeys.has(k) && !inCode.includes(`'${k}'`)) fail(`${part}: no such Vietnamese sentence any more: ${JSON.stringify(k)}`);
     if (!v || vietnamese(v)) fail(`${part}: English text empty or still Vietnamese: ${k}`);
     if (holes(k) !== holes(v)) fail(`${part}: values differ: ${k} / ${v}`);
   }
