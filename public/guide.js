@@ -6,6 +6,7 @@ import { t, getLang } from './i18n.js';
 import { langSwitch } from './lang-switch.js';
 import { cardHTML } from './art.js';
 import { nightCls } from './cm-cards.js';
+import { cardFace as dungeonCard, heroPic } from './dungeon-art.js';
 import { cardFace, portrait, roleIcon, evIcon, itemIcon } from './mien-tay-art.js';
 import { cardFace as labelFace, ghostCard, catFace, ghostFace, moveIcon } from './meo-min-art.js';
 
@@ -38,6 +39,9 @@ const STYLE = `
 .gd-pics .card{width:60px;border-width:2.5px;box-shadow:0 3px 8px rgba(0,0,0,.4)}.gd-pics .card b{font-size:21px}.gd-pics .card>i{font-size:11px;top:3px;left:5px}.gd-pics .card>i:last-child{top:auto;left:auto;bottom:3px;right:5px}
 .gd-pics .mtc{--cw:78px;box-shadow:0 3px 8px rgba(0,0,0,.4)}.gd-pics .mtc .cr{display:none}.gd-pics .mtc b{font-size:10px}
 .gd-pics .gp-char :is(svg,img){display:block;width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid #f6ead0}
+/* heroes and spells: Dungeon Mayhem (dungeon.css) */
+.gd-pics .gp-hero{display:block;width:72px;height:72px;border-radius:50%;overflow:hidden;border:3px solid #f3e6cb}.gd-pics .gp-hero img{width:100%;height:100%;object-fit:cover}
+.gd-pics .dmc{--cw:84px;cursor:default}
 .gd-pics .gp-role :is(svg,img){display:block;width:56px;height:56px;border-radius:50%;object-fit:cover}
 .gd-pics .gp-event :is(svg,img){display:block;width:72px;height:92px;border-radius:9px;object-fit:cover;border:3px solid #f6ead0;background:#f6ead0}
 .gd-pics .gp-item :is(svg,img){display:block;width:56px;height:56px;border-radius:10px;object-fit:cover;background:#f6ead0}
@@ -53,8 +57,9 @@ let open = null;
 // data-pic on a list item or paragraph names what to show beside it, separated by spaces:
 //   r.skip, w.+4, t.flip            a UNO card: colour and value (night colours get the night face)
 //   card:shot, char:ba-rau, role:…  a BANG! card, character, role, event or item
+//   hero:barb, spell:wiz/fb        a Dungeon Mayhem hero or card
 //   label:tin, spook:chill, cat:mun, move:pounce  a Mèo Nổ card, ghost card, cat (cat:ma is a ghost) or duel move
-const KINDS = { card: (k) => cardFace({ k, r: 2, s: 's' }), char: portrait, role: roleIcon, event: evIcon, item: itemIcon,
+const KINDS = { hero: heroPic, spell: (k) => dungeonCard({ cid: k.split('/')[0], id: k.split('/')[1] }, '', 'xs'), card: (k) => cardFace({ k, r: 2, s: 's' }), char: portrait, role: roleIcon, event: evIcon, item: itemIcon,
   label: (k) => labelFace({ k }), spook: (k) => ghostCard({ k }), cat: (k) => (k === 'ma' ? ghostFace() : catFace(k)), move: moveIcon };
 function picture(id) {
   const [, kind, k] = id.match(/^(\w+):(.+)$/) || [];

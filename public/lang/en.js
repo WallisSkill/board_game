@@ -5,9 +5,10 @@ import chat from './en-chat.js';
 import xepMau from './en-xep-mau.js';
 import mienTay from './en-mien-tay.js';
 import meoMin from './en-meo-min.js';
+import dungeon from './en-dungeon.js';
 import maSoiRoles from './en-ma-soi-roles.js';
 import maSoi from './en-ma-soi.js';
 import maSoiServer from './en-ma-soi-server.js';
 
-export const PARTS = { shell, home, chat, xepMau, mienTay, meoMin, maSoiRoles, maSoi, maSoiServer };
+export const PARTS = { shell, home, chat, xepMau, mienTay, meoMin, dungeon, maSoiRoles, maSoi, maSoiServer };
 export default Object.assign({}, ...Object.values(PARTS));

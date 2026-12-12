@@ -1,7 +1,7 @@
 // The front page (home.js).
 export default {
   'Chọn một bàn, gọi bạn bè vào': 'Pick a table, call your friends',
-  'Bốn trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.': 'Four games, familiar with a twist, played online. Everyone opens the page on their own phone, types the room code and joins in.',
+  'Năm trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.': 'Five games, familiar with a twist, played online. Everyone opens the page on their own phone, types the room code and joins in.',
   'Bạn bè gửi mã phòng?': 'Got a room code from a friend?',
   'Ván bạn đang chơi': 'Games you are in',
   'Vào lại': 'Go back in',
@@ -35,7 +35,11 @@ export default {
   'Chọn trò chơi, nhập tên và bấm Tạo phòng mới.': 'Pick a game, type your name and press New room.',
   'Gửi mã': 'Send the code',
   'Đưa mã bốn ký tự hoặc đường link cho bạn bè.': 'Give your friends the four-character code or the link.',
-  'Thiếu người thì UNO, BANG! và Mèo Nổ có máy ngồi vào chỗ trống.': 'Not enough people? In UNO, BANG! and Exploding Kittens, bots take the empty seats.',
+  'Thiếu người thì UNO, BANG!, Mèo Nổ và Dungeon Mayhem có máy ngồi vào chỗ trống.': 'Not enough people? In UNO, BANG!, Exploding Kittens and Dungeon Mayhem, bots take the empty seats.',
   'Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.': 'All the rules are behind the How to play button of each game.',
   'Phiên bản {0}': 'Version {0}',
+  '2–6 người, có máy': '2–6 players, with bots',
+  'Mười máu, một bộ bài, và ai cũng là kẻ địch': 'Ten health, one deck, and everyone is the enemy',
+  'Chọn một tướng rồi lao vào đánh cho tới khi chỉ còn một kẻ đứng. Dựng khiên chắn đòn, nối tia chớp để ra thẻ liên tục, đổi máu với kẻ đang dẫn đầu.': 'Pick a hero and brawl until only one is left standing. Put up shields, chain lightning bolts to play card after card, swap health with whoever is ahead.',
+  'tướng, mỗi người một bộ bài': 'heroes, each with a deck', 'thẻ mỗi bộ': 'cards in a deck', 'phút một ván': 'minutes a game',
 };
