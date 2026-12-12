@@ -120,12 +120,19 @@ function brief(g, i) {
   }
 }
 // Someone joins the pack mid-game (bitten while cursed, infected, tempted, or a sleeper waking up).
+const TURNED = {
+  cursed: 'Bạn bị sói cắn và đã hoá sói!',
+  alpha: 'Sói đầu đàn cắn bạn và bạn đã hoá sói!',
+  tempted: 'Hai ngày liền làng không xử được ai. Bạn mất niềm tin và hoá sói.',
+  sleeper: 'Một con sói đã chết, bạn tỉnh giấc ngủ đông.',
+};
 function turnWolf(g, i, why) {
   const P = g.players, p = P[i];
   p.was = p.role;
   p.role = 'wolf';
   const pack = alive(g).filter((j) => j !== i && isBiter(P[j]));
-  note(g, i, `${why} Từ đêm tới bạn đi săn cùng bầy` + (pack.length ? `: ${names(g, pack)}.` : ', và bạn là con sói duy nhất.'));
+  note(g, i, TURNED[why]);
+  note(g, i, pack.length ? `Từ đêm tới bạn đi săn cùng bầy: ${names(g, pack)}.` : 'Từ đêm tới bạn đi săn một mình: bạn là con sói duy nhất.');
   for (const j of pack) note(g, j, `${nm(g, i)} đã thành sói và nhập bầy.`);
   P.forEach((m, j) => {
     if (m.role !== 'minion') return;
@@ -200,7 +207,7 @@ const checkStep = (n, say, label, answer, skip) => ({
   act(g, me, a) {
     if (a.b === 'skip' && skip) return true;
     const r = answer(g, me, ...pickN(a, n, others(g, me)));
-    note(g, me, r.note || r.text + '.');
+    note(g, me, r.note || r.text);
     g.res = { text: r.text, bad: !!r.bad };
     return false;
   },
@@ -254,15 +261,15 @@ const STEPS = {
   },
   warlock: checkStep(1, 'Chọn một người để dò xem họ có mắt thần không.', 'Dò người này', (g, me, t) => {
     const hit = ['seer', 'apprentice'].includes(g.players[t].role);
-    return { text: `${nm(g, t)} ${hit ? 'CÓ mắt thần' : 'không có mắt thần'}`, bad: hit };
+    return { text: hit ? `${nm(g, t)} CÓ mắt thần` : `${nm(g, t)} không có mắt thần`, bad: hit };
   }),
   fortune: checkStep(1, 'Chọn một người để xem quẻ: vai của họ có được gọi dậy ban đêm không?', 'Xem quẻ', (g, me, t) => {
     const hit = nightRole(g.players[t]);
-    return { text: `${nm(g, t)} ${hit ? 'CÓ việc ban đêm' : 'không có việc ban đêm'}`, bad: hit };
+    return { text: hit ? `${nm(g, t)} CÓ việc ban đêm` : `${nm(g, t)} không có việc ban đêm`, bad: hit };
   }),
   weigher: checkStep(2, 'Đặt hai người lên cân xem họ có cùng phe không.', 'Cân hai người', (g, me, x, y) => {
     const same = side(g, x) === side(g, y);
-    return { text: `${nm(g, x)} và ${nm(g, y)} ${same ? 'CÙNG phe' : 'KHÁC phe'}`, bad: !same };
+    return { text: same ? `${nm(g, x)} và ${nm(g, y)} CÙNG phe` : `${nm(g, x)} và ${nm(g, y)} KHÁC phe`, bad: !same };
   }),
   geomancer: checkStep(1, 'Đặt la bàn ở nhà ai? Bạn biết có mấy con sói trong ba người: họ và hai người còn sống ngồi sát họ.', 'Đặt la bàn', (g, me, t) => {
     const three = [t, ...neighbours(g, t)], k = three.filter((i) => isBiter(g.players[i])).length;
@@ -391,7 +398,7 @@ const STEPS = {
       const t = pickN(a, 1, others(g, me))[0];
       const r = g.players[t].role, bad = (isBiter(g.players[t]) && r !== 'sheepwolf') || r === 'lycan';
       if (r === 'huli') g.picks.exposed = t; // a fox seen by the seer dies at dawn
-      g.players[me].knows[t] = { mark: bad ? 'Sói' : 'Không phải sói' };
+      g.players[me].knows[t] = { mark: bad ? 'wolf' : 'clear' };
       note(g, me, `Bạn soi ${nm(g, t)}: ${bad ? 'LÀ SÓI' : 'không phải sói'}.`);
       g.res = { text: `${nm(g, t)} ${bad ? 'LÀ MA SÓI' : 'không phải sói'}`, bad };
       return false;
@@ -507,6 +514,15 @@ function startNight(g) {
   g.woke = [];
   g.steps = NIGHT.filter((s) => !STEPS[s].when || STEPS[s].when(g));
   g.step = -1;
+  if (g.noHunt) cue(g, { k: 'bedrest', late: 1 }, alive(g).filter((i) => isBiter(g.players[i])));
+  else if (onlyToothless(g)) {
+    const i = alive(g).find((j) => isBiter(g.players[j]));
+    if (!g.players[i].gummy) {
+      g.players[i].gummy = true;
+      note(g, i, 'Bạn là con sói cuối cùng, và với hàm răng này bạn không cắn nổi ai.');
+      cue(g, { k: 'gummy', late: 1 }, [i]);
+    }
+  }
   nextStep(g);
 }
 
@@ -526,6 +542,7 @@ function nextStep(g) {
 function inherit(g, h, from) {
   const p = g.players[h];
   p.was = 'heir';
+  p.took = g.players.indexOf(from); // an infected heir also has was 'heir', but took over nothing
   p.role = from.role;
   for (const k of ['later', 'debts', 'bet']) if (from[k] != null) p[k] = from[k];
   note(g, h, `${from.name} đã chết. Bạn thừa kế vai ${ROLES[p.role].n}: ${ROLES[p.role].d}`);
@@ -563,7 +580,7 @@ function die(g, list) {
         note(g, j, 'Tiên tri đã chết. Từ đêm nay bạn là Tiên tri mới.');
       });
     }
-    if (isBiter(p)) g.players.forEach((a, j) => a.alive && a.role === 'sleeper' && turnWolf(g, j, 'Một con sói đã chết, bạn tỉnh giấc ngủ đông.'));
+    if (isBiter(p)) g.players.forEach((a, j) => a.alive && a.role === 'sleeper' && turnWolf(g, j, 'sleeper'));
   }
   if (out.length) g.quiet = 0;
   return out;
@@ -585,20 +602,26 @@ function dawn(g) {
       note(g, trapper, `Bẫy ở nhà ${nm(g, t)} kẹp trúng ${nm(g, w)}: đó là một con sói!`);
     }
     const p = P[t];
-    if (pk.guard === t || safe(t) || pk.heal === t || p.role === 'tiger' || p.role === 'huli') continue;
+    if (pk.guard === t || safe(t) || pk.heal === t) continue;
+    if (p.role === 'tiger' || p.role === 'huli') {
+      note(g, t, 'Sói cắn bạn đêm qua nhưng chẳng làm gì được bạn.');
+      cue(g, { k: 'shrug', i: t, late: 1 }, [t]);
+      continue;
+    }
     if (pk.bodyguard === t && bg != null) {
       if (!safe(bg)) {
         kill.add(bg);
+        note(g, bg, `Bạn đã đỡ đòn thay ${nm(g, t)}.`);
         cue(g, { k: 'took', i: t, late: 1 }, [bg]);
       }
-    } else if (pk.infect === t && baseSide(p) === 'village') turnWolf(g, t, 'Sói đầu đàn cắn bạn và bạn đã hoá sói!');
+    } else if (pk.infect === t && baseSide(p) === 'village') turnWolf(g, t, 'alpha');
     else if (p.role === 'elder' && !p.hurt) {
       p.hurt = true;
       note(g, t, 'Bạn bị sói cắn nhưng vẫn sống sót. Lần sau sẽ không may như vậy.');
     } else if (p.role === 'wrestler') {
       p.dusk = true;
       note(g, t, 'Bạn bị sói cắn trọng thương. Bạn chỉ gượng được tới hết ngày hôm nay.');
-    } else if (p.role === 'cursed') turnWolf(g, t, 'Bạn bị sói cắn và đã hoá sói!');
+    } else if (p.role === 'cursed') turnWolf(g, t, 'cursed');
     else {
       kill.add(t);
       bitten.push(t);
@@ -613,11 +636,14 @@ function dawn(g) {
   if (pyro != null && hunters.length) {
     const w = pickOne(hunters);
     kill.add(w);
+    note(g, pyro, `Pháo của bạn nổ, kéo theo ${nm(g, w)}.`);
+    note(g, w, 'Con mồi giắt đầy pháo, và pháo đã nổ trúng bạn.');
     cue(g, { k: 'boom', i: w, late: 1 }, [pyro, w]); // only the two who die of it learn how
   }
   for (const t of [pk.white, pk.poison, pk.tiger, pk.stab]) if (t != null && !safe(t)) kill.add(t);
   if (pk.exposed != null) {
     kill.add(pk.exposed);
+    note(g, pk.exposed, 'Mắt thần của Tiên tri đã soi thấy bộ lông cáo của bạn.');
     cue(g, { k: 'exposed', late: 1 }, [pk.exposed]);
   }
   for (const t of pk.ghoul || []) {
@@ -785,7 +811,7 @@ function closeDay(g, dead) {
       g.news += ` Trời vừa tối, ${deathList(g, late)} gục chết.`;
       g.log.push(`Cuối ngày ${g.night}: ${deathList(g, late)} chết`);
     }
-    if (g.calm >= 2) alive(g).forEach((i) => g.players[i].role === 'tempted' && turnWolf(g, i, 'Hai ngày liền làng không xử được ai. Bạn mất niềm tin và hoá sói.'));
+    if (g.calm >= 2) alive(g).forEach((i) => g.players[i].role === 'tempted' && turnWolf(g, i, 'tempted'));
     dead = [...dead, ...late];
   }
   if (!dead.length) g.quiet++;
@@ -919,7 +945,7 @@ function seenRole(g, me, i) {
 function markOf(g, me, i) {
   const V = g.players[me], p = g.players[i], m = [];
   if (V && i !== me) {
-    if (V.knows[i]?.mark) m.push(V.knows[i].mark);
+    if (V.knows[i]?.mark) m.push(V.knows[i].mark === 'wolf' ? 'Sói' : 'Không phải sói');
     if (g.lovers?.includes(me) && g.lovers.includes(i)) m.push('Người yêu');
     if (V.cult && p.cult && p.role !== 'cult') m.push('Tín đồ');
   }
