@@ -184,6 +184,44 @@ test('martyr, scholar and heir', () => {
   same(kinds(s[6]), ['hang'], 'the village does not');
 });
 
+test('infected before their own change: a new wolf, not a new seer or an heir', () => {
+  for (const role of ['apprentice', 'heir']) {
+    const t = game(['villager', role, 'alpha', 'villager', 'villager', 'villager', 'villager', 'villager', 'villager']);
+    if (role === 'heir') t.g.players[1].heirOf = 3;
+    t.start();
+    t.until('wolf');
+    t.night(2, 1);
+    const s = t.night(2, 1); // the alpha turns the bitten player
+    same(s[1], [{ k: 'dawn', dead: [], hb: [] }, { k: 'turn', i: 1, old: role }], role);
+    same(s[2], [{ k: 'infect', i: 1 }, { k: 'dawn', dead: [], hb: [] }, { k: 'turn', i: 1 }], 'alpha, with a ' + role);
+  }
+});
+
+test('a shrugged bite, the last toothless wolf and a sick pack', () => {
+  for (const role of ['tiger', 'huli']) {
+    const t = game(['villager', role, 'wolf', 'villager', 'villager', 'villager', 'villager']);
+    t.start();
+    t.until('wolf');
+    const s = t.night(2, 1);
+    same(kinds(s[1]), ['dawn', 'shrug'], role);
+    same(kinds(s[3]), ['dawn'], 'others learn nothing');
+  }
+  let t = game(['villager', 'toothless', 'wolf', 'villager', 'villager', 'villager', 'villager', 'villager']);
+  t.start();
+  t.until();
+  t.vote(2, [0, 3, 4]);
+  same(t.force()[1].some((e) => e.k === 'gummy'), true, 'told once');
+  while (t.g.phase !== 'verdict') t.force();
+  same(t.force()[1].some((e) => e.k === 'gummy'), false, 'not every night');
+  t = game(['villager', 'plague', 'wolf', 'villager', 'villager', 'villager', 'villager', 'villager']);
+  t.start();
+  t.until('wolf');
+  t.night(2, 1);
+  while (t.g.phase !== 'verdict') t.force();
+  const s = t.force();
+  same([s[2].some((e) => e.k === 'bedrest'), s[3].some((e) => e.k === 'bedrest')], [true, false], 'only the pack');
+});
+
 test('a cue from the rules reaches only its audience, late ones after the scene', () => {
   const t = game(['villager', 'villager', 'wolf', 'villager', 'villager', 'villager']);
   t.start();
