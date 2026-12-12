@@ -52,6 +52,7 @@ const STYLE = `
 `;
 
 let open = null;
+let asked = 0; // counts the presses: while a guide is still loading, only the latest one may open
 
 /* ---------- Pictures ---------- */
 // data-pic on a list item or paragraph names what to show beside it, separated by spaces:
@@ -114,6 +115,7 @@ function draw(el, guides) {
 }
 
 export async function openGuide(gameId) {
+  const turn = ++asked;
   close();
   if (!document.getElementById('gd-css')) {
     const st = document.createElement('style');
@@ -126,6 +128,8 @@ export async function openGuide(gameId) {
     return import(path).then((x) => x.default, () => null);
   };
   const [vi, en] = await Promise.all([load(`./guides/${gameId}.js`), load(`./guides/en/${gameId}.js`)]);
+  // Pressed twice: without this a second window would lie over the first, and that one could never be closed.
+  if (turn !== asked) return;
   const el = document.createElement('div');
   el.className = 'gd-shade';
   draw(el, { vi, en });

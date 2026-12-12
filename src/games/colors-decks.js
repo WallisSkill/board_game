@@ -87,7 +87,8 @@ export function pairFaces(day, night, shuffle) {
   return [...dF.map((f, i) => [f, nF[i]]), ...dR.map((f, i) => [f, nR[i]])].map(([a, b]) => ({ c: a.c, v: a.v, b: { c: b.c, v: b.v } }));
 }
 
-export function buildDeck(o, shuffle) {
-  const faces = o.flip ? pairFaces(dayFaces(), nightFaces(), shuffle) : o.nomercy ? mercyFaces() : classicFaces();
+// ban: card values left out of the deck, in ranked matches.
+export function buildDeck(o, shuffle, ban = []) {
+  const faces = o.flip ? pairFaces(dayFaces(), nightFaces(), shuffle) : o.nomercy ? mercyFaces() : classicFaces().filter((f) => !ban.includes(f.v));
   return shuffle(faces.map((f, id) => ({ ...f, id })));
 }

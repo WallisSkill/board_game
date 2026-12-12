@@ -13,6 +13,21 @@ export function defaults() {
   return { roles: { ...PRESETS[8] }, reveal: true, dayLen: 180 };
 }
 
+// Ranked matches (src/rank.js): how many play, and by which rules. There is no host to push things along, so
+// every phase has its time (see pace).
+// A banned role (see src/bans.js) is played by a villager instead.
+export const ranked = {
+  min: 8,
+  max: 16,
+  opts: (n, ban = []) => {
+    const set = Object.entries(PRESETS[Math.max(...Object.keys(PRESETS).filter((k) => k <= n))]);
+    return { roles: Object.fromEntries(set.filter(([r]) => !ban.includes('role:' + r))), reveal: true, dayLen: 120 };
+  },
+  cards: () => [...new Set(Object.keys(PRESETS).filter((k) => k >= 8 && k <= 16).flatMap((k) => Object.keys(PRESETS[k])))].filter((r) => r !== 'wolf').map((r) => 'role:' + r),
+};
+const PACE = { reveal: 40000, night: 35000, vote: 45000, hunter: 25000, verdict: 12000 };
+const GONE = 2500; // when only people who left are waited for
+
 export function cleanOpts(o) {
   const src = o.roles || o.counts || {}; // `counts` is the old option shape
   const roles = {};
@@ -35,7 +50,7 @@ const shuffle = (a) => {
 // Village roles a sobered-up drunk can become, if nobody already holds them.
 const DRUNK_POOL = ['seer', 'guard', 'doctor', 'witch', 'hunter', 'priest', 'elder', 'silencer', 'insomniac', 'bodyguard', 'trapper', 'watchman', 'fortune', 'villager'];
 
-export function create(opts, players) {
+export function create(opts, players, rank) {
   const n = players.length;
   if (n < minPlayers) fail(m`Cần ít nhất ${minPlayers} người.`);
   const roles = [];
@@ -72,6 +87,10 @@ export function create(opts, players) {
       p.later = pickOne(pool);
     }
   });
+  if (rank) {
+    g.rank = true;
+    pace(g);
+  }
   return g;
 }
 
@@ -466,7 +485,7 @@ function actorsOf(g, s) {
   const { who = (p) => p.role === s, dead = false } = STEPS[s];
   return g.players.map((p, i) => i).filter((i) => {
     const p = g.players[i];
-    return p.alive !== dead && who(p) && !spent[s]?.(p, g) && i !== g.picks.jail;
+    return p.alive !== dead && who(p) && !p.gone && !spent[s]?.(p, g) && i !== g.picks.jail;
   });
 }
 function voteTags(g, votes) {
@@ -743,7 +762,7 @@ function finish(g, next) {
   }
 }
 
-const voters = (g) => alive(g).filter((i) => !g.players[i].mute && g.silenced !== i && g.refuge !== i && g.players[i].shame !== g.night);
+const voters = (g) => alive(g).filter((i) => !g.players[i].gone && !g.players[i].mute && g.silenced !== i && g.refuge !== i && g.players[i].shame !== g.night);
 const weight = (g, i) => (g.players[i].role === 'mayor' ? 2 : 1);
 
 function resolveVote(g) {
@@ -878,12 +897,14 @@ function rulesAct(g, pid, a, isHost) {
       return;
     case 'force': // host pushes a stuck phase forward
       if (!isHost) fail('Chỉ chủ phòng làm được việc này.');
-      if (g.phase === 'reveal') startNight(g);
-      else if (g.phase === 'night') nextStep(g);
-      else if (g.phase === 'day') finish(g, 'vote');
-      else if (g.phase === 'vote') resolveVote(g);
-      else if (g.phase === 'hunter') afterDeaths(g, [], g.after);
-      else if (g.phase === 'verdict') g.second ? finish(g, 'vote') : startNight(g);
+      return push(g);
+    case 'gone': // from the server: this player walked out of a ranked match. They are dead by nightfall.
+      if (isHost !== 'server' || g.phase === 'end' || P.gone) return;
+      P.gone = P.ready = true;
+      if (!P.alive) return;
+      P.dusk = true;
+      g.log.push(m`${nm(g, me)} bỏ làng ra đi, trời tối là không sống nổi ngoài rừng.`);
+      if (g.phase === 'reveal' ? g.players.every((p) => p.ready) : g.phase === 'vote' && voters(g).every((i) => g.votes[i] !== undefined)) push(g);
       return;
     case 'time':
       if (!isHost || g.phase !== 'day') return;
@@ -926,10 +947,47 @@ function rulesAct(g, pid, a, isHost) {
   }
 }
 
+function push(g) {
+  if (g.phase === 'reveal') startNight(g);
+  else if (g.phase === 'night') nextStep(g);
+  else if (g.phase === 'day') finish(g, 'vote');
+  else if (g.phase === 'vote') resolveVote(g);
+  else if (g.phase === 'hunter') afterDeaths(g, [], g.after);
+  else if (g.phase === 'verdict') g.second ? finish(g, 'vote') : startNight(g);
+}
+
+/* ---------- Ranked matches ---------- */
+// Who won, as player ids; null while the game goes on.
+export const outcome = (g) => (g.phase === 'end' ? g.winners.map((i) => g.players[i].id) : null);
+// Is this player out of the game, free to go?
+export const isOut = (g, pid) => g.players.find((p) => p.id === pid)?.alive === false;
+export const gone = (g, pid) => act(g, pid, { k: 'gone' }, 'server');
+
+// After every step: a new phase, or a new role called at night, gets its own time.
+function pace(g) {
+  if (!g.rank) return;
+  const s = g.phase === 'night' ? g.steps[g.step] : null, now = [g.phase, g.night, s, g.hunter, !!g.second, !!g.res].join();
+  if (g.phase === 'day') g.until = g.dayEnd;
+  else if (g.pace !== now) g.until = Date.now() + PACE[g.phase];
+  g.pace = now;
+  if ((g.phase === 'night' && !actorsOf(g, s).length) || (g.phase === 'hunter' && g.players[g.hunter].gone)) g.until = Math.min(g.until, Date.now() + GONE);
+}
+const paced = (run) => (g, ...a) => {
+  const r = run(g, ...a);
+  pace(g);
+  return r;
+};
+
 export function nextTick(g) {
+  if (g.rank) return g.phase === 'end' ? null : g.until - Date.now();
   return g.phase === 'day' ? g.dayEnd - Date.now() : null;
 }
 function rulesTick(g) {
+  if (g.rank) {
+    if (g.phase === 'end' || Date.now() < g.until - 50) return false;
+    push(g);
+    return true;
+  }
   if (g.phase !== 'day' || Date.now() < g.dayEnd - 50) return false;
   finish(g, 'vote');
   return true;
@@ -991,6 +1049,8 @@ function rulesView(g, pid) {
     winner: g.winner,
     players: g.players.map((p, i) => ({ name: p.name, alive: p.alive, ready: p.ready, role: seenRole(g, me, i), mark: markOf(g, me, i) })),
   };
+  // At night only those awake see a clock: one that starts again would tell the village who is being called.
+  if (g.rank) v.until = end || (g.phase === 'night' && !acting) ? null : g.until;
   if (acting) v.ask = askOf(g, s, me);
   const D = dayPower(g, me);
   if (D) v.dayAsk = { id: P.role, title: roleName(P.role), info: [], toggles: [], ...D.ask(g, me) };
@@ -1022,4 +1082,4 @@ export function chat(g, pid) {
 }
 
 /* ---------- Visual effects: ws-fx.js adds the fx list that public/fx-werewolf.js plays ---------- */
-export const { act, view, tick } = withFx({ act: rulesAct, view: rulesView, tick: rulesTick, neighbours });
+export const { act, view, tick } = withFx({ act: paced(rulesAct), view: rulesView, tick: paced(rulesTick), neighbours });

@@ -22,6 +22,23 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 - Cloudflare tính tiền theo thời gian phòng thức, không theo số người. Phòng im lặng 10 giây là ngủ, mọi người vẫn giữ kết nối; có thao tác, tin nhắn hoặc hết giờ thì phòng dậy và đọc lại ván từ bộ nhớ lưu. Vì vậy trạng thái ván chỉ được nằm trong `g`, không để trong biến của module.
 - Kiểm thử: `node test/room.mjs` (phòng thật trên máy: ngủ, dậy, vào lại, đóng) và `node --import ./test/twin.mjs test/<game>.sim.mjs` (ván đọc lại từ bộ nhớ lưu phải chạy y như cũ).
 
+## Đấu rank
+
+- Mỗi game có hai kiểu: **Chơi thường** (phòng riêng như trên) và **Đấu rank**. Đấu rank cần đăng nhập Google, vào hàng chờ từng người một, server ghép người gần Elo rồi tự mở phòng. Đủ số người mới bắt đầu: Ma Sói 8–16, UNO 4, BANG! 8, Mèo Nổ 4–8, Dungeon Mayhem 4–6.
+- Ai cũng bắt đầu ở 1000 Elo, mỗi game một bảng riêng. Bỏ trận hoặc mất kết nối quá 2 phút là tính thua (khoảng −20). Đã bị loại trong ván thì rời được, điểm tính khi ván xong. Cách ghép và cách tính điểm ở `src/rank.js`, hàng chờ ở `src/lobby.js`, phòng rank nằm trong `Room` của `src/worker.js`.
+- Tài khoản, Elo và kết quả trận lưu ở D1 (SQL), bảng ở `migrations/`. Chỉ lưu mã số tài khoản Google, không lưu email hay tên thật.
+- **Trang quản trị** `#quan-tri`: chủ trang cấm lá, tướng, nhân vật, vai trong đấu rank. Chỉ tài khoản Google có email trùng secret `ADMIN_EMAIL` mới vào được.
+- Game mới muốn có rank thì thêm `ranked`, `outcome`, `isOut`, `gone` (xem đầu `src/worker.js`).
+- Kiểm thử: `node test/rank.mjs` (ghép trận, Elo, ván rank có người bỏ) và `node test/ranked-room.mjs` (đăng nhập, hàng chờ, phòng rank trên server thật ở máy).
+
+Bật đấu rank trên trang thật (thiếu một trong ba thì trang vẫn chạy, chỉ là không hiện đấu rank):
+
+1. `npx wrangler d1 create ban-choi`, chép `database_id` vào `wrangler.jsonc`.
+2. Tạo OAuth client loại *Web application* ở https://console.cloud.google.com/auth/clients, mục *Authorized JavaScript origins* điền `https://board-game.wis237.online`. Chép Client ID vào `GOOGLE_CLIENT_ID` trong `wrangler.jsonc` (mã này công khai, không cần client secret).
+3. `npx wrangler secret put ADMIN_EMAIL` rồi nhập email Google của chủ trang.
+
+Ở máy, `npm run dev` tự tạo database và cho đăng nhập thử không cần Google; tên `admin` là quản trị viên.
+
 `demo/offline.html` là bản cũ chơi trên một máy, không cần server.
 
 ## Chạy trên máy

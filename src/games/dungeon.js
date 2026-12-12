@@ -2,7 +2,7 @@
 // what a room needs: seats and bots, clocks, what each player may see, and a short list of effects for the browser.
 //   phase pick   everyone takes a hero; bots choose last      phase play   the engine is in charge      phase over
 import { CHARS, CH } from '../../public/dungeon-cards.js';
-import { createGame, act as engineAct, botMove, whoActs, flushEvents } from './dungeon-engine.js';
+import { createGame, act as engineAct, botMove, whoActs, flushEvents, drop } from './dungeon-engine.js';
 import { ASK, ERR } from './dungeon-log.js';
 import { m, loc, fail } from '../../public/i18n.js';
 
@@ -18,6 +18,15 @@ const PICK_TIME = 60000, TURN_TIME = 90000, ASK_TIME = 40000;
 export function defaults() {
   return { seats: 4, level: 2, bg: true, mm: true, ghosts: false, zoi: true };
 }
+// Ranked matches (src/rank.js): how many play, and by which rules.
+// cards: what the site's owner may ban (see src/bans.js), whole heroes or single cards of one. fits: is enough left?
+export const ranked = {
+  min: 4,
+  max: maxPlayers,
+  opts: (n) => ({ ...defaults(), seats: n }),
+  cards: () => CHARS.flatMap((c) => ['hero:' + c.id, ...c.deck.map((d) => `spell:${c.id}/${d.id}`)]),
+  fits: (g) => g.pool.length >= g.ps.length && g.pool.every((cid) => CH[cid].deck.reduce((n, d) => n + (g.cut.includes(`${cid}/${d.id}`) ? 0 : d.n), 0) >= 14),
+};
 export function cleanOpts(o) {
   const b = (v, d) => (v === undefined ? d : !!v && v !== 'false');
   const int = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.floor(+v || d)));
@@ -37,27 +46,29 @@ function fx(g, e) {
   g.fx = [...g.fx.slice(-23), { ...e, seq: g.seq }];
 }
 
-export function create(opts, players) {
+export function create(opts, players, rank) {
   const o = cleanOpts(opts), humans = players.slice(0, maxPlayers);
   const nb = Math.min(BOTS.length, Math.max(0, o.seats - humans.length));
   if (humans.length + nb < 2) fail('Cần ít nhất 2 người chơi: mời bạn bè hoặc thêm máy.');
   const ps = shuffle([...humans.map((p) => ({ id: p.id, name: p.name, bot: false })), ...BOTS.slice(0, nb).map((n, i) => ({ id: 'bot' + i, name: m(n), bot: true }))]);
-  const pool = CHARS.filter((c) => c.set === 'base' || o[c.set]);
-  for (const c of CHARS) if (pool.length < ps.length && !pool.includes(c)) pool.push(c); // a full table needs more than four heroes
-  return { o, phase: 'pick', ps: ps.map((p) => ({ ...p, cid: null, set: p.bot })), pool: pool.map((c) => c.id), until: Date.now() + PICK_TIME, at: Date.now(), seq: 0, fx: [], E: null };
+  const some = (kind) => (rank?.ban || []).filter((x) => x.startsWith(kind)).map((x) => x.slice(kind.length));
+  const ban = some('hero:'), pool = CHARS.filter((c) => (c.set === 'base' || o[c.set]) && !ban.includes(c.id));
+  for (const c of CHARS) if (pool.length < ps.length && !pool.includes(c) && !ban.includes(c.id)) pool.push(c); // a full table needs more than four heroes
+  return { o, ...(rank && { ban, cut: some('spell:') }), phase: 'pick', ps: ps.map((p) => ({ ...p, cid: null, set: p.bot })), pool: pool.map((c) => c.id), until: Date.now() + PICK_TIME, at: Date.now(), seq: 0, fx: [], E: null };
 }
 
 const free = (g) => g.pool.filter((c) => !g.ps.some((p) => p.cid === c));
 // Everyone is ready, or the time is up: whoever has no hero gets a random one, bots last.
 function begin(g) {
   for (const p of [...g.ps].sort((a, b) => a.bot - b.bot)) p.cid ||= rnd(free(g));
-  g.E = createGame(g.ps.map((p) => ({ id: p.id, name: p.name, cid: p.cid, bot: p.bot, lvl: g.o.level })), { ghosts: g.o.ghosts, zoi: g.o.zoi && g.ps.length >= 5 }, Math.floor(Math.random() * 2 ** 32));
+  g.E = createGame(g.ps.map((p) => ({ id: p.id, name: p.name, cid: p.cid, bot: p.bot, lvl: g.o.level })), { ghosts: g.o.ghosts, zoi: g.o.zoi && g.ps.length >= 5, ban: g.cut }, Math.floor(Math.random() * 2 ** 32));
   g.phase = 'play';
   fx(g, { k: 'start' });
   settle(g);
 }
 // After every step: collect what happened, and give whoever is next a fresh clock.
 function settle(g) {
+  for (const p of g.ps) if (p.left) drop(g.E, p.id);
   for (const e of flushEvents(g.E)) fx(g, e);
   g.at = Date.now();
   g.until = g.at + (g.E.pending ? ASK_TIME : TURN_TIME);
@@ -111,6 +122,27 @@ export function act(g, pid, a, isHost) {
   }
 }
 
+/* ---------- Ranked matches ---------- */
+// Who won, as player ids; null while the game goes on. A draw has no winner.
+export const outcome = (g) => (g.phase === 'over' ? (g.E.drawGame || !g.E.winner ? [] : [g.E.winner]) : null);
+// Is this player out of the game, free to go?
+export const isOut = (g, pid) => g.E?.players.find((p) => p.id === pid)?.alive === false;
+// A player walks out. While heroes are picked their seat is simply taken away; later a bot gives any answer the
+// table still waits for, and then their hero falls (see settle).
+export function gone(g, pid) {
+  const p = g.ps.find((q) => q.id === pid);
+  if (!p || p.bot || g.phase === 'over') return;
+  if (g.phase === 'pick') {
+    g.ps = g.ps.filter((q) => q !== p);
+    if (g.ps.length > 1 && g.ps.every((q) => q.set)) begin(g);
+    return;
+  }
+  p.bot = p.left = true;
+  g.E.players.find((q) => q.id === pid).bot = true;
+  if (g.E.pending) g.at = Date.now();
+  else settle(g);
+}
+
 /* ---------- Clock ---------- */
 export function nextTick(g) {
   if (g.phase === 'over') return null;
@@ -136,7 +168,7 @@ const slim = (c) => ({ uid: c.uid, id: c.id, cid: c.cid });
 export function view(g, pid) {
   const me = g.ps.findIndex((p) => p.id === pid);
   const base = { phase: g.phase, me, o: g.o, until: g.until, fx: g.fx, seq: g.seq };
-  if (g.phase === 'pick') return { ...base, pool: g.pool, total: PICK_TIME, ps: g.ps.map((p) => ({ name: p.name, bot: p.bot, cid: p.cid, set: p.set })) };
+  if (g.phase === 'pick') return { ...base, pool: g.pool, ban: g.ban || [], cut: g.cut || [], total: PICK_TIME, ps: g.ps.map((p) => ({ name: p.name, bot: p.bot, cid: p.cid, set: p.set })) };
   const E = g.E, P = E.players[me], q = E.pending, over = g.phase === 'over';
   const mine = !!q && q.pid === pid;
   return {

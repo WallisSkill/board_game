@@ -84,6 +84,15 @@ for (const f of readdirSync(new URL('public/guides/', ROOT)).filter((x) => x.end
   }
 }
 
+// Dungeon Mayhem's cards keep their printed names; the Vietnamese page says what each of them means.
+{
+  const { CHARS } = await import(new URL('public/dungeon-cards.js', ROOT)), { CLASS, NAME } = await import(new URL('public/lang/vi-dungeon.js', ROOT));
+  const names = new Set(CHARS.flatMap((c) => c.deck.map((d) => d.name)));
+  for (const c of CHARS) if (!CLASS[c.kls]) fail(`no Vietnamese for the class ${c.kls}`);
+  for (const n of names) if (!NAME[n]) fail(`no Vietnamese for the card ${n}`);
+  for (const n of Object.keys(NAME)) if (!names.has(n)) fail(`no such card any more: ${n}`);
+}
+
 setLang('vi');
 
 /* ---------- The module itself ---------- */

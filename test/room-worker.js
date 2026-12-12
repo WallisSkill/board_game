@@ -1,5 +1,6 @@
 // The real Worker with a counter beside it, for test/room.mjs. Reading the counters does not wake a room.
 import worker, { Room as RealRoom } from '../src/worker.js';
+export { Lobby } from '../src/worker.js';
 
 const seen = {}; // room code -> { builds, puts, alarms, fired, left }
 
@@ -30,6 +31,23 @@ export class Room extends RealRoom {
     this.commit();
   }
 
+  // Ranked rooms: everybody offline has been so for ms longer / the room was opened ms earlier.
+  away(ms) {
+    for (const p of this.s.players) if (p.off) p.off -= ms;
+    this.wakeBy(Date.now());
+  }
+  late(ms) {
+    this.s.rank.at -= ms;
+    this.wakeBy(Date.now());
+  }
+
+  // What a deploy does: the room starts again, and nobody is told that their connection is gone.
+  async cut() {
+    for (const ws of this.ctx.getWebSockets()) ws.serializeAttachment(null);
+    await this.ctx.storage.sync();
+    this.ctx.abort('deploy');
+  }
+
   // Let ms go by for the room, with its alarm due now. old: make it a room from before rooms noted their last use.
   async age(ms, old) {
     this.s.at -= ms;
@@ -47,8 +65,14 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url), [, what, code] = url.pathname.split('/');
     if (what === 'seen') return Response.json(seen);
+    if (what === 'sql') {
+      for (const q of (await req.text()).replace(/--.*$/gm, '').split(';')) if (q.trim()) await env.DB.prepare(q).run();
+      return new Response('ok');
+    }
     const room = env.ROOMS.get(env.ROOMS.idFromName(code || 'x'));
     if (what === 'clock') return Response.json((await room.clock(+url.searchParams.get('ms'))) ?? null);
+    if (what === 'away' || what === 'late') return Response.json((await room[what](+url.searchParams.get('ms'))) ?? null);
+    if (what === 'cut') return Response.json((await room.cut().catch(() => null)) ?? null);
     if (what === 'age') return Response.json((await room.age(+url.searchParams.get('ms'), url.searchParams.has('old')).catch(() => null)) ?? null);
     return worker.fetch(req, env);
   },

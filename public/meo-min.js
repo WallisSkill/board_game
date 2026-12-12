@@ -204,7 +204,7 @@ export function view() {
     over = U.closed
       ? `<div class="ctl" style="margin-top:12px">${B('mm-open', t('Xem kết quả'), { cls: 'btn' })}${host ? B('again', t('Ván mới'), { cls: 'ghost' }) : ''}</div>`
       : `<div class="shade"><div class="dlg mm-over" role="dialog" aria-label="${t`Kết thúc ván`}"><span class="mm-ava champ">${catFace(SEATS[v.winner % SEATS.length], { eyes: 'shut' })}</span><h2>${won ? t('Bạn thắng!') : t`${esc(v.ps[v.winner].name)} thắng!`}</h2><p>${t`Con mèo cuối cùng còn đủ ria mép quanh bàn.`}</p>
-        <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`}${B('mm-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
+        <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : C.waitHost()}${B('mm-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
   }
   const bin = Object.entries(v.bin).sort((a, b) => b[1] - a[1]).map(([k, x]) => `<li class="f-${CARDS[k].c}"><b>${CARDS[k].n}</b> ×${x}</li>`).join('');
 

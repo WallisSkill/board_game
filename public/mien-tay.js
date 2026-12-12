@@ -203,7 +203,7 @@ export function view() {
     const title = v.winner === 'law' ? t('Phe luật pháp thắng') : v.winner === 'outlaw' ? t('Kẻ cướp thắng') : t('Kẻ phản bội thắng');
     over = `<div class="shade"><div class="dlg mt-over" role="dialog" aria-label="${t`Kết thúc ván`}">${fxImg('win-' + v.winner) ? `<img class="mt-winart" src="${fxImg('win-' + v.winner)}" alt="">` : ''}<h2>${won ? t`Bạn thắng!` + ' ' : ''}${title}</h2><p>${esc(last)}</p>
       <ul class="mt-reveal">${v.ps.map((p, i) => `<li class="${v.winners.includes(i) ? 'win' : ''}">${roleIcon(p.role)}<span><b>${esc(p.name)}</b><small>${ROLE[p.role].n} · ${CHAR[p.ch].n}${p.alive ? '' : ` · ${t`đã gục`}`}</small></span></li>`).join('')}</ul>
-      <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`}${B('mt-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
+      <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : C.waitHost()}${B('mt-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
     if (U.closed) over = `<div class="ctl" style="margin-top:12px">${B('mt-open', t('Xem kết quả'), { cls: 'btn' })}${isHost() ? B('again', t('Ván mới'), { cls: 'ghost' }) : ''}</div>`;
   }
 

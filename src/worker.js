@@ -7,13 +7,23 @@ import * as dungeon from './games/dungeon.js';
 import { m as say } from '../public/i18n.js';
 import * as chat from './chat.js';
 import { serve } from './assets.js';
+import { api, enabled, whoIs, eloOf, saveResult } from './account.js';
+import { changes, penalty } from './rank.js';
+import { makeLobby } from './lobby.js';
 
 // Text for players travels as messages (public/i18n.js): each browser turns them into its own language.
 // Each game module exports: title, minPlayers, maxPlayers, defaults(), cleanOpts(opts),
 // create(opts, players), act(state, playerId, action, isHost), view(state, playerId),
 // and optionally nextTick(state) -> ms | null, tick(state) -> changed? and chat(state, playerId) (see chat.js).
+// For ranked matches: ranked { min, max, opts(n) }, create(…, { ban }) for a game with a clock on every wait,
+// cards() and fits(state) (see bans.js),
+// outcome(state) -> ids of the winners, or null while it goes on, isOut(state, playerId) and gone(state, playerId).
 const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin, 'ham-nguc': dungeon };
 const ROOM_TTL = 24 * 3600 * 1000;
+const TEAMS = ['ma-soi', 'mien-tay']; // sides win here, not single players
+const RANK_JOIN = 30 * 1000; // a ranked room waits this long for everybody to appear, or the match is called off
+const RANK_AWAY = 2 * 60 * 1000; // a player who lost the connection for longer has walked out
+const RANK_DONE = 10 * 60 * 1000; // a finished ranked room stays open this long
 const HOST_AWAY = 5 * 60 * 1000; // a room closes with its host; a locked phone or a reload gets this long to come back
 // What costs money here is the time a room is awake, not how many phones are connected. The sockets are therefore
 // hibernatable: between events the room may be thrown out of memory while everybody stays connected, and the next
@@ -23,9 +33,16 @@ const HOST_AWAY = 5 * 60 * 1000; // a room closes with its host; a locked phone 
 // For waits of about this long both cost the same, so shorter ones (a bot thinking) use the timer.
 const SHORT = 3000;
 
+export const Lobby = makeLobby(GAMES);
+export { GAMES }; // for the tests
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/ws/rank') return queue(req, env, url.searchParams.get('game'));
+    const r = url.pathname.match(/^\/api\/room\/([A-Z0-9]{4,8})$/);
+    if (r) return roomInfo(req, env.ROOMS.get(env.ROOMS.idFromName(r[1])));
+    if (url.pathname.startsWith('/api/')) return api(req, env, GAMES);
     const m = url.pathname.match(/^\/ws\/([A-Z0-9]{4,8})$/);
     if (m) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
@@ -34,6 +51,27 @@ export default {
     return serve(req, env);
   },
 };
+
+async function queue(req, env, game) {
+  if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
+  if (!GAMES[game]) return new Response('No such game', { status: 404 });
+  const user = enabled(req, env) && (await whoIs(req, env));
+  if (!user) return new Response('Sign in first', { status: 401 });
+  const headers = new Headers(req.headers);
+  headers.set('x-uid', user.id);
+  headers.set('x-name', encodeURIComponent(user.name));
+  headers.set('x-elo', await eloOf(env, user.id, game));
+  headers.set('x-game', game);
+  return env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch(new Request(req, { headers }));
+}
+
+// The front page asks whether a room it remembers still exists (GET), or leaves it (POST { token }).
+async function roomInfo(req, room) {
+  if (req.method !== 'POST') return Response.json(await room.info(), { headers: { 'Cache-Control': 'no-store' } });
+  const { token } = await req.json().catch(() => ({}));
+  await room.quit(String(token || ''));
+  return Response.json({ ok: true });
+}
 
 const rid = (n = 8) => {
   const a = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -59,11 +97,138 @@ export class Room extends DurableObject {
       [this.s = null, this.alarmAt] = await Promise.all([ctx.storage.get('s'), ctx.storage.getAlarm()]);
       // Rooms from before they closed with their host (they have no time of last use) are closed, not taken over.
       if (this.s && !this.s.at) await this.forget();
+      if (this.s) this.missed();
     });
   }
 
   async fetch(req) {
     return this.open(req);
+  }
+
+  /* ---------- Asked by the front page ---------- */
+  // at: when the room closes by itself, if its host is away.
+  info() {
+    const S = this.s;
+    return S ? { open: true, at: !S.rank && S.hostOff ? S.hostOff + HOST_AWAY : null, rank: !!S.rank } : { open: false };
+  }
+  // Leave without being connected. The host closes the room; a guest frees their seat unless a game is running.
+  quit(token) {
+    const S = this.s, p = S?.players.find((x) => x.token === token);
+    if (!p) return;
+    if (S.rank) this.walkOut(p.id);
+    else if (p.id === S.host) return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
+    else if (!S.g) this.remove(p.id, say('Bạn đã rời phòng.'));
+    else return;
+    this.commit();
+  }
+  remove(id, msg) {
+    this.s.players = this.s.players.filter((p) => p.id !== id);
+    for (const [w, pid] of this.socks) if (pid === id) this.dismiss(w, 4001, 'left', { t: 'gone', msg });
+  }
+
+  /* ---------- Ranked matches ----------
+   * S.rank: { id, at, over, due, retry } and, on every player, uid and elo, in: they have been here, off: since when
+   * the connection is gone, left: they walked out (counts as a loss), free: they left after being knocked out (their
+   * result still counts), d: points won or lost. Nobody is host. due: results not yet in the database.
+   *   waiting   until all players are here, at most RANK_JOIN; otherwise nobody plays and nothing is counted
+   *   playing   until the game has a winner or at most one player is left
+   *   over      the result is shown, then the room closes */
+  seat({ code, game, players, ban }) {
+    const list = players.slice();
+    for (let i = list.length - 1; i > 0; i--) { // nobody should read ratings off the seats
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    this.s = {
+      code, game, host: null, g: null, opts: GAMES[game].ranked.opts(list.length, ban), rank: { id: rid(16), ban, at: Date.now(), over: false, due: [] },
+      players: list.map((p) => ({ id: rid(), token: p.token, name: cleanName(p.name), uid: p.uid, elo: p.elo, in: false, off: null })),
+    };
+    this.commit();
+  }
+  // The running match this person belongs to, for the queue.
+  seatOf(uid) {
+    const S = this.s, p = S?.rank && !S.rank.over && S.players.find((x) => x.uid === uid && !x.left && !x.free);
+    return p ? { code: S.code, game: S.game, token: p.token } : null;
+  }
+
+  walkOut(id) {
+    const S = this.s, p = S.players.find((x) => x.id === id);
+    if (!p || p.left || p.free) return;
+    const bye = (msg) => {
+      for (const [w, pid] of this.socks) if (pid === id) this.dismiss(w, 4001, 'left', { t: 'gone', msg, rank: S.game });
+    };
+    if (S.rank.over) return bye(say('Bạn đã rời phòng.')), void (p.free = true);
+    if (S.g && this.E.isOut(S.g, id)) {
+      p.free = true;
+      bye(say('Bạn đã bị loại nên rời trận không bị trừ thêm. Elo sẽ tính khi ván kết thúc.'));
+    } else {
+      p.left = true;
+      p.d = penalty(p, S.players);
+      S.rank.due.push({ uid: p.uid, won: -1, d: p.d });
+      bye(say`Bạn đã bỏ trận: bị tính thua và ${p.d} Elo.`);
+      if (!S.g) return void this.close(say('Có người bỏ trận trước khi bắt đầu nên trận bị hủy. Hãy tìm trận khác.'));
+      this.E.gone(S.g, id);
+    }
+    this.judge();
+  }
+
+  // Start when everybody is here, and settle the points when the match is decided.
+  judge() {
+    const S = this.s, R = S?.rank;
+    if (!R || R.over) return;
+    if (!S.g) {
+      if (!S.players.every((p) => p.in && !p.off)) return;
+      S.g = this.E.create(S.opts, S.players.map((p) => ({ id: p.id, name: p.name })), { ban: R.ban });
+      chat.openAll(S);
+      return;
+    }
+    const stay = S.players.filter((p) => !p.left), here = stay.filter((p) => !p.free);
+    const won = this.E.outcome(S.g) || (stay.length <= 1 ? stay.map((p) => p.id) : here.length ? null : []);
+    if (!won) return;
+    R.over = true;
+    const sum = changes(S.players, (p) => !p.left && won.includes(p.id), TEAMS.includes(S.game));
+    for (const p of stay) {
+      p.won = won.includes(p.id);
+      p.d = sum.get(p);
+      R.due.push({ uid: p.uid, won: won.length ? +p.won : null, d: p.d });
+    }
+  }
+
+  async save() {
+    const S = this.s, R = S?.rank;
+    if (!R?.due.length || this.saving) return;
+    this.saving = true;
+    try {
+      while (R.due.length) {
+        await saveResult(this.env, { match: R.id, game: S.game, at: R.at, ...R.due[0] });
+        R.due.shift();
+      }
+      R.retry = null;
+    } catch (e) {
+      console.error(e);
+      R.retry = Date.now() + 30e3;
+    }
+    this.saving = false;
+    this.ctx.storage.put('s', S);
+    if (R.closed && !R.due.length) return this.forget();
+    this.schedule();
+  }
+
+  // What has to happen in a ranked room by itself, and when the next such thing is due.
+  rankDue() {
+    const S = this.s, R = S.rank, now = Date.now();
+    if (R.due.length) return R.retry || now + 30e3;
+    if (R.over) return S.at + RANK_DONE;
+    if (!S.g) return R.at + RANK_JOIN;
+    return Math.min(R.at + ROOM_TTL, ...S.players.filter((p) => p.off && !p.left && !p.free).map((p) => p.off + RANK_AWAY));
+  }
+  async rankAlarm() {
+    const S = this.s, R = S.rank, now = Date.now();
+    if (R.over) return this.close(say('Trận đấu đã kết thúc.'));
+    if (!S.g) return this.close(say('Có người không vào phòng nên trận bị hủy, không ai mất Elo.'));
+    for (const p of S.players) if (p.off && p.off + RANK_AWAY <= now) this.walkOut(p.id);
+    if (this.s && now >= R.at + ROOM_TTL) return this.close(say('Trận đấu đã kết thúc.'));
+    if (this.s) this.commit();
   }
 
   open(req) {
@@ -117,10 +282,30 @@ export class Room extends DurableObject {
   }
 
   webSocketError(ws) {
+    const id = this.socks.get(ws);
     if (!this.socks.delete(ws)) return;
+    if (this.s.rank) {
+      // The clock of a lost connection; walkOut() sees to those it runs out for.
+      const p = this.s.players.find((x) => x.id === id);
+      if (p && ![...this.socks.values()].includes(id)) p.off = Date.now();
+      this.ctx.storage.put('s', this.s);
+      this.broadcast();
+      return this.wakeBy(this.expires());
+    }
     this.broadcast();
     if (!this.watchHost()) return;
     this.ctx.storage.put('s', this.s);
+    this.wakeBy(this.expires());
+  }
+
+  // A deploy cuts every connection without telling the room. Whoever is not back when it starts again has been away
+  // since now; otherwise their time would never run out.
+  missed() {
+    const S = this.s, here = new Set(this.socks.values());
+    let changed = !S.rank && this.watchHost();
+    if (S.rank) for (const p of S.players) if (p.in && !p.off && !here.has(p.id)) (p.off = Date.now()), (changed = true);
+    if (!changed) return;
+    this.ctx.storage.put('s', S);
     this.wakeBy(this.expires());
   }
 
@@ -137,7 +322,13 @@ export class Room extends DurableObject {
 
   // The end of the room, for everybody in it.
   close(msg) {
-    for (const ws of this.ctx.getWebSockets()) this.dismiss(ws, 4001, 'closed', { t: 'gone', msg });
+    const S = this.s, again = S?.rank && !S.rank.over ? { rank: S.game, again: true } : S?.rank ? { rank: S.game } : {};
+    for (const ws of this.ctx.getWebSockets()) this.dismiss(ws, 4001, 'closed', { t: 'gone', msg, ...again });
+    if (S?.rank?.due.length) {
+      // Results first: the room goes once they are in the database.
+      S.rank.over = S.rank.closed = true;
+      return this.save();
+    }
     return this.forget();
   }
 
@@ -163,7 +354,9 @@ export class Room extends DurableObject {
 
     if (m.t === 'join') {
       let p = m.token && S.players.find((x) => x.token === m.token);
-      if (!p) {
+      if (S.rank && (!p || p.left || p.free)) return this.dismiss(ws, 4001, 'no seat', { t: 'gone', msg: p ? say('Bạn đã rời trận này.') : say('Đây là phòng đấu rank, chỉ người được ghép mới vào được.'), rank: S.game });
+      if (S.rank) Object.assign(p, { in: true, off: null });
+      else if (!p) {
         if (S.g) return err(say('Ván đang diễn ra, chờ ván sau nhé.'));
         if (S.players.length >= this.E.maxPlayers) return err(say('Phòng đã đủ người.'));
         // The browser picks its token before it first connects. A second join from the same phone (a double tap, or
@@ -172,7 +365,7 @@ export class Room extends DurableObject {
         p = { id: rid(), token, name: cleanName(m.name) };
         S.players.push(p);
       } else if (!S.g && m.name) p.name = cleanName(m.name);
-      if (!S.host || !S.players.some((x) => x.id === S.host)) S.host = p.id;
+      if (!S.rank && (!S.host || !S.players.some((x) => x.id === S.host))) S.host = p.id;
       // A player opening a second tab replaces the old connection.
       for (const [w, id] of this.socks) if (id === p.id && w !== ws) this.dismiss(w, 4000, 'replaced');
       this.socks.set(ws, p.id);
@@ -197,7 +390,7 @@ export class Room extends DurableObject {
           chat.openAll(S);
           break;
         case 'act':
-          if (!S.g) return;
+          if (!S.g || S.rank?.over) return;
           this.E.act(S.g, pid, m.a || {}, isHost);
           break;
         case 'chat': {
@@ -215,10 +408,14 @@ export class Room extends DurableObject {
         case 'leave': {
           const who = m.t === 'leave' ? pid : m.id;
           if (m.t === 'kick' && (!isHost || who === pid)) return;
+          if (S.rank) {
+            this.walkOut(pid);
+            if (!this.s) return;
+            break;
+          }
           if (who === S.host) return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
           if (S.g) return err(say('Chỉ rời hoặc mời ra được khi đang ở phòng chờ.'));
-          S.players = S.players.filter((p) => p.id !== who);
-          for (const [w, id] of this.socks) if (id === who) this.dismiss(w, 4001, 'left', { t: 'gone', msg: m.t === 'kick' ? say('Chủ phòng đã mời bạn ra.') : say('Bạn đã rời phòng.') });
+          this.remove(who, m.t === 'kick' ? say('Chủ phòng đã mời bạn ra.') : say('Bạn đã rời phòng.'));
           break;
         }
         case 'host':
@@ -235,15 +432,19 @@ export class Room extends DurableObject {
   }
 
   commit() {
+    if (!this.s || this.s.rank?.closed) return;
+    if (this.s.rank) this.judge();
     this.s.at = Date.now();
-    this.watchHost();
+    if (!this.s.rank) this.watchHost();
     this.ctx.storage.put('s', this.s);
     this.broadcast();
     this.schedule();
+    if (this.s.rank?.due.length) this.ctx.waitUntil(this.save());
   }
 
   // Milliseconds until the game wants a tick, or null.
   wait() {
+    if (this.s.rank?.over) return null; // also a match that ended because the others walked out
     return (this.s.g && this.E.nextTick?.(this.s.g)) ?? null;
   }
 
@@ -265,6 +466,7 @@ export class Room extends DurableObject {
 
   // When the room closes by itself: its host stays away, or nobody has used it for a day.
   expires() {
+    if (this.s.rank) return this.rankDue();
     const { at, hostOff } = this.s;
     return hostOff ? hostOff + HOST_AWAY : at + ROOM_TTL;
   }
@@ -291,7 +493,8 @@ export class Room extends DurableObject {
       game: S.game,
       host: S.host,
       opts: S.opts,
-      players: S.players.map((p) => ({ id: p.id, name: p.name, online: online.has(p.id) })),
+      players: S.players.map((p) => ({ id: p.id, name: p.name, online: online.has(p.id), ...(S.rank && { elo: p.elo, left: !!p.left, ...(S.rank.over && { won: !!p.won, d: p.d }) }) })),
+      ...(S.rank && { rank: { over: S.rank.over, until: S.g ? null : S.rank.at + RANK_JOIN } }),
     };
     for (const [ws, pid] of this.socks) {
       try {
@@ -317,11 +520,13 @@ export class Room extends DurableObject {
   async alarm() {
     this.alarmAt = null;
     if (!this.s) return this.forget();
+    if (this.s.rank?.due.length) return this.save();
     if (this.expires() > Date.now()) {
       if (this.timer) return this.wakeBy(this.expires()); // a short wait is already running
       const ms = this.wait();
       return ms != null && ms <= 50 ? this.tick() : this.schedule();
     }
+    if (this.s.rank) return this.rankAlarm();
     if (this.hostHere()) return this.wakeBy(Date.now() + ROOM_TTL); // quiet for a day, but still open on the host's phone
     return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
   }

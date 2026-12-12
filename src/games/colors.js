@@ -2,7 +2,7 @@
 // Options: stacking draw cards, challenging a wild draw, and catching a player who forgot to call their last card.
 // Modes (at most one): "UNO Flip!" (double-sided deck that flips over) and "UNO No Mercy"
 // (harsher deck, stacking always on, 7-0 rule, draw until playable, knocked out at 25 cards).
-import { SIDE_COLS, CHALLENGEABLE, HUNT, isWild, drawN, colName, faceName, valName, buildDeck } from './colors-decks.js';
+import { SIDE_COLS, CHALLENGEABLE, HUNT, isWild, drawN, colName, faceName, valName, buildDeck, classicFaces } from './colors-decks.js';
 import { m, loc, fail } from '../../public/i18n.js';
 
 export const title = 'UNO';
@@ -13,11 +13,21 @@ export const allowBots = true;
 const BOTS = Object.values(loc(['Mèo Mun', 'Bác Gấu', 'Cú Đêm', 'Cáo Lửa', 'Rùa Già']));
 const BOT_DELAY = 1100;
 const CATCH_WINDOW = 2200; // ms a forgotten call stays catchable before a bot moves on
+const RANK_TURN = 30000; // in a ranked match an idle player draws and passes
 export const MERCY_LIMIT = 25; // "UNO No Mercy": holding this many cards knocks you out
 
 export function defaults() {
   return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, noWildLast: true, flip: false, nomercy: false };
 }
+// Ranked matches (src/rank.js): how many play, and by which rules.
+// cards: what the site's owner may ban (see src/bans.js). fits: is enough left to play with?
+export const ranked = {
+  min: 4,
+  max: 4,
+  opts: () => ({ ...defaults(), bots: 0 }),
+  cards: () => [...new Set(classicFaces().map((f) => 'card:' + f.v))],
+  fits: (g) => g.deck.length >= 35,
+};
 export function cleanOpts(o) {
   const b = (v, d) => (v === undefined ? d : !!v);
   const flip = b(o.flip, false);
@@ -96,14 +106,14 @@ const fx = (g, e) => {
   g.fx = [...(g.fx || []).slice(-11), { ...e, seq: g.seq }];
 };
 
-export function create(opts, players) {
+export function create(opts, players, rank) {
   const o = cleanOpts(opts);
   const ps = [
     ...players.map((p) => ({ id: p.id, name: p.name, bot: false, hand: [] })),
     ...BOTS.slice(0, o.bots).map((name, i) => ({ id: 'bot' + i, name: m(name), bot: true, hand: [] })),
   ].slice(0, 10);
   if (ps.length < 2) fail('Cần ít nhất 2 người chơi: mời bạn bè hoặc thêm máy.');
-  const deck = buildDeck(o, shuffle);
+  const deck = buildDeck(o, shuffle, rank?.ban.map((x) => x.slice(5)));
   for (let k = 0; k < o.hand; k++) ps.forEach((p) => p.hand.push(deck.pop()));
   ps.forEach((p) => sortHand(p.hand));
   let i = deck.length - 1;
@@ -116,6 +126,7 @@ export function create(opts, players) {
     total: deck.length + 1 + ps.reduce((a, p) => a + p.hand.length, 0),
     msg: m`Lá đầu tiên đã lật. ${ps[start].name} đi trước.`,
   };
+  if (rank) Object.assign(g, { clock: RANK_TURN, at: Date.now() });
   fx(g, { k: 'deal' });
   return g;
 }
@@ -336,7 +347,7 @@ function knockOut(g, i) {
   p.hand = [];
   shuffle(g.deck);
   fx(g, { k: 'out', who: i, n });
-  g.msg = m`${g.msg} ${p.name} ôm ${n} lá nên bị loại!`;
+  g.msg = p.left ? m`${p.name} bỏ ván và bị loại.` : m`${g.msg} ${p.name} ôm ${n} lá nên bị loại!`;
   if (alive(g) === 1) {
     const w = g.ps.findIndex((q) => !q.out);
     g.phase = 'over';
@@ -352,6 +363,9 @@ function knockOut(g, i) {
 // stalemate when nobody can play and there is nothing left to draw.
 function settle(g) {
   if (g.phase !== 'play') return;
+  // The clock starts again with every turn and every card, not with a call.
+  const now = [g.turn, g.drawn, g.pile.length, g.deck.length].join();
+  if (g.clock && g.now !== now) Object.assign(g, { now, at: Date.now() });
   if (g.o.nomercy) g.ps.forEach((p, i) => g.phase === 'play' && !p.out && p.hand.length >= MERCY_LIMIT && knockOut(g, i));
   if (g.phase !== 'play') return;
   if (g.vuln != null && (g.ps[g.vuln].out || g.ps[g.vuln].hand.length !== 1)) g.vuln = null;
@@ -442,18 +456,47 @@ function doAct(g, pid, a) {
   }
 }
 
+/* ---------- Ranked matches ---------- */
+// Who won, as player ids; null while the game goes on.
+export const outcome = (g) => (g.phase === 'over' ? [g.ps[g.winner].id] : null);
+// Is this player out of the game, free to go?
+export const isOut = (g, pid) => !!g.ps.find((p) => p.id === pid)?.out;
+// A player walks out: their cards go back to the deck and the others play on.
+export function gone(g, pid) {
+  const i = g.ps.findIndex((p) => p.id === pid);
+  if (i < 0 || g.phase !== 'play' || g.ps[i].out) return;
+  g.ps[i].left = true;
+  if (g.turn === i) g.pending = null;
+  else if (g.pending?.by === i) g.pending.canChallenge = false; // no hand left to look at
+  knockOut(g, i);
+  settle(g);
+}
+// Time is up in a ranked match: take the penalty, or draw and pass.
+function idle(g) {
+  const p = g.ps[g.turn];
+  if (g.vuln !== g.turn) g.vuln = null;
+  if (g.pending) take(g, g.turn);
+  else {
+    if (g.drawn == null) drawTurn(g, g.turn);
+    if (g.drawn != null) endTurn(g);
+  }
+  g.msg = m`${p.name} để quá giờ, phải rút bài và mất lượt.`;
+  return true;
+}
+
 export function nextTick(g) {
   if (g.phase !== 'play') return null;
+  const late = g.clock && !g.ps[g.turn].bot ? Math.max(0, g.at + g.clock - Date.now()) : null;
   // Only a bot has to act on a forgotten call; without one this would tick for nothing and keep the room awake.
   const humanVuln = g.vuln != null && !g.ps[g.vuln].bot && g.ps.some((p) => p.bot && !p.out);
   const botVuln = g.vuln != null && g.ps[g.vuln].bot;
   if (g.ps[g.turn].bot || humanVuln) return Math.max(BOT_DELAY, botVuln ? g.vulnAt + CATCH_WINDOW - Date.now() : 0);
-  return null;
+  return late;
 }
 
 export function tick(g) {
   if (g.phase !== 'play') return false;
-  const r = botTurn(g);
+  const r = g.clock && !g.ps[g.turn].bot ? Date.now() >= g.at + g.clock - 50 && idle(g) : botTurn(g);
   if (r) settle(g);
   return r;
 }
@@ -574,6 +617,7 @@ export function view(g, pid) {
     vuln: g.vuln,
     msg: g.msg,
     winner: g.winner,
+    ...(g.clock && { until: g.phase === 'play' ? g.at + g.clock : null }),
     fx: g.fx,
   };
 }

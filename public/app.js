@@ -13,6 +13,7 @@ import { langSwitch } from './lang-switch.js';
 import * as chat from './chat.js';
 import { checkVersion } from './version.js';
 import { smokeSwap, smokeAgain } from './smoke.js';
+import * as rank from './rank.js';
 
 addTexts('en', EN);
 
@@ -68,7 +69,11 @@ function connect(code, game) {
     }
     else if (m.t === 'chat') chat.receive(m, S.me);
     else if (m.t === 'state') {
-      if (S.room?.code !== m.room.code) keepRoom(m.room.code, m.room.game);
+      const known = [m.room.code, m.me === m.room.host, !!m.room.rank, !!m.room.rank?.over].join();
+      if (S.known !== known) {
+        S.known = known;
+        keepRoom(m.room.code, m.room.rank?.over ? null : m.room.game, { host: m.me === m.room.host, rank: !!m.room.rank });
+      }
       const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
       const view = localize(m.view); // messages from the server become text here, so the screens below only see strings
       const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? view : null); // card animations read UNO views only
@@ -79,12 +84,13 @@ function connect(code, game) {
       runFx?.();
     } else if (m.t === 'err') toast(m.msg);
     else if (m.t === 'gone') {
-      S.gone = m.msg;
       S.ws = null;
       ws.onclose = null;
       setToken(code, null);
       keepRoom(code, null);
-      render();
+      S.goneRank = m.rank;
+      S.gone = m.msg;
+      if (!rank.gone(m)) render();
     }
   };
   ws.onclose = (e) => {
@@ -118,27 +124,66 @@ function toast(msg) {
 const B = (a, label, { dis = false, cls = 'btn', data = '' } = {}) => `<button class="${cls}" data-a="${a}" ${data} ${dis ? 'disabled' : ''}>${label}</button>`;
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const isHost = () => S.room && S.me === S.room.host;
+// At the end of a game, for everybody but the host: in a ranked match, the points and what next.
+const waitHost = () => (S.room.rank ? rank.endBox() : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`);
 const scene = (t, say, body = '', acts = '') => `<div class="scene"><h2>${t}</h2>${say ? `<p class="say">${say}</p>` : ''}${body}<div class="acts">${acts}</div></div>`;
 const shell = (cls, inner) => `<section class="band ${cls}">${cls === 'ws' ? '<div class="deco" aria-hidden="true"></div>' : ''}<div class="wrap">${inner}</div></section>`;
 
 /* ---------- Home and landing ---------- */
 // Rooms this device was in lately, newest first, so a game can be picked up again from the front page.
 const lastRooms = () => store.get('rooms', []).filter((r) => GAMES[r.game] && Date.now() - r.at < 12 * 3600e3);
-function keepRoom(code, game) {
+function keepRoom(code, game, more) {
   const rest = lastRooms().filter((r) => r.code !== code);
-  store.set('rooms', game ? [{ code, game, at: Date.now() }, ...rest].slice(0, 4) : rest);
+  store.set('rooms', game ? [{ code, game, at: Date.now(), ...more }, ...rest].slice(0, 4) : rest);
+}
+// Rooms close when their host stays away or deletes them: those disappear from the front page too.
+let roomsTimer = 0;
+async function checkRooms() {
+  clearTimeout(roomsTimer);
+  let next = Infinity, gone = false;
+  await Promise.all(lastRooms().map(async (r) => {
+    try {
+      const x = await (await fetch('/api/room/' + r.code)).json();
+      if (x.open) next = Math.min(next, x.at || Infinity);
+      else { keepRoom(r.code, null); setToken(r.code, null); gone = true; }
+    } catch {} // offline: keep it, it may well be there
+  }));
+  if (S.route !== 'home') return;
+  if (gone) keepPlace(render);
+  if (next < Infinity) roomsTimer = setTimeout(checkRooms, Math.max(2000, next - Date.now() + 2000));
+}
+document.addEventListener('visibilitychange', () => !document.hidden && S.route === 'home' && checkRooms());
+// Leave a room without being in it; the server closes it if it is ours.
+const quitRoom = (code) => fetch('/api/room/' + code, { method: 'POST', body: JSON.stringify({ token: tokenFor(code) }) });
+function dropRoom(code) {
+  const r = lastRooms().find((x) => x.code === code);
+  if (!r) return;
+  const text = r.rank ? t`Đây là trận rank đang đấu. Xóa là bỏ trận: bị tính thua và trừ Elo.` : r.host ? t`Bạn là chủ phòng nên phòng sẽ đóng với mọi người trong đó.` : t`Bạn sẽ rời phòng này. Phòng vẫn còn cho những người khác.`;
+  rank.confirm(t`Xóa phòng ${esc(code)}?`, text, t`Xóa phòng`, async () => {
+    try {
+      if (!(await quitRoom(code)).ok) throw 0;
+    } catch {
+      return toast('Đang mất kết nối, thử lại sau giây lát.');
+    }
+    keepRoom(code, null);
+    setToken(code, null);
+    toast('Đã xóa phòng.');
+    if (S.route === 'home') keepPlace(render);
+    if (r.rank) setTimeout(rank.load, 1500);
+  });
 }
 const homeView = () => homePage({ names: Object.fromEntries(Object.entries(GAMES).map(([k, g]) => [k, g.n])), esc, rooms: lastRooms() });
 function landingView(k) {
   const g = GAMES[k];
-  return shell(g.cls, `<div class="setup"><h1>${g.n}</h1><p class="lead" style="margin:10px auto 0">${g.sub}</p>
-   <div class="panel" style="margin-top:22px;text-align:left">
+  const ranked = rank.offer(k);
+  return shell(g.cls, `<div class="setup${ranked ? ' two' : ''}"><h1>${g.n}</h1><p class="lead" style="margin:10px auto 0">${g.sub}</p>
+   <div class="rk-two"><div class="panel">${ranked ? `<h3>${t`Chơi thường`}</h3><p>${t`Lập phòng riêng, mời bạn bè, tự chọn luật. Không tính Elo.`}</p>` : ''}
     <label class="field">${t`Tên của bạn`}<input id="name" maxlength="20" autocomplete="nickname" value="${esc(S.name)}" placeholder="${t`Ví dụ: Minh`}"></label>
     <div class="acts" style="justify-content:flex-start">${B('create', t('Tạo phòng mới'), { cls: 'btn big' })}${B('guide', t('Hướng dẫn chơi'), { cls: 'ghost', data: `data-g="${k}"` })}</div>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
     <label class="field">${t`Hoặc nhập mã phòng bạn bè gửi`}<input id="code" class="code" maxlength="6" autocomplete="off" placeholder="ABCD"></label>
     <div class="acts" style="justify-content:flex-start">${B('join', t('Vào phòng'), { cls: 'ghost' })}</div>
-   </div></div>`);
+   </div>${ranked}</div></div>`);
 }
 function needNameView() {
   return shell('ws', `<div class="setup"><h1>${t`Vào phòng ${esc(S.code)}`}</h1><div class="panel" style="margin-top:20px;text-align:left">
@@ -221,9 +266,9 @@ function wsView() {
       : scene(t('Thợ săn'), t`${nm(v.hunter)} là Thợ săn và đang ngắm bắn…`, '', force(t('Bỏ qua')));
   } else if (v.phase === 'verdict') {
     const vl = (v.lastVotes || []).map(([a, b, w]) => `<li>${esc(P[a].name)}${w > 1 ? ` (×${w})` : ''} → ${b === -1 ? t('bỏ trắng') : esc(P[b].name)}</li>`).join('');
-    body = scene(t('Kết quả'), esc(v.news), (vl ? `<ul class="vlist">${vl}</ul>` : '') + log, host ? B('force', v.second ? t('Bỏ phiếu lượt hai') : t('Đi ngủ'), { cls: 'btn big' }) : `<p class="hint">${v.second ? t('Chờ chủ phòng mở lượt bỏ phiếu thứ hai…') : t('Chờ chủ phòng cho cả làng đi ngủ…')}</p>`);
+    body = scene(t('Kết quả'), esc(v.news), (vl ? `<ul class="vlist">${vl}</ul>` : '') + log, host ? B('force', v.second ? t('Bỏ phiếu lượt hai') : t('Đi ngủ'), { cls: 'btn big' }) : S.room.rank ? `<p class="hint">${v.second ? t('Sắp tới lượt bỏ phiếu thứ hai…') : t('Trời sắp tối…')}</p>` : `<p class="hint">${v.second ? t('Chờ chủ phòng mở lượt bỏ phiếu thứ hai…') : t('Chờ chủ phòng cho cả làng đi ngủ…')}</p>`);
   } else if (v.phase === 'end') {
-    body = scene(...endTitle(v), roster + log, host ? B('lobby', t('Về phòng chờ, chơi ván mới'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`);
+    body = scene(...endTitle(v), roster + log, host ? B('lobby', t('Về phòng chờ, chơi ván mới'), { cls: 'btn big' }) : waitHost());
   }
   const myRole = v.role ? `<span class="me-role">${icon(v.role)}${ROLES[v.role].n}${v.alive ? '' : ` · ${t`đã chết`}`}</span>` : '';
   return shell('ws', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>${t`Còn ${P.filter((p) => p.alive).length}/${P.length} người`}</span>${netBadge()}</div>${body}${v.phase === 'reveal' ? '' : notesHTML(v)}`);
@@ -259,7 +304,7 @@ function cmView() {
   <div class="hand" aria-label="${t`Bài của bạn`}">${hand}</div>
   ${S.ui.pick != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn màu`}"><h2>${t`Chọn màu mới`}</h2><div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="col" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
   ${S.ui.swap != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn người đổi bài`}"><h2>${t`Đổi bài với ai?`}</h2><p class="hint">${t`Lá 7: bạn đổi cả tay bài với người được chọn.`}</p><div class="targets">${v.ps.map((p, i) => (i === me || p.out ? '' : `<button data-a="tgt" data-i="${i}"><span>${esc(p.name)}</span><span>${t`${p.n} lá`}</span></button>`)).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
-  ${v.phase === 'over' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Kết thúc ván`}"><h2>${v.winner === me ? t('Bạn thắng!') : t`${esc(v.ps[v.winner].name)} thắng ván này`}</h2><p>${esc(v.msg)}</p><div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`}</div></div></div>` : ''}
+  ${v.phase === 'over' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Kết thúc ván`}"><h2>${v.winner === me ? t('Bạn thắng!') : t`${esc(v.ps[v.winner].name)} thắng ván này`}</h2><p>${esc(v.msg)}</p><div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : waitHost()}</div></div></div>` : ''}
   </section>`;
 }
 
@@ -269,12 +314,18 @@ function render() {
   let html;
   if (S.route === 'home') html = homeView();
   else if (S.route === 'landing') html = landingView(S.game);
-  else if (S.gone) html = shell('ws', scene(t('Không vào được phòng'), esc(tr(S.gone)), '', `<a class="btn" href="#" style="text-decoration:none">${t`Về trang chủ`}</a>`));
+  else if (S.route === 'rank') html = rank.rankView(S.game);
+  else if (S.route === 'profile') html = rank.profileView();
+  else if (S.route === 'admin') html = rank.adminView();
+  else if (S.gone) html = shell('ws', scene(S.goneRank ? t('Bạn đã rời trận') : t('Không vào được phòng'), esc(tr(S.gone)), '', (S.goneRank ? B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${S.goneRank}"` }) : '') + `<a class="${S.goneRank ? 'ghost rk-link' : 'btn'}" href="#" style="text-decoration:none">${t`Về trang chủ`}</a>`));
   else if (!S.name) html = needNameView();
   else if (!S.room) html = shell('ws', `<p class="wait">${t`Đang vào phòng ${esc(S.code)}…`}</p>`);
-  else if (!S.view) html = lobbyView();
+  else if (!S.view) html = S.room.rank ? rank.waitView(GAMES[S.room.game].cls) : lobbyView();
   else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : cmView();
+  if (S.route === 'room') html += rank.early();
   $app.innerHTML = html;
+  rank.header();
+  rank.seen();
   document.body.dataset.phase = (S.route === 'room' && S.view?.phase) || '';
   $where.textContent = S.room && S.route === 'room' ? '· ' + GAMES[S.room.game].n : S.game ? '· ' + GAMES[S.game].n : '';
   const gid = S.route === 'room' ? S.room?.game : S.game; // the guide button follows whatever game is on screen
@@ -297,6 +348,7 @@ function applyLang() {
   $guide.textContent = t`Hướng dẫn chơi`;
   $langs.innerHTML = langSwitch();
   chat.redraw();
+  rank.topButton();
 }
 function switchLang(l) {
   if (l === getLang()) return;
@@ -340,14 +392,19 @@ function route() {
   const m = h.match(/^phong-([A-Z0-9]{4,8})$/i);
   if (m) {
     const code = m[1].toUpperCase();
+    rank.cancel();
     if (S.route !== 'room' || S.code !== code) {
-      Object.assign(S, { route: 'room', code, room: null, view: null, gone: null, game: null, ui: {} });
+      Object.assign(S, { route: 'room', code, room: null, view: null, gone: null, goneRank: null, known: null, game: null, ui: {} });
       if (S.name) connect(code, S.create), (S.create = null);
     }
   } else {
     if (S.ws) { S.ws.onclose = null; S.ws.close(); S.ws = null; }
-    Object.assign(S, { route: GAMES[h] ? 'landing' : 'home', game: GAMES[h] ? h : null, room: null, view: null, code: null });
+    const r = h.startsWith('rank-') && GAMES[h.slice(5)] ? h.slice(5) : null;
+    Object.assign(S, { route: r ? 'rank' : h === 'ho-so' ? 'profile' : h === 'quan-tri' ? 'admin' : GAMES[h] ? 'landing' : 'home', game: r || (GAMES[h] ? h : null), room: null, view: null, code: null });
+    document.title = t`Bàn chơi`;
+    if (S.route === 'home') checkRooms();
   }
+  rank.closeDialog();
   scrollTo(0, 0);
   render();
 }
@@ -376,6 +433,7 @@ function onClick(e) {
   if (a.startsWith('mt-')) return MT.click(a, b);
   if (a.startsWith('mm-')) return MM.click(a, b);
   if (a.startsWith('dm-')) return DM.click(a, b);
+  if (a.startsWith('rk-')) return rank.click(a, b);
   switch (a) {
     case 'create': if (saveName()) { S.create = S.game; location.hash = 'phong-' + newCode(); } return;
     case 'join': {
@@ -400,6 +458,7 @@ function onClick(e) {
     case 'chat-send': return chat.submit();
     case 'chat-quick': return send({ t: 'chat', text: b.dataset.x });
     case 'guide': import('./guide.js').then((g) => (guideMod = g).openGuide(b.dataset.g)); return;
+    case 'drop-room': return dropRoom(b.dataset.code);
     case 'leave': keepRoom(R.code, null); send({ t: 'leave' }); location.hash = ''; return;
     case 'kick': return send({ t: 'kick', id: b.dataset.id });
     case 'start': return send({ t: 'start' });
@@ -442,15 +501,23 @@ document.addEventListener('change', (e) => {
   else if (t.id?.startsWith('opt-')) send({ t: 'opts', opts: { [t.id.slice(4)]: t.checked } });
 });
 document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('div[role="button"]')) { e.preventDefault(); return e.target.click(); }
   if (e.key !== 'Enter') return;
   const id = e.target.id;
   if (id === 'code') document.querySelector('[data-a="join"]')?.click();
   else if (id === 'name') document.querySelector('[data-a="create"],[data-a="enter"]')?.click();
 });
 chat.init({ esc, send });
-MT.init({ S, esc, B, act, toast, render, isHost, netBadge });
-MM.init({ S, esc, B, act, toast, render, isHost, netBadge });
-DM.init({ S, esc, B, act, toast, render, isHost, netBadge });
+for (const G of [MT, MM, DM]) G.init({ S, esc, B, act, toast, render, isHost, waitHost, netBadge });
+rank.init({
+  S, GAMES, esc, B, toast, setToken, fmt,
+  render: () => (S.route === 'room' ? render() : keepPlace(render)),
+  async leave() {
+    const code = S.code;
+    try { await quitRoom(code); } catch { return toast('Đang mất kết nối, thử lại sau giây lát.'); }
+    if (S.code === code && !S.gone && S.ws?.readyState !== 1) location.hash = ''; // otherwise the server says goodbye itself
+  },
+});
 addEventListener('hashchange', route);
 addEventListener('resize', () => S.view?.hand && render());
 setLang(store.get('lang', 'vi'));

@@ -1,6 +1,6 @@
 /* Dungeon Mayhem: a vaulted cellar by torchlight. Cool violet stone, warm fire, bone-coloured cards; every hero brings
    one colour (--hc) and all that belongs to them wears it. Loaded by dungeon.js. */
-.dm{--fire:#ff9d3c;--bone:#f3e6cb;--ink:#241a2c;--stone:#38304a;
+.dm{--fire:#ff9d3c;--bone:#f3e6cb;--soot:#241a2c;--stone:#38304a;
   background:
     radial-gradient(ellipse 46% 52% at 8% 16%,rgba(255,140,50,.24),transparent 70%),
     radial-gradient(ellipse 46% 52% at 92% 16%,rgba(255,140,50,.24),transparent 70%),
@@ -11,7 +11,7 @@
 .dm .wrap{max-width:1160px}
 .dm .status{color:#cfc3dc;margin-bottom:8px}
 .dm .status b{color:var(--fire)}
-.dm .seg{flex-wrap:wrap}.dm .seg button.on{background:var(--fire);color:var(--ink)}
+.dm .seg{flex-wrap:wrap}.dm .seg button.on{background:var(--fire);color:var(--soot)}
 .dm .chk b{display:block}
 .dm .btn{background:var(--fire);color:#2a1508}
 .dm .chip{background:rgba(255,157,60,.16);color:#ffd9ae}
@@ -24,7 +24,7 @@
 .s-dmg,.s-ward,.s-heal,.s-bolt{fill:currentColor;fill-opacity:.28}
 
 /* ---------- Cards: bone, with the hero's colour across the top ---------- */
-.dmc{--cw:118px;position:relative;width:var(--cw);aspect-ratio:5/7;flex:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:0;border:0;border-radius:calc(var(--cw)*.085);overflow:hidden;text-align:center;color:var(--ink);background:linear-gradient(#fbf2de,#eddcba);box-shadow:inset 0 0 0 calc(var(--cw)*.026) color-mix(in srgb,var(--hc) 72%,#1c1422),0 5px 14px rgba(0,0,0,.5);font-family:"Be Vietnam Pro",sans-serif}
+.dmc{--cw:118px;position:relative;width:var(--cw);aspect-ratio:5/7;flex:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:0;border:0;border-radius:calc(var(--cw)*.085);overflow:hidden;text-align:center;color:var(--soot);background:linear-gradient(#fbf2de,#eddcba);box-shadow:inset 0 0 0 calc(var(--cw)*.026) color-mix(in srgb,var(--hc) 72%,#1c1422),0 5px 14px rgba(0,0,0,.5);font-family:"Be Vietnam Pro",sans-serif}
 .dmc>b{display:grid;place-items:center;min-height:calc(var(--cw)*.27);padding:calc(var(--cw)*.035) calc(var(--cw)*.05) calc(var(--cw)*.02);background:color-mix(in srgb,var(--hc) 72%,#1c1422);color:#fff8ea;font:700 calc(var(--cw)*.102)/1.1 "Baloo 2",sans-serif;text-wrap:balance;position:relative;z-index:1}
 .dmc-art{display:grid;place-items:center;position:relative;overflow:hidden;margin:0 calc(var(--cw)*.026);background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--hc) 26%,#fff6e0),color-mix(in srgb,var(--hc) 62%,#d9c294))}
 .dmc-art>.dy{width:56%;height:auto;aspect-ratio:1;stroke-width:1.15;color:color-mix(in srgb,var(--hc) 58%,#1c1422);fill:rgba(255,248,230,.5)}
@@ -141,7 +141,7 @@
 .dm-lines{list-style:none;margin:0;padding:0;display:grid;gap:7px;text-align:left}
 .dm-lines li{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:start}
 .dm-lines .dy{font-size:19px;margin-top:1px}
-:is(.dm-help,.dm-ask){position:fixed;left:50%;bottom:calc(min(clamp(150px,23vw,206px),30vh) + 8px);transform:translateX(-50%);z-index:6;width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 230px);overflow:auto;border-radius:18px;background:#fbf2de;color:var(--ink);box-shadow:0 14px 44px rgba(0,0,0,.65)}
+:is(.dm-help,.dm-ask){position:fixed;left:50%;bottom:calc(min(clamp(150px,23vw,206px),30vh) + 8px);transform:translateX(-50%);z-index:6;width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 230px);overflow:auto;border-radius:18px;background:#fbf2de;color:var(--soot);box-shadow:0 14px 44px rgba(0,0,0,.65)}
 .dm-help{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:10px 14px 12px 18px;border-left:8px solid var(--hc)}
 .dm-help>b{grid-column:1/-1;font:800 20px/1.1 "Baloo 2",sans-serif}
 .dm-help .dm-lines{font-size:15px;line-height:1.4}
@@ -154,7 +154,7 @@
 .dm-bar i{flex:1;height:7px;border-radius:9px;background:#d23a2e;transform-origin:0 50%;animation:dmrun var(--t) linear var(--gone) both}
 @keyframes dmrun{to{transform:scaleX(0)}}
 .dm .shade{--bar:74px;padding:var(--bar) 14px 12px}
-.dm .dm-dlg{background:#fbf2de;color:var(--ink);width:min(760px,100%);max-width:none;max-height:calc(100dvh - var(--bar) - 12px);overflow:auto}
+.dm .dm-dlg{background:#fbf2de;color:var(--soot);width:min(760px,100%);max-width:none;max-height:calc(100dvh - var(--bar) - 12px);overflow:auto}
 .dm .dm-dlg h2{text-wrap:balance}
 .dm-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:16px}
 .dm-row .dmc.ok{cursor:pointer;transition:transform .15s}.dm-row .dmc.ok:hover{transform:translateY(-6px)}
@@ -200,7 +200,7 @@
 .dm-deckrow{display:flex;gap:10px;overflow-x:auto;padding:4px 4px 10px;scrollbar-width:thin}
 .dm-deckrow>span{display:grid;justify-items:center;gap:3px;flex:none}.dm-deckrow small{font-weight:700;color:#d9cde6}
 .dm-deckrow .dmc{cursor:help}
-.dm-sheet .acts{justify-content:flex-start;margin-top:12px}
+.dm-sheet .acts{justify-content:flex-start;margin:12px 0 18px}
 .dm-people{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .dm-people li{display:flex;gap:9px;align-items:baseline;padding:6px 14px;border-radius:99px;background:rgba(16,11,22,.55)}
 .dm-people small{color:#b9aacb}.dm-people .set{box-shadow:inset 0 0 0 2px #5fcf7a}.dm-people .set small{color:#8fe3a3}
@@ -288,3 +288,14 @@
   .dm-champ .dm-medal{--md:76px}.dm-champ figure .dmc{--cw:58px}.dm-champ h2{font-size:22px}
   .dm-scroll{margin-top:8px}.dm-over td{padding-block:3px}
 }
+
+/* ---------- What a card does, beside the pointer ---------- */
+.dm-tip{position:fixed;z-index:25;pointer-events:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;width:min(430px,calc(100vw - 16px));min-height:0;padding:14px;border-radius:18px;background:#fbf2de;color:var(--soot);box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 0 2px color-mix(in srgb,var(--hc) 72%,#1c1422)}
+.dm-tip>div>b{display:block;font:800 22px/1.1 "Baloo 2",sans-serif}.dm-tip small{color:#7a6488}
+.dm-tip .dm-lines{margin-top:8px}
+.dm-tiphint{display:flex;align-items:center;gap:8px;font-size:14px;color:#d9cde6}
+.dm-sheet>.dm-tiphint{margin:0 0 6px}.dm-tiphint .dy{width:18px;height:18px}
+.dm-deckrow .cut .dmc{filter:grayscale(1) brightness(.55)}.dm-deckrow .cut small{color:var(--fire)}
+@media (hover:hover) and (min-width:901px){.dm-deckrow{flex-wrap:wrap;overflow:visible;justify-content:center}}
+.dm-help>.dm-vn{grid-column:1/-1;margin-top:-6px}
+.dm-vn{display:block;font-style:normal;font-weight:600;opacity:.75}
