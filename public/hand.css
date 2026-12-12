@@ -1,0 +1,20 @@
+/* Your hand in rows: phones, once a fan would leave only slivers to tap (layHand in seats.js sets --hw, --hh, --px, --up). */
+.band.playing.stacked.stacked>:is(.hand,.mt-hand,.mm-hand,.dm-hand){display:block;height:calc(var(--hh) + 26px);padding:0}
+.band.playing.stacked.stacked>:is(.hand,.mt-hand,.mm-hand,.dm-hand)>*{--cw:var(--hw);position:absolute;left:calc(50% + var(--px) - var(--hw)/2);bottom:calc(var(--up) + 2px);width:var(--hw);margin:0;transform:none}
+.band.playing.stacked.stacked>:is(.mt-hand,.mm-hand,.dm-hand)>.sel{transform:translateY(-12px);z-index:3}
+@media (hover:hover){.band.playing.stacked.stacked>:is(.hand,.mt-hand,.mm-hand,.dm-hand)>:is(:hover,:focus-visible){transform:translateY(-12px);z-index:3}}
+.stacked .mt-hand .mtc.pic b{min-height:24px;padding-left:25px;font-size:9.5px}.stacked .mt-hand .mtc.pic .cr{min-width:24px;min-height:24px;font-size:12px}
+@media (max-width:760px) and (min-height:561px){
+  .band.playing.stacked{padding-bottom:calc(var(--hh) + 110px)}
+  .stacked .turnhint{display:none}
+  .stacked .dm-table{height:clamp(270px,100dvh - 318px - var(--hh),500px)}
+  .stacked .mt-table:not([data-n="7"],[data-n="8"]){height:clamp(400px,100dvh - 230px - var(--hh),503px)}
+  .stacked :is(.mt-ctl,.mm-ctl){bottom:calc(var(--hh) + 8px)}
+  .stacked :is(.mt-ask,.mm-ask,.dm-ask,.dm-help){bottom:calc(var(--hh) + 10px)}
+}
+/* Sideways the rows reach further up: what lies on the table moves beside itself instead of below. */
+@media (max-height:560px) and (orientation:landscape){
+  .stacked :is(.mt-ask,.mm-ask){bottom:calc(var(--hh) + 4px)}
+  .stacked .cm-table :is(.deck,.now){grid-auto-flow:column;align-items:center}
+  .stacked .cm-table .center{top:47%}
+}

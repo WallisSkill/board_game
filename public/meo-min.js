@@ -1,6 +1,6 @@
 // Mèo Nổ client: lobby options, the table view and its clicks. app.js passes its helpers in init().
 // Effects live in meo-min-fx.js, pictures in meo-min-art.js, card texts in meo-min-cards.js.
-import { seatVars, handRoom, turnHint } from './seats.js';
+import { seatVars, layHand, turnHint } from './seats.js';
 import { CARDS, GHOSTS, PACKS, comboOf } from './meo-min-cards.js';
 import { cardFace, ghostCard, backFace, catFace, ghostFace, moveIcon, PIECE, SEATS } from './meo-min-art.js';
 import { playFx } from './meo-min-fx.js';
@@ -186,12 +186,11 @@ export function view() {
 
   // Hand: your cards, then the ones in your belt. Ghosts hold ghost cards, and under a sack you see only backs.
   const held = P && !P.alive ? v.ghost.map((c) => ({ ...c, g: 1 })) : sacked(v) ? Array.from({ length: P.n }, (_, i) => ({ i })) : all;
-  const h = held.length, mid = (h - 1) / 2, { cw, room } = handRoom(Math.max(78, Math.min(112, innerWidth * 0.14)));
   const tilt = innerHeight <= 560 && innerWidth > innerHeight ? 90 : 0; // sideways, the fanned ends must not reach your own seat
-  const stepX = h > 1 ? Math.min(cw * 0.7, (room - tilt - cw) / (h - 1)) : cw, ov = Math.max(0, cw - stepX), spread = Math.min(5, 44 / Math.max(h, 1));
+  const lay = layHand(held.length, Math.max(78, Math.min(112, innerWidth * 0.14)), { share: 0.7, trim: tilt });
   const aim = v.choice?.k === 'give' || v.choice?.k === 'recall';
   const hand = held.map((c, i) => {
-    const d = i - mid, st = `style="--a:${(d * spread).toFixed(1)}deg;--dy:${(d * d * spread * 0.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`;
+    const st = `style="${lay.card(i)}"`;
     if (c.g) return ghostCard(c, `data-a="mm-ghost" data-id="${c.id}" ${st}`, v.haunt ? 'ok' : 'no');
     if (sacked(v)) return backFace(`data-a="mm-blind" data-i="${i}" aria-label="${t`Lá úp số ${i + 1}`}" ${st}`, v.myTurn ? 'ok' : '', 'button');
     const on = U.sel.includes(c.id) ? 'sel' : aim ? (c.belt ? 'no' : 'ok') : v.react ? (c.k === 'hiss' && v.react.can ? 'ok' : 'no') : v.myTurn ? (v.tg[c.id] ? 'ok' : '') : '';
@@ -209,7 +208,7 @@ export function view() {
   const bin = Object.entries(v.bin).sort((a, b) => b[1] - a[1]).map(([k, x]) => `<li class="f-${CARDS[k].c}"><b>${CARDS[k].n}</b> ×${x}</li>`).join('');
 
   queueMicrotask(() => after(v));
-  return `<section class="band mm playing${v.dark ? ' dark' : ''}"><div class="wrap">
+  return `<section class="band mm playing${v.dark ? ' dark' : ''}${lay.attr}><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} mèo · ${v.bombs} bom trong ${v.deck} lá`}</span>${netBadge()}</div>
    <p class="msg mm-msg" aria-live="polite">${esc(v.msg)} ${now}</p>
    <div class="mm-table${v.dir < 0 ? ' rev' : ''}" data-n="${n}"><div class="mm-loop" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="98" rx="49" ry="49" pathLength="240"/></svg></div>${middle(v)}${peek}${seats}</div>

@@ -98,8 +98,8 @@ summary{cursor:pointer;color:#c9cfee;min-height:44px;display:flex;align-items:ce
 .card.lg{width:clamp(80px,16vw,104px)}
 .back{width:clamp(70px,14vw,92px);aspect-ratio:2/3;border-radius:12px;border:3px solid #fbefe6;background:repeating-linear-gradient(45deg,#2a0d18 0 8px,#4a1428 8px 16px);display:grid;place-items:center;box-shadow:4px 4px 0 #1a0710,8px 8px 0 #12050b}
 .back span{background:var(--acc);color:#2a0d12;font:800 16px "Baloo 2";padding:4px 10px;border-radius:999px}
-.cm.playing{--hw:clamp(76px,14vw,104px);padding-bottom:calc(var(--hw)*1.5 + 70px)}
-.hand{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;justify-content:center;align-items:flex-end;height:calc(var(--hw)*1.5 + 40px);overflow:hidden;pointer-events:none;background:linear-gradient(rgba(25,5,14,0),rgba(25,5,14,.75))}
+.cm.playing{--hw:clamp(76px,14vw,104px);--hh:calc(var(--hw)*1.5);padding-bottom:calc(var(--hh) + 70px)}
+.hand{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;justify-content:center;align-items:flex-end;height:calc(var(--hh) + 40px);overflow:hidden;pointer-events:none;background:linear-gradient(rgba(25,5,14,0),rgba(25,5,14,.75))}
 .hand .card{pointer-events:auto;width:var(--hw);margin-left:calc(-1*var(--ov,0px));transform-origin:50% 180%;transform:translateY(calc(var(--dy) + 8%)) rotate(var(--a));transition:transform .18s ease,box-shadow .18s}
 .hand .card:first-child{margin-left:0}
 .hand .card:hover,.hand .card:focus-visible{transform:translateY(calc(var(--dy) - 6%)) rotate(var(--a));z-index:3}

@@ -1,6 +1,6 @@
 // Dungeon Mayhem client: lobby options, choosing a hero, the table and its clicks. app.js passes its helpers in init().
 // Pictures live in dungeon-art.js, words about cards in dungeon-text.js, moving effects in dungeon-fx.js.
-import { seatVars, handRoom, turnHint } from './seats.js';
+import { seatVars, layHand, turnHint } from './seats.js';
 import { CHARS, CH, defOf } from './dungeon-cards.js';
 import { cardFace, medal, heroPic, runes, sym } from './dungeon-art.js';
 import { explain } from './dungeon-text.js';
@@ -229,15 +229,11 @@ export function view() {
     : '';
   const help = sel ? `<div class="dm-help" style="--hc:${CH[sel.cid].hue}"><b>${defOf(sel).name}</b>${meaning(defOf(sel).name)}${lines(sel)}${B('dm-play', t('Chơi thẻ này'), { cls: 'btn' })}</div>` : '';
 
-  const h = v.hand.length, mid = (h - 1) / 2, { cw, room } = handRoom(Math.max(84, Math.min(118, innerWidth * 0.15)));
-  const stepX = h > 1 ? Math.min(cw * 0.78, (room - cw) / (h - 1)) : cw, ov = Math.max(0, cw - stepX), spread = Math.min(5, 40 / Math.max(h, 1));
-  const hand = v.hand.map((c, i) => {
-    const d = i - mid;
-    return cardFace(c, `data-a="dm-card" data-u="${c.uid}" style="--a:${(d * spread).toFixed(1)}deg;--dy:${(d * d * spread * 0.4).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, c.uid === U.sel ? 'sel' : can ? 'ok' : v.myTurn ? 'no' : '');
-  }).join('');
+  const lay = layHand(v.hand.length, Math.max(84, Math.min(118, innerWidth * 0.15)), { share: 0.78 });
+  const hand = v.hand.map((c, i) => cardFace(c, `data-a="dm-card" data-u="${c.uid}" style="${lay.card(i)}"`, c.uid === U.sel ? 'sel' : can ? 'ok' : v.myTurn ? 'no' : '')).join('');
 
   queueMicrotask(() => after(v));
-  return `<section class="band dm playing"><div class="wrap">
+  return `<section class="band dm playing${lay.attr}><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Vòng ${v.round}`}</span><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tướng`}</span>${v.zoi ? `<span class="chip" title="${t`Chỉ đánh được người ngồi sát hai bên`}">${t`Vùng ảnh hưởng`}</span>` : ''}${netBadge()}</div>
    <div class="dm-table" data-n="${n}"><div class="dm-floor" aria-hidden="true">${runes}</div><i class="dm-torch l" aria-hidden="true"></i><i class="dm-torch r" aria-hidden="true"></i>
     <div class="dm-stage">${last}</div>${seats}</div>

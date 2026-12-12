@@ -13,7 +13,7 @@
 .cm-table .opp br{display:none}
 .cm-table .center{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);margin:0;flex-wrap:nowrap;width:max-content;gap:clamp(14px,4vw,44px)}
 /* Your buttons stay right above your cards, whatever the height of the screen. */
-.cm .dock{position:fixed;left:0;right:0;bottom:calc(var(--hw)*1.5 + 2px);z-index:5;display:grid;justify-items:center;gap:8px;padding-inline:10px;pointer-events:none}
+.cm .dock{position:fixed;left:0;right:0;bottom:calc(var(--hh) + 2px);z-index:5;display:grid;justify-items:center;gap:8px;padding-inline:10px;pointer-events:none}
 .cm .dock>*{pointer-events:auto}
 .cm .dock .pending{margin:0;background:#2b1522}
 @media (min-width:761px) and (min-height:561px){
@@ -28,7 +28,7 @@
 
 @media (max-width:760px) and (min-height:561px){
   .cm.playing{padding-inline:8px}
-  .cm-table{--sw:88px;height:clamp(380px,100dvh - 402px,500px);--ry:42%}
+  .cm-table{--sw:88px;height:clamp(340px,100dvh - 288px - var(--hh),500px);--ry:42%}
   .cm .cm-table .card.lg{width:70px}.cm .cm-table :is(.back,.dface){width:58px}.cm-table .back span{font-size:13px;padding:3px 8px}
   .cm .cm-table .center{gap:10px}.cm-table .nx{display:none}
   .cm-table[data-n="7"],.cm-table[data-n="8"]{--sw:88px}
