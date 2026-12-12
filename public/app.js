@@ -9,6 +9,7 @@ import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
 import { langSwitch } from './lang-switch.js';
 import * as chat from './chat.js';
+import { checkVersion } from './version.js';
 import { smokeSwap, smokeAgain } from './smoke.js';
 
 addTexts('en', EN);
@@ -57,7 +58,10 @@ function connect(code, game) {
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.t === 'hello') setToken(code, m.token);
+    if (m.t === 'hello') {
+      setToken(code, m.token);
+      checkVersion(m.ver); // a deploy drops every connection, so this is where open tables find out
+    }
     else if (m.t === 'chat') chat.receive(m, S.me);
     else if (m.t === 'state') {
       if (S.room?.code !== m.room.code) keepRoom(m.room.code, m.room.game);

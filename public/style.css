@@ -9,9 +9,9 @@ h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(26px,4vw,36px)}
 a{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
-.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right))}
 .wrap{max-width:1240px;margin-inline:auto}
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px);background:rgba(29,15,24,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right));background:rgba(29,15,24,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .top a.logo{font:800 24px "Baloo 2",sans-serif;text-decoration:none;display:flex;align-items:center;gap:8px}
 .top .where{color:var(--mut)}
 .btn{min-height:44px;padding:10px 20px;border-radius:999px;border:0;background:var(--acc);color:#2a0d12;font-weight:700}

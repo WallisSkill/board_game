@@ -12,6 +12,7 @@ export function seatVars(k, n) {
 }
 
 // A phone lying on its side keeps the corners beside your hand for messages and buttons.
+const sideGap = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe')) || 0; // beside the notch
 const side = matchMedia('(max-height:560px) and (orientation:landscape)');
-export const handRoom = (cw) => (side.matches ? { cw: Math.min(cw, 78), room: innerWidth - 340 } : { cw, room: Math.min(innerWidth, 1100) - 32 });
+export const handRoom = (cw) => (side.matches ? { cw: Math.min(78, innerHeight * 0.25), room: innerWidth - 2 * Math.max(170, sideGap() + 160) } : { cw, room: Math.min(innerWidth, 1100) - 32 });
 export const turnHint = () => `<p class="turnhint">${t`Quay ngang điện thoại để bàn rộng hơn.`}</p>`;

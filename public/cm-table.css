@@ -42,17 +42,17 @@
 @media (max-height:560px) and (orientation:landscape){
   .cm.playing{padding:4px max(8px,env(safe-area-inset-right)) 100px max(8px,env(safe-area-inset-left))}
   .cm .wrap{max-width:none}
-  .cm-table{--sw:96px;--rx:calc(50% - var(--sw)/2 - 2px);--ry:30%;height:calc(100dvh - 56px);max-width:none}
+  .cm-table{--sw:96px;--rx:calc(50% - var(--sw)/2 - 2px);--ry:30%;height:calc(100dvh - 46px);max-width:none}
   .cm-table[data-n="8"],.cm-table[data-n="9"],.cm-table[data-n="10"]{--sw:82px}
   .cm-felt{inset:10% 8% 14%}
   .cm-table .opp{top:calc(44% + var(--ay)*var(--ry))}
   .cm-table .center{top:52%}
-  .cm-table .card.lg{width:64px}.cm-table :is(.back,.dface){width:56px}.back span{font-size:13px;padding:2px 8px}
+  .cm-table .card.lg{width:min(64px,17dvh)}.cm-table :is(.back,.dface){width:min(56px,15dvh)}.cm-table .back span{font-size:min(13px,4dvh);padding:2px 7px}
   .cm-table .center .nx{display:none}
-  .cm .hand{height:98px;left:120px;right:170px;background:none}
-  .cm .hand .card{width:74px}
-  .cm.playing>.wrap>.ctl{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:8px;z-index:5;width:150px;flex-direction:column;gap:6px;margin:0}
-  .cm.playing>.wrap>.pending{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:6;width:min(440px,calc(100% - 24px));margin:0;background:#2b1522;padding:8px 12px}
+  .cm .hand{height:min(98px,29dvh);padding-top:0;left:0;right:0;background:none}
+  .cm .hand .card{width:min(74px,24dvh)}
+  .cm.playing>.wrap>.ctl{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));z-index:5;width:140px;flex-direction:column;gap:6px;margin:0}
+  .cm.playing>.wrap>.pending{position:fixed;left:50%;transform:translateX(-50%);bottom:min(96px,30dvh);z-index:6;width:min(440px,calc(100% - 24px));margin:0;background:#2b1522;padding:8px 12px}
   .cm.playing>.wrap>.outme{font-size:13px;padding:6px 10px}
 }
 
@@ -63,10 +63,21 @@
   body:has(.playing) #guide{min-height:32px!important}
   .playing .status{position:absolute;z-index:6;top:-38px;left:0;right:calc(50% + 20px);height:32px;margin:0;gap:4px 10px;font-size:12px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
   .playing .status b{font-size:13px}.playing .status .net{margin:0 0 0 auto}.playing .status .chip{padding:2px 10px}
-  .playing .wrap{position:relative}
+  .playing>.wrap{position:relative}
   .playing .msg{position:absolute;top:-38px;left:calc(50% - 10px);right:170px;height:32px;min-height:0;max-width:none;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12.5px;line-height:16px;text-align:left;z-index:6}
   .cm.playing>.wrap>.ctl :is(.btn,.ghost){min-height:38px;padding:4px 12px;font-size:14px}
 }
 /* Upright phones: one quiet reminder that the table is roomier sideways. */
 .turnhint{display:none}
 @media (max-width:480px) and (orientation:portrait){.playing .turnhint{display:block;text-align:center;font-size:13px;color:var(--mut);margin:8px 0 0}}
+/* Sideways in a browser that keeps its bars: about 280px of height is left (an iPhone in Safari). */
+@media (max-height:345px) and (orientation:landscape){
+  .cm-table{--sw:108px;--ry:33%}
+  .cm-table .opp{top:calc(41% + var(--ay)*var(--ry));display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 6px;align-items:center;padding:3px 7px;text-align:left;line-height:1.15;border-radius:12px}
+  .cm-table .opp .ava{grid-row:1/3;width:26px;height:26px;font-size:13px;margin:0}
+  .cm-table .opp>span:nth-child(2){font-size:12px}
+  .cm-table .opp .cnt{grid-column:2;text-align:left;font-size:11px}
+  .cm-table :is(.fan,.backs){justify-content:flex-start;margin-top:1px}.cm-table .fan{padding-left:6px}
+  .cm-table .fan i{width:9px;height:12px;margin-left:-5px}.cm-table .mini{width:11px;height:15px;font-size:7px;line-height:12px}
+  .cm-table .center{top:54%}.cm-table .center .chip{padding:1px 9px;font-size:12px}.cm-table :is(.deck,.now){gap:3px;font-size:12px}
+}

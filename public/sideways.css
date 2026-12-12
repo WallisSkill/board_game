@@ -1,0 +1,63 @@
+/* A phone held sideways. Heights run from about 280px (an iPhone in Safari, with its address and tab bars) to 430px
+   (full screen), so sizes here follow the height. The two card tables have their own rules in cm-table.css and
+   mien-tay.css; this file has everything else. Loaded last. */
+:root{--safe:env(safe-area-inset-left)}
+@media (max-height:560px) and (orientation:landscape){
+  .top{position:relative;padding-block:3px;min-height:38px}
+  .top a.logo{font-size:18px}
+  .top #guide{min-height:34px;padding:2px 12px;font-size:13px}
+  .langs button{min-height:28px}
+  #chatb{width:34px;min-height:34px}
+  .band{padding-block:10px 24px}
+  .btn,.ghost{min-height:40px;padding:6px 16px}.big{font-size:16px;padding:8px 20px}
+  .toast{top:46px}
+  .panel{padding:12px 14px;border-radius:16px}.panel h3{font-size:18px;margin-bottom:6px}
+  .cols{gap:12px;margin-top:8px}
+  .code-big{font-size:40px;margin:0}
+  .field{margin:6px 0}.field input,.field select{min-height:42px}
+  .setup h1{font-size:28px}
+  /* Dialogs scroll inside the screen instead of running off it. */
+  .shade{padding:6px;overflow:auto}
+  .dlg{padding:12px 18px;border-radius:18px;max-height:calc(100dvh - 12px);overflow:auto}.dlg h2{font-size:22px}
+  .cols4{grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.cols4 button{min-height:54px;font-size:17px;border-radius:12px}
+  .targets{grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.targets button{min-height:44px}
+  .dlg>.ghost{margin-top:8px!important}
+
+  /* Ma Sói */
+  .ws .wrap{max-width:980px}
+  .ws .status{margin-bottom:6px;font-size:13px;gap:4px 14px}.ws .status b{font-size:16px}
+  .ws .status .me-role svg{width:22px;height:22px}
+  .scene{padding:10px 16px 14px;border-radius:18px}
+  .scene h2{font-size:21px}
+  .scene .say{font-size:15px;line-height:1.4;margin:4px auto 8px;max-width:70ch}
+  .acts{margin-top:8px;gap:8px}
+  .picks{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+  .pick{min-height:40px;padding:5px 10px;border-radius:10px;font-size:14px}
+  .roster{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:8px}
+  .roster div{padding:4px 6px;gap:8px;font-size:14px}.roster svg{width:28px;height:28px}.roster small{font-size:11.5px}
+  .wait{padding:6px 0}.wait .moon{width:min(64px,20dvh);height:min(64px,20dvh);margin-bottom:8px}
+  .rolecard{max-width:620px;padding:10px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-content:center;text-align:left;border-radius:16px}
+  .rolecard>svg{grid-row:1/span 6;width:auto;height:min(150px,42dvh);aspect-ratio:4/5;margin:0}
+  .scene .rolecard>svg.ph{width:auto;height:min(150px,42dvh);margin:0}
+  .rolecard h2{font-size:22px;margin:0 0 4px}.rolecard p{font-size:14.5px;line-height:1.4}
+  .rolecard ul{margin:4px 0 0;padding-left:18px;font-size:13.5px}
+  details{margin-top:8px}
+
+  /* Front page */
+  .home .dgrid{height:calc(100dvh - 96px);min-height:170px}
+  .home .door b{font-size:28px}
+  .home .hello{padding-block:12px}.home h1{font-size:26px}.home .hello p{font-size:14.5px;margin-top:4px}
+  .home .joinbox label{margin-bottom:4px}.home .joinbox :is(input,.btn){min-height:44px}
+}
+/* Ma Sói's effect scenes are drawn for tall screens: here the cards, moon and words follow the height. */
+@media (max-height:480px) and (orientation:landscape){
+  html .wfx{--cw:min(168px,39dvh)}
+  html .wfx-st{padding:6px}
+  html :is(.wfx-mid,.wfx-col){gap:min(16px,2.5dvh)}
+  html .wfx-row{--cw:min(150px,30dvh);gap:8px;margin-top:0}
+  html .wfx-card{padding:5px;border-radius:13px}html .wfx-card>b{font-size:min(19px,5.4dvh);padding-top:3px}
+  html .wfx-cap{font-size:min(28px,7dvh);max-width:34ch}
+  html .wfx-big{font-size:min(56px,14dvh)}html .wfx-sub{font-size:min(20px,5.6dvh)}
+  html :is(.wfx-moon,.wfx-sun){width:min(150px,36dvh)}
+  html .wfx-wolf{width:min(200px,44dvh)}html .wfx-houses svg{width:min(80px,20dvh)}
+}

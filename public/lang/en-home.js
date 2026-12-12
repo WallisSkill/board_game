@@ -32,4 +32,5 @@ export default {
   'Đưa mã bốn ký tự hoặc đường link cho bạn bè.': 'Give your friends the four-character code or the link.',
   'Thiếu người thì Xếp Màu và Bụi Đỏ có máy ngồi vào chỗ trống.': 'Not enough people? In Xếp Màu and Bụi Đỏ, bots take the empty seats.',
   'Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.': 'All the rules are behind the How to play button of each game.',
+  'Phiên bản {0}': 'Version {0}',
 };

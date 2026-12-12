@@ -10,10 +10,11 @@ let lastGame = null;
 
 export function init(ctx) {
   C = ctx;
-  if (!document.querySelector('link[href="/mien-tay.css"]')) {
+  const css = new URL('./mien-tay.css', import.meta.url).href; // the same version as this file
+  if (!document.querySelector(`link[href="${css}"]`)) {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = '/mien-tay.css';
+    l.href = css;
     document.head.append(l);
   }
 }

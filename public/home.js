@@ -3,6 +3,7 @@ import { cardHTML, icon, wolfArt, fanArt } from './art.js';
 import { ROLES } from './ws-roles.js';
 import { CHAR, ROLE, cardFace, portrait, roleIcon, evIcon } from './mien-tay-art.js';
 import { seatVars } from './seats.js';
+import { VERSION } from './version.js';
 import { t, loc } from './i18n.js';
 
 // All wording on the page, in one place. loc() makes every string here follow the language (see i18n.js).
@@ -96,6 +97,6 @@ export function homeView({ names, esc, rooms }) {
     </div>
   </div></section>
 
-  <section class="band how"><div class="wrap"><h2>${T.how}</h2><ol>${T.steps.map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('')}</ol><p>${T.foot}</p></div></section>
+  <section class="band how"><div class="wrap"><h2>${T.how}</h2><ol>${T.steps.map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('')}</ol><p>${T.foot}</p>${VERSION ? `<p class="ver">${t`Phiên bản ${VERSION}`}</p>` : ''}</div></section>
   </div>`;
 }

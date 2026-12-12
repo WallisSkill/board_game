@@ -14,7 +14,7 @@ if (typeof document !== 'undefined') {
     root.style.setProperty(`--art-${k}`, `url(${src})`);
     root.classList.add(`art-${k}`);
   }
-  const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/img/art.css' });
+  const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./img/art.css', import.meta.url).href });
   document.head.append(css);
 }
 export const SPECIAL = ['wolf', 'seer', 'guard', 'witch', 'hunter'];

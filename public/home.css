@@ -103,3 +103,4 @@
   .how ol{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:reduce){.door>:is(svg,img),.cast>*,.hand7>*,.tcards>*{transition:none}}
+.home .how .ver{margin-top:6px;font-size:13px;opacity:.75}

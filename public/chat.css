@@ -25,11 +25,11 @@
 .chatform{padding:8px 12px 12px;border-top:1px solid var(--line)}
 .chatform.wolf{background:#3a1217}.chatform.dead{background:#1c2140}
 .chatform p{margin:6px 0;text-align:center;color:var(--mut)}
-.quick{display:flex;justify-content:space-between;margin-bottom:6px}
-.quick button{width:44px;height:40px;border:0;border-radius:12px;background:transparent;font-size:22px;line-height:1}
-.quick button:active{background:rgba(255,255,255,.14)}
-.say{display:flex;gap:8px}
-.say input{flex:1;width:0;min-height:44px;font:16px "Be Vietnam Pro",sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink)}
+.chatform .quick{display:flex;justify-content:space-between;margin-bottom:6px}
+.chatform .quick button{width:44px;height:40px;border:0;border-radius:12px;background:transparent;font-size:22px;line-height:1}
+.chatform .quick button:active{background:rgba(255,255,255,.14)}
+.chatform .say{display:flex;gap:8px}
+.chatform .say input{flex:1;width:0;min-height:44px;font:16px "Be Vietnam Pro",sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink)}
 
 .chatpeek{position:fixed;z-index:11;top:66px;right:max(12px,env(safe-area-inset-right));max-width:min(320px,calc(100vw - 24px));padding:8px 16px;border:1px solid var(--line);border-radius:18px 4px 18px 18px;background:#34192a;color:var(--ink);text-align:left;font-size:14.5px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.5);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;animation:chatpeek .25s ease-out}
 .chatpeek.wolf{background:#5c1c22}.chatpeek.dead{background:#2b3152}
@@ -44,7 +44,7 @@
   #chat{top:42px;bottom:6px;height:auto;width:300px;right:max(6px,env(safe-area-inset-right));border-radius:16px}
   #chat header{padding:2px 4px 2px 14px}#chat header b{font-size:17px}#chat header button{width:34px;min-height:34px}
   #chat ol{padding-block:6px}
-  .chatform{padding:4px 8px 8px}.quick{margin-bottom:2px}.quick button{height:34px;font-size:19px}.say :is(input,.btn){min-height:40px}
+  .chatform{padding:4px 8px 8px}.chatform .quick{margin-bottom:2px}.chatform .quick button{height:34px;font-size:19px}.chatform .say :is(input,.btn){min-height:40px}
   .chatpeek{top:44px}
   body:has(.playing) #chatb{width:34px;min-height:34px}
 }

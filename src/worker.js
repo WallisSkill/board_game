@@ -4,6 +4,7 @@ import * as colors from './games/colors.js';
 import * as mienTay from './games/mien-tay.js';
 import { m as say } from '../public/i18n.js';
 import * as chat from './chat.js';
+import { serve } from './assets.js';
 
 // Text for players travels as messages (public/i18n.js): each browser turns them into its own language.
 // Each game module exports: title, minPlayers, maxPlayers, defaults(), cleanOpts(opts),
@@ -20,7 +21,7 @@ export default {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
       return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
     }
-    return env.ASSETS.fetch(req);
+    return serve(req, env);
   },
 };
 
@@ -100,7 +101,7 @@ export class Room extends DurableObject {
       // A player opening a second tab replaces the old connection.
       for (const [w, id] of this.socks) if (id === p.id && w !== ws) { this.socks.delete(w); try { w.close(4000, 'replaced'); } catch {} }
       this.socks.set(ws, p.id);
-      ws.send(JSON.stringify({ t: 'hello', id: p.id, token: p.token, code: S.code }));
+      ws.send(JSON.stringify({ t: 'hello', id: p.id, token: p.token, code: S.code, ver: this.env.VERSION?.id }));
       return this.commit();
     }
 
