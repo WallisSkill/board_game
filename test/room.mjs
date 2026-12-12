@@ -123,21 +123,55 @@ async function play(game, code, opts) {
   a.send({ t: 'host', id: b.id });
   assert.equal((await a.next(state((m) => m.room.host === b.id))).me, a.id);
 
-  // A day without use: kept while somebody is connected, gone once they are not.
-  await get(`/age/${code}`);
+  // A day without use: kept while the host is connected.
+  await get(`/age/${code}?ms=${25 * 3600e3}`);
+  await wait(500);
+  assert.equal(b.closed, null);
+
+  // The host drops out: four minutes are fine and coming back makes them good, five are not.
+  b.ws.close();
+  await a.next(state((m) => !online(m, b)));
+  await get(`/age/${code}?ms=${4 * 60e3}`);
   await wait(500);
   assert.equal(a.closed, null);
-  a.send({ t: 'chat', text: 'still here' });
-  await b.next(said('still here'));
-  a.ws.close();
-  b.ws.close();
-  await wait(300);
-  await get(`/age/${code}`);
+  await b.join();
+  await get(`/age/${code}?ms=${4 * 60e3}`);
   await wait(500);
+  assert.equal(a.closed, null);
+  b.ws.close();
+  await a.next(state((m) => !online(m, b)));
+  await get(`/age/${code}?ms=${5 * 60e3}`);
+  await a.next((m) => m.t === 'gone');
+  await gone(code);
+
+  // The host leaves: the room is gone at once, for everybody, also in the middle of a game.
+  const host = await new Phone(code, 'An', game).join(), guest = await new Phone(code, 'Binh').join();
+  guest.got = [];
+  if (opts.bots || opts.seats) {
+    host.send({ t: 'start' });
+    await guest.next(state((m) => m.view));
+  }
+  host.send({ t: 'leave' });
+  await guest.next((m) => m.t === 'gone');
+  await wait(200);
+  assert.deepEqual([host.closed, guest.closed], [4001, 4001]);
+  await gone(code);
+}
+
+async function gone(code) {
   const late = await new Phone(code, 'Em').open();
   await late.next((m) => m.t === 'gone');
   await wait(200);
   assert.equal(late.closed, 4004);
+}
+
+// A room stored by the version before this one is closed, not continued.
+async function older() {
+  const a = await new Phone('OLDR', 'An', 'xep-mau').join();
+  await get('/age/OLDR?ms=0&old=1');
+  await wait(500);
+  assert.ok(a.closed);
+  await gone('OLDR');
 }
 
 // A room nobody has joined yet is not stored; whoever opened it may still take a while to join.
@@ -164,10 +198,12 @@ try {
     play('xep-mau', 'XEPM', { bots: 2 }),
     play('mien-tay', 'TAYY', { seats: 6 }),
     play('meo-min', 'MEOM', { bots: 2 }),
+    play('ham-nguc', 'DUNG', { seats: 6 }),
     slow(),
+    older(),
     forgotten(),
   ]);
-  console.log('OK: rooms sleep, wake and go on, all four games', JSON.stringify(await get('/seen')));
+  console.log('OK: rooms sleep, wake and go on, all five games', JSON.stringify(await get('/seen')));
 } finally {
   await worker.dispose();
 }

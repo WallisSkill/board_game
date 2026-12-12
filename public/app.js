@@ -154,7 +154,7 @@ function lobbyView() {
   return shell(g.cls, `<div class="status"><b>${t`${g.n} · phòng chờ`}</b>${netBadge()}</div>
    <div class="cols" style="margin-top:0">
     <div class="panel"><h3>${t`Mã phòng`}</h3><div class="code-big">${esc(R.code)}</div><p class="hint">${t`Gửi mã này cho bạn bè, hoặc gửi đường link.`}</p>
-     <div class="row">${B('copy', t('Chép link mời'), { cls: 'ghost' })}${B('leave', t('Rời phòng'), { cls: 'ghost' })}</div>
+     <div class="row">${B('copy', t('Chép link mời'), { cls: 'ghost' })}${B('leave', host ? t('Đóng phòng') : t('Rời phòng'), { cls: 'ghost' })}</div>
      <h3 style="margin-top:20px">${t`Người chơi · ${R.players.length}`}</h3>${players}</div>
     <div class="panel"><h3>${t`Luật chơi`}</h3>${opts}
      <div class="acts">${host ? B('start', t('Bắt đầu ván'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng bắt đầu…`}</p>`}</div></div>

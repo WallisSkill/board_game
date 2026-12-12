@@ -40,6 +40,7 @@ export default {
   'Gửi mã này cho bạn bè, hoặc gửi đường link.': 'Send this code to your friends, or send the link.',
   'Chép link mời': 'Copy invite link',
   'Rời phòng': 'Leave room',
+  'Đóng phòng': 'Close room',
   'Người chơi': 'Player',
   'Người chơi · {0}': 'Players · {0}',
   'Luật chơi': 'Rules',
@@ -68,6 +69,7 @@ export default {
   'Chỉ rời hoặc mời ra được khi đang ở phòng chờ.': 'You can only leave or remove someone while in the lobby.',
   'Chủ phòng đã mời bạn ra.': 'The host removed you from the room.',
   'Bạn đã rời phòng.': 'You left the room.',
+  'Chủ phòng đã rời đi nên phòng đã đóng.': 'The host left, so the room is closed.',
   'Có lỗi xảy ra.': 'Something went wrong.',
   'Phòng này đang mở ở một tab khác. Tải lại trang nếu muốn chơi ở đây.': 'This room is open in another tab. Reload the page to play here instead.',
 

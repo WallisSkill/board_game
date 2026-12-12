@@ -186,7 +186,7 @@ export default {
         <dt>Sao đêm qua không ai chết?</dt><dd>Có thể Bảo vệ, Bác sĩ hoặc Phù thủy đã cứu, Cai ngục đã nhốt người đó, Già làng sống sót lần cắn đầu, Gã cứng cỏi đang gượng, con mồi đã hoá sói, hoặc sói cắn phải Hồ ly hay Ông Ba Mươi.</dd>
         <dt>Sói có cắn được đồng bọn không?</dt><dd>Không. Bầy chỉ chọn được người không phải sói. Riêng Sói trắng lén giết sói vào đêm chẵn.</dd>
         <dt>Bầy sói chọn khác nhau thì sao?</dt><dd>Lượt chưa xong cho tới khi mọi con sói còn sống chạm cùng một người (hoặc cùng hai người khi Sói con vừa chết). Cả bầy thấy ai đang chọn ai.</dd>
-        <dt>Tôi lỡ thoát trang hoặc mất mạng?</dt><dd>Mở lại link phòng trên cùng trình duyệt là vào lại đúng chỗ. Trong lúc đó chủ phòng có thể bỏ qua lượt của bạn.</dd>
+        <dt>Tôi lỡ thoát trang hoặc mất mạng?</dt><dd>Mở lại link phòng trên cùng trình duyệt là vào lại đúng chỗ. Trong lúc đó chủ phòng có thể bỏ qua lượt của bạn. Riêng chủ phòng thì có 5 phút để quay lại, quá giờ là phòng đóng.</dd>
         <dt>Thợ săn chết theo người yêu có được bắn không?</dt><dd>Có. Thợ săn chết vì bất cứ lý do gì cũng được bắn.</dd>
         <dt>Người bị yểm bùa có nói được không?</dt><dd>Máy không chặn được tiếng nói, nên cả bàn tự giữ luật: người bị yểm im lặng cả ngày đó. Máy chặn họ bỏ phiếu và nổ súng.</dd>
         <dt>Tắt "Lật vai người chết" thì sao?</dt><dd>Người chết không lộ vai cho tới cuối ván, trừ khi vai đó tự lộ (Thị trưởng, Hoàng tử, Kẻ ngốc, Xạ thủ, Kẻ gây rối).</dd>

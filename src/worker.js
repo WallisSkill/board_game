@@ -14,6 +14,7 @@ import { serve } from './assets.js';
 // and optionally nextTick(state) -> ms | null, tick(state) -> changed? and chat(state, playerId) (see chat.js).
 const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin, 'ham-nguc': dungeon };
 const ROOM_TTL = 24 * 3600 * 1000;
+const HOST_AWAY = 5 * 60 * 1000; // a room closes with its host; a locked phone or a reload gets this long to come back
 // What costs money here is the time a room is awake, not how many phones are connected. The sockets are therefore
 // hibernatable: between events the room may be thrown out of memory while everybody stays connected, and the next
 // event builds it again from storage ('s') and from what is attached to each socket ({ code, game, id, chat }).
@@ -56,6 +57,8 @@ export class Room extends DurableObject {
     }
     ctx.blockConcurrencyWhile(async () => {
       [this.s = null, this.alarmAt] = await Promise.all([ctx.storage.get('s'), ctx.storage.getAlarm()]);
+      // Rooms from before they closed with their host (they have no time of last use) are closed, not taken over.
+      if (this.s && !this.s.at) await this.forget();
     });
   }
 
@@ -114,7 +117,34 @@ export class Room extends DurableObject {
   }
 
   webSocketError(ws) {
-    if (this.socks.delete(ws)) this.broadcast();
+    if (!this.socks.delete(ws)) return;
+    this.broadcast();
+    if (!this.watchHost()) return;
+    this.ctx.storage.put('s', this.s);
+    this.wakeBy(this.expires());
+  }
+
+  hostHere() {
+    return [...this.socks.values()].includes(this.s.host);
+  }
+
+  // Note since when the host has been away, if they are. Returns whether that changed.
+  watchHost() {
+    const S = this.s, was = S.hostOff;
+    S.hostOff = this.hostHere() ? null : was || Date.now();
+    return S.hostOff !== was;
+  }
+
+  // The end of the room, for everybody in it.
+  close(msg) {
+    for (const ws of this.ctx.getWebSockets()) this.dismiss(ws, 4001, 'closed', { t: 'gone', msg });
+    return this.forget();
+  }
+
+  async forget() {
+    clearTimeout(this.timer);
+    this.timer = this.s = this.alarmAt = null;
+    await Promise.all([this.ctx.storage.deleteAll(), this.ctx.storage.deleteAlarm()]);
   }
 
   get E() {
@@ -185,10 +215,10 @@ export class Room extends DurableObject {
         case 'leave': {
           const who = m.t === 'leave' ? pid : m.id;
           if (m.t === 'kick' && (!isHost || who === pid)) return;
+          if (who === S.host) return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
           if (S.g) return err(say('Chỉ rời hoặc mời ra được khi đang ở phòng chờ.'));
           S.players = S.players.filter((p) => p.id !== who);
           for (const [w, id] of this.socks) if (id === who) this.dismiss(w, 4001, 'left', { t: 'gone', msg: m.t === 'kick' ? say('Chủ phòng đã mời bạn ra.') : say('Bạn đã rời phòng.') });
-          if (S.host === who) S.host = S.players[0]?.id || null;
           break;
         }
         case 'host':
@@ -206,6 +236,7 @@ export class Room extends DurableObject {
 
   commit() {
     this.s.at = Date.now();
+    this.watchHost();
     this.ctx.storage.put('s', this.s);
     this.broadcast();
     this.schedule();
@@ -221,7 +252,7 @@ export class Room extends DurableObject {
     this.timer = null;
     const ms = this.wait();
     if (ms != null && ms <= SHORT) this.timer = setTimeout(() => this.tick(), Math.max(50, ms));
-    this.wakeBy(ms > SHORT ? Date.now() + ms : this.expires());
+    this.wakeBy(Math.min(ms > SHORT ? Date.now() + ms : Infinity, this.expires()));
   }
 
   // Every setAlarm is billed, so an alarm that comes too early is left alone: alarm() then sets the next one. With
@@ -232,8 +263,10 @@ export class Room extends DurableObject {
     this.ctx.storage.setAlarm(at);
   }
 
+  // When the room closes by itself: its host stays away, or nobody has used it for a day.
   expires() {
-    return (this.s.at || 0) + ROOM_TTL;
+    const { at, hostOff } = this.s;
+    return hostOff ? hostOff + HOST_AWAY : at + ROOM_TTL;
   }
 
   tick() {
@@ -280,16 +313,16 @@ export class Room extends DurableObject {
     }
   }
 
-  // Either the game's clock or the end of a room nobody has used for a day.
+  // Either the game's clock or the end of the room.
   async alarm() {
     this.alarmAt = null;
-    if (this.s && this.expires() > Date.now()) {
+    if (!this.s) return this.forget();
+    if (this.expires() > Date.now()) {
       if (this.timer) return this.wakeBy(this.expires()); // a short wait is already running
       const ms = this.wait();
       return ms != null && ms <= 50 ? this.tick() : this.schedule();
     }
-    if (this.socks.size) return this.wakeBy(Date.now() + ROOM_TTL);
-    await this.ctx.storage.deleteAll();
-    this.s = null;
+    if (this.hostHere()) return this.wakeBy(Date.now() + ROOM_TTL); // quiet for a day, but still open on the host's phone
+    return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
   }
 }

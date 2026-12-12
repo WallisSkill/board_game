@@ -22,15 +22,24 @@ export class Room extends RealRoom {
   clock(ms) {
     const g = this.s.g;
     if (this.s.game === 'ma-soi') Object.assign(g, { phase: 'day', dayEnd: Date.now() + ms });
-    else g.at -= this.wait() - ms;
+    else {
+      const by = this.wait() - ms;
+      g.at -= by;
+      if (g.until) g.until -= by;
+    }
     this.commit();
   }
 
-  // Make the room look unused for a day, with its alarm due now.
-  age() {
-    this.s.at -= 25 * 3600e3;
+  // Let ms go by for the room, with its alarm due now. old: make it a room from before rooms noted their last use.
+  async age(ms, old) {
+    this.s.at -= ms;
+    if (this.s.hostOff) this.s.hostOff -= ms;
+    if (old) delete this.s.at;
     this.ctx.storage.put('s', this.s);
     this.wakeBy(Date.now());
+    if (!old) return;
+    await this.ctx.storage.sync();
+    this.ctx.abort('restart');
   }
 }
 
@@ -40,7 +49,7 @@ export default {
     if (what === 'seen') return Response.json(seen);
     const room = env.ROOMS.get(env.ROOMS.idFromName(code || 'x'));
     if (what === 'clock') return Response.json((await room.clock(+url.searchParams.get('ms'))) ?? null);
-    if (what === 'age') return Response.json((await room.age()) ?? null);
+    if (what === 'age') return Response.json((await room.age(+url.searchParams.get('ms'), url.searchParams.has('old')).catch(() => null)) ?? null);
     return worker.fetch(req, env);
   },
 };
