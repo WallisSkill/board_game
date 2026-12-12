@@ -1,6 +1,7 @@
 // Bụi Đỏ: card texts, card faces, character portraits and role badges.
 // Pictures come from art/mien-tay/manifest.js; a key with no picture falls back to the flat SVG drawn here.
 import { MT_IMG } from './art/mien-tay/manifest.js';
+import { loc } from './i18n.js';
 
 // decoding=sync: the page is redrawn on every server push, and async decoding would make pictures blink.
 const pic = (kind, k) => (MT_IMG[kind]?.[k] ? `<img src="${MT_IMG[kind][k]}" alt="" decoding="sync" draggable="false">` : '');
@@ -8,7 +9,7 @@ export const fxImg = (k) => MT_IMG.fx?.[k] || '';
 export const allImgs = () => ['card', 'fx', 'event', 'item'].flatMap((kind) => Object.values(MT_IMG[kind] || {}));
 
 // c: card colour family (atk attack, def defence, heal, act action, eq equipment, gun weapon)
-export const CARD = {
+export const CARD = loc({
   shot: { n: 'Nổ súng', c: 'atk', d: 'Bắn một người trong tầm súng. Họ phải Lăn né, không thì mất 1 máu. Mỗi lượt được 1 lần.' },
   dodge: { n: 'Lăn né', c: 'def', d: 'Chỉ dùng khi bị tấn công: né một phát Nổ súng, Phi dao hoặc Mưa đạn.' },
   beer: { n: 'Vại bia', c: 'heal', d: 'Hồi 1 máu. Uống được cả lúc sắp gục để sống lại. Vô dụng khi chỉ còn 2 người.' },
@@ -38,9 +39,9 @@ export const CARD = {
   shotgun: { n: 'Súng hai nòng', c: 'gun', d: 'Tầm 2. Phát Nổ súng của bạn không bị Thùng nước chặn.' },
   swap: { n: 'Đổi chác', c: 'act', d: 'Lấy 1 lá ngẫu nhiên trên tay một người, rồi trả họ 1 lá ngẫu nhiên của bạn.' },
   fire: { n: 'Cháy kho', c: 'act', d: 'Mọi người khác bỏ 1 lá ngẫu nhiên trên tay.' },
-};
+}, ['n', 'd']);
 
-export const CHAR = {
+export const CHAR = loc({
   'ba-rau': { n: 'Ba Râu', d: 'Thợ rèn: đầu lượt, nếu chưa có súng thì rút thêm 1 lá.' },
   'co-sao': { n: 'Cô Sáo', d: 'Mỗi lần né được đòn (Lăn né hoặc Thùng nước), rút 1 lá.' },
   'lao-tho': { n: 'Lão Thồ', d: 'Cuối lượt được giữ số lá bằng máu tối đa, không phải máu hiện tại.' },
@@ -65,9 +66,9 @@ export const CHAR = {
   'ba-goa': { n: 'Bà Góa Đen', d: 'Ai Nổ súng trúng bạn phải bỏ 1 lá ngẫu nhiên trên tay.', pack: 1 },
   'cuoi-khay': { n: 'Cười Khẩy', d: 'Mỗi khi Nổ súng của bạn trúng đích, rút 1 lá.', pack: 1 },
   'so-hien': { n: 'Sơ Hiền', d: 'Đầu lượt, nếu đang mất máu, rút kiểm tra: ♥ thì hồi 1 máu.', pack: 1 },
-};
+}, ['n', 'd']);
 
-export const EVENT = {
+export const EVENT = loc({
   calm: { n: 'Trời yên gió lặng', d: 'Không có gì đặc biệt.' },
   heat: { n: 'Nắng cháy da', d: 'Vại bia và Rượu mạnh không có tác dụng.' },
   rain: { n: 'Mưa đầu mùa', d: 'Đầu lượt mỗi người rút thêm 1 lá.' },
@@ -81,9 +82,9 @@ export const EVENT = {
   drought: { n: 'Hạn hán', d: 'Cuối lượt chỉ được giữ tối đa 3 lá.' },
   bounty: { n: 'Treo thưởng', d: 'Ai loại được người khác rút thêm 2 lá.' },
   dusk: { n: 'Hoàng hôn đỏ', d: 'Thẻ cuối, giữ tới hết ván: cần 2 Lăn né để né một phát Nổ súng.' },
-};
+}, ['n', 'd']);
 
-export const ITEM = {
+export const ITEM = loc({
   whistle: { n: 'Còi tàu', d: 'Rút 1 lá.' },
   tonic: { n: 'Thuốc bổ', d: 'Hồi 1 máu.' },
   map: { n: 'Bản đồ kho báu', d: 'Rút 2 lá.' },
@@ -93,15 +94,15 @@ export const ITEM = {
   lens: { n: 'Kính ngắm', d: 'Giữ trước mặt: nhìn mọi người gần hơn 1.' },
   boots: { n: 'Ủng da rắn', d: 'Giữ trước mặt: mọi người nhìn bạn xa hơn 1.' },
   vest: { n: 'Áo da bò', d: 'Giữ trước mặt: +1 máu tối đa và hồi 1 máu.' },
-};
+}, ['n', 'd']);
 export const COST = { whistle: 1, tonic: 2, map: 2, bullet: 2, spurs: 3, charm: 3, lens: 3, boots: 3, vest: 4 };
 
-export const ROLE = {
+export const ROLE = loc({
   sheriff: { n: 'Cảnh sát trưởng', d: 'Lộ mặt và có thêm 1 máu. Thắng khi mọi Kẻ cướp và Kẻ phản bội bị loại.' },
   deputy: { n: 'Phó cảnh sát', d: 'Bảo vệ Cảnh sát trưởng, thắng cùng phe luật pháp. Cẩn thận: Cảnh sát trưởng bắn nhầm bạn sẽ mất sạch bài.' },
   outlaw: { n: 'Kẻ cướp', d: 'Hạ Cảnh sát trưởng là thắng. Ai hạ được một Kẻ cướp được thưởng 3 lá.' },
   traitor: { n: 'Kẻ phản bội', d: 'Phải là người cuối cùng còn sống: dọn sạch mọi người, Cảnh sát trưởng sau cùng.' },
-};
+}, ['n', 'd']);
 
 const INK = '#3a2418';
 const ICON = {

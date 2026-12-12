@@ -2,14 +2,15 @@
 // Options: stacking draw cards, challenging a wild draw, and catching a player who forgot to call their last card.
 // Modes (at most one): "Hai mặt" (double-sided deck that flips over) and "Không khoan nhượng"
 // (harsher deck, stacking always on, 7-0 rule, draw until playable, knocked out at 25 cards).
-import { CN, SIDE_COLS, CHALLENGEABLE, HUNT, isWild, drawN, faceName, buildDeck } from './colors-decks.js';
+import { SIDE_COLS, CHALLENGEABLE, HUNT, isWild, drawN, colName, faceName, valName, buildDeck } from './colors-decks.js';
+import { m, loc, fail } from '../../public/i18n.js';
 
 export const title = 'Xếp Màu';
 export const minPlayers = 1;
 export const maxPlayers = 8;
 export const allowBots = true;
 
-const BOTS = ['Mèo Mun', 'Bác Gấu', 'Cú Đêm', 'Cáo Lửa', 'Rùa Già'];
+const BOTS = Object.values(loc(['Mèo Mun', 'Bác Gấu', 'Cú Đêm', 'Cáo Lửa', 'Rùa Già']));
 const BOT_DELAY = 1100;
 const CATCH_WINDOW = 2200; // ms a forgotten call stays catchable before a bot moves on
 export const MERCY_LIMIT = 25; // "Không khoan nhượng": holding this many cards knocks you out
@@ -41,9 +42,6 @@ const shuffle = (a) => {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
-};
-const fail = (m) => {
-  throw new Error(m);
 };
 export const cardName = faceName;
 
@@ -102,7 +100,7 @@ export function create(opts, players) {
   const o = cleanOpts(opts);
   const ps = [
     ...players.map((p) => ({ id: p.id, name: p.name, bot: false, hand: [] })),
-    ...BOTS.slice(0, o.bots).map((name, i) => ({ id: 'bot' + i, name, bot: true, hand: [] })),
+    ...BOTS.slice(0, o.bots).map((name, i) => ({ id: 'bot' + i, name: m(name), bot: true, hand: [] })),
   ].slice(0, 10);
   if (ps.length < 2) fail('Cần ít nhất 2 người chơi: mời bạn bè hoặc thêm máy.');
   const deck = buildDeck(o, shuffle);
@@ -116,7 +114,7 @@ export function create(opts, players) {
     o, phase: 'play', ps, deck, pile: [first], color: first.c, turn: start, dir: 1, side: 'L',
     drawn: null, said: false, pending: null, vuln: null, vulnAt: 0, idle: 0, seq: 0, fx: [],
     total: deck.length + 1 + ps.reduce((a, p) => a + p.hand.length, 0),
-    msg: `Lá đầu tiên đã lật. ${ps[start].name} đi trước.`,
+    msg: m`Lá đầu tiên đã lật. ${ps[start].name} đi trước.`,
   };
   fx(g, { k: 'deal' });
   return g;
@@ -168,7 +166,7 @@ function hunt(g, pi, col) {
   g.turn = stepFrom(g, vi, 1);
   g.drawn = null;
   g.said = false;
-  return `. ${V.name} rút ${n} lá${hit ? ` mới gặp màu ${CN[col]}` : ''} và mất lượt`;
+  return hit ? m`${V.name} rút ${n} lá mới gặp màu ${colName(col)} và mất lượt` : m`${V.name} rút ${n} lá và mất lượt`;
 }
 
 // 0 in "Không khoan nhượng": every hand moves one seat along the direction of play.
@@ -195,7 +193,7 @@ function play(g, pi, hi, col, target) {
   g.color = wild ? col : c.c;
   g.idle = 0;
   fx(g, { k: 'play', who: pi, card: face(c) });
-  let note = `${p.name} đánh ${faceName(c, wild ? g.color : null)}`;
+  let note = m`${p.name} đánh ${faceName(c, wild ? g.color : null)}`; // grows into one sentence, each step wrapping the last
   if (c.v === 'dump') {
     // Discard every other card of that colour too, under the Xả màu card.
     const same = p.hand.filter((x) => x.c === c.c);
@@ -203,7 +201,7 @@ function play(g, pi, hi, col, target) {
       p.hand = p.hand.filter((x) => x.c !== c.c);
       g.pile.splice(g.pile.length - 1, 0, ...same);
       fx(g, { k: 'dump', who: pi, n: same.length, col: c.c, cards: same.map(face) });
-      note += ` và xả thêm ${same.length} lá ${CN[c.c]}`;
+      note = m`${note} và xả thêm ${same.length} lá ${colName(c.c)}`;
     }
   }
   if (!p.hand.length) {
@@ -211,20 +209,20 @@ function play(g, pi, hi, col, target) {
     g.winner = pi;
     g.pending = null;
     g.vuln = null;
-    g.msg = note + ` và hết bài!`;
+    g.msg = m`${note} và hết bài!`;
     fx(g, { k: 'win', who: pi });
     return;
   }
   if (p.hand.length === 1) {
     if (g.said || (p.bot && Math.random() < 0.88)) {
-      note += ', hô "Báo 1 lá!"';
+      note = m`${note}, hô "Báo 1 lá!"`;
       fx(g, { k: 'call', who: pi });
     } else if (g.o.catchCall) {
       g.vuln = pi;
       g.vulnAt = Date.now();
     } else {
       draw(g, p, 2);
-      note += ' nhưng quên báo, phạt rút 2';
+      note = m`${note} nhưng quên báo, phạt rút 2`;
       fx(g, { k: 'draw', who: pi, n: 2 });
     }
   }
@@ -233,34 +231,35 @@ function play(g, pi, hi, col, target) {
   else if (c.v === 'skipAll') {
     k = 0;
     fx(g, { k: 'skipAll', who: pi });
-    note += `, cả bàn mất lượt, ${p.name} đánh tiếp`;
+    note = m`${note}, cả bàn mất lượt, ${p.name} đánh tiếp`;
   } else if (c.v === 'rev') {
     g.dir *= -1;
     if (alive(g) === 2) k = 2;
   } else if (c.v === 'flip') {
     flipAll(g, pi);
-    note += `. Cả ván lật sang ${g.side === 'D' ? 'Mặt Đêm' : 'Mặt Ngày'}, màu ${CN[g.color]}`;
+    note = m`${note}. Cả ván lật sang ${g.side === 'D' ? m('Mặt Đêm') : m('Mặt Ngày')}, màu ${colName(g.color)}`;
   } else if (g.o.nomercy && c.v === '7') {
     const T = g.ps[target];
     [p.hand, T.hand] = [T.hand, p.hand];
     fx(g, { k: 'swap', who: pi, with: target });
-    note += ` và đổi cả tay bài với ${T.name}`;
+    note = m`${note} và đổi cả tay bài với ${T.name}`;
   } else if (g.o.nomercy && c.v === '0') {
     passHands(g, pi);
-    note += `: mọi người chuyền bài cho người kế tiếp`;
+    note = m`${note}: mọi người chuyền bài cho người kế tiếp`;
   } else if (HUNT.includes(c.v)) {
-    g.msg = note + hunt(g, pi, col) + '.';
+    g.msg = m`${note}. ${hunt(g, pi, col)}.`;
     return;
   }
   if (drawN(c)) {
     if (c.v === 'r+4') g.dir *= -1;
-    const m = drawN(c);
-    const total = (g.pending?.n || 0) + m;
-    g.pending = { n: total, m, by: pi, legal, prevColor, canChallenge: wild && CHALLENGEABLE.includes(c.v) && challengeOn(g) };
-    note += `. ${g.ps[nextIdx(g)].name} phải rút ${total}` + (stackOn(g) ? ' hoặc đè tiếp' : '');
+    const each = drawN(c);
+    const total = (g.pending?.n || 0) + each;
+    g.pending = { n: total, m: each, by: pi, legal, prevColor, canChallenge: wild && CHALLENGEABLE.includes(c.v) && challengeOn(g) };
+    const V = g.ps[nextIdx(g)].name;
+    note = stackOn(g) ? m`${note}. ${V} phải rút ${total} hoặc đè tiếp` : m`${note}. ${V} phải rút ${total}`;
   }
   endTurn(g, k);
-  g.msg = note + '.';
+  g.msg = m`${note}.`;
 }
 
 function take(g, pi) {
@@ -268,7 +267,7 @@ function take(g, pi) {
   const n = g.pending.n;
   const got = draw(g, p, n).length;
   fx(g, { k: 'draw', who: pi, n: got });
-  g.msg = `${p.name} rút ${got} lá và mất lượt.`;
+  g.msg = m`${p.name} rút ${got} lá và mất lượt.`;
   g.pending = null;
   endTurn(g);
 }
@@ -283,15 +282,15 @@ function challenge(g, pi) {
     fx(g, { k: 'challenge', who: pi, against: pd.by, won: true });
     fx(g, { k: 'draw', who: pd.by, n: pd.m });
     pd.n -= pd.m;
-    g.msg = `${p.name} thách thức thành công! ${off.name} còn bài màu ${CN[pd.prevColor]} nên bị phạt rút ${pd.m}.`;
+    g.msg = m`${p.name} thách thức thành công! ${off.name} còn bài màu ${colName(pd.prevColor)} nên bị phạt rút ${pd.m}.`;
     if (pd.n <= 0) g.pending = null;
-    else g.msg += ` ${p.name} vẫn phải rút ${pd.n} hoặc đè tiếp.`;
+    else g.msg = m`${g.msg} ${p.name} vẫn phải rút ${pd.n} hoặc đè tiếp.`;
   } else {
     const n = pd.n + 2;
     draw(g, p, n);
     fx(g, { k: 'challenge', who: pi, against: pd.by, won: false });
     fx(g, { k: 'draw', who: pi, n });
-    g.msg = `${p.name} thách thức thất bại: ${off.name} đánh đúng luật. ${p.name} rút ${n} lá và mất lượt.`;
+    g.msg = m`${p.name} thách thức thất bại: ${off.name} đánh đúng luật. ${p.name} rút ${n} lá và mất lượt.`;
     g.pending = null;
     endTurn(g);
   }
@@ -303,7 +302,7 @@ function catchCall(g, by) {
   draw(g, p, 2);
   fx(g, { k: 'caught', who: v, by });
   fx(g, { k: 'draw', who: v, n: 2 });
-  g.msg = `${g.ps[by].name} bắt lỗi ${p.name} quên báo 1 lá! ${p.name} rút 2.`;
+  g.msg = m`${g.ps[by].name} bắt lỗi ${p.name} quên báo 1 lá! ${p.name} rút 2.`;
   g.vuln = null;
 }
 
@@ -321,9 +320,9 @@ function drawTurn(g, me) {
   else g.idle++;
   if (got) {
     g.drawn = got.id;
-    g.msg = `${P.name} rút ${n} lá và có thể đánh luôn.`;
+    g.msg = m`${P.name} rút ${n} lá và có thể đánh luôn.`;
   } else {
-    g.msg = n ? `${P.name} rút ${n} lá và bỏ lượt.` : `${P.name} hết bài để rút, bỏ lượt.`;
+    g.msg = n ? m`${P.name} rút ${n} lá và bỏ lượt.` : m`${P.name} hết bài để rút, bỏ lượt.`;
     endTurn(g);
   }
   return got;
@@ -337,14 +336,14 @@ function knockOut(g, i) {
   p.hand = [];
   shuffle(g.deck);
   fx(g, { k: 'out', who: i, n });
-  g.msg += ` ${p.name} ôm ${n} lá nên bị loại!`;
+  g.msg = m`${g.msg} ${p.name} ôm ${n} lá nên bị loại!`;
   if (alive(g) === 1) {
     const w = g.ps.findIndex((q) => !q.out);
     g.phase = 'over';
     g.winner = w;
     g.pending = null;
     g.vuln = null;
-    g.msg += ` ${g.ps[w].name} là người cuối cùng trụ lại và thắng!`;
+    g.msg = m`${g.msg} ${g.ps[w].name} là người cuối cùng trụ lại và thắng!`;
     fx(g, { k: 'win', who: w });
   }
 }
@@ -364,9 +363,15 @@ function settle(g) {
     g.winner = w;
     g.pending = null;
     g.vuln = null;
-    g.msg = `Không ai đánh được và hết bài để rút. ${g.ps[w].name} ít bài nhất nên thắng.`;
+    g.msg = m`Không ai đánh được và hết bài để rút. ${g.ps[w].name} ít bài nhất nên thắng.`;
     fx(g, { k: 'win', who: w });
   }
+}
+
+// Why the card just tried cannot be played.
+function whyNot(g) {
+  if (g.pending) return stackOn(g) ? m`Bạn phải rút ${g.pending.n} lá hoặc đè bằng lá rút ít nhất ${g.pending.m}.` : m`Bạn phải rút ${g.pending.n} lá.`;
+  return isWild(top(g)) ? m`Lá này không khớp. Cần màu ${colName(g.color)}.` : m`Lá này không khớp. Cần màu ${colName(g.color)} hoặc ${valName(top(g))}.`;
 }
 
 export function act(g, pid, a, isHost) {
@@ -394,7 +399,7 @@ function doAct(g, pid, a) {
   if (a.k === 'say') {
     if (g.vuln === me) {
       g.vuln = null;
-      g.msg = `${P.name} kịp hô "Báo 1 lá!"`;
+      g.msg = m`${P.name} kịp hô "Báo 1 lá!"`;
       fx(g, { k: 'call', who: me });
       return;
     }
@@ -410,7 +415,7 @@ function doAct(g, pid, a) {
       if (!c) return;
       if (g.drawn != null && c.id !== g.drawn) fail('Chỉ được đánh lá vừa rút, hoặc bỏ lượt.');
       if (wildLast(g, c, P)) fail('Không được kết thúc bằng lá Đổi màu. Hãy rút bài.');
-      if (!canPlay(g, c, P)) fail(g.pending ? `Bạn phải rút ${g.pending.n} lá${stackOn(g) ? ' hoặc đè bằng lá rút ít nhất ' + g.pending.m : ''}.` : `Lá này không khớp. Cần màu ${CN[g.color]}${isWild(top(g)) ? '' : ` hoặc ${faceName(top(g)).replace(/ \S+$/, '')}`}.`);
+      if (!canPlay(g, c, P)) fail(whyNot(g));
       if (isWild(c) && !cols(g).includes(a.col)) fail('Hãy chọn màu.');
       let target;
       if (g.o.nomercy && c.v === '7' && P.hand.length > 1) {
@@ -432,7 +437,7 @@ function doAct(g, pid, a) {
       return;
     case 'pass':
       if (g.drawn == null) return;
-      g.msg = `${P.name} bỏ lượt.`;
+      g.msg = m`${P.name} bỏ lượt.`;
       return endTurn(g);
   }
 }

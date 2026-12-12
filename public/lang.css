@@ -1,0 +1,11 @@
+/* Language switch (lang-switch.js) and the smoke layer (smoke.js) */
+.top{z-index:12} /* above the in-game dialogs, so the switch stays in reach while one is open */
+.langs{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:999px;padding:2px;background:rgba(0,0,0,.25)}
+.langs button{min-width:36px;min-height:36px;padding:0 8px;border:0;border-radius:999px;background:transparent;font-weight:700;font-size:13px;letter-spacing:.5px;color:var(--mut);-webkit-tap-highlight-color:transparent}
+.langs button[aria-pressed="true"]{background:var(--moon);color:#2a0d12}
+.top .langs{margin-left:auto}
+.top #guide{min-height:40px;padding:4px 14px;font-size:14px;white-space:nowrap}
+.top .where{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){.top{gap:8px;padding-inline:12px}.top a.logo{font-size:20px;white-space:nowrap}.top #guide{padding:4px 11px;font-size:13px}}
+@media (max-width:400px){.top .where{display:none}}
+.smoke{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}

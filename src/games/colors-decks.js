@@ -2,13 +2,15 @@
 // A card is { id, c, v } where c is a colour code ('w' = wild) and v its value.
 // Double-sided cards (mode "Hai mặt") also carry b: { c, v }, the face currently turned down.
 
+import { m, loc } from '../../public/i18n.js';
+
 // Colour names: the day side and classic deck use r/y/g/b, the night side uses v/o/t/p.
-export const CN = { r: 'Đỏ', y: 'Vàng', g: 'Lá', b: 'Dương', v: 'Tím', o: 'Cam', t: 'Ngọc', p: 'Hồng' };
+export const CN = loc({ r: 'Đỏ', y: 'Vàng', g: 'Lá', b: 'Dương', v: 'Tím', o: 'Cam', t: 'Ngọc', p: 'Hồng' });
 export const SIDE_COLS = { L: 'rygb', D: 'votp' };
 
 // Names of coloured cards (shown with their colour) and of wild cards.
-export const VN = { skip: 'Mất lượt', rev: 'Đảo chiều', '+1': 'Rút 1', '+2': 'Rút 2', '+4': 'Rút 4', '+5': 'Rút 5', skipAll: 'Cấm cả bàn', flip: 'Lật mặt', dump: 'Xả màu' };
-export const WVN = { wild: 'Đổi màu', '+4': 'Đổi màu rút 4', 'w+2': 'Đổi màu rút 2', wcol: 'Săn màu', 'r+4': 'Ngược rút 4', '+6': 'Đổi màu rút 6', '+10': 'Đổi màu rút 10', roul: 'Vòng quay màu' };
+export const VN = loc({ skip: 'Mất lượt', rev: 'Đảo chiều', '+1': 'Rút 1', '+2': 'Rút 2', '+4': 'Rút 4', '+5': 'Rút 5', skipAll: 'Cấm cả bàn', flip: 'Lật mặt', dump: 'Xả màu' });
+export const WVN = loc({ wild: 'Đổi màu', '+4': 'Đổi màu rút 4', 'w+2': 'Đổi màu rút 2', wcol: 'Săn màu', 'r+4': 'Ngược rút 4', '+6': 'Đổi màu rút 6', '+10': 'Đổi màu rút 10', roul: 'Vòng quay màu' });
 
 // Cards that make the next player draw, and how many. Stacking: a draw card may be laid on a
 // pending draw whose card draws the same number or fewer.
@@ -20,7 +22,10 @@ export const HUNT = ['wcol', 'roul'];
 
 export const isWild = (c) => c.c === 'w';
 export const drawN = (c) => DRAW[c.v] || 0;
-export const faceName = (c, col) => (isWild(c) ? `${WVN[c.v]}${col ? ` (chọn ${CN[col]})` : ''}` : `${VN[c.v] || c.v} ${CN[c.c]}`);
+// These return messages (see public/i18n.js): "Rút 2 Đỏ", "Đổi màu (chọn Đỏ)", "số 7".
+export const colName = (k) => m(CN[k]);
+export const faceName = (c, col) => (!isWild(c) ? m`${VN[c.v] ? m(VN[c.v]) : c.v} ${colName(c.c)}##lá` : col ? m`${m(WVN[c.v])} (chọn ${colName(col)})` : m(WVN[c.v]));
+export const valName = (c) => (VN[c.v] ? m(VN[c.v]) : m`số ${c.v}`);
 
 const NUMS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const times = (n, f) => Array.from({ length: n }, f);

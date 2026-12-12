@@ -1,5 +1,10 @@
 // "Hướng dẫn chơi": a modal that shows public/guides/<gameId>.js for any game.
 // A guide module exports default { title, sections: [{ id, h, html }] }; html is trusted markup written in the repo.
+// The English one is guides/en/<gameId>.js with the same section ids. Both load together, so switching the
+// language inside an open guide is instant.
+import { t, getLang } from './i18n.js';
+import { langSwitch } from './lang-switch.js';
+
 const STYLE = `
 .gd-shade{position:fixed;inset:0;z-index:30;background:rgba(10,3,8,.72);display:grid;place-items:center;padding:12px}
 .gd{display:flex;flex-direction:column;width:min(760px,100%);max-height:min(92vh,100%);background:#1b1430;color:var(--ink,#fbefe6);border:1px solid rgba(255,255,255,.16);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden}
@@ -36,6 +41,32 @@ function close() {
   back?.focus?.();
 }
 
+// Switch the open guide to the current language, keeping the place: the same section, equally far down.
+export function redrawGuide() {
+  if (!open) return;
+  const old = open.el.querySelector('.gd-body');
+  const secs = [...old.querySelectorAll('section')];
+  const at = Math.max(0, secs.findLastIndex((s) => s.offsetTop - old.offsetTop <= old.scrollTop + 8));
+  const part = secs[at] ? (old.scrollTop + old.offsetTop - secs[at].offsetTop) / secs[at].offsetHeight : 0;
+  const nav = open.el.querySelector('.gd-nav')?.scrollLeft;
+  const focus = document.activeElement?.dataset?.l ? `[data-l="${document.activeElement.dataset.l}"]` : null;
+  draw(open.el, open.guides);
+  const body = open.el.querySelector('.gd-body'), sec = body.querySelectorAll('section')[at];
+  if (sec) body.scrollTop = sec.offsetTop - body.offsetTop + part * sec.offsetHeight;
+  if (nav) open.el.querySelector('.gd-nav').scrollLeft = nav;
+  if (focus) open.el.querySelector(focus)?.focus();
+}
+
+function draw(el, guides) {
+  const g = guides[getLang()] || guides.vi;
+  const secs = g?.sections || [];
+  el.innerHTML = `<div class="gd" role="dialog" aria-modal="true" aria-labelledby="gd-t">
+    <div class="gd-head"><h2 id="gd-t">${g?.title ? t`Hướng dẫn chơi ${g.title}` : t`Hướng dẫn chơi`}</h2>${langSwitch()}<button class="gd-x" data-gd="x" aria-label="${t`Đóng hướng dẫn`}">×</button></div>
+    ${secs.length > 1 ? `<nav class="gd-nav" aria-label="${t`Mục lục`}">${secs.map((s) => `<button data-gd="${s.id}">${s.h}</button>`).join('')}</nav>` : ''}
+    <div class="gd-body" tabindex="-1">${secs.length ? secs.map((s) => `<section id="gd-${s.id}" aria-labelledby="gd-h-${s.id}"><h3 id="gd-h-${s.id}" tabindex="-1">${s.h}</h3>${s.html}</section>`).join('') : `<p>${t`Chưa có hướng dẫn cho trò này.`}</p>`}</div>
+  </div>`;
+}
+
 export async function openGuide(gameId) {
   close();
   if (!document.getElementById('gd-css')) {
@@ -44,21 +75,14 @@ export async function openGuide(gameId) {
     st.textContent = STYLE;
     document.head.append(st);
   }
-  let g = null;
-  if (/^[a-z0-9-]+$/.test(String(gameId))) {
-    try {
-      g = (await import(`./guides/${gameId}.js`)).default;
-    } catch {}
-  }
-  const secs = g?.sections || [];
+  const load = async (path) => {
+    if (!/^[a-z0-9-]+$/.test(String(gameId))) return null;
+    return import(path).then((x) => x.default, () => null);
+  };
+  const [vi, en] = await Promise.all([load(`./guides/${gameId}.js`), load(`./guides/en/${gameId}.js`)]);
   const el = document.createElement('div');
   el.className = 'gd-shade';
-  el.innerHTML = `<div class="gd" role="dialog" aria-modal="true" aria-labelledby="gd-t">
-    <div class="gd-head"><h2 id="gd-t">Hướng dẫn chơi${g?.title ? ' ' + g.title : ''}</h2><button class="gd-x" data-gd="x" aria-label="Đóng hướng dẫn">×</button></div>
-    ${secs.length > 1 ? `<nav class="gd-nav" aria-label="Mục lục">${secs.map((s) => `<button data-gd="${s.id}">${s.h}</button>`).join('')}</nav>` : ''}
-    <div class="gd-body" tabindex="-1">${secs.length ? secs.map((s) => `<section id="gd-${s.id}" aria-labelledby="gd-h-${s.id}"><h3 id="gd-h-${s.id}" tabindex="-1">${s.h}</h3>${s.html}</section>`).join('') : '<p>Chưa có hướng dẫn cho trò này.</p>'}</div>
-  </div>`;
-  const body = el.querySelector('.gd-body');
+  draw(el, { vi, en });
   el.addEventListener('click', (e) => {
     if (e.target === el) return close();
     const b = e.target.closest('[data-gd]');
@@ -66,10 +90,11 @@ export async function openGuide(gameId) {
     e.stopPropagation();
     if (b.dataset.gd === 'x') return close();
     // Scroll inside the dialog; links with #hash would change the app's route.
-    const t = body.querySelector(`#gd-${CSS.escape(b.dataset.gd)}`);
-    if (!t) return;
-    body.scrollTop = t.offsetTop - body.offsetTop;
-    t.querySelector('h3').focus({ preventScroll: true });
+    const body = el.querySelector('.gd-body');
+    const sec = body.querySelector(`#gd-${CSS.escape(b.dataset.gd)}`);
+    if (!sec) return;
+    body.scrollTop = sec.offsetTop - body.offsetTop;
+    sec.querySelector('h3').focus({ preventScroll: true });
   });
   const onKey = (e) => {
     if (e.key === 'Escape') {
@@ -85,7 +110,7 @@ export async function openGuide(gameId) {
     }
   };
   document.addEventListener('keydown', onKey, true);
-  open = { el, back: document.activeElement, onKey };
+  open = { el, guides: { vi, en }, back: document.activeElement, onKey };
   document.body.append(el);
   el.querySelector('.gd-x').focus();
 }

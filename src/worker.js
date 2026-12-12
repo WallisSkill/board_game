@@ -2,7 +2,9 @@ import { DurableObject } from 'cloudflare:workers';
 import * as werewolf from './games/werewolf.js';
 import * as colors from './games/colors.js';
 import * as mienTay from './games/mien-tay.js';
+import { m as say } from '../public/i18n.js';
 
+// Text for players travels as messages (public/i18n.js): each browser turns them into its own language.
 // Each game module exports: title, minPlayers, maxPlayers, defaults(), cleanOpts(opts),
 // create(opts, players), act(state, playerId, action, isHost), view(state, playerId),
 // and optionally nextTick(state) -> ms | null and tick(state) -> changed?
@@ -27,7 +29,7 @@ const rid = (n = 8) => {
   for (const b of crypto.getRandomValues(new Uint8Array(n))) s += a[b % a.length];
   return s;
 };
-const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) || 'Người chơi';
+const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) || say('Người chơi');
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -51,7 +53,7 @@ export class Room extends DurableObject {
     server.accept();
     if (!this.s) {
       if (!GAMES[game]) {
-        server.send(JSON.stringify({ t: 'gone', msg: 'Không tìm thấy phòng ' + code + '.' }));
+        server.send(JSON.stringify({ t: 'gone', msg: say`Không tìm thấy phòng ${code}.` }));
         server.close(4004, 'no room');
         return new Response(null, { status: 101, webSocket: client });
       }
@@ -83,8 +85,8 @@ export class Room extends DurableObject {
     if (m.t === 'join') {
       let p = m.token && S.players.find((x) => x.token === m.token);
       if (!p) {
-        if (S.g) return err('Ván đang diễn ra, chờ ván sau nhé.');
-        if (S.players.length >= this.E.maxPlayers) return err('Phòng đã đủ người.');
+        if (S.g) return err(say('Ván đang diễn ra, chờ ván sau nhé.'));
+        if (S.players.length >= this.E.maxPlayers) return err(say('Phòng đã đủ người.'));
         p = { id: rid(), token: rid(16), name: cleanName(m.name) };
         S.players.push(p);
       } else if (!S.g && m.name) p.name = cleanName(m.name);
@@ -97,7 +99,7 @@ export class Room extends DurableObject {
     }
 
     const pid = this.socks.get(ws);
-    if (!pid) return err('Bạn chưa vào phòng.');
+    if (!pid) return err(say('Bạn chưa vào phòng.'));
     const isHost = pid === S.host;
     try {
       switch (m.t) {
@@ -107,7 +109,7 @@ export class Room extends DurableObject {
           break;
         case 'start':
           if (!isHost || S.g) return;
-          if (S.players.length < this.E.minPlayers && !this.E.allowBots) return err(`Cần ít nhất ${this.E.minPlayers} người.`);
+          if (S.players.length < this.E.minPlayers && !this.E.allowBots) return err(say`Cần ít nhất ${this.E.minPlayers} người.`);
           S.g = this.E.create(S.opts, S.players.map((p) => ({ id: p.id, name: p.name })));
           break;
         case 'act':
@@ -122,9 +124,9 @@ export class Room extends DurableObject {
         case 'leave': {
           const who = m.t === 'leave' ? pid : m.id;
           if (m.t === 'kick' && (!isHost || who === pid)) return;
-          if (S.g) return err('Chỉ rời hoặc mời ra được khi đang ở phòng chờ.');
+          if (S.g) return err(say('Chỉ rời hoặc mời ra được khi đang ở phòng chờ.'));
           S.players = S.players.filter((p) => p.id !== who);
-          for (const [w, id] of this.socks) if (id === who) { this.socks.delete(w); try { w.send(JSON.stringify({ t: 'gone', msg: m.t === 'kick' ? 'Chủ phòng đã mời bạn ra.' : 'Bạn đã rời phòng.' })); w.close(4001, 'left'); } catch {} }
+          for (const [w, id] of this.socks) if (id === who) { this.socks.delete(w); try { w.send(JSON.stringify({ t: 'gone', msg: m.t === 'kick' ? say('Chủ phòng đã mời bạn ra.') : say('Bạn đã rời phòng.') })); w.close(4001, 'left'); } catch {} }
           if (S.host === who) S.host = S.players[0]?.id || null;
           break;
         }
@@ -136,7 +138,7 @@ export class Room extends DurableObject {
           return;
       }
     } catch (e) {
-      return err(e.message || 'Có lỗi xảy ra.');
+      return err(e.msg || e.message || say('Có lỗi xảy ra.'));
     }
     this.commit();
   }
