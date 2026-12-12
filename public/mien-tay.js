@@ -1,4 +1,5 @@
 // Bụi Đỏ client: lobby options, the table view and its clicks. app.js passes its helpers in init().
+import { seatVars, handRoom, TURN_HINT } from './seats.js';
 import { CARD, CHAR, EVENT, ITEM, COST, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, mtArt, cardStr, fxImg, allImgs } from './mien-tay-art.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
@@ -60,16 +61,13 @@ function seat(v, j, k, U, tgs) {
   const p = v.ps[j],
     me = j === v.me,
     n = v.ps.length;
-  const ang = ((90 + (k * 360) / n) * Math.PI) / 180;
-  const x = 50 + 41 * Math.cos(ang),
-    y = 49 + 39 * Math.sin(ang);
   const target = tgs && tgs.includes(j);
   const cls = ['mts', p.alive ? '' : 'dead', v.phase === 'play' && v.turn === j ? 'turn' : '', v.wait?.who === j ? 'wait' : '', target ? 'tgt' : '', U.pickT === j ? 'picking' : '', me ? 'me' : ''].join(' ');
   const hp = Array.from({ length: p.max }, (_, h) => `<i class="${h < p.hp ? 'on' : ''}"></i>`).join('');
   const roleT = p.role ? ROLE[p.role].n : 'Vai ẩn';
   const eq = p.eq.map((c) => eqChip(c)).join('') + p.items.map((it) => `<span class="mteq item" title="${ITEM[it].n}: ${ITEM[it].d}">${itemSvg(it)}<span>${ITEM[it].n}</span></span>`).join('');
   const info = p.alive ? [`${p.n} lá`, p.d != null ? `cách ${p.d}` : '', v.o.gold ? `${p.gold} vàng` : ''].filter(Boolean).join(' · ') : `Đã gục · ${ROLE[p.role].n}`;
-  return `<div class="${cls}" data-seat="${j}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''}>
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''}>
     <div class="who">${portrait(p.ch)}<span class="nm"><b>${esc(p.name)}</b>${p.bot ? ' <small>máy</small>' : ''}${me ? ' <small>bạn</small>' : ''}<small class="ch" title="${CHAR[p.ch].d}">${CHAR[p.ch].n}</small></span><span class="rb" title="${roleT}">${roleIcon(p.role || 'unknown')}</span></div>
     <div class="hp" role="img" aria-label="${p.hp} trên ${p.max} máu">${hp}</div>
     <div class="meta">${info}</div>
@@ -178,8 +176,7 @@ export function view() {
   // Hand fanned at the bottom, as in Xếp Màu.
   const h = v.hand.length,
     mid2 = (h - 1) / 2,
-    cw = Math.max(80, Math.min(112, innerWidth * 0.14)),
-    room = Math.min(innerWidth, 1100) - 32;
+    { cw, room } = handRoom(Math.max(80, Math.min(112, innerWidth * 0.14)));
   const stepX = h > 1 ? Math.min(cw * 0.66, (room - cw) / (h - 1)) : cw,
     ov = Math.max(0, cw - stepX),
     spread = Math.min(5, 44 / Math.max(h, 1));
@@ -210,9 +207,9 @@ export function view() {
   queueMicrotask(after);
   return `<section class="band mt playing"><div class="wrap">
    <div class="status"><b>Bụi Đỏ · phòng ${esc(S.room.code)}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ' · đã gục'}</span>` : ''}<span>Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng</span>${netBadge()}</div>
-   <div class="mt-table"><div class="mt-felt" aria-hidden="true"></div>${mid}${seats}</div>
+   <div class="mt-table" data-n="${n}"><div class="mt-felt" aria-hidden="true"></div>${mid}${seats}</div>
    <p class="msg mt-msg" aria-live="polite">${esc(last)} ${now}</p>
-   ${ctl ? `<div class="ctl mt-ctl">${ctl}</div>` : ''}
+   ${ctl ? `<div class="ctl mt-ctl">${ctl}</div>` : ''}${TURN_HINT}
    ${over}
    <div class="mt-cols">${mine}${log}</div>
    ${shop}

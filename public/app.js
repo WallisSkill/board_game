@@ -3,6 +3,7 @@ import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE
 import { wsFx } from './fx-werewolf.js';
 import { cardFx, cardFxReset } from './fx-cards.js';
 import * as MT from './mien-tay.js';
+import { seatVars, handRoom, TURN_HINT } from './seats.js';
 
 const $app = document.getElementById('app');
 const $where = document.getElementById('where');
@@ -192,8 +193,8 @@ function cmView() {
   const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null && S.ui.swap == null, n = v.ps.length;
   const order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
   const dark = v.side === 'D', dk = dark ? ' dk' : '';
-  const opps = order.map((i) => { const p = v.ps[i]; return `<div class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ' <small>(máy)</small>' : ''}${p.out ? '<span class="ko">Bị loại</span>' : ''}<br>${p.back ? `<span class="backs" aria-label="Mặt sau bài của ${esc(p.name)}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : `${p.n}${v.limit ? '/' + v.limit : ''} lá`}${v.vuln === i ? ' · quên báo!' : p.n === 1 ? ' · báo!' : ''}</span></div>`; }).join('');
-  const h = v.hand.length, mid = (h - 1) / 2, cw = Math.max(76, Math.min(104, innerWidth * 0.14)), room = Math.min(innerWidth, 1100) - 32;
+  const opps = order.map((i, k) => { const p = v.ps[i]; return `<div style="${seatVars(k + 1, n)}" class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ' <small>(máy)</small>' : ''}${p.out ? '<span class="ko">Bị loại</span>' : ''}<br>${p.back ? `<span class="backs" aria-label="Mặt sau bài của ${esc(p.name)}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : `${p.n}${v.limit ? '/' + v.limit : ''} lá`}${v.vuln === i ? ' · quên báo!' : p.n === 1 ? ' · báo!' : ''}</span></div>`; }).join('');
+  const h = v.hand.length, mid = (h - 1) / 2, { cw, room } = handRoom(Math.max(76, Math.min(104, innerWidth * 0.14)));
   const stepX = h > 1 ? Math.min(cw * 0.62, (room - cw) / (h - 1)) : cw, ov = Math.max(0, cw - stepX), spread = Math.min(5, 44 / Math.max(h, 1));
   const hand = v.hand.map((c, i) => { const d = i - mid; return cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="--a:${(d * spread).toFixed(1)}deg;--dy:${(Math.abs(d) ** 2 * spread * 0.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk); }).join('');
   const mode = modeOf(v.o), meOut = v.ps[me]?.out;
@@ -203,15 +204,15 @@ function cmView() {
   const host = isHost();
   return `<section class="band cm playing${dark ? ' night' : ''}"><div class="wrap">
    <div class="status"><b>Xếp Màu · phòng ${esc(S.room.code)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? 'Mặt Đêm' : 'Mặt Ngày'}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">Bạn ${v.hand.length}/${v.limit} lá</span>` : ''}${netBadge()}</div>
-   <div class="opps">${opps}</div>
+   <div class="cm-table" data-n="${n}"><div class="cm-felt" aria-hidden="true"></div><div class="opps">${opps}</div>
    <div class="center">
     <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : '<span class="back"><span>Rút</span></span>'}${v.deck} lá${v.deckBack ? '<span class="peek">Rút · thấy mặt sau</span>' : ''}</button>
-    <div class="now">${cardHTML(v.top, 'tabindex="-1" aria-disabled="true"', 'lg' + dk)}<span class="chip"><i style="background:var(--${v.color})"></i>Màu ${CN[v.color]}</span>${n > 2 ? `<span>Sau bạn: ${esc(nextName)}</span>` : ''}</div>
-   </div>
+    <div class="now">${cardHTML(v.top, 'tabindex="-1" aria-disabled="true"', 'lg' + dk)}<span class="chip"><i style="background:var(--${v.color})"></i>Màu ${CN[v.color]}</span>${n > 2 ? `<span class="nx">Sau bạn: ${esc(nextName)}</span>` : ''}</div>
+   </div></div>
    <p class="msg" aria-live="polite">${esc(v.msg)} ${v.phase === 'play' ? (v.turn === me ? '<span class="mehint">Đến lượt bạn.</span>' : `Lượt của ${esc(v.ps[v.turn].name)}…`) : ''}</p>
    ${meOut && v.phase === 'play' ? `<div class="outme">Bạn ôm từ ${v.limit} lá nên đã bị loại. Ở lại xem ván kết thúc nhé.</div>` : ''}
    ${myTurn && v.pending ? `<div class="pending"><b>Bạn bị phạt rút ${v.pending.n} lá.</b> ${v.rules?.stack ?? v.o.stack ? 'Đè bằng lá rút đang sáng, hoặc:' : ''}<div class="ctl">${B('take', `Rút ${v.pending.n} lá`, { cls: 'btn' })}${v.pending.canChallenge ? B('challenge', `Thách thức ${esc(v.ps[v.pending.by].name)}`, { cls: 'btn say1' }) : ''}</div></div>` : ''}
-   <div class="ctl">${v.vuln === me ? B('say', 'Báo 1 lá!', { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', `Bắt lỗi ${esc(v.ps[v.vuln].name)} quên báo!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', 'Báo 1 lá', { cls: 'btn say1' }) : ''}${v.said && myTurn ? '<span class="chip">Đã báo</span>' : ''}${myTurn && v.drawn != null ? B('pass', 'Bỏ lượt', { cls: 'ghost' }) : ''}${host ? B('lobby', 'Về phòng chờ', { cls: 'ghost' }) : ''}</div>
+   <div class="ctl">${v.vuln === me ? B('say', 'Báo 1 lá!', { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', `Bắt lỗi ${esc(v.ps[v.vuln].name)} quên báo!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', 'Báo 1 lá', { cls: 'btn say1' }) : ''}${v.said && myTurn ? '<span class="chip">Đã báo</span>' : ''}${myTurn && v.drawn != null ? B('pass', 'Bỏ lượt', { cls: 'ghost' }) : ''}${host ? B('lobby', 'Về phòng chờ', { cls: 'ghost' }) : ''}</div>${TURN_HINT}
   </div>
   <div class="hand" aria-label="Bài của bạn">${hand}</div>
   ${S.ui.pick != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="Chọn màu"><h2>Chọn màu mới</h2><div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="col" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">Đánh lá khác</button></div></div>` : ''}
