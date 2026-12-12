@@ -1,5 +1,7 @@
 // Xếp Màu: names, symbols and lobby text for every card, including the "Hai mặt" and
 // "Không khoan nhượng" modes. Card faces are drawn by cardHTML in art.js with these symbols.
+import { CARD_IMG } from './img/manifest.js';
+
 export const CN = { r: 'Đỏ', y: 'Vàng', g: 'Lá', b: 'Dương', v: 'Tím', o: 'Cam', t: 'Ngọc', p: 'Hồng' };
 export const VN = { skip: 'Mất lượt', rev: 'Đảo chiều', '+1': 'Rút 1', '+2': 'Rút 2', '+4': 'Rút 4', '+5': 'Rút 5', skipAll: 'Cấm cả bàn', flip: 'Lật mặt', dump: 'Xả màu' };
 export const WVN = { wild: 'Đổi màu', '+4': 'Đổi màu rút 4', 'w+2': 'Đổi màu rút 2', wcol: 'Săn màu', 'r+4': 'Ngược rút 4', '+6': 'Đổi màu rút 6', '+10': 'Đổi màu rút 10', roul: 'Vòng quay màu' };
@@ -30,6 +32,11 @@ export const XSYM = {
   // A 4 between reverse arrows.
   'r+4': svg(`<path d="M5 4.5h13l-2.6-2.6M19 19.5H6l2.6 2.6" ${st}/><text x="12" y="15.6" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor" font-family="Baloo 2,sans-serif">+4</text>`),
 };
+// Painted emblem for the centre circle, or '' when there is none and the symbol should be drawn.
+export const emblem = (c, dark) => {
+  const src = (dark && CARD_IMG[c.v + '-dk']) || CARD_IMG[c.v];
+  return src ? `<img class="emb" src="${src}" alt="" draggable="false" decoding="sync">` : '';
+};
 // Short text for the small faces shown on opponents' hands and the draw pile.
 const SHORT = { skip: '⊘', rev: '⇄', skipAll: '⊛', flip: '◐', dump: '⇣', wild: '✦', wcol: '◎', roul: '✺', 'w+2': '+2', 'r+4': '⇄4' };
 const short = (f) => SHORT[f.v] || f.v;
@@ -37,7 +44,7 @@ const short = (f) => SHORT[f.v] || f.v;
 // A small face, for the turned-down side of opponents' cards (no button: not playable).
 export const miniHTML = (f, dark) => `<span class="mini ${f.c}${dark ? ' dk' : ''}" title="${cardLabel(f)}">${short(f)}</span>`;
 // The top of the draw pile in "Hai mặt" shows its other face.
-export const deckFaceHTML = (f, dark) => `<span class="dface card ${f.c}${dark ? ' dk' : ''}" aria-label="Mặt sau lá trên cùng: ${cardLabel(f)}"><b>${XSYM[f.v] || (f.c === 'w' ? '✦' : short(f))}</b></span>`;
+export const deckFaceHTML = (f, dark) => `<span class="dface card ${f.c}${dark ? ' dk' : ''}" aria-label="Mặt sau lá trên cùng: ${cardLabel(f)}"><b>${emblem(f, dark) || XSYM[f.v] || (f.c === 'w' ? '✦' : short(f))}</b></span>`;
 
 export const MODE_NAME = { flip: 'Hai mặt', nomercy: 'Không khoan nhượng' };
 export const modeOf = (o) => (o.flip ? 'flip' : o.nomercy ? 'nomercy' : null);
