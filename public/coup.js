@@ -19,6 +19,17 @@ export function init(ctx) {
 export const meta = loc({ n: 'Cuộc Chiến Vương Quyền', cls: 'co', sub: '2–10 người · nói dối về lá bài của mình, và bắt bài người khác · chơi cùng bạn bè và máy' }, ['n', 'sub']);
 
 /* ---------- Lobby ---------- */
+export const PACKS = loc([
+  { k: 'reform', n: 'Reformation', d: 'Hai phe Loyalist và Reformist: không được đụng tới người cùng phe. Thêm Conversion để đổi phe và Embezzle để lấy quỹ chung. Hợp với bàn từ 5 người.' },
+  { k: 'inq', n: 'Inquisitor', d: 'Inquisitor thay Ambassador: đổi 1 lá, hoặc Examine để xem một lá của đối thủ và bắt họ đổi.' },
+], ['d']);
+// The game in a few sentences; the ranked page shows them as well (rank-rules.js).
+export const rules = () => [
+  t`Mỗi người có 2 lá úp và 2 xu. Mất cả 2 lá là bị loại. Người cuối cùng còn bài thắng.`,
+  t`Tới lượt, chọn một hành động. Bạn được nhận mình là bất kỳ nhân vật nào, có lá đó hay không cũng được.`,
+  t`Ai nghi thì Challenge. Bên sai mất 1 lá.`,
+  t`Có 7 xu thì dùng Coup được, từ 10 xu thì bắt buộc.`,
+];
 export function opts(R, host) {
   const o = R.opts, dis = host ? '' : 'disabled';
   const seg = (key, vals, lab) => `<div class="seg" role="group" aria-label="${lab}">${vals.map((k) => `<button class="${k === o[key] ? 'on' : ''}" data-a="opt" data-k="${key}" data-v="${k}" ${dis}>${k}</button>`).join('')}</div>`;
@@ -28,9 +39,8 @@ export function opts(R, host) {
    <p class="hint">${bots ? t`Máy sẽ ngồi vào ${bots} ghế trống.` : t('Đủ người, không cần máy.')}</p>
    <p>${t`Số giây để Challenge hoặc Block`}</p>${seg('react', [5, 8, 12], t('Số giây để Challenge hoặc Block'))}
    <h3 style="margin-top:18px">${t`Bản mở rộng`}</h3>
-   ${tg('reform', 'Reformation', t('Hai phe Loyalist và Reformist: không được đụng tới người cùng phe. Thêm Conversion để đổi phe và Embezzle để lấy quỹ chung. Hợp với bàn từ 5 người.'))}
-   ${tg('inq', 'Inquisitor', t('Inquisitor thay Ambassador: đổi 1 lá, hoặc Examine để xem một lá của đối thủ và bắt họ đổi.'))}
-   <ol class="rules"><li>${t`Mỗi người có 2 lá úp và 2 xu. Mất cả 2 lá là bị loại. Người cuối cùng còn bài thắng.`}</li><li>${t`Tới lượt, chọn một hành động. Bạn được nhận mình là bất kỳ nhân vật nào, có lá đó hay không cũng được.`}</li><li>${t`Ai nghi thì Challenge. Bên sai mất 1 lá.`}</li><li>${t`Có 7 xu thì dùng Coup được, từ 10 xu thì bắt buộc.`}</li></ol>`;
+   ${PACKS.map((x) => tg(x.k, x.n, x.d)).join('')}
+   <ol class="rules">${rules().map((x) => `<li>${x}</li>`).join('')}</ol>`;
 }
 
 /* ---------- Helpers ---------- */

@@ -130,7 +130,7 @@ function playOne(n) {
     invariants(g);
   }
   assert(g.ps.filter((p) => p.alive).length === 1 && g.ps[g.winner].alive, 'one winner', g);
-  assert(same(C.outcome(g), [g.ps[g.winner].id]), 'outcome', g);
+  assert(same(C.outcome(g), g.ps[g.winner].left ? [] : [g.ps[g.winner].id]), 'outcome', g);
   for (const p of g.ps) if (!p.bot) checkView(g, p.id);
   stats.steps += steps;
   stats.turns.push(g.turns);

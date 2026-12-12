@@ -289,6 +289,14 @@ test('walking out: the cards are turned up, the coins are gone, the turn moves o
   eq([g.phase, C.outcome(g)], ['over', ['p1']]);
 });
 
+test('somebody who walked out never wins, even when the other loses the last card in that very turn', () => {
+  const g = table('DA C', {}, [7, 2]);
+  go(g, 0, 'tax');
+  C.gone(g, 'p0');
+  act(g, 1, { k: 'chal' });
+  eq([g.phase, C.outcome(g), g.ps[1].cards.length], ['over', ['p1'], 1]);
+});
+
 /* ---------- Reformation ---------- */
 test('sides alternate round the table from the first player', () => {
   for (let n = 2; n <= 10; n++) {

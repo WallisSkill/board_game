@@ -30,6 +30,8 @@ export const ranked = {
   min: 4,
   max: 6,
   solo: {}, // one against one is ranked as well (ladder() in src/rank.js)
+  modes: { reform: { opts: { reform: true }, solo: false }, inq: { opts: { inq: true } } }, // each a ladder of its own; two sides make no sense for two
+  secs: { turn: TURN_TIMEOUT / 1000 }, // shown before anybody queues
   opts: (n) => ({ ...defaults(), seats: n }),
   cards: () => [],
 };
@@ -272,6 +274,11 @@ function lose(g, i, then) {
 function drop(g, i, c, then) {
   const p = g.ps[i];
   g.pend = null;
+  // The last card, and nobody else is at the table any more but people who walked out: they go first.
+  if (p.cards.length < 2 && !p.left && others(g, i).every((j) => g.ps[j].left)) {
+    for (const j of others(g, i)) if (g.phase === 'play') walkOut(g, j);
+    return;
+  }
   p.cards.splice(p.cards.indexOf(c), 1);
   p.lost.push(c.k);
   unsay(g, i, c.k);
@@ -547,10 +554,13 @@ function auto(g, i) {
 }
 
 /* ---------- Ranked matches ---------- */
-// Who won, as player ids; null while the game goes on.
-export const outcome = (g) => (g.phase === 'over' ? [g.ps[g.winner].id] : null);
+// Who won, as player ids; null while the game goes on. Nobody, when only people who walked out were left to the end.
+export const outcome = (g) => (g.phase === 'over' ? [g.ps[g.winner]].filter((p) => !p.left).map((p) => p.id) : null);
 // Is this player out of the game, free to go?
-export const isOut = (g, pid) => g.ps.find((p) => p.id === pid)?.alive === false;
+export const isOut = (g, pid) => {
+  const p = g.ps.find((x) => x.id === pid);
+  return !!p && (!p.alive || (g.phase === 'over' && !!p.left));
+};
 // A player walks out: a bot gives any answer the table still waits for, and then they are out (see settle).
 export function gone(g, pid) {
   const i = g.ps.findIndex((p) => p.id === pid), p = g.ps[i], P = g.pend;

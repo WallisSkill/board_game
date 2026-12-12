@@ -189,6 +189,8 @@ export const ranked = {
   min: 8,
   max: 8,
   solo: {}, // one against one is ranked as well (ladder() in src/rank.js); see ROLESETS
+  modes: { events: { opts: { events: true } }, gold: { opts: { gold: true } }, dodge: { opts: { chars2: true, cards2: true } } }, // each a ladder of its own
+  secs: { turn: RANK_TURN / 1000, ask: RANK_ASK / 1000 }, // shown before anybody queues
   opts: () => ({ ...defaults(), seats: 8 }),
   cards: () => [...Object.keys(BASE).filter((k) => k !== 'shot').map((k) => 'card:' + k), // a game without Bang! may never end
     ...Object.keys(CHARS).filter((k) => !CHARS[k].pack && !CHARS[k].gold).map((k) => 'char:' + k)],
