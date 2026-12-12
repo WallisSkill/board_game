@@ -57,10 +57,20 @@ TITLE = {'roles': 'Ma Sói portraits', 'scenes': 'Scenes', 'wfx': 'Ma Sói effec
          'mtcard': 'Bụi Đỏ cards', 'mtevent': 'Bụi Đỏ events', 'mtitem': 'Bụi Đỏ shop items', 'mthome': 'Bụi Đỏ home picture',
          'mtfx': 'Bụi Đỏ effects'}
 
+for _k in ('beads_4', 'lantern_3', 'basket_3', 'cup_1', 'plate_2', 'compass_2', 'cloud_1'):
+    _n = _k.split('_')[0]
+    BASE[f'raw/vfx/{_n}_cut.png'] = (f'raw/vfx/{_k}.png', 'cut out' + (', middle cleared' if _n == 'compass' else ''))
+
+
+def guided(src):  # raw/vg/out_<id>_<seed>_<denoise>.png, painted by paint.py over the game's own SVG drawing
+    from paint import P, TAIL
+    k, seed, d = os.path.basename(src)[4:-4].rsplit('_', 2)
+    return {'seed': int(seed), 'ckpt': 'animagine', 'pos': f'img2img over the game\'s SVG drawing (svgguide.mjs, paint.py), denoise {d}: {P[k][0]}{TAIL}'}
+
 
 def row(dest, src):
     src, note = BASE.get(src, (src, ''))
-    j = jobs.get(os.path.normpath(os.path.join(HERE, src))) or EXTRA[src]
+    j = jobs.get(os.path.normpath(os.path.join(HERE, src))) or EXTRA.get(src) or guided(src)
     model = 'animagine' if 'anim' in j.get('ckpt', '') else 'sdxl-base'
     return f'| `{dest}` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")}{f" (then in post.py: {note})" if note else ""} |'
 

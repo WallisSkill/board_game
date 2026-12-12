@@ -44,7 +44,7 @@ const pic = (id, cls = '') => (has(id) ? `<i class="wfx-pic ${cls}" style="--src
 const bgimg = (id, shade, pos = 'center') => (has(id) ? `background:linear-gradient(${shade}),url(${FX_IMG[id]}) ${pos}/cover` : '');
 // Fetch the art while players sit in the lobby, so the first effect does not race its own download.
 let warm = null;
-const preload = () => (warm ||= Object.values(FX_IMG).map((src) => Object.assign(new Image(), { src })));
+const preload = () => (warm ||= Object.values(FX_IMG).map((src) => Object.assign(new Image(), { fetchPriority: 'low', src })));
 const card = (v, i, cls = '') => `<div class="wfx-card ${cls}"><div class="wfx-por">${portrait(v, i)}</div><b>${nameOf(v, i)}</b></div>`;
 
 /* ---------- Layer, queue and stages ---------- */

@@ -14,6 +14,8 @@ and need Pillow and numpy (run them with ComfyUI's own venv Python). Raw PNGs ar
 4. `python img2img.py in.png out.png "<pos>" "<neg>" <seed> <denoise>` (used for the dawn version of the night village).
    `guide.py` draws rough shapes for things the models do not know (a jaw trap, a bite mark, prison bars); `img2img.py` then
    paints over them.
+   `node svgguide.mjs ../../public/fx-ws-village.js raw/vg <id ...>` turns the game's own SVG props into such shapes, and
+   `python paint.py 1,2 0.62,0.75 [id ...]` paints them, so a picture fits the slot its drawing had.
 5. `python post.py` applies the Pillow touch-ups (night table, village without its moon, cut-out moon, sun and
    shield) and cuts solid props out of SDXL's flat backdrops onto black (`cut`). It needs scipy as well.
 6. Edit `picks.json` (portraits, main scenes) and `picks2.json` (everything else), then `python pack.py ../../public`.

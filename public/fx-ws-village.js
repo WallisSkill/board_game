@@ -1,10 +1,9 @@
 // Ma Sói animations for the village-folklore roles (bodyguard, jailer, ghoul, tiger, crier...).
 // Same rules as fx-ws-scenes.js, whose toolkit T it uses: one scene per event k, each ending on a frame that
 // tells the result by itself, captions built when the scene plays as one whole sentence.
-// Painted art replaces a drawing when its id exists in public/img/fx/manifest.js: the keys of ART below. Nine more:
-//   refuge, dream and stab (blade pointing down left) stand in for temple, cloud and dagger; trap (open jaws) and
-//   jail (bars) replace drawings made in code; gorge (lunging wolf), infect (bite mark), ghoul (grasping hand) and
-//   tiger (claw marks) are added to their scenes.
+// Painted art replaces a drawing when its id exists in public/img/fx/manifest.js: the keys of ART below. Six more:
+//   trap (open jaws) and jail (bars) replace drawings made in code; gorge (lunging wolf), infect (bite mark),
+//   ghoul (grasping hand) and tiger (claw marks) are added to their scenes.
 import { t } from './i18n.js';
 import { ROLES } from './ws-roles.js';
 
@@ -43,7 +42,7 @@ const CSS = `
 .mx-full{inset:-8% -14%}
 .mx-under{left:-16%;width:132%;bottom:-34%;aspect-ratio:1}
 .mx-hall{left:-62%;width:224%;bottom:-6%;aspect-ratio:1;z-index:-1}.mx .wfx-hold:has(>.mx-hall){isolation:isolate;margin-top:22%}
-.mx-lock{inset:-9% -24% -5%}.mx-grab{left:-12%;width:124%;bottom:-16%;aspect-ratio:1}.mx-rip{inset:-6% -14%}.mx-tilt{width:100%;height:100%;rotate:-45deg}
+.mx-lock{inset:-9% -24% -5%}.mx-grab{left:-12%;width:124%;bottom:-16%;aspect-ratio:1}.mx-rip{inset:-6% -14%}
 .mx-tiger{left:50%;top:50%;width:min(86vw,420px);height:min(86vw,420px);margin:calc(min(86vw,420px)/-2)}
 /* jail bars, over one card or over the whole screen */
 .mx-bars{position:absolute;inset:-6% -8%;display:flex;justify-content:space-around;border:8px solid #4a5468;border-radius:10px;background:rgba(6,8,20,.25);box-shadow:0 6px 18px rgba(0,0,0,.6)}
@@ -63,6 +62,7 @@ const CSS = `
 .mx-count{left:50%;bottom:0;margin-left:-42px;width:84px;height:84px}
 .mx-count b{position:absolute;inset:0;display:grid;place-items:center;font:800 30px "Baloo 2",sans-serif;color:#8f1020}
 .mx-house{position:relative;width:min(58vw,250px);aspect-ratio:1}
+.mx-pane{position:absolute;width:7.6%;height:9.6%;border-radius:2px;background:#120c1a;box-shadow:0 0 3px 1px #120c1a}
 .mx-house .mx-lamp{position:absolute;right:-16%;top:24%;width:36%;aspect-ratio:1;transform-origin:50% 0}
 .mx-bubble{position:relative;display:grid;place-items:center;width:min(84vw,380px);aspect-ratio:1.1}
 .mx-bubble>.mx-art{inset:0}.mx-bubble .wfx-hold{--cw:clamp(96px,26vw,132px);margin-top:-6%}
@@ -81,16 +81,18 @@ const CSS = `
 export function villageScenes(K, T) {
   const { A, W, hold, fadeIn, pic, has, rnd, TEETH, BURST, ROPE } = K;
   const { b, names, one, face, row, scene, glow, shake, pop, slam, fall, uncover, dropRope, ropeAway, hide, OWN } = T;
-  const art = (id, cls = '', alt = '') => `<div class="mx-art ${cls}">${pic(id) || pic(alt) || ART[id]}</div>`;
+  const art = (id, cls = '') => `<div class="mx-art ${cls}">${pic(id) || ART[id]}</div>`;
   const extra = (id, cls) => (has(id) ? `<div class="mx-art ${cls}">${pic(id)}</div>` : ''); // painted only
   const swing = (el, deg = 14, ms = 1500) => A(el, [0, deg, -deg * 0.8, deg * 0.5, -deg * 0.3, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: ms, easing: 'ease-in-out' });
   const grey = (el) => A(el, [{ filter: 'none' }, { filter: 'grayscale(.85) brightness(.7)' }], 500);
   const puffs = (n, rgb) => Array.from({ length: n }, () => `<i class="mx-puff" style="left:${rnd(5, 85).toFixed(0)}%;top:${rnd(10, 85).toFixed(0)}%;background:radial-gradient(circle,rgba(${rgb},.75),transparent 68%)"></i>`).join('');
   const drift = (els) => els.forEach((el, k) => A(el, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.3)', opacity: 1, offset: 0.5 }, { transform: 'scale(1.9) translateY(-14px)', opacity: 0.55 }], { duration: 1500, delay: k * 70 }));
   const bars = () => extra('jail', 'mx-lock') || '<div class="mx-bars">' + '<i></i>'.repeat(5) + '</div>';
+  // The painted house has lit windows; dark panes cover them until the watchman knows.
+  const house = () => (has('home') ? `${pic('home')}<i class="mx-pane" style="left:28%;top:55.4%"></i><i class="mx-pane" style="left:66.4%;top:57.4%"></i>` : ART.home);
   const drop = (el, ms = 420) => A(el, [{ transform: 'translateY(-80vh)' }, { transform: 'translateY(0)', offset: 0.7 }, { transform: 'translateY(-10px)', offset: 0.84 }, { transform: 'none' }], { duration: ms, easing: 'ease-in' });
   // The communal house comes down around somebody; the village and the sexton see the same picture.
-  const shelter = (v, e, cap) => scene('', one(v, e.i, art('temple', 'mx-hall', 'refuge')), cap, async (st, q) => {
+  const shelter = (v, e, cap) => scene('', one(v, e.i, art('temple', 'mx-hall')), cap, async (st, q) => {
     await fadeIn(q('.wfx-card'), 300);
     await A(q('.mx-hall'), [{ transform: 'translateY(40vh) scale(.8)', opacity: 0 }, { transform: 'translateY(-8px)', opacity: 1, offset: 0.8 }, { transform: 'none', opacity: 1 }], 700);
     A(q('.wfx-card'), [{ transform: 'none' }, { transform: 'translateY(19%) scale(.6)' }], 500);
@@ -98,7 +100,7 @@ export function villageScenes(K, T) {
     await fadeIn(q('.wfx-cap'), 400);
     await hold(1500);
   });
-  const cloudOver = (v, e, cap, out) => scene('', `<div class="mx-bubble">${art('cloud', '', 'dream')}${one(v, e.i)}</div>`, cap, async (st, q) => {
+  const cloudOver = (v, e, cap, out) => scene('', `<div class="mx-bubble">${art('cloud')}${one(v, e.i)}</div>`, cap, async (st, q) => {
     A(q('.wfx-hold'), [{ opacity: 0 }, { opacity: 0 }], 10);
     await A(q('.mx-bubble>.mx-art'), [{ transform: `translateY(${out ? -40 : 46}vh) scale(.3)`, opacity: 0 }, { transform: 'none', opacity: 0.95 }], { duration: 1100, easing: 'ease-in-out' });
     await A(q('.wfx-hold'), [{ opacity: 0, filter: 'blur(10px)' }, { opacity: 1, filter: 'blur(0)' }], 800);
@@ -214,19 +216,20 @@ export function villageScenes(K, T) {
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1800);
     }),
-    watch: (v, e) => scene('', `<div class="mx-house">${pic('home') || ART.home}<div class="mx-lamp">${pic('lantern') || ART.lantern}</div></div>`, t`Đêm nay bạn rình trước nhà ${b(v, e.i)}`, async (st, q) => {
+    watch: (v, e) => scene('', `<div class="mx-house">${house()}<div class="mx-lamp">${pic('lantern') || ART.lantern}</div></div>`, t`Đêm nay bạn rình trước nhà ${b(v, e.i)}`, async (st, q) => {
       fadeIn(q('.mx-house'), 400);
       await A(q('.mx-lamp'), [{ opacity: 0, transform: 'translateX(50vw)' }, { opacity: 1, transform: 'none' }], 800);
       swing(q('.mx-lamp'));
       await fadeIn(q('.wfx-cap'), 400, 200);
       await hold(1500);
     }),
-    lit: (v, e) => scene('', `<div class="mx-house">${ART.home}</div>`, e.up ? t`Nhà ${b(v, e.i)} đêm qua có sáng đèn` : t`Nhà ${b(v, e.i)} đêm qua tối om, không ai thức`, async (st, q) => {
-      const win = q('.mx-win');
+    lit: (v, e) => scene('', `<div class="mx-house">${house()}</div>`, e.up ? t`Nhà ${b(v, e.i)} đêm qua có sáng đèn` : t`Nhà ${b(v, e.i)} đêm qua tối om, không ai thức`, async (st, q, qa) => {
+      const win = q('.mx-win'), panes = qa('.mx-pane');
       await fadeIn(q('.mx-house'), 400);
-      if (e.up) await A(win, [{ fill: '#1a1426' }, { fill: '#ffd98a', offset: 0.2 }, { fill: '#3a2a26', offset: 0.35 }, { fill: '#ffe29a' }], 900);
+      if (e.up && panes.length) await Promise.all(panes.map((el) => A(el, [{ opacity: 1 }, { opacity: 0.1, offset: 0.2 }, { opacity: 0.85, offset: 0.35 }, { opacity: 0 }], 900)));
+      else if (e.up) await A(win, [{ fill: '#1a1426' }, { fill: '#ffd98a', offset: 0.2 }, { fill: '#3a2a26', offset: 0.35 }, { fill: '#ffe29a' }], 900);
       else await A(q('.mx-house'), [{ filter: 'none' }, { filter: 'brightness(.55)' }], 900);
-      if (e.up) A(win, [{ filter: 'drop-shadow(0 0 0 #ffd166)' }, { filter: 'drop-shadow(0 0 9px #ffd166)' }], 400);
+      if (e.up) A(win || q('.mx-house'), [{ filter: 'drop-shadow(0 0 0 #ffd166)' }, { filter: 'drop-shadow(0 0 9px #ffd166)' }], 400);
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1700);
     }),
@@ -397,7 +400,7 @@ export function villageScenes(K, T) {
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1700);
     }),
-    stab: (v, e) => scene('', one(v, e.i, has('stab') && !has('dagger') ? `<div class="mx-art mx-over"><div class="mx-tilt">${pic('stab')}</div></div>` : art('dagger', 'mx-over')), t`Nhát dao đã nhắm vào ${b(v, e.i)}`, async (st, q) => {
+    stab: (v, e) => scene('', one(v, e.i, art('dagger', 'mx-over')), t`Nhát dao đã nhắm vào ${b(v, e.i)}`, async (st, q) => {
       await fadeIn(q('.wfx-card'), 300);
       await A(q('.mx-over'), [{ transform: 'translate(54vw,-40vh) rotate(800deg) scale(.7)', opacity: 0 }, { transform: 'translate(36vw,-26vh) rotate(560deg) scale(.7)', opacity: 1, offset: 0.3 }, { transform: 'translate(22%,-34%) rotate(24deg) scale(.8)', opacity: 1 }], { duration: 750, easing: 'ease-in' });
       shake(q('.wfx-hold'), 8, 320);
