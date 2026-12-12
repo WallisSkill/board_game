@@ -8,6 +8,7 @@ import { seatVars, handRoom, turnHint } from './seats.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
 import { langSwitch } from './lang-switch.js';
+import * as chat from './chat.js';
 import { smokeSwap, smokeAgain } from './smoke.js';
 
 addTexts('en', EN);
@@ -31,6 +32,18 @@ for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['sub']); // Bụi Đỏ's 
 const S = { route: 'home', game: null, code: null, name: store.get('name', ''), ws: null, net: 'off', retry: 0, room: null, raw: null, view: null, me: null, skew: 0, gone: null, ui: {}, create: null };
 
 /* ---------- Connection ---------- */
+// Who you are in a room. Made before the first connection, so joining twice can never make two players.
+const tokens = {}; // also kept here for browsers that refuse localStorage
+function tokenFor(code) {
+  const k = (tokens[code] ||= store.get('tok-' + code, null) || Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join(''));
+  store.set('tok-' + code, k);
+  return k;
+}
+function setToken(code, k) {
+  if (k) tokens[code] = k;
+  else delete tokens[code];
+  store.set('tok-' + code, k);
+}
 function connect(code, game) {
   if (S.ws) { S.ws.onclose = null; try { S.ws.close(); } catch {} }
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}${game ? '?game=' + game : ''}`);
@@ -40,11 +53,12 @@ function connect(code, game) {
     S.net = 'on';
     S.retry = 0;
     cardFxReset();
-    ws.send(JSON.stringify({ t: 'join', name: S.name, token: store.get('tok-' + code, null) }));
+    ws.send(JSON.stringify({ t: 'join', name: S.name, token: tokenFor(code) }));
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.t === 'hello') store.set('tok-' + code, m.token);
+    if (m.t === 'hello') setToken(code, m.token);
+    else if (m.t === 'chat') chat.receive(m, S.me);
     else if (m.t === 'state') {
       if (S.room?.code !== m.room.code) keepRoom(m.room.code, m.room.game);
       const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
@@ -60,13 +74,19 @@ function connect(code, game) {
       S.gone = m.msg;
       S.ws = null;
       ws.onclose = null;
-      store.set('tok-' + code, null);
+      setToken(code, null);
       keepRoom(code, null);
       render();
     }
   };
-  ws.onclose = () => {
+  ws.onclose = (e) => {
     if (S.ws !== ws) return;
+    if (e.code === 4000) {
+      // The same player opened the room in another tab. Reconnecting here would only push that one out again.
+      S.ws = null;
+      S.gone = m('Phòng này đang mở ở một tab khác. Tải lại trang nếu muốn chơi ở đây.');
+      return render();
+    }
     S.net = 'off';
     render();
     setTimeout(() => S.ws === ws && S.route === 'room' && connect(code), Math.min(8000, 800 * 2 ** S.retry++));
@@ -253,6 +273,7 @@ function render() {
   $guide.hidden = !gid;
   $guide.dataset.g = gid || '';
   if (fid) document.getElementById(fid)?.focus?.();
+  chat.show(S.route === 'room' && S.room && !S.gone ? S.code : null);
   tickTimer();
   if (S.route === 'room' && S.room?.game === 'ma-soi') wsFx(S.view, S.room.code);
   smokeAgain();
@@ -267,6 +288,7 @@ function applyLang() {
   document.querySelector('.logo').textContent = t`Bàn chơi`;
   $guide.textContent = t`Hướng dẫn chơi`;
   $langs.innerHTML = langSwitch();
+  chat.redraw();
 }
 function switchLang(l) {
   if (l === getLang()) return;
@@ -364,6 +386,9 @@ function onClick(e) {
       if (top) $langs.querySelector(`[data-l="${getLang()}"]`)?.focus({ preventScroll: true });
       return;
     }
+    case 'chat': return chat.toggle();
+    case 'chat-send': return chat.submit();
+    case 'chat-quick': return send({ t: 'chat', text: b.dataset.x });
     case 'guide': import('./guide.js').then((g) => (guideMod = g).openGuide(b.dataset.g)); return;
     case 'leave': keepRoom(R.code, null); send({ t: 'leave' }); location.hash = ''; return;
     case 'kick': return send({ t: 'kick', id: b.dataset.id });
@@ -412,6 +437,7 @@ document.addEventListener('keydown', (e) => {
   if (id === 'code') document.querySelector('[data-a="join"]')?.click();
   else if (id === 'name') document.querySelector('[data-a="create"],[data-a="enter"]')?.click();
 });
+chat.init({ esc, send });
 MT.init({ S, esc, B, act, toast, render, isHost, netBadge });
 addEventListener('hashchange', route);
 addEventListener('resize', () => S.view?.hand && render());

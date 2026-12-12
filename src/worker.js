@@ -3,11 +3,12 @@ import * as werewolf from './games/werewolf.js';
 import * as colors from './games/colors.js';
 import * as mienTay from './games/mien-tay.js';
 import { m as say } from '../public/i18n.js';
+import * as chat from './chat.js';
 
 // Text for players travels as messages (public/i18n.js): each browser turns them into its own language.
 // Each game module exports: title, minPlayers, maxPlayers, defaults(), cleanOpts(opts),
 // create(opts, players), act(state, playerId, action, isHost), view(state, playerId),
-// and optionally nextTick(state) -> ms | null and tick(state) -> changed?
+// and optionally nextTick(state) -> ms | null, tick(state) -> changed? and chat(state, playerId) (see chat.js).
 const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay };
 const ROOM_TTL = 24 * 3600 * 1000;
 
@@ -36,6 +37,8 @@ export class Room extends DurableObject {
     super(ctx, env);
     this.socks = new Map(); // WebSocket -> player id
     this.timer = null;
+    this.chatSent = new WeakMap(); // WebSocket -> what chat.update() last sent there
+    this.chatTimes = new Map(); // player id -> recent send times
     ctx.blockConcurrencyWhile(async () => {
       this.s = (await ctx.storage.get('s')) || null;
     });
@@ -87,7 +90,10 @@ export class Room extends DurableObject {
       if (!p) {
         if (S.g) return err(say('Ván đang diễn ra, chờ ván sau nhé.'));
         if (S.players.length >= this.E.maxPlayers) return err(say('Phòng đã đủ người.'));
-        p = { id: rid(), token: rid(16), name: cleanName(m.name) };
+        // The browser picks its token before it first connects. A second join from the same phone (a double tap, or
+        // a line that dropped before the answer came) then brings back the same player instead of adding another.
+        const token = /^[a-z0-9]{16,40}$/.test(m.token) ? m.token : rid(16);
+        p = { id: rid(), token, name: cleanName(m.name) };
         S.players.push(p);
       } else if (!S.g && m.name) p.name = cleanName(m.name);
       if (!S.host || !S.players.some((x) => x.id === S.host)) S.host = p.id;
@@ -111,11 +117,19 @@ export class Room extends DurableObject {
           if (!isHost || S.g) return;
           if (S.players.length < this.E.minPlayers && !this.E.allowBots) return err(say`Cần ít nhất ${this.E.minPlayers} người.`);
           S.g = this.E.create(S.opts, S.players.map((p) => ({ id: p.id, name: p.name })));
+          chat.openAll(S);
           break;
         case 'act':
           if (!S.g) return;
           this.E.act(S.g, pid, m.a || {}, isHost);
           break;
+        case 'chat': {
+          // Only the chat moves: no state is sent and a bot's thinking time is left alone.
+          if (!this.chatTimes.has(pid)) this.chatTimes.set(pid, []);
+          if (!chat.post(S, this.E, S.players.find((p) => p.id === pid), m.text, this.chatTimes.get(pid))) return;
+          this.ctx.storage.put('s', S);
+          return this.syncChat();
+        }
         case 'lobby':
           if (!isHost) return;
           S.g = null;
@@ -176,6 +190,15 @@ export class Room extends DurableObject {
       try {
         ws.send(JSON.stringify({ t: 'state', me: pid, now: Date.now(), room, view: S.g ? this.E.view(S.g, pid) : null }));
       } catch {}
+    }
+    this.syncChat();
+  }
+
+  syncChat() {
+    for (const [ws, pid] of this.socks) {
+      const { now, msg } = chat.update(this.s, this.E, pid, this.chatSent.get(ws));
+      this.chatSent.set(ws, now);
+      if (msg) try { ws.send(JSON.stringify(msg)); } catch {}
     }
   }
 

@@ -1008,5 +1008,18 @@ function rulesView(g, pid) {
   return v;
 }
 
+/* ---------- Chat (src/chat.js) ----------
+ * The village talks by day. At night only the pack may, among themselves; the dead talk with each other and
+ * read the village, but nobody alive ever reads them. Everything opens up once the game is over. */
+export function chat(g, pid) {
+  const i = idxOf(g, pid), p = g.players[i];
+  if (!p || g.phase === 'end') return { to: 'all', see: ['all', 'wolf', 'dead'] };
+  if (!p.alive) return { to: 'dead', see: ['all', 'dead'] };
+  const see = isBiter(p) ? ['all', 'wolf'] : ['all'];
+  if (g.phase === 'night') return isBiter(p) ? { to: 'wolf', see } : { to: null, see, why: m('Đêm xuống, cả làng im lặng.') };
+  if (g.silenced === i) return { to: null, see, why: m('Bạn bị yểm bùa câm, hôm nay không nói được.') };
+  return { to: 'all', see };
+}
+
 /* ---------- Visual effects: ws-fx.js adds the fx list that public/fx-werewolf.js plays ---------- */
 export const { act, view, tick } = withFx({ act: rulesAct, view: rulesView, tick: rulesTick, neighbours });

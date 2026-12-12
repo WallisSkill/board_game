@@ -64,6 +64,7 @@ export default {
   'Chủ phòng đã mời bạn ra.': 'The host removed you from the room.',
   'Bạn đã rời phòng.': 'You left the room.',
   'Có lỗi xảy ra.': 'Something went wrong.',
+  'Phòng này đang mở ở một tab khác. Tải lại trang nếu muốn chơi ở đây.': 'This room is open in another tab. Reload the page to play here instead.',
 
   // Used by more than one game
   'Đến lượt bạn.': 'Your turn.',

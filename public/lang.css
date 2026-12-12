@@ -18,7 +18,7 @@
   body:has(.playing) .top{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
   body:has(.playing) .top #guide{width:34px;min-height:34px!important;padding:0;font-size:0}
   body:has(.playing) .top #guide::after{content:"?";font-size:17px}
-  .playing .msg{right:122px}
+  .playing .msg{right:164px}
 }
 /* English card names are single long words where Vietnamese has two short ones */
 html[lang="en"] .mt-hand .mtc b{font-size:10.5px;letter-spacing:-.2px}
