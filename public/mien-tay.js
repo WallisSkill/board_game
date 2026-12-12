@@ -1,5 +1,6 @@
 // Bụi Đỏ client: lobby options, the table view and its clicks. app.js passes its helpers in init().
-import { CARD, CHAR, EVENT, ITEM, COST, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, mtArt, cardStr, fxImg, allImgs } from './mien-tay-art.js';
+import { seatVars, handRoom, turnHint } from './seats.js';
+import { CARD, CHAR, EVENT, ITEM, COST, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
 
 import { t, loc } from './i18n.js';
 
@@ -17,7 +18,7 @@ export function init(ctx) {
   }
 }
 
-export const meta = loc({ n: 'Bụi Đỏ', art: mtArt, cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' }, ['sub']);
+export const meta = loc({ n: 'Bụi Đỏ', cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' }, ['sub']);
 
 const PACKS = loc([
   { k: 'events', n: 'Gió Cát', d: 'Bộ sự kiện: từ vòng 2, mỗi vòng lật một thẻ đổi luật (bão cát, trăng máu, ngày nghỉ…). Thẻ cuối Hoàng hôn đỏ giữ tới hết ván.' },
@@ -62,16 +63,13 @@ function seat(v, j, k, U, tgs) {
   const p = v.ps[j],
     me = j === v.me,
     n = v.ps.length;
-  const ang = ((90 + (k * 360) / n) * Math.PI) / 180;
-  const x = 50 + 41 * Math.cos(ang),
-    y = 49 + 39 * Math.sin(ang);
   const target = tgs && tgs.includes(j);
   const cls = ['mts', p.alive ? '' : 'dead', v.phase === 'play' && v.turn === j ? 'turn' : '', v.wait?.who === j ? 'wait' : '', target ? 'tgt' : '', U.pickT === j ? 'picking' : '', me ? 'me' : ''].join(' ');
   const hp = Array.from({ length: p.max }, (_, h) => `<i class="${h < p.hp ? 'on' : ''}"></i>`).join('');
   const roleT = p.role ? ROLE[p.role].n : t('Vai ẩn');
   const eq = p.eq.map((c) => eqChip(c)).join('') + p.items.map((it) => `<span class="mteq item" title="${ITEM[it].n}: ${ITEM[it].d}">${itemSvg(it)}<span>${ITEM[it].n}</span></span>`).join('');
   const info = p.alive ? [t`${p.n} lá`, p.d != null ? t`cách ${p.d}` : '', v.o.gold ? t`${p.gold} vàng` : ''].filter(Boolean).join(' · ') : t`Đã gục · ${ROLE[p.role].n}`;
-  return `<div class="${cls}" data-seat="${j}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''}>
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''}>
     <div class="who">${portrait(p.ch)}<span class="nm"><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`máy`}</small>` : ''}${me ? ` <small>${t`bạn`}</small>` : ''}<small class="ch" title="${CHAR[p.ch].d}">${CHAR[p.ch].n}</small></span><span class="rb" title="${roleT}">${roleIcon(p.role || 'unknown')}</span></div>
     <div class="hp" role="img" aria-label="${t`${p.hp} trên ${p.max} máu`}">${hp}</div>
     <div class="meta">${info}</div>
@@ -180,8 +178,7 @@ export function view() {
   // Hand fanned at the bottom, as in Xếp Màu.
   const h = v.hand.length,
     mid2 = (h - 1) / 2,
-    cw = Math.max(80, Math.min(112, innerWidth * 0.14)),
-    room = Math.min(innerWidth, 1100) - 32;
+    { cw, room } = handRoom(Math.max(80, Math.min(112, innerWidth * 0.14)));
   const stepX = h > 1 ? Math.min(cw * 0.66, (room - cw) / (h - 1)) : cw,
     ov = Math.max(0, cw - stepX),
     spread = Math.min(5, 44 / Math.max(h, 1));
@@ -212,9 +209,9 @@ export function view() {
   queueMicrotask(after);
   return `<section class="band mt playing"><div class="wrap">
    <div class="status"><b>${t`Bụi Đỏ · phòng ${esc(S.room.code)}`}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ` · ${t`đã gục`}`}</span>` : ''}<span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng`}</span>${netBadge()}</div>
-   <div class="mt-table"><div class="mt-felt" aria-hidden="true"></div>${mid}${seats}</div>
+   <div class="mt-table" data-n="${n}"><div class="mt-felt" aria-hidden="true"></div>${mid}${seats}</div>
    <p class="msg mt-msg" aria-live="polite">${esc(last)} ${now}</p>
-   ${ctl ? `<div class="ctl mt-ctl">${ctl}</div>` : ''}
+   ${ctl ? `<div class="ctl mt-ctl">${ctl}</div>` : ''}${turnHint()}
    ${over}
    <div class="mt-cols">${mine}${log}</div>
    ${shop}

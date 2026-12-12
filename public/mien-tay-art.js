@@ -241,15 +241,3 @@ const ROLE_ICON = {
   unknown: `<circle cx="32" cy="32" r="24" fill="#5a4636"/><text x="32" y="42" text-anchor="middle" font-size="30" font-weight="800" fill="#f6ead0" font-family="Baloo 2,sans-serif">?</text>`,
 };
 export const roleIcon = (r) => pic('role', r) || `<svg viewBox="0 0 64 64" aria-hidden="true">${ROLE_ICON[r] || ROLE_ICON.unknown}</svg>`;
-
-// Home page picture: red dust at sundown over a frontier street.
-const homeSvg = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="mtsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1a2e"/><stop offset=".55" stop-color="#c8442f"/><stop offset="1" stop-color="#ffb35c"/></linearGradient></defs>
-<rect width="400" height="240" fill="url(#mtsky)"/><circle cx="270" cy="150" r="54" fill="#ffd166" opacity=".9"/><circle cx="270" cy="150" r="80" fill="#ffd166" opacity=".15"/>
-<path d="M0 160l40-30h50l20 30h40l16-22h60l18 22H400v80H0z" fill="#8a3a2a"/>
-<path d="M0 186c60-10 130-8 200 0s150 6 200-4v58H0z" fill="#5a2418"/>
-<g fill="#2a0f12"><path d="M40 196v-46h70v46z"/><path d="M34 150h82v-8H34z"/><path d="M52 132h46v10H52z"/><rect x="62" y="166" width="26" height="30" fill="#ffd166" opacity=".85"/><path d="M62 166h26v30H62z" fill="none" stroke="#2a0f12" stroke-width="3"/><path d="M75 166v30" stroke="#2a0f12" stroke-width="3"/>
-<path d="M330 200v-46c0-8 12-8 12 0v20h8v-28c0-8 12-8 12 0v28c0 8-4 12-12 12h-8v14z"/><path d="M150 202v-24c0-6 8-6 8 0v10h6v-16c0-6 8-6 8 0v16c0 6-3 8-8 8h-6v6z"/></g>
-<path d="M0 214c80-6 160-4 240 2s120 4 160-2v26H0z" fill="#2a0f12"/>
-<g transform="translate(206 166)"><path d="M0 -40l9 15h17l-9 15 9 15H9L0 20l-9-15h-17l9-15-9-15h17z" fill="#e2a83a" stroke="#7a4a10" stroke-width="2"/><circle cx="0" cy="-10" r="10" fill="#f6d27a"/></g>
-${[[30, 30], [120, 18], [190, 44], [350, 26], [380, 64], [90, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#ffe8d0" opacity=".8"/>`).join('')}</svg>`;
-export const mtArt = MT_IMG.home ? `<img class="mtart" src="${MT_IMG.home}" alt="">` : homeSvg;

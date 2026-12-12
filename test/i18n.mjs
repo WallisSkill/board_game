@@ -16,8 +16,8 @@ let bad = 0;
 const fail = (...a) => (bad++, console.log('  FAIL', ...a));
 
 /* ---------- 1 and 2: the sources ---------- */
-// These files join once other work on them is in (Ma Sói's new roles and effects, the card effects of PR #10).
-const LATER = ['public/fx-cards.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/fx-werewolf.js', 'src/games/werewolf.js'];
+// These files join once other work on them is in (Ma Sói's new roles and effects).
+const LATER = ['public/fx-ws-scenes.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/fx-werewolf.js', 'src/games/werewolf.js'];
 const js = (dir) => readdirSync(new URL(dir, ROOT)).filter((f) => f.endsWith('.js')).map((f) => dir + f);
 const files = [...js('src/'), ...js('src/games/'), ...js('public/')].filter((f) => !LATER.includes(f));
 const used = new Set(), words = (k) => /\p{L}/u.test(k.replace(/\{\d+\}/g, ''));
@@ -38,7 +38,8 @@ for (const f of files) {
   }
 }
 // Data tables register their strings when loaded (the ones that need no browser).
-for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'src/games/mien-tay.js', 'src/games/colors.js']) await import(new URL(f, ROOT));
+globalThis.matchMedia ??= () => ({ matches: false });
+for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/home.js', 'src/games/mien-tay.js', 'src/games/colors.js']) await import(new URL(f, ROOT));
 const inCode = files.map(source).join('\n');
 for (const k of tableKeys) if (!(k in EN)) fail(`a table string has no English text: ${JSON.stringify(k)}`);
 const holes = (s) => [...new Set([...s.matchAll(/\{(\d+)/g)].map((x) => x[1]))].sort().join();
