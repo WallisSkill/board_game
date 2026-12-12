@@ -1,9 +1,15 @@
 // Hướng dẫn chơi Mèo Mìn. Every rule here mirrors src/games/meo-min.js; update both together.
 // Card texts come from the same table the game uses, so they cannot drift apart.
-import { CARDS, GHOSTS } from '../meo-min-cards.js';
+import { CARDS, GHOSTS, CATS } from '../meo-min-cards.js';
+import { SEATS } from '../meo-min-art.js';
 
-const ul = (items) => `<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`;
-const list = (p) => `<dl>${Object.values(CARDS).filter((c) => c.p === p && c.c !== 'cat').map((c) => `<dt>${c.n}</dt><dd>${c.d}</dd>`).join('')}</dl>`;
+// An item may start with {label:tin cat:mun}: the pictures to show beside it (see guide.js).
+const ul = (items) => `<ul>${items.map((x) => x.replace(/^(?:\{([^}]*)\} )?(.*)$/s, (_, p, y) => (p ? `<li data-pic="${p}">${y}</li>` : `<li>${y}</li>`))).join('')}</ul>`;
+const item = (pic, c) => `<li data-pic="${pic}"><b>${c.n}</b>: ${c.d}</li>`;
+// Every card of a pack beside its picture. The five crew cats do the same, so they are shown together under the sets.
+const list = (p) => `<ul>${Object.entries(CARDS).filter(([k, c]) => c.p === p && !CATS.includes(k)).map(([k, c]) => item('label:' + k, c)).join('')}</ul>`;
+const ghosts = () => `<ul>${Object.entries(GHOSTS).map(([k, c]) => item('spook:' + k, c)).join('')}</ul>`;
+const CREW = SEATS.map((k) => 'cat:' + k).join(' ');
 
 // html is built when it is shown, not when the file loads: the card texts follow the language.
 const sections = [
@@ -11,7 +17,7 @@ const sections = [
     id: 'muc-tieu',
     h: 'Mục tiêu',
     html: () => `<p>Ca đêm ở xưởng cá hộp. Cả nhóm mèo lần lượt lấy hộp trên băng chuyền, mà trong đó có vài hộp gài mìn. Rút phải mìn mà không cắt được ngòi thì <b>nổ và bị loại</b>. Con mèo cuối cùng còn lại thắng.</p>
-<p>Chơi được 2 đến 10 người. Ghế trống có máy ngồi vào.</p>`,
+<p data-pic="${CREW}">Chơi được 2 đến 10 người. Ghế trống có máy ngồi vào.</p>`,
   },
   {
     id: 'chuan-bi',
@@ -35,7 +41,7 @@ const sections = [
   {
     id: 'rut-phai-min',
     h: 'Rút phải mìn',
-    html: () => `<p>Ngòi cháy trong 12 giây. Có lá Cắt ngòi (hoặc lá cứu khác của bản mở rộng) thì bấm dùng, rồi <b>giấu hộp mìn lại vào chỗ bạn chọn</b>: trên cùng để hại người kế tiếp, hay dưới đáy cho xa. Chỉ bạn biết nó ở đâu.</p>
+    html: () => `<p data-pic="label:tin label:snip">Ngòi cháy trong 12 giây. Có lá Cắt ngòi (hoặc lá cứu khác của bản mở rộng) thì bấm dùng, rồi <b>giấu hộp mìn lại vào chỗ bạn chọn</b>: trên cùng để hại người kế tiếp, hay dưới đáy cho xa. Chỉ bạn biết nó ở đâu.</p>
 <p>Quên bấm thì máy cắt ngòi giùm. Không có lá nào để cứu thì nổ ngay, mọi lá trên tay vào chồng bỏ.</p>`,
   },
   {
@@ -53,16 +59,16 @@ ${ul([
     h: 'Đôi, bộ ba, bộ năm',
     html: () => `<p>Năm con mèo trong ca không có tác dụng khi đánh lẻ, nhưng lá nào cũng ghép bộ được, không riêng gì mèo.</p>
 ${ul([
-'<b>Hai lá giống nhau</b>: chọn một người, rút trộm 1 lá ngẫu nhiên trên tay họ.',
-'<b>Ba lá giống nhau</b>: chọn một người và gọi tên một lá. Họ có thì phải đưa, không có thì bạn mất công.',
-'<b>Năm lá khác nhau</b>: lấy lại 1 lá bất kỳ từ chồng bỏ.',
+'{label:mun label:mun} <b>Hai lá giống nhau</b>: chọn một người, rút trộm 1 lá ngẫu nhiên trên tay họ.',
+'{label:lamp label:lamp label:lamp} <b>Ba lá giống nhau</b>: chọn một người và gọi tên một lá. Họ có thì phải đưa, không có thì bạn mất công.',
+'{label:muop label:mun label:tamthe label:xiem label:vang} <b>Năm lá khác nhau</b>: lấy lại 1 lá bất kỳ từ chồng bỏ.',
 ])}`,
   },
   { id: 'la-co-ban', h: 'Lá cơ bản', html: () => `${list(undefined)}<p>Ca đôi cộng dồn: đang phải chơi 2 lượt do bị đùn mà đùn tiếp ngay thì người sau phải chơi 4 lượt.</p>` },
   {
     id: 'thung-do',
     h: 'Mở rộng: Thùng Đỏ',
-    html: () => `${list('drum')}<p>Từ 4 người, Thùng đỏ thay cho một Hộp mìn; ít người hơn thì nó được thêm vào. Khi Thùng đỏ ngửa lên tới đầu chồng, cả bàn đều thấy. Thêm lá Mèo lạ, thay cho mèo nào cũng được khi đánh đôi hoặc bộ ba.</p>`,
+    html: () => `${list('drum')}<p>Từ 4 người, Thùng đỏ thay cho một Hộp mìn; ít người hơn thì nó được thêm vào. Khi Thùng đỏ ngửa lên tới đầu chồng, cả bàn đều thấy.</p>`,
   },
   {
     id: 'gan-li',
@@ -72,13 +78,13 @@ ${ul([
   {
     id: 'ngo-sau',
     h: 'Mở rộng: Ngõ Sau',
-    html: () => `${list('alley')}<h4>Gườm nhau</h4><p>Hai bên cùng chọn kín một đòn: <b>Vồ</b> thắng Lừa, <b>Lừa</b> thắng Né, <b>Né</b> thắng Vồ. Giống nhau thì ra đòn lại, quá hai lần thì hên xui. Kẻ thua phải chịu ca đôi.</p>`,
+    html: () => `${list('alley')}<h4>Gườm nhau</h4><p data-pic="move:pounce move:feint move:dodge">Hai bên cùng chọn kín một đòn: <b>Vồ</b> thắng Lừa, <b>Lừa</b> thắng Né, <b>Né</b> thắng Vồ. Giống nhau thì ra đòn lại, quá hai lần thì hên xui. Kẻ thua phải chịu ca đôi.</p>`,
   },
   {
     id: 'chin-mang',
     h: 'Mở rộng: Chín Mạng',
-    html: () => `${list('lives')}<h4>Hồn ma</h4><p>Nổ rồi, bạn ở lại bàn và nhận 1 lá ma. Mỗi lần lượt chơi đi ngang ghế bạn, bạn nhận thêm 1 lá, giữ tối đa 3. Đánh được khi bàn rảnh tay, mỗi lượt của người sống chỉ một hồn ma được quậy.</p>
-<dl>${Object.values(GHOSTS).map((c) => `<dt>${c.n}</dt><dd>${c.d}</dd>`).join('')}</dl><p>Người được gọi về nhặt 3 lá ngẫu nhiên từ chồng bỏ, và một quả mìn đã nổ quay lại chồng.</p>`,
+    html: () => `${list('lives')}<h4>Hồn ma</h4><p data-pic="cat:ma">Nổ rồi, bạn ở lại bàn và nhận 1 lá ma. Mỗi lần lượt chơi đi ngang ghế bạn, bạn nhận thêm 1 lá, giữ tối đa 3. Đánh được khi bàn rảnh tay, mỗi lượt của người sống chỉ một hồn ma được quậy.</p>
+${ghosts()}<p>Người được gọi về nhặt 3 lá ngẫu nhiên từ chồng bỏ, và một quả mìn đã nổ quay lại chồng.</p>`,
   },
 ];
 

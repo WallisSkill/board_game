@@ -70,10 +70,11 @@ for (const f of readdirSync(new URL('public/guides/', ROOT)).filter((x) => x.end
 // Every card, character and so on is pictured in the guide, and both languages show the same pictures.
 {
   const pics = async (f) => (await import(new URL('public/guides/' + f, ROOT))).default.sections.flatMap((s) => [...s.html.matchAll(/data-pic="([^"]+)"/g)].flatMap((x) => x[1].split(' ')));
-  const mt = await import(new URL('public/mien-tay-art.js', ROOT)), cm = await import(new URL('public/cm-cards.js', ROOT));
+  const mt = await import(new URL('public/mien-tay-art.js', ROOT)), cm = await import(new URL('public/cm-cards.js', ROOT)), mm = await import(new URL('public/meo-min-cards.js', ROOT)), ma = await import(new URL('public/meo-min-art.js', ROOT));
   const want = {
     'mien-tay.js': Object.entries({ card: mt.CARD, char: mt.CHAR, event: mt.EVENT, item: mt.ITEM, role: mt.ROLE }).flatMap(([k, t]) => Object.keys(t).map((id) => k + ':' + id)),
     'xep-mau.js': [...Object.keys(cm.VN), ...Object.keys(cm.WVN).map((v) => 'w.' + v)],
+    'meo-min.js': [...Object.keys(mm.CARDS).map((k) => 'label:' + k), ...Object.keys(mm.GHOSTS).map((k) => 'spook:' + k), ...[...ma.SEATS, 'ma'].map((k) => 'cat:' + k), 'move:pounce', 'move:feint', 'move:dodge'],
   };
   for (const [f, ids] of Object.entries(want)) {
     const [vi, en] = await Promise.all([pics(f), pics('en/' + f)]);
