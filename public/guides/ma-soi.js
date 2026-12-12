@@ -1,4 +1,4 @@
-// How to play Ma Sói. Every rule here mirrors src/games/werewolf.js; role names come from ws-roles.js,
+// How to play Ma Sói. Every rule here mirrors public/games/werewolf.js; role names come from ws-roles.js,
 // so sections that show them are getters: they are built when read, in the language of that moment.
 import { ROLES, SIDES, NIGHT, PICKABLE } from '../ws-roles.js';
 import { icon } from '../art.js';

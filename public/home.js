@@ -61,11 +61,11 @@ const T = loc({
   },
   how: 'Vào bàn trong một phút',
   steps: [
-    ['Tạo phòng', 'Chọn trò chơi, nhập tên và bấm Tạo phòng mới.'],
+    ['Tạo phòng', 'Đăng nhập Google, chọn trò chơi rồi bấm Tạo phòng mới.'],
     ['Gửi mã', 'Đưa mã bốn ký tự hoặc đường link cho bạn bè.'],
     ['Chơi', 'Thiếu người thì UNO, BANG!, Mèo Nổ và Dungeon Mayhem có máy ngồi vào chỗ trống.'],
   ],
-  foot: 'Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.',
+  foot: 'Chưa đăng nhập vẫn chơi được với máy. Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.',
 });
 
 const CAST = ['seer', 'witch', 'guard', 'wolf', 'hunter', 'cupid', 'whitewolf'];
@@ -87,11 +87,13 @@ export function homeView({ names, esc, rooms }) {
   const facts = (list) => `<dl class="hf">${list.map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl>`;
   const acts = (k) => `<div class="ha"><a class="btn big" href="#${k}">${T.play} ${names[k]}</a><button class="ghost" data-a="guide" data-g="${k}">${T.guide}</button></div>`;
   const words = (k, extra) => `<div class="hw"><h2>${names[k]}</h2><h3>${G[k].head}</h3><p>${G[k].text}</p>${extra}${acts(k)}</div>`;
-  const door = (k, art) => `<a class="door d-${k}" href="#${k}">${art}<span><b>${names[k]}</b><small>${G[k].short}</small></span></a>`;
+  // The doors move on to the right one by one, without end: the row holds them twice, and starts over when the second
+  // five stand where the first five were. Started by the clock, so that redrawing the page does not make them jump.
+  const door = (k, art, again) => `<a class="door d-${k}" href="#${k}" ${again ? 'tabindex="-1" aria-hidden="true"' : ''}>${art}<span><b>${names[k]}</b><small>${G[k].short}</small></span></a>`;
 
   return `<div class="home">
   <section class="doors">
-    <div class="dgrid">${door('ma-soi', wolfArt)}${door('xep-mau', fanArt)}${door('mien-tay', evIcon('dusk'))}${door('meo-min', homeArt())}${door('ham-nguc', dungeonArt())}</div>
+    <div class="dgrid"><div class="drow" style="animation-delay:-${Date.now() % 20000}ms">${[0, 1].map((again) => door('ma-soi', wolfArt, again) + door('xep-mau', fanArt, again) + door('mien-tay', evIcon('dusk'), again) + door('meo-min', homeArt(), again) + door('ham-nguc', dungeonArt(), again)).join('')}</div></div>
     <div class="band hello"><div class="wrap">
       <div><h1>${T.title}</h1><p>${T.lead}</p></div>
       <div class="joinbox"><label for="code">${T.codeLabel}</label><div><input id="code" class="code" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><button class="btn" data-a="join">${T.enter}</button></div></div>

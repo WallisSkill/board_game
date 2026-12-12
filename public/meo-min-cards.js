@@ -1,4 +1,4 @@
-// Mèo Nổ: every card in one table, shared by the server (src/games/meo-min.js) and the browser.
+// Mèo Nổ: every card in one table, shared by the server (public/games/meo-min.js) and the browser.
 // The setting is our own: a fish cannery at night, where the cats on shift open tins and some are rigged with a fuse.
 //   n name, d what it does, c colour family, p the pack it belongs to (none: the base game)
 //   c: boom, save (stops a tin), run (ends a turn), see (looks at the belt), move (changes the belt),

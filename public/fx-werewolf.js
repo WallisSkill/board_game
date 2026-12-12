@@ -1,4 +1,4 @@
-// Ma Sói visual effects. Plays the `fx` list that src/games/ws-fx.js adds to each view: public events reach
+// Ma Sói visual effects. Plays the `fx` list that public/games/ws-fx.js adds to each view: public events reach
 // everyone, secret ones arrive only on the devices of the players involved and carry `own: 1`.
 // This file has the engine and the main scenes; fx-ws-scenes.js has the scenes for single roles and moments.
 // Each event plays once by seq; whatever was already in the list when the page joined is skipped.

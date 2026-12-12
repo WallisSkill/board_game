@@ -2,7 +2,7 @@
 // Asserts: every game ends with a correct winner, the card (and shop item) count is conserved after every
 // step, rejected actions leave the state untouched, and view() never leaks another player's hand,
 // a hidden role or the deck order.  Run: node test/mien-tay.sim.mjs [games]
-import * as M from '../src/games/mien-tay.js';
+import * as M from '../public/games/mien-tay.js';
 
 const GAMES = +(process.argv[2] || 600);
 const MAX_STEPS = 30000;

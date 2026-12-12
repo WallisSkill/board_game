@@ -1,7 +1,7 @@
 // Plays many random Ma Sói games with random role mixes and random (sometimes illegal) moves.
 // Asserts: every game ends; a player who may not act is refused and the state stays unchanged;
 // no view() shows another player's secrets. Run: node test/ws-sim.mjs [games] [seed]
-import * as W from '../src/games/werewolf.js';
+import * as W from '../public/games/werewolf.js';
 import { ROLES, BITERS, CORE_WOLVES, PICKABLE, PRESETS, maxOf, balance } from '../public/ws-roles.js';
 
 const GAMES = +process.argv[2] || 600;

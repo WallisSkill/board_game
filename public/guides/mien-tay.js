@@ -1,4 +1,4 @@
-// Hướng dẫn chơi BANG!. Every rule here mirrors src/games/mien-tay.js; update both together.
+// Hướng dẫn chơi BANG!. Every rule here mirrors public/games/mien-tay.js; update both together.
 const seats = [
   ['Bạn', 50, 88, ''],
   ['1', 14, 66, 'A'],

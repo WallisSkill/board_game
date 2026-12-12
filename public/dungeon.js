@@ -81,7 +81,7 @@ function pickView(v) {
   }).join('');
   const people = v.ps.map((p, i) => `<li class="${p.set ? 'set' : ''}"><span>${esc(p.name)}${i === v.me ? ` (${t`bạn`})` : ''}</span><small>${p.bot ? t('máy, chọn sau cùng') : p.set ? t('đã chốt') : p.cid ? t('đang xem') : t('chưa chọn')}</small></li>`).join('');
   return `<section class="band dm picking"><div class="wrap">
-   <div class="status"><b>${t`Dungeon Mayhem · phòng ${esc(S.room.code)}`}</b><span>${t`Chọn tướng, còn ${`<b data-dmt="${v.until}">${Math.ceil(left(v.until) / 1000)}</b>`} giây`}</span>${netBadge()}</div>
+   <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Chọn tướng, còn ${`<b data-dmt="${v.until}">${Math.ceil(left(v.until) / 1000)}</b>`} giây`}</span>${netBadge()}</div>
    <div class="dm-pick">
     <div class="dm-hall">${hall}</div>
     <div class="dm-sheet" style="--hc:${H.hue}">
@@ -238,7 +238,7 @@ export function view() {
 
   queueMicrotask(() => after(v));
   return `<section class="band dm playing"><div class="wrap">
-   <div class="status"><b>${t`Dungeon Mayhem · phòng ${esc(S.room.code)}`}</b><span>${t`Vòng ${v.round}`}</span><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tướng`}</span>${v.zoi ? `<span class="chip" title="${t`Chỉ đánh được người ngồi sát hai bên`}">${t`Vùng ảnh hưởng`}</span>` : ''}${netBadge()}</div>
+   <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Vòng ${v.round}`}</span><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tướng`}</span>${v.zoi ? `<span class="chip" title="${t`Chỉ đánh được người ngồi sát hai bên`}">${t`Vùng ảnh hưởng`}</span>` : ''}${netBadge()}</div>
    <div class="dm-table" data-n="${n}"><div class="dm-floor" aria-hidden="true">${runes}</div><i class="dm-torch l" aria-hidden="true"></i><i class="dm-torch r" aria-hidden="true"></i>
     <div class="dm-stage">${last}</div>${seats}</div>
    <p class="msg dm-msg" aria-live="polite">${esc(v.log[v.log.length - 1] || '')} ${now}</p>

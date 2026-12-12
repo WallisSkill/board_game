@@ -10,15 +10,15 @@
 //   dive    who takes a card from the bin               recall  everyone in left returns a card
 //   duel    the cats in left choose a move
 // g.deck[0] is the top of the deck.
-import { m, loc, fail } from '../../public/i18n.js';
-import { CARDS, GHOSTS, PACKS, isBomb, comboOf } from '../../public/meo-min-cards.js';
+import { m, loc, fail } from '../i18n.js';
+import { CARDS, GHOSTS, PACKS, isBomb, comboOf } from '../meo-min-cards.js';
 
 export const title = 'Mèo Nổ';
 export const minPlayers = 1;
 export const maxPlayers = 10;
 export const allowBots = true;
 
-const BOTS = Object.values(loc(['Mực', 'Bông', 'Vừng', 'Mốc', 'Nếp', 'Tiêu', 'Khoai', 'Mắm', 'Xoài']));
+const BOTS = loc(['Mực', 'Bông', 'Vừng', 'Mốc', 'Nếp', 'Tiêu', 'Khoai', 'Mắm', 'Xoài']); // read when a game is dealt, as the page may change its language
 const HAND = 6; // plus one Defuse each
 const STASH = 4; // cards inside a tool belt
 const GHOST_MAX = 3;

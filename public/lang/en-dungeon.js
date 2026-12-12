@@ -18,7 +18,7 @@ export default {
   // Choosing a hero
   'Sát thương': 'Damage', 'Khiên': 'Shields', 'Hồi máu': 'Healing', 'Thêm lượt': 'Extra plays', 'Rút thẻ': 'Card draw',
   'máy, chọn sau cùng': 'bot, picks last', 'đã chốt': 'ready', 'đang xem': 'looking', 'chưa chọn': 'not picked yet',
-  'Dungeon Mayhem · phòng {0}': 'Dungeon Mayhem · room {0}', 'Chọn tướng, còn {0} giây': 'Pick a hero: {0} seconds left',
+  'Chọn tướng, còn {0} giây': 'Pick a hero: {0} seconds left',
   'Các thẻ của {0}': 'Cards of {0}', 'Bạn đã chốt {0}. Chờ mọi người…': 'You play {0}. Waiting for the others…', '{0} đã chọn tướng này.': '{0} has taken this hero.', 'Chơi {0}': 'Play {0}',
   'Bạn đã chốt tướng rồi.': 'Your hero is already set.', 'Không chọn vậy được.': 'You cannot pick that.', 'Tướng đó đã có người chọn.': 'Someone has already taken that hero.',
 

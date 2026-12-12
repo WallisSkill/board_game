@@ -1,4 +1,4 @@
-// Hướng dẫn chơi Dungeon Mayhem. Every rule here mirrors src/games/dungeon-engine.js; update both together.
+// Hướng dẫn chơi Dungeon Mayhem. Every rule here mirrors public/games/dungeon-engine.js; update both together.
 import { CHARS } from '../dungeon-cards.js';
 import { CLASS } from '../lang/vi-dungeon.js';
 

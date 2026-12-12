@@ -1,6 +1,6 @@
 // Dungeon Mayhem: every sentence the server sends, as messages (see public/i18n.js). a: the values the engine gives.
 // p, t, who are player names, card is a card's printed name.
-import { m } from '../../public/i18n.js';
+import { m } from '../i18n.js';
 
 export const LOG = {
   gameStart: (a) => m`Đuốc đã thắp: ${a.n} kẻ bước vào hầm ngục.`,

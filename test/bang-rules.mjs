@@ -1,7 +1,7 @@
 // BANG! by the book: the printed deck, and every character and event one after the other.
 // Run: node test/bang-rules.mjs
 import assert from 'node:assert/strict';
-import * as B from '../src/games/mien-tay.js';
+import * as B from '../public/games/mien-tay.js';
 
 let n = 0, id = 1000;
 const test = (name, run) => {

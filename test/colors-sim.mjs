@@ -1,8 +1,8 @@
 // Plays many UNO games in every mode with bots and scripted humans and checks invariants:
 // games end, the card count is conserved, view() leaks no other hand, the modes' special rules fire.
 // Run: node test/colors-sim.mjs [gamesPerMode]
-import * as G from '../src/games/colors.js';
-import { classicFaces, dayFaces, nightFaces, mercyFaces } from '../src/games/colors-decks.js';
+import * as G from '../public/games/colors.js';
+import { classicFaces, dayFaces, nightFaces, mercyFaces } from '../public/games/colors-decks.js';
 
 const N = +process.argv[2] || 400;
 const MAX_STEPS = 30000;

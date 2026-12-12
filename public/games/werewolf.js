@@ -1,8 +1,8 @@
 // Ma Sói: the server is the moderator. Every player acts on their own device.
 // Role data (names, sides, weights, night order) lives in public/ws-roles.js, shared with the browser.
-import { ROLES, BITERS, CORE_WOLVES, PACKISH, NIGHT, PICKABLE, PRESETS, maxOf } from '../../public/ws-roles.js';
+import { ROLES, BITERS, CORE_WOLVES, PACKISH, NIGHT, PICKABLE, PRESETS, maxOf } from '../ws-roles.js';
 import { withFx } from './ws-fx.js';
-import { m, join, fail } from '../../public/i18n.js';
+import { m, join, fail } from '../i18n.js';
 
 export const title = 'Ma Sói';
 export const minPlayers = 4;

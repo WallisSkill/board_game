@@ -225,7 +225,7 @@ export function view() {
 
   queueMicrotask(after);
   return `<section class="band mt playing"><div class="wrap">
-   <div class="status"><b>${t`BANG! · phòng ${esc(S.room.code)}`}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ` · ${t`đã gục`}`}</span>` : ''}<span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng`}</span>${netBadge()}</div>
+   <div class="status"><b>${C.tableName(meta.n)}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ` · ${t`đã gục`}`}</span>` : ''}<span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng`}</span>${netBadge()}</div>
    <div class="mt-table" data-n="${n}"><div class="mt-felt" aria-hidden="true"></div>${mid}${seats}</div>
    <p class="msg mt-msg" aria-live="polite">${esc(last)} ${now}</p>
    ${ctl ? `<div class="ctl mt-ctl">${ctl}</div>` : ''}${turnHint()}

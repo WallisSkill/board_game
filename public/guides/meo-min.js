@@ -1,4 +1,4 @@
-// Hướng dẫn chơi Mèo Nổ. Every rule here mirrors src/games/meo-min.js; update both together.
+// Hướng dẫn chơi Mèo Nổ. Every rule here mirrors public/games/meo-min.js; update both together.
 // Card texts come from the same table the game uses, so they cannot drift apart.
 import { CARDS, GHOSTS, CATS } from '../meo-min-cards.js';
 import { SEATS } from '../meo-min-art.js';

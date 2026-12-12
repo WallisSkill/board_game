@@ -2,8 +2,8 @@
 // Run: node test/chat.mjs
 import assert from 'node:assert/strict';
 import { post, update, openAll } from '../src/chat.js';
-import * as W from '../src/games/werewolf.js';
-import * as C from '../src/games/colors.js';
+import * as W from '../public/games/werewolf.js';
+import * as C from '../public/games/colors.js';
 
 const players = Array.from({ length: 6 }, (_, i) => ({ id: 'p' + i, name: 'P' + i }));
 const room = (g) => ({ players, g });

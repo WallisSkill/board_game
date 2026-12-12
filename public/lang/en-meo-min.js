@@ -70,7 +70,6 @@ export default {
   'Hai lá giống nhau: rút trộm 1 lá. Ba lá: đòi đúng lá mình muốn. Năm lá khác nhau: lấy lại 1 lá từ chồng bỏ.': 'Two of a kind: steal 1 random card. Three: ask for the card you want. Five different cards: take 1 back from the discard pile.',
 
   // The table
-  'Mèo Nổ · phòng {0}': 'Exploding Kittens · room {0}',
   'Còn {0}/{1} mèo · {2} bom trong {3} lá': '{0}/{1} cats left · {2} {2?bomb:bombs} in {3} {3?card:cards}',
   'Tower of Power: {0} lá': 'Tower of Power: {0} {0?card:cards}', 'Đang giữ một Exploding Kitten': 'Holding an Exploding Kitten', 'I’ll Take That của {0}': '{0}\'s I’ll Take That', 'Đang bị Curse of the Cat Butt': 'Under the Curse of the Cat Butt', 'Bị Mark: {0}': 'Marked: {0}',
   'Bị Mark: cả bàn đều thấy': 'Marked: the whole table can see it', 'trong tháp': 'tower',

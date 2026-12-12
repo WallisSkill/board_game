@@ -1,17 +1,17 @@
 // Dungeon Mayhem on this site: heroes are picked at the table, then dungeon-engine.js runs the fight. This file adds
 // what a room needs: seats and bots, clocks, what each player may see, and a short list of effects for the browser.
 //   phase pick   everyone takes a hero; bots choose last      phase play   the engine is in charge      phase over
-import { CHARS, CH } from '../../public/dungeon-cards.js';
+import { CHARS, CH } from '../dungeon-cards.js';
 import { createGame, act as engineAct, botMove, whoActs, flushEvents, drop } from './dungeon-engine.js';
 import { ASK, ERR } from './dungeon-log.js';
-import { m, loc, fail } from '../../public/i18n.js';
+import { m, loc, fail } from '../i18n.js';
 
 export const title = 'Dungeon Mayhem';
 export const minPlayers = 1;
 export const maxPlayers = 6;
 export const allowBots = true;
 
-const BOTS = Object.values(loc(['Chuột Cống', 'Xương Khô', 'Nấm Độc', 'Dơi Già', 'Nhện Tơ']));
+const BOTS = loc(['Chuột Cống', 'Xương Khô', 'Nấm Độc', 'Dơi Già', 'Nhện Tơ']); // read when a game is dealt, as the page may change its language
 const BOT_DELAY = 1300; // long enough to see what the last card did
 const PICK_TIME = 60000, TURN_TIME = 90000, ASK_TIME = 40000;
 

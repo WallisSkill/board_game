@@ -9,6 +9,7 @@ const SLEEP = 13e3; // workerd puts a quiet room to sleep after 10 s
 const worker = await unstable_startWorker({
   config: 'wrangler.jsonc',
   entrypoint: 'test/room-worker.js',
+  bindings: { GOOGLE_CLIENT_ID: { type: 'plain_text', value: '' } }, // no accounts: anybody may come in
   dev: { server: { port: 0 }, inspector: false, persist: false, watch: false, logLevel: 'error' },
 });
 const base = (await worker.url).href;
@@ -186,7 +187,7 @@ async function slow() {
 
 // Without bots nobody acts on a forgotten call, so the game must not ask to be woken for it.
 async function forgotten() {
-  const C = await import('../src/games/colors.js');
+  const C = await import('../public/games/colors.js');
   const g = C.create({ ...C.defaults(), bots: 0 }, [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]);
   Object.assign(g, { vuln: 0, vulnAt: Date.now() });
   assert.equal(C.nextTick(g), null);

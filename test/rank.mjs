@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { nextMatch, changes, penalty, START, GROW, HOLD } from '../src/rank.js';
 import { playable } from '../src/bans.js';
 import { googleUser } from '../src/google.js';
-import * as uno from '../src/games/colors.js';
-import * as bang from '../src/games/mien-tay.js';
-import * as kittens from '../src/games/meo-min.js';
-import * as dungeon from '../src/games/dungeon.js';
-import * as wolf from '../src/games/werewolf.js';
+import * as uno from '../public/games/colors.js';
+import * as bang from '../public/games/mien-tay.js';
+import * as kittens from '../public/games/meo-min.js';
+import * as dungeon from '../public/games/dungeon.js';
+import * as wolf from '../public/games/werewolf.js';
 
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 const people = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i }));

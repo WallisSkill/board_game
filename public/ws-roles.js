@@ -1,4 +1,4 @@
-// Ma Sói role pool, shared by the worker (src/games/werewolf.js) and the browser.
+// Ma Sói role pool, shared by the worker (public/games/werewolf.js) and the browser.
 // side: which camp the role starts in. w: balance weight (positive helps the village).
 // max: most copies allowed in one game (default 1). pair: always exactly two copies.
 // night: what the role does (shown in the lobby next to the night order).

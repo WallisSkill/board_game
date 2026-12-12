@@ -1,6 +1,6 @@
-// Fixed scenarios for the Ma Sói effect events (src/games/ws-fx.js): what each player's screen plays.
+// Fixed scenarios for the Ma Sói effect events (public/games/ws-fx.js): what each player's screen plays.
 // ws-sim.mjs checks the same events over random games for leaks. Run: node test/ws-fx.mjs
-import * as W from '../src/games/werewolf.js';
+import * as W from '../public/games/werewolf.js';
 
 let failed = 0;
 const same = (got, want, msg) => {

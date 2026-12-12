@@ -2,7 +2,7 @@
 // A card is { id, c, v } where c is a colour code ('w' = wild) and v its value.
 // Double-sided cards (mode "UNO Flip!") also carry b: { c, v }, the face currently turned down.
 
-import { m, loc } from '../../public/i18n.js';
+import { m, loc } from '../i18n.js';
 
 // Colour names: the day side and classic deck use r/y/g/b, the night side uses v/o/t/p.
 export const CN = loc({ r: 'Đỏ', y: 'Vàng', g: 'Xanh lá', b: 'Xanh dương', v: 'Tím', o: 'Cam', t: 'Xanh ngọc', p: 'Hồng' });

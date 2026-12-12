@@ -13,8 +13,8 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 - **BANG!**: đấu súng miền Viễn Tây với vai ẩn (Cảnh sát trưởng, Phó cảnh sát, Kẻ cướp, Kẻ phản bội), 3–8 người, máy ngồi ghế trống. Khoảng cách quanh bàn, tầm súng, trang bị, rút kiểm tra cho Jail, Dynamite, Barrel; 28 nhân vật với tài đúng như thẻ in. Bốn bản mở rộng bật/tắt trong phòng chờ: High Noon (sự kiện mỗi vòng), Gold Rush (vàng và tiệm), Dodge City chia làm hai công tắc: 8 nhân vật và 14 lá bài. Kiểm thử bằng mô phỏng: `node test/mien-tay.sim.mjs`.
 
 - **Mèo Nổ** (tiếng Anh: Exploding Kittens): rút lá tới khi chỉ còn một con mèo chưa nổ; 2–10 người, máy ngồi ghế trống. Defuse rồi giấu Exploding Kitten lại vào chồng, Attack để đẩy lượt, đánh đôi/bộ ba/bộ năm để lấy bài, và Nope để chặn bài trong vài giây do server đếm. Bốn bản mở rộng bật/tắt và kết hợp được: Imploding Kittens (bom không gỡ được), Streaking Kittens (giữ bom, đánh mò, dồn bom), Barking Kittens (gườm nhau, Tower of Power, I’ll Take That), Zombie Kittens (hồn ma quậy người sống và sống lại). Kiểm thử bằng mô phỏng: `node test/meo-min.sim.mjs`.
-- **Dungeon Mayhem**: mỗi người chọn một trong 12 tướng với bộ 28 thẻ riêng rồi đánh nhau tới khi còn một kẻ đứng; 2–6 người, máy ngồi ghế trống (ba mức). Khiên đứng chắn đòn, tia chớp cho chơi thêm thẻ. Bật tắt được: Battle for Baldur's Gate, Monster Madness, Vùng ảnh hưởng, Hồn ma báo hận. Luật nằm ở `src/games/dungeon-engine.js` (máy trạng thái thuần), `dungeon.js` lo chọn tướng, đồng hồ và phần mỗi người được thấy. Kiểm thử: `node test/dungeon-rules.mjs` và `node test/dungeon.sim.mjs`.
-  - Luật ở `src/games/meo-min.js`, bảng lá bài ở `public/meo-min-cards.js` (dùng chung với trình duyệt và hướng dẫn), hình SVG ở `public/meo-min-art.js`, hiệu ứng ở `public/meo-min-fx.js`. Tranh vẽ thêm vào `public/art/meo-min/manifest.js` thì tự thay cho SVG.
+- **Dungeon Mayhem**: mỗi người chọn một trong 12 tướng với bộ 28 thẻ riêng rồi đánh nhau tới khi còn một kẻ đứng; 2–6 người, máy ngồi ghế trống (ba mức). Khiên đứng chắn đòn, tia chớp cho chơi thêm thẻ. Bật tắt được: Battle for Baldur's Gate, Monster Madness, Vùng ảnh hưởng, Hồn ma báo hận. Luật nằm ở `public/games/dungeon-engine.js` (máy trạng thái thuần), `dungeon.js` lo chọn tướng, đồng hồ và phần mỗi người được thấy. Kiểm thử: `node test/dungeon-rules.mjs` và `node test/dungeon.sim.mjs`.
+  - Luật ở `public/games/meo-min.js`, bảng lá bài ở `public/meo-min-cards.js` (dùng chung với trình duyệt và hướng dẫn), hình SVG ở `public/meo-min-art.js`, hiệu ứng ở `public/meo-min-fx.js`. Tranh vẽ thêm vào `public/art/meo-min/manifest.js` thì tự thay cho SVG.
 
 ## Phòng chơi
 
@@ -22,11 +22,15 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 - Cloudflare tính tiền theo thời gian phòng thức, không theo số người. Phòng im lặng 10 giây là ngủ, mọi người vẫn giữ kết nối; có thao tác, tin nhắn hoặc hết giờ thì phòng dậy và đọc lại ván từ bộ nhớ lưu. Vì vậy trạng thái ván chỉ được nằm trong `g`, không để trong biến của module.
 - Kiểm thử: `node test/room.mjs` (phòng thật trên máy: ngủ, dậy, vào lại, đóng) và `node --import ./test/twin.mjs test/<game>.sim.mjs` (ván đọc lại từ bộ nhớ lưu phải chạy y như cũ).
 
+## Chơi với máy
+
+Chưa đăng nhập thì chơi với máy ở `#may-<mã game>`: luật trong `public/games/` chạy ngay trong trình duyệt (`public/solo.js`), không mở phòng và không tốn gì của server. Lập phòng hay vào phòng thì phải đăng nhập Google. Kiểm thử: `node test/solo.mjs`.
+
 ## Đấu rank
 
 - Mỗi game có hai kiểu: **Chơi thường** (phòng riêng như trên) và **Đấu rank**. Đấu rank cần đăng nhập Google, vào hàng chờ từng người một, server ghép người gần Elo rồi tự mở phòng. Đủ số người mới bắt đầu: Ma Sói 8–16, UNO 4, BANG! 8, Mèo Nổ 4–8, Dungeon Mayhem 4–6.
 - Ai cũng bắt đầu ở 1000 Elo, mỗi game một bảng riêng. Bỏ trận hoặc mất kết nối quá 2 phút là tính thua (khoảng −20). Đã bị loại trong ván thì rời được, điểm tính khi ván xong. Cách ghép và cách tính điểm ở `src/rank.js`, hàng chờ ở `src/lobby.js`, phòng rank nằm trong `Room` của `src/worker.js`.
-- Tài khoản, Elo và kết quả trận lưu ở D1 (SQL), bảng ở `migrations/`. Chỉ lưu mã số tài khoản Google, không lưu email hay tên thật.
+- Tài khoản, Elo và kết quả trận lưu ở D1 (SQL), bảng ở `migrations/`. Chỉ lưu mã số tài khoản Google, không lưu email hay tên thật. Đăng nhập Google một lần rồi thì đặt được mật khẩu trong Hồ sơ, để vào bằng Gmail + mật khẩu khi Google bị chặn; Gmail và mật khẩu chỉ gửi đi dưới dạng mã một chiều (`public/login-key.js`). Trang quản trị luôn cần Google.
 - **Trang quản trị** `#quan-tri`: chủ trang cấm lá, tướng, nhân vật, vai trong đấu rank. Chỉ tài khoản Google có email trùng secret `ADMIN_EMAIL` mới vào được.
 - Game mới muốn có rank thì thêm `ranked`, `outcome`, `isOut`, `gone` (xem đầu `src/worker.js`).
 - Kiểm thử: `node test/rank.mjs` (ghép trận, Elo, ván rank có người bỏ) và `node test/ranked-room.mjs` (đăng nhập, hàng chờ, phòng rank trên server thật ở máy).
@@ -64,7 +68,7 @@ Trang chạy ở https://board-game.wis237.online. Tên miền khai báo trong `
 ## Cấu trúc
 
 - `src/worker.js`: định tuyến `/ws/<MÃ>` tới phòng, phục vụ file tĩnh trong `public/`; lớp `Room` quản lý người chơi, chủ phòng, tuỳ chọn luật và chạy luật game.
-- `src/games/*.js`: luật từng game, thuần JavaScript. Mỗi module có `defaults`, `cleanOpts`, `create`, `act`, `view` (mỗi người chỉ thấy phần của mình) và tuỳ chọn `nextTick`/`tick` cho máy chơi và hẹn giờ.
+- `public/games/*.js`: luật từng game, thuần JavaScript. Mỗi module có `defaults`, `cleanOpts`, `create`, `act`, `view` (mỗi người chỉ thấy phần của mình) và tuỳ chọn `nextTick`/`tick` cho máy chơi và hẹn giờ.
 - `public/`: giao diện (`app.js`, `art.js`, `style.css`). Dữ liệu vai Ma Sói ở `public/ws-roles.js`, dùng chung cho server và trình duyệt.
 - `public/guide.js`: khung "Hướng dẫn chơi" dùng chung; nội dung từng game nằm ở `public/guides/<mã game>.js`.
 - `public/i18n.js`: hai ngôn ngữ, dùng chung cho server và trình duyệt. Câu tiếng Việt trong code là khoá; bản tiếng Anh nằm ở `public/lang/en-*.js`. Nút VI / EN ở đầu trang, hiệu ứng khói khi đổi ở `public/smoke.js`.
@@ -75,15 +79,15 @@ Trang chạy ở https://board-game.wis237.online. Tên miền khai báo trong `
 Mỗi người trong phòng có thể dùng một ngôn ngữ khác nhau, nên server không gửi câu đã ghép sẵn mà gửi câu gốc kèm giá trị, trình duyệt tự dịch:
 
 ```js
-import { m, fail } from '../../public/i18n.js';
-g.msg = m`${p.name} rút ${n} lá và bỏ lượt.`;      // trong src/: gửi đi được, lưu lại được
+import { m, fail } from '../i18n.js';
+g.msg = m`${p.name} rút ${n} lá và bỏ lượt.`;      // trong public/games/: gửi đi được, lưu lại được
 fail('Chưa tới lượt bạn.');                        // báo lỗi cho một người
 say(g, m`${p.name} trang bị ${m(CARDS[k].n)}.`);   // tên lá lấy từ bảng thì bọc thêm m()
 ```
 
 Trong `public/` dùng `t` với cùng cách viết để có chữ ngay; bảng dữ liệu bọc bằng `loc({...})`. Mỗi `m` hoặc `t` là một câu trọn vẹn, chỉ chứa đúng những giá trị câu đó hiện ra. Rồi thêm bản tiếng Anh vào `public/lang/en-*.js`: `'{0} rút {1} lá và bỏ lượt.': '{0} draws {1} {1?card:cards} and passes.'`. Hướng dẫn chơi bản tiếng Anh là file cùng tên trong `public/guides/en/`. Thiếu câu nào thì `npm test` báo lỗi.
 
-Thêm game mới: viết một module trong `src/games/`, đăng ký trong `GAMES` ở `src/worker.js`, thêm màn hình trong `public/app.js`, và viết hướng dẫn chơi ở `public/guides/<mã game>.js` (mã game giống khoá trong `GAMES`, ví dụ `ma-soi`). Nút "Hướng dẫn chơi" tự hiện cho mọi game; chưa có file thì hiện "Chưa có hướng dẫn".
+Thêm game mới: viết một module trong `public/games/`, đăng ký trong `GAMES` ở `src/worker.js`, thêm màn hình trong `public/app.js`, và viết hướng dẫn chơi ở `public/guides/<mã game>.js` (mã game giống khoá trong `GAMES`, ví dụ `ma-soi`). Nút "Hướng dẫn chơi" tự hiện cho mọi game; chưa có file thì hiện "Chưa có hướng dẫn".
 
 ```js
 // public/guides/<mã game>.js
