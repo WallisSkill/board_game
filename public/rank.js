@@ -4,7 +4,7 @@ import { t, loc, getLang } from './i18n.js';
 import { banned, banNames, heroName, KIND } from './bans.js';
 import { mailId, passKey, MIN } from './login-key.js';
 
-let C = null; // { S, GAMES, store, esc, B, toast, render, setToken, fmt }
+let C = null; // { S, GAMES, named, esc, B, toast, render, setToken, fmt }
 let me = null; // /api/me: { on, client, dev, user: { name, admin, ratings }, bans, size }; null while loading
 let q = null; // the queue: { game, n, min, max, at, elo, ws, skew }
 const tops = {}; // game -> the ladder
@@ -33,11 +33,13 @@ export async function load() {
     me ||= { on: false };
   }
   topButton();
+  if (me.user) C.named(me.user.name); // one name everywhere: the account's
   if (C.S.route !== 'room') C.render();
 }
 export const on = () => !!me?.on;
 // Playing with other people takes an account; the bots do not.
 export const needLogin = () => on() && !me.user;
+export const myName = () => me?.user?.name || '';
 
 /* ---------- Ranks ---------- */
 const RANKS = [[0, 'iron'], [900, 'bronze'], [1000, 'silver'], [1100, 'gold'], [1250, 'plat'], [1400, 'gem']];
@@ -75,19 +77,19 @@ export function login(next) {
     <button class="btn">${t`Đăng nhập bằng mật khẩu`}</button></form>
    <div class="acts">${C.B('rk-close', t`Để sau`, { cls: 'ghost' })}</div>`, t`Đăng nhập`);
   const enter = async (how) => {
+    let fresh;
     try {
-      await api('login', { ...how, name: C.S.name });
+      ({ fresh } = await api('login', { ...how, name: C.S.name }));
     } catch (e) {
       return say(e);
     }
     closeDialog();
     await load();
-    if (me.user) {
-      C.S.name ||= me.user.name;
-      C.toast(t`Chào ${me.user.name}!`);
-    }
-    then?.();
+    const go = then;
     then = null;
+    if (me.user && (fresh || /^Player [0-9a-f]{4}$/.test(me.user.name))) return askName(go);
+    if (me.user) C.toast(t`Chào ${me.user.name}!`);
+    go?.();
   };
   d.querySelector('.rk-pass').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -105,6 +107,20 @@ export function login(next) {
     box.textContent = '';
     g.renderButton(box, { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: getLang() });
   }, () => { const box = document.getElementById('gbtn'); if (box) box.innerHTML = `<p class="hint">${t`Không tải được nút của Google. Kiểm tra mạng hoặc trình chặn quảng cáo rồi thử lại.`}</p>`; });
+}
+
+// A new account: what should the others call you?
+function askName(go) {
+  const d = dialog(`<h2>${t`Bạn tên gì?`}</h2><p>${t`Mọi người thấy tên này trong phòng và trên bảng xếp hạng. Đổi lại lúc nào cũng được trong Hồ sơ.`}</p>
+   <form class="rk-pass"><label class="field">${t`Tên của bạn`}<input name="nick" maxlength="20" autocomplete="nickname" value="${/^Player /.test(me.user.name) ? '' : C.esc(me.user.name)}" placeholder="${t`Ví dụ: Minh`}" required></label><button class="btn">${t`Xong`}</button></form>`, t`Bạn tên gì?`);
+  d.querySelector('input').focus();
+  d.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { await api('name', { name: e.target.nick.value }); } catch (x) { return say(x); }
+    closeDialog();
+    await load();
+    go?.();
+  });
 }
 
 /* ---------- Dialogs (outside #app, which every server push redraws) ---------- */
@@ -152,7 +168,6 @@ function connect() {
       q = null;
       pill();
       C.setToken(m.code, m.token);
-      C.S.name ||= me.user.name;
       if (!m.back) {
         C.toast(t`Đã tìm được trận!`);
         if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.([200, 100, 200]); } catch {}
@@ -269,7 +284,7 @@ export function profileView() {
   const when = (at) => new Date(at).toLocaleString(getLang() === 'vi' ? 'vi-VN' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const how = (x) => (x.won === 1 ? t`Thắng` : x.won === 0 ? t`Thua` : x.won === -1 ? t`Bỏ trận` : t`Không phân thắng bại`);
   return page(`<h1>${t`Hồ sơ`}</h1><div class="rk-cols"><div>
-    <div class="panel"><label class="field">${t`Tên hiện trên bảng xếp hạng`}<input id="rkname" maxlength="20" autocomplete="nickname" value="${C.esc(me.user.name)}"></label>
+    <div class="panel"><label class="field">${t`Tên hiện trong phòng và trên bảng xếp hạng`}<input id="rkname" maxlength="20" autocomplete="nickname" value="${C.esc(me.user.name)}"></label>
      <div class="row">${C.B('rk-name', t`Đổi tên`, { cls: 'btn' })}${C.B('rk-logout', t`Đăng xuất`, { cls: 'ghost' })}${me.user.admin ? `<a class="ghost rk-link" href="#quan-tri">${t`Trang quản trị`}</a>` : ''}</div></div>
     ${passPanel()}
     <div class="panel"><ul class="rk-games">${Object.entries(C.GAMES).map(([k, g]) => { const r = mine(k); return `<li><a href="#rank-${k}">${badge(r.elo)}<span><b>${g.n}</b><small>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</small></span><strong>${r.elo}</strong></a></li>`; }).join('')}</ul></div></div>

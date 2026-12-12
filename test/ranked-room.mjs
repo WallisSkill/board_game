@@ -33,7 +33,7 @@ class Player {
     return res.json();
   }
   async login() {
-    await this.api('login', { dev: this.name, name: this.name });
+    this.fresh = (await this.api('login', { dev: this.name, name: this.name })).fresh;
     assert.equal(this.status, 200);
     return this;
   }
@@ -86,6 +86,7 @@ try {
   const ps = [];
   for (const n of ['An', 'Binh', 'Chi', 'Dung', 'Em']) ps.push(await new Player(n).login());
   const [a, b, c, d, e] = ps;
+  assert.deepEqual([a.fresh, (await new Player('An').login()).fresh], [true, false]);
   assert.match(a.set, /HttpOnly; SameSite=Lax/);
   await a.api('name', { name: ' <b>An</b> Nguyen ' });
   assert.equal((await a.api('me')).user.name, 'bAn/b Nguyen');
@@ -247,6 +248,11 @@ try {
     await p.next(is('hello'));
   }
   assert.deepEqual(await x.api('room/DELE'), { open: true, at: null, rank: false });
+  // A room calls people what their account is called, whatever the page says, and follows when that changes.
+  await y.api('name', { name: 'Yến' });
+  await y.open('/ws/DELE');
+  y.send({ t: 'join', name: 'Somebody', token: 'y'.repeat(20) });
+  assert.deepEqual((await y.state()).room.players.map((p) => p.name), ['X', 'Yến']);
   await spy.open('/ws/DELE');
   spy.send({ t: 'join', name: 'Spy', token: 's'.repeat(20) });
   assert.equal((await spy.next(is('gone'))).login, true);
