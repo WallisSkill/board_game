@@ -3,6 +3,8 @@ import shell from './en-shell.js';
 import home from './en-home.js';
 import xepMau from './en-xep-mau.js';
 import mienTay from './en-mien-tay.js';
+import maSoiRoles from './en-ma-soi-roles.js';
+import maSoi from './en-ma-soi.js';
 
-export const PARTS = { shell, home, xepMau, mienTay };
+export const PARTS = { shell, home, xepMau, mienTay, maSoiRoles, maSoi };
 export default Object.assign({}, ...Object.values(PARTS));

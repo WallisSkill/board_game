@@ -17,16 +17,11 @@ const fail = (...a) => (bad++, console.log('  FAIL', ...a));
 
 /* ---------- 1 and 2: the sources ---------- */
 // These files join once other work on them is in (Ma Sói's new roles and effects).
-const LATER = ['public/fx-ws-scenes.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/fx-werewolf.js', 'src/games/werewolf.js'];
+const LATER = ['src/games/werewolf.js'];
 const js = (dir) => readdirSync(new URL(dir, ROOT)).filter((f) => f.endsWith('.js')).map((f) => dir + f);
 const files = [...js('src/'), ...js('src/games/'), ...js('public/')].filter((f) => !LATER.includes(f));
 const used = new Set(), words = (k) => /\p{L}/u.test(k.replace(/\{\d+\}/g, ''));
-const SOON = ['4–24 người · mỗi người một điện thoại · server làm quản trò']; // already translated, arrives with Ma Sói's new roles
-// app.js also holds the Ma Sói screens, between these two headings.
-const source = (f) => {
-  const src = readFileSync(new URL(f, ROOT), 'utf8');
-  return f === 'public/app.js' ? src.replace(/\/\* -+ Ma Sói -+ \*\/[^]*?(?=\/\* -+ Xếp Màu -+ \*\/)/, (x) => x.replace(/[^\n]/g, ' ')) : src;
-};
+const source = (f) => readFileSync(new URL(f, ROOT), 'utf8');
 for (const f of files) {
   const { keys, bare } = scan(source(f));
   const gameLine = (b) => f === 'public/app.js' && b.text in EN && source(f).split('\n')[b.line - 1].includes("sub: '"); // GAMES goes through loc() as a whole
@@ -39,7 +34,8 @@ for (const f of files) {
 }
 // Data tables register their strings when loaded (the ones that need no browser).
 globalThis.matchMedia ??= () => ({ matches: false });
-for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/home.js', 'src/games/mien-tay.js', 'src/games/colors.js']) await import(new URL(f, ROOT));
+globalThis.document ??= { addEventListener() {}, documentElement: { classList: { add() {} }, style: { setProperty() {} } }, createElement: () => ({}), head: { append() {} } };
+for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'src/games/mien-tay.js', 'src/games/colors.js']) await import(new URL(f, ROOT));
 const inCode = files.map(source).join('\n');
 for (const k of tableKeys) if (!(k in EN)) fail(`a table string has no English text: ${JSON.stringify(k)}`);
 const holes = (s) => [...new Set([...s.matchAll(/\{(\d+)/g)].map((x) => x[1]))].sort().join();
@@ -48,7 +44,7 @@ for (const [part, texts] of Object.entries(PARTS)) {
   for (const [k, v] of Object.entries(texts)) {
     if (seen.has(k)) fail(`${part}: key listed twice: ${k}`);
     seen.add(k);
-    if (!SOON.includes(k) && !used.has(k) && !tableKeys.has(k) && !inCode.includes(`'${k}'`)) fail(`${part}: no such Vietnamese sentence any more: ${JSON.stringify(k)}`);
+    if (!used.has(k) && !tableKeys.has(k) && !inCode.includes(`'${k}'`)) fail(`${part}: no such Vietnamese sentence any more: ${JSON.stringify(k)}`);
     if (!v || vietnamese(v)) fail(`${part}: English text empty or still Vietnamese: ${k}`);
     if (holes(k) !== holes(v)) fail(`${part}: values differ: ${k} / ${v}`);
   }
@@ -56,22 +52,26 @@ for (const [part, texts] of Object.entries(PARTS)) {
 console.log(`texts: ${seen.size} in English, ${used.size} sentences in the code, ${tableKeys.size} in tables`);
 
 /* ---------- 3: the guides ---------- */
+addTexts('en', EN);
 const TAGS = ['li', 'dt', 'dd', 'h3', 'h4', 'svg', 'p', 'tr'];
 const shape = (g) => g.sections.map((s) => `${s.id}:${TAGS.map((x) => (s.html.match(new RegExp(`<${x}[ >]`, 'g')) || []).length).join('/')}`);
 for (const f of readdirSync(new URL('public/guides/', ROOT)).filter((x) => x.endsWith('.js'))) {
   if (!existsSync(new URL('public/guides/en/' + f, ROOT))) {
-    if (f !== 'ma-soi.js') fail(`guides/en/${f} is missing`);
+    fail(`guides/en/${f} is missing`);
     continue;
   }
   const [vi, en] = await Promise.all(['guides/', 'guides/en/'].map((d) => import(new URL('public/' + d + f, ROOT)).then((x) => x.default)));
   const a = shape(vi), b = shape(en);
   if (a.length !== b.length) fail(`guide ${f}: ${a.length} / ${b.length} sections`);
+  setLang('vi');
   a.forEach((s, i) => s !== b[i] && fail(`guide ${f}: section differs (id:${TAGS.join('/')}): ${s} and ${b[i]}`));
+  setLang('en'); // sections that show role names are built when read
   for (const s of en.sections) if (vietnamese(s.h + s.html)) fail(`guide en/${f}#${s.id} still has Vietnamese: ${(s.h + s.html).replace(OWN_NAMES, '').match(/.{0,30}[À-ÖØ-öø-ỹ].{0,30}/)?.[0]}`);
 }
 
+setLang('vi');
+
 /* ---------- The module itself ---------- */
-addTexts('en', EN);
 const eq = (a, b) => a === b || fail(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
 const passes = m`${'An'} rút ${1} lá và bỏ lượt.`;
 eq(String(passes), 'An rút 1 lá và bỏ lượt.');

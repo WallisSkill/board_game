@@ -125,6 +125,65 @@ test('reckless shot, hunter aim and hold fire', () => {
   same(t.act(1, { k: 'shoot', i: -1 })[4], [{ k: 'nofire', i: 1 }], 'no shot');
 });
 
+test('how the bitten take someone with them stays between those involved', () => {
+  const bite = (role) => {
+    const t = game(['villager', role, 'wolf', 'wolf', 'villager', 'villager', 'villager', 'villager', 'villager']);
+    t.start();
+    t.until('wolf');
+    t.night(2, 1);
+    return t.night(3, 1);
+  };
+  let s = bite('pyro'); // the last wolf to vote is the one caught by the blast
+  same([1, 2, 3, 4].map((i) => s[i].filter((e) => e.k === 'boom')), [[{ k: 'boom', i: 3 }], [], [{ k: 'boom', i: 3 }], []], 'pyro');
+  s = bite('plague');
+  same([1, 2, 3, 4].map((i) => s[i].filter((e) => e.k === 'sick')), [[], [{ k: 'sick', i: 1 }], [{ k: 'sick', i: 1 }], []], 'plague');
+});
+
+test('bodyguard, trapper and fox', () => {
+  let t = game(['villager', 'bodyguard', 'wolf', 'villager', 'villager', 'villager']);
+  t.start();
+  t.until('bodyguard');
+  same(t.night(1, 4)[1], [{ k: 'bodyguard', i: 4 }], 'on guard');
+  t.until('wolf');
+  let s = t.night(2, 4);
+  same(s[1], [{ k: 'dawn', dead: [1], hb: [] }, { k: 'took', i: 4 }], 'dies for them');
+  same(kinds(s[4]), ['dawn'], 'the one he saved is not told');
+  t = game(['villager', 'trapper', 'wolf', 'villager', 'villager', 'villager', 'villager']);
+  t.start();
+  t.until('trapper');
+  t.night(1, 4);
+  t.until('wolf');
+  s = t.night(2, 4);
+  same(s[1].at(-1), { k: 'snap', i: 2, at: 4 }, 'trap snaps');
+  t = game(['villager', 'huli', 'wolf', 'seer', 'villager', 'villager', 'villager']);
+  t.start();
+  t.until('seer');
+  t.night(3, 1);
+  s = [];
+  while (t.g.phase === 'night') s = t.force();
+  same([kinds(s[1]), kinds(s[3])], [['dawn', 'exposed'], ['dawn']], 'only the fox learns why');
+});
+
+test('martyr, scholar and heir', () => {
+  let t = game(['villager', 'martyr', 'wolf', 'villager', 'villager', 'villager', 'villager']);
+  t.start();
+  t.until();
+  same(t.act(1, { k: 'day', i: [4] }).map(kinds), [[], ['pledge'], [], [], [], [], []], 'the pledge is secret');
+  same(t.vote(4, [2, 3, 5])[6], [{ k: 'martyr', i: 1, j: 4 }, { k: 'hang', i: 1 }], 'steps in');
+  t = game(['villager', 'scholar', 'wolf', 'villager', 'villager', 'villager', 'villager']);
+  t.start();
+  t.until();
+  same(t.vote(1, [2, 3, 4])[6], [{ k: 'hang', i: 1 }, { k: 'shame', i: 1, list: [2, 3, 4] }], 'the shamed');
+  t = game(['villager', 'heir', 'wolf', 'cub', 'villager', 'villager', 'villager', 'villager', 'villager']);
+  t.start();
+  t.night(1, 3);
+  t.until();
+  const s = t.vote(3, [2, 4, 5]);
+  same(s[1], [{ k: 'hang', i: 3 }, { k: 'inherit', i: 1, from: 3, role: 'cub' }, { k: 'pack', list: [2] }, { k: 'rage', i: 3 }], 'heir joins the pack');
+  same(s[2].slice(-2), [{ k: 'turn', i: 1 }, { k: 'rage', i: 3 }], 'the pack learns of it');
+  same(kinds(s[6]), ['hang'], 'the village does not');
+});
+
 test('a cue from the rules reaches only its audience, late ones after the scene', () => {
   const t = game(['villager', 'villager', 'wolf', 'villager', 'villager', 'villager']);
   t.start();

@@ -304,5 +304,314 @@ test('three quiet rounds end in a draw', () => {
   check(g.phase === 'end' && g.winner === 'none', `draw, got ${g.phase} ${g.winner}`);
 });
 
+/* ---------- Extended pool ---------- */
+const V = (g, i) => W.view(g, 'p' + i);
+const refused = (fn) => {
+  try {
+    fn();
+    return false;
+  } catch {
+    return true;
+  }
+};
+const vill = (n) => Array(n).fill('villager');
+
+test('information roles read the table correctly', () => {
+  const { g, night, start } = game(['wolf', 'sheepwolf', 'seer', 'fortune', 'weigher', 'geomancer', 'warlock', ...vill(5)]);
+  start();
+  for (const w of [0, 1]) night('wolf', w, { i: [8] });
+  const ask = (s, i, t) => {
+    night(s, i, { b: 'ok', i: t });
+    const r = V(g, i).ask.result;
+    night(s, i, { b: 'done' });
+    return r.text;
+  };
+  check(/CÓ mắt thần/.test(ask('warlock', 6, [2])), 'warlock finds the seer');
+  check(/không phải sói/.test(ask('seer', 2, [1])), 'sheepwolf looks innocent');
+  check(/CÓ việc/.test(ask('fortune', 3, [2])), 'seer has night work');
+  check(/CÙNG/.test(ask('weigher', 4, [0, 6])), 'wolf and warlock are on one side');
+  check(/có 2 con sói/.test(ask('geomancer', 5, [0])), 'two wolves around seat 0');
+});
+
+test('gossip and attendant start with true hints', () => {
+  const { g } = game(['wolf', 'seer', 'gossip', 'attendant', ...vill(4)]);
+  check(g.players[2].notes[0].includes('P0'), 'gossip names the wolf among three');
+  check(g.players[3].notes[0].includes('P1'), 'attendant names the seer among two');
+});
+
+test('watchman and trapper', () => {
+  const { g, night, start } = game(['wolf', 'trapper', 'watchman', ...vill(5)]);
+  start();
+  night('trapper', 1, { b: 'ok', i: [4] });
+  night('watchman', 2, { b: 'ok', i: [0] });
+  night('wolf', 0, { i: [4] });
+  check(!g.players[4].alive, 'the trap does not save the house');
+  check(V(g, 1).players[0].role === 'wolf', 'trapper learns a wolf');
+  check(/sáng đèn/.test(g.players[2].notes.at(-1)), 'watchman saw the wolf wake');
+});
+
+test('bodyguard dies in place of the target', () => {
+  const { g, night, start } = game(['wolf', 'bodyguard', ...vill(5)]);
+  start();
+  night('bodyguard', 1, { b: 'ok', i: [3] });
+  night('wolf', 0, { i: [3] });
+  check(g.players[3].alive && !g.players[1].alive, 'swap');
+});
+
+test('a jailed player neither acts nor dies', () => {
+  let t = game(['wolf', 'jailer', 'seer', ...vill(5)]);
+  t.start();
+  t.night('jailer', 1, { b: 'ok', i: [2] });
+  t.night('wolf', 0, { i: [2] });
+  check(t.g.phase === 'day' && t.g.players[2].alive, 'seer skipped and safe');
+  t = game(['wolf', 'jailer', ...vill(5)]);
+  t.start();
+  t.night('jailer', 1, { b: 'ok', i: [0] });
+  check(t.g.phase === 'day' && alive(t.g).length === 7, 'the lone wolf could not hunt');
+});
+
+test('martyr dies for the person he pledged', () => {
+  const { g, A, night, start, vote } = game(['wolf', 'martyr', ...vill(6)]);
+  start();
+  night('wolf', 0, { i: [7] });
+  A(1, { k: 'day', b: 'ok', i: [3] });
+  check(!V(g, 1).dayAsk && refused(() => A(1, { k: 'day', b: 'ok', i: [4] })), 'one pledge a day');
+  check(!JSON.stringify(V(g, 0)).includes('thề'), 'the pledge is private');
+  vote(3);
+  check(g.players[3].alive && !g.players[1].alive, 'martyr hanged instead');
+});
+
+test('assassin strikes once, from night two', () => {
+  const { g, night, start, vote, sleep } = game(['wolf', 'assassin', ...vill(8)]);
+  start();
+  night('wolf', 0, { i: [9] });
+  check(g.phase === 'day', 'not called on night one');
+  vote(-1);
+  sleep();
+  night('wolf', 0, { i: [8] });
+  night('assassin', 1, { b: 'ok', i: [7] });
+  check(!g.players[7].alive && !g.players[8].alive, 'both dead');
+  vote(-1);
+  sleep();
+  night('wolf', 0, { i: [6] });
+  check(g.phase === 'day', 'not called again');
+});
+
+test('pyro takes a wolf along; plague stops the next hunt', () => {
+  let t = game(['wolf', 'wolf', 'pyro', ...vill(6)]);
+  t.start();
+  for (const w of [0, 1]) t.night('wolf', w, { i: [2] });
+  check(!t.g.players[2].alive && alive(t.g).length === 7 && t.g.players.slice(0, 2).some((p) => !p.alive), 'one wolf blown up');
+  t = game(['wolf', 'seer', 'plague', ...vill(6)]);
+  t.start();
+  t.night('wolf', 0, { i: [2] });
+  t.night('seer', 1, { b: 'ok', i: [3] });
+  t.night('seer', 1, { b: 'done' });
+  t.vote(-1);
+  t.sleep();
+  check(t.step() === 'seer', 'the pack stays home on night 2');
+});
+
+test('crier calls a second ballot', () => {
+  const { g, A, night, start, vote, sleep } = game(['wolf', 'crier', ...vill(7)]);
+  start();
+  night('wolf', 0, { i: [8] });
+  A(1, { k: 'day', b: 'ok', i: [] });
+  check(V(g, 5).players[1].role === 'crier', 'crier revealed');
+  vote(3);
+  check(V(g, 2).second, 'a second ballot follows');
+  sleep();
+  check(g.phase === 'vote', 'straight back to voting');
+  g.players.forEach((p, i) => p.alive && g.phase === 'vote' && A(i, { k: 'vote', i: i === 4 ? -1 : 4 }));
+  check(!g.players[3].alive && !g.players[4].alive && !V(g, 2).second, 'two hangings, then night');
+});
+
+test('sexton shelters someone from the vote', () => {
+  const { g, A, night, start, toVote } = game(['wolf', 'sexton', ...vill(5)]);
+  start();
+  night('sexton', 1, { b: 'ok', i: [3] });
+  night('wolf', 0, { i: [6] });
+  toVote();
+  check(!V(g, 3).canVote && V(g, 0).refuge === 3, 'sheltered player has no vote');
+  check(refused(() => A(0, { k: 'vote', i: 3 })), 'nobody can vote for them');
+});
+
+test('scholar shames his voters; monk pardons a one-vote margin', () => {
+  let t = game(['wolf', 'scholar', ...vill(8)]);
+  t.start();
+  t.night('wolf', 0, { i: [9] });
+  t.vote(1);
+  t.sleep();
+  t.night('wolf', 0, { i: [8] });
+  t.toVote();
+  check(t.g.phase === 'verdict', 'everyone voted for the scholar, so nobody may vote today');
+  t = game(['wolf', 'monk', ...vill(5)]);
+  t.start();
+  t.night('wolf', 0, { i: [6] });
+  t.toVote();
+  [3, 3, 3, 2, 2, -1].forEach((x, i) => t.A(i, { k: 'vote', i: x === i ? -1 : x }));
+  check(t.g.phase === 'verdict' && t.g.players[3].alive && /Sư cụ/.test(t.g.news), 'pardoned at 3-2');
+});
+
+test('cook gone: half the discussion time', () => {
+  const { g, night, start } = game(['wolf', 'cook', ...vill(5)]);
+  start();
+  night('wolf', 0, { i: [1] });
+  check(g.dayEnd - Date.now() <= 30000, 'day is half as long');
+});
+
+test('heir takes over the role, even a wolf', () => {
+  const { g, night, start, vote, sleep } = game(['wolf', 'wolf', 'heir', ...vill(7)]);
+  start();
+  night('heir', 2, { b: 'ok', i: [1] });
+  for (const w of [0, 1]) night('wolf', w, { i: [9] });
+  vote(1);
+  check(g.players[2].role === 'wolf' && g.players[2].was === 'heir', 'heir is a wolf now');
+  sleep();
+  check(V(g, 2).ask?.id === 'wolf' && V(g, 0).players[2].role === 'wolf', 'and hunts with the pack');
+});
+
+test('wrestler and ghoul victims fall at dusk', () => {
+  let t = game(['wolf', 'wrestler', ...vill(6)]);
+  t.start();
+  t.night('wolf', 0, { i: [1] });
+  check(t.g.players[1].alive && alive(t.g).length === 8, 'nobody dead at dawn');
+  t.vote(-1);
+  check(!t.g.players[1].alive && /gục chết/.test(t.g.news), 'gone by nightfall');
+  t = game(['wolf', 'ghoul', 'ghoul', ...vill(7)]);
+  t.start();
+  t.night('wolf', 0, { i: [9] });
+  check(V(t.g, 1).players[2].role === 'ghoul' && V(t.g, 0).players[2].role === null, 'only ghouls know ghouls');
+  for (const x of [1, 2]) t.night('ghoul', x, { i: [0] });
+  check(t.g.players[0].alive, 'victim lives through the day');
+  t.vote(-1);
+  check(!t.g.players[0].alive && t.g.phase === 'verdict', 'wolf dead, ghouls still threaten the village');
+});
+
+test('ghouls win at parity', () => {
+  const { g, night, start, vote, sleep } = game(['wolf', 'ghoul', ...vill(3)]);
+  start();
+  night('wolf', 0, { i: [4] });
+  night('ghoul', 1, { i: [0] });
+  vote(3);
+  check(g.phase === 'end' && g.winner === 'ghoul' && g.winners.join() === '1', `ghoul wins, got ${g.winner}`);
+});
+
+test('tempted turns after two days without a hanging', () => {
+  const { g, night, start, vote, sleep } = game(['wolf', 'tempted', ...vill(8)]);
+  start();
+  night('wolf', 0, { i: [9] });
+  vote(-1);
+  check(g.players[1].role === 'tempted', 'not yet');
+  sleep();
+  night('wolf', 0, { i: [8] });
+  vote(-1);
+  check(g.players[1].role === 'wolf', 'now a wolf');
+});
+
+test('sleeper wakes when a wolf dies', () => {
+  const { g, night, start, vote } = game(['wolf', 'sleeper', ...vill(7)]);
+  check(V(g, 0).players[1].role === null && !g.players[1].notes.length, 'pack and sleeper are strangers');
+  start();
+  night('wolf', 0, { i: [8] });
+  vote(0);
+  check(g.players[1].role === 'wolf' && g.phase === 'verdict', 'the hunt goes on');
+});
+
+test('alpha infects; glutton bites a neighbour', () => {
+  let t = game(['alpha', ...vill(6)]);
+  t.start();
+  t.night('wolf', 0, { i: [3] });
+  t.night('alpha', 0, { b: 'ok', i: [3] });
+  check(t.g.players[3].alive && t.g.players[3].role === 'wolf', 'victim joined the pack');
+  t = game(['glutton', ...vill(7)]);
+  t.start();
+  t.night('wolf', 0, { i: [3] });
+  check(refused(() => t.A(0, { k: 'night', b: 'ok', i: [6] })), 'only a neighbour of the prey');
+  t.night('glutton', 0, { b: 'ok', i: [4] });
+  check(!t.g.players[3].alive && !t.g.players[4].alive, 'two victims');
+});
+
+test('toothless wolf alone cannot bite', () => {
+  const { g, night, start, vote, sleep } = game(['wolf', 'toothless', ...vill(8)]);
+  start();
+  for (const w of [0, 1]) night('wolf', w, { i: [9] });
+  vote(0);
+  sleep();
+  check(g.phase === 'day' && alive(g).length === 8, 'a quiet night');
+});
+
+test('tiger: immune to wolves, hunts on odd nights from the third', () => {
+  const { g, night, start, vote, sleep } = game(['wolf', 'tiger', ...vill(8)]);
+  start();
+  night('wolf', 0, { i: [1] });
+  check(g.players[1].alive && g.phase === 'day', 'bite does nothing; tiger not called on night 1');
+  vote(-1);
+  sleep();
+  night('wolf', 0, { i: [9] });
+  vote(8);
+  sleep();
+  night('wolf', 0, { i: [7] });
+  night('tiger', 1, { b: 'ok', i: [0] });
+  check(g.phase === 'day', 'wolf dead, but the tiger still prowls');
+  vote(6);
+  sleep();
+  check(g.phase === 'day', 'tiger rests on night 4');
+  vote(5);
+  sleep();
+  night('tiger', 1, { b: 'ok', i: [4] });
+  vote(3);
+  check(g.phase === 'end' && g.winner === 'tiger', `tiger wins among the last two, got ${g.winner}`);
+});
+
+test('fox steals the win, and dies if the seer looks', () => {
+  let t = game(['wolf', 'huli', ...vill(5)]);
+  t.start();
+  t.night('wolf', 0, { i: [1] });
+  check(t.g.players[1].alive, 'wolves cannot kill the fox');
+  t.vote(0);
+  check(t.g.winner === 'huli' && t.g.winners.join() === '1', `fox wins, got ${t.g.winner}`);
+  t = game(['wolf', 'seer', 'huli', ...vill(5)]);
+  t.start();
+  t.night('wolf', 0, { i: [7] });
+  t.night('seer', 1, { b: 'ok', i: [2] });
+  t.night('seer', 1, { b: 'done' });
+  check(!t.g.players[2].alive, 'seen by the seer');
+});
+
+test('creditor and gambler share the win', () => {
+  const { g, night, start, vote, sleep } = game(['creditor', 'lycan', 'twin', 'twin', 'wolf', 'bettor', ...vill(4)]);
+  check(g.players[0].debts.join() === '1,2', 'debtors are known');
+  start();
+  night('bettor', 5, { b: 'village' });
+  night('wolf', 4, { i: [1] });
+  vote(2);
+  sleep();
+  night('wolf', 4, { i: [9] });
+  vote(4);
+  check(g.winner === 'village', `village wins, got ${g.winner}`);
+  check(g.winners.includes(0), 'both debtors dead: creditor paid');
+  check(g.winners.includes(5), 'the gambler backed the village');
+});
+
+test('dreamer speaks after death, twice', () => {
+  const { g, A, night, start, vote, sleep } = game(['wolf', 'dreamer', ...vill(9)]);
+  start();
+  night('wolf', 0, { i: [1] });
+  check(/báo mộng|Người báo mộng/.test(g.news) || !g.players[1].alive, 'dreamer dead');
+  for (let k = 0; k < 2; k++) {
+    vote(-1);
+    sleep();
+    night('wolf', 0, { i: [10 - k] });
+    check(V(g, 1).ask?.id === 'dreamer', 'the dead dreamer is called');
+    night('dreamer', 1, { b: 'ok', i: [0] });
+    check(/giấc mơ chỉ vào P0/.test(g.news), 'the village hears the dream');
+  }
+  vote(-1);
+  sleep();
+  night('wolf', 0, { i: [8] });
+  check(g.phase === 'day', 'no third dream');
+});
+
 console.log(failed ? `${failed} check(s) failed` : 'All rule scenarios passed');
 process.exit(failed ? 1 : 0);

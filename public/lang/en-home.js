@@ -6,7 +6,7 @@ export default {
   'Ván bạn đang chơi': 'Games you are in',
   'Vào lại': 'Go back in',
   'phòng': 'room',
-  '4–18 người': '4–18 players',
+  '4–24 người': '4–24 players',
   'Ai trong làng là sói?': 'Who in the village is a wolf?',
   'Đêm xuống, sói chọn con mồi. Sáng ra, cả làng cãi nhau xem treo cổ ai. Điện thoại giữ kín vai của bạn và làm luôn quản trò.': 'At night, the wolves choose their prey. In the morning, the village argues over who should hang. Your phone keeps your role secret and runs the whole game.',
   'vai, bật tắt từng vai': 'roles, each one can be switched on or off',

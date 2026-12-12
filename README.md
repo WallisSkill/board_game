@@ -4,7 +4,7 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 
 ## Game
 
-- **Ma Sói**: server làm quản trò. Mỗi người xem vai trên máy mình; ban đêm chỉ người có vai được gọi mới thấy lựa chọn, ban ngày đếm giờ thảo luận rồi bỏ phiếu. Có 29 vai chia ba phe (dân, sói, phe riêng); chủ phòng bật/tắt từng vai, có bộ vai gợi ý theo số người và thanh cân bằng.
+- **Ma Sói**: server làm quản trò. Mỗi người xem vai trên máy mình; ban đêm chỉ người có vai được gọi mới thấy lựa chọn, ban ngày đếm giờ thảo luận rồi bỏ phiếu. Có 62 vai chia ba phe (dân, sói, phe riêng), chơi được 4–24 người; chủ phòng bật/tắt từng vai, có bộ vai gợi ý theo số người và thanh cân bằng.
 - **Xếp Màu**: bài theo màu hoặc số, có Mất lượt, Đảo chiều, Rút 2, Đổi màu, Đổi màu rút 4. Thêm máy chơi cùng nếu thiếu người. Luật bật/tắt được trong phòng chờ: cộng dồn lá rút, thách thức lá Rút 4, bắt lỗi quên báo 1 lá, cấm kết thúc bằng lá Đổi màu. Lá đánh, lá rút, Báo 1 lá, thách thức và thắng ván đều có hiệu ứng (tắt khi máy bật chế độ giảm chuyển động).
   - Chế độ **Hai mặt**: bộ 116 lá in hai mặt (Mặt Ngày và Mặt Đêm). Đánh Lật mặt là cả ván lật sang mặt kia; ai cũng nhìn thấy mặt sau bài của người khác.
   - Chế độ **Không khoan nhượng**: bộ 142 lá nặng đô hơn (Rút 4, Xả màu, Cấm cả bàn, Ngược rút 4, Đổi màu rút 6/10, Vòng quay màu), luôn cộng dồn, luật 7-0, ôm từ 25 lá là bị loại.
