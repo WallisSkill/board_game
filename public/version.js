@@ -26,9 +26,9 @@ export async function checkVersion(seen) {
   location.reload();
 }
 
-// Also when coming back to the tab, and now and then while it stays open.
-const ask = () => !document.hidden && Date.now() - last > 60e3 && checkVersion();
+// Also when coming back to the tab, and every minute while it stays open.
+const ask = () => !document.hidden && Date.now() - last > 45e3 && checkVersion();
 if (MINE) {
   document.addEventListener('visibilitychange', ask);
-  setInterval(ask, 5 * 60e3);
+  setInterval(ask, 60e3);
 }

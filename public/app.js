@@ -60,7 +60,7 @@ function connect(code, game) {
     const m = JSON.parse(e.data);
     if (m.t === 'hello') {
       setToken(code, m.token);
-      checkVersion(m.ver); // a deploy drops every connection, so this is where open tables find out
+      checkVersion(m.ver); // rooms keep running through a deploy, so this catches only those who reconnect; see version.js
     }
     else if (m.t === 'chat') chat.receive(m, S.me);
     else if (m.t === 'state') {
