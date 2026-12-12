@@ -177,7 +177,7 @@ export function makeScenes(K) {
     }),
 
     // Kẻ bị nguyền: claws tear through the card from inside and a wolf looks out.
-    turn: (v, e) => scene('', `<div class="mx-shk">${`<div class="wfx-hold">${face(v, e.i, 'cursed')}<div class="mx-face">${face(v, e.i, 'wolf')}</div><div class="wfx-cclaw">${pic('claw') || CCLAW}</div></div>`}</div>`, v.me === e.i ? 'Bạn đã hoá sói! Từ đêm sau, đi săn cùng bầy' : `${b(v, e.i)} đã hoá sói và nhập bầy!`, async (st, q) => {
+    turn: (v, e) => scene('', `<div class="mx-shk">${`<div class="wfx-hold">${face(v, e.i, e.old || 'unknown')}<div class="mx-face">${face(v, e.i, 'wolf')}</div><div class="wfx-cclaw">${pic('claw') || CCLAW}</div></div>`}</div>`, v.me === e.i ? 'Bạn đã hoá sói! Từ đêm sau, đi săn cùng bầy' : `${b(v, e.i)} đã hoá sói và nhập bầy!`, async (st, q) => {
       A(q('.mx-face'), [{ clipPath: 'circle(0% at 50% 45%)' }, { clipPath: 'circle(0% at 50% 45%)' }], 10);
       await fadeIn(q('.wfx-card'), 300);
       await shake(q('.mx-shk'), 4, 500);

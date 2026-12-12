@@ -18,10 +18,10 @@ const T = {
   guide: 'Hướng dẫn chơi',
   games: {
     'ma-soi': {
-      short: '4–18 người',
+      short: '4–24 người',
       head: 'Ai trong làng là sói?',
       text: 'Đêm xuống, sói chọn con mồi. Sáng ra, cả làng cãi nhau xem treo cổ ai. Điện thoại giữ kín vai của bạn và làm luôn quản trò.',
-      facts: (n) => [[String(n), 'vai, bật tắt từng vai'], ['4–18', 'người chơi'], ['0', 'lần phải chuyền máy']],
+      facts: (n) => [[String(n), 'vai, bật tắt từng vai'], ['4–24', 'người chơi'], ['0', 'lần phải chuyền máy']],
     },
     'xep-mau': {
       short: '1–10 người, có máy',
