@@ -284,7 +284,7 @@ function faceEl(c) {
 }
 function backEl() {
   const el = document.createElement('div');
-  el.className = 'fx-card fx-back';
+  el.className = 'fx-card fx-back' + (latest?.side === 'D' ? ' dk' : '');
   return el;
 }
 function pop(cls, text, at, { dur = 1600, sub = '' } = {}) {
