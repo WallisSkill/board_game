@@ -81,7 +81,7 @@ function pickView(v) {
   }).join('');
   const people = v.ps.map((p, i) => `<li class="${p.set ? 'set' : ''}"><span>${esc(p.name)}${i === v.me ? ` (${t`bạn`})` : ''}</span><small>${p.bot ? t('máy, chọn sau cùng') : p.set ? t('đã chốt') : p.cid ? t('đang xem') : t('chưa chọn')}</small></li>`).join('');
   return `<section class="band dm picking"><div class="wrap">
-   <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Chọn tướng, còn ${`<b data-dmt="${v.until}">${Math.ceil(left(v.until) / 1000)}</b>`} giây`}</span>${netBadge()}</div>
+   <div class="status"><b>${C.tableName(meta.n)}</b><span>${v.until ? t`Chọn tướng, còn ${`<b data-dmt="${v.until}">${Math.ceil(left(v.until) / 1000)}</b>`} giây` : t`Chọn tướng: ${v.ps.filter((p) => p.set && !p.bot).length}/${v.ps.filter((p) => !p.bot).length} người đã chốt`}</span>${netBadge()}</div>
    <div class="dm-pick">
     <div class="dm-hall">${hall}</div>
     <div class="dm-sheet" style="--hc:${H.hue}">
@@ -94,7 +94,7 @@ function pickView(v) {
     </div>
    </div>
    <ul class="dm-people">${people}</ul>
-   ${C.isHost() ? `<div class="ctl">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}
+   ${C.isHost() ? `<div class="ctl">${P?.set && !v.until ? B('dm-go', t('Bắt đầu luôn, ai chưa chọn thì máy chọn giùm')) : ''}${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}
   </div>${U.info ? infoBox(U.info) : ''}</section>`;
 }
 
@@ -272,6 +272,7 @@ export function click(a, b) {
       U.look = b.dataset.c;
       act({ k: 'pick', c: b.dataset.c });
       return act({ k: 'ready' });
+    case 'dm-go': return act({ k: 'go' });
     case 'dm-card': {
       const uid = +b.dataset.u, c = v.hand.find((x) => x.uid === uid), P = v.ps[v.me];
       if (!c) return;

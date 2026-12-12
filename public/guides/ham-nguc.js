@@ -10,7 +10,7 @@ const heroes = (set) => `<ul>${CHARS.filter((c) => c.set === set).map((c) => `<l
 const sections = [
   ['muc-tieu', 'Mục tiêu', () => `<p>Một căn hầm, nhiều kẻ hiếu chiến, không ai cùng phe. Mỗi người cầm một tướng với bộ bài riêng và đánh nhau cho tới khi <b>chỉ còn một kẻ đứng</b>.</p><p>Chơi được 2 đến 6 người. Ghế trống có máy ngồi vào.</p>`],
   ['chuan-bi', 'Chuẩn bị', () => ul([
-    'Mỗi người chọn một tướng trong 60 giây; không hai người nào trùng tướng. Hết giờ thì máy chọn giùm.',
+    'Mỗi người chọn một tướng, không hai người nào trùng nhau. Chơi thường thì cứ thong thả chọn; chủ phòng chốt xong có thể bấm bắt đầu luôn, ai chưa chọn thì máy chọn giùm. Đấu rank có 60 giây.',
     'Mỗi tướng có 10 máu, cũng là mức tối đa, và một bộ 28 thẻ. Xào xong, rút 3 thẻ.',
     'Người đi đầu được chọn ngẫu nhiên.',
   ])],
