@@ -1,4 +1,4 @@
-/* Xếp Màu modes: night colours of "Hai mặt", small turned-down faces, knock-outs of "Không khoan nhượng". */
+/* UNO modes: night colours of "UNO Flip!", small turned-down faces, knock-outs of "UNO No Mercy". */
 :root{--v:#8b5cf6;--o:#f97316;--t:#14b8a6;--p:#ec4899}
 .mini.r{--c:var(--r)}.mini.y{--c:var(--y)}.mini.g{--c:var(--g)}.mini.b{--c:var(--b)}
 .card.v,.mini.v{--c:var(--v)}.card.o,.mini.o{--c:var(--o)}.card.t,.mini.t{--c:var(--t)}.card.p,.mini.p{--c:var(--p)}

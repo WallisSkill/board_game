@@ -23,7 +23,7 @@ for (const f of files) {
   const { keys, bare } = scan(source(f), (x) => x in EN);
   const gameLine = (b) => f === 'public/app.js' && b.text in EN && source(f).split('\n')[b.line - 1].includes("sub: '") // GAMES goes through loc() as a whole
     || source(f).split('\n')[b.line - 1].startsWith('export const title'); // a module's own name, never sent to a player
-  for (const b of bare) if ((vietnamese(b.text) || b.text in EN) && !gameLine(b) && !(f === 'public/lang-switch.js' && b.text === 'Tiếng Việt')) fail(`${f}:${b.line} is not wrapped for translation: ${b.text.slice(0, 90)}`);
+  for (const b of bare) if ((vietnamese(b.text) || b.text in EN) && !gameLine(b) && !(b.text === 'Escape' && /\.key === 'Escape'/.test(source(f).split('\n')[b.line - 1])) && !(f === 'public/lang-switch.js' && b.text === 'Tiếng Việt')) fail(`${f}:${b.line} is not wrapped for translation: ${b.text.slice(0, 90)}`);
   for (const k of keys) {
     if (!words(k.key) || (!VI.test(k.key) && !(k.key in EN))) continue; // codes such as m(x === 'law' ? …)
     used.add(k.key);
@@ -140,10 +140,10 @@ for (let n = 0; n < 240 && bad < 40; n++) {
       try {
         X.act(g, id, a, true);
       } catch (e) {
-        refusal(e, 'Xếp Màu');
+        refusal(e, 'UNO');
       }
     }
-    look(X.view(g, 'h0'), 'Xếp Màu');
+    look(X.view(g, 'h0'), 'UNO');
   }
 }
 for (let n = 0; n < 160 && bad < 40; n++) {
@@ -162,14 +162,14 @@ for (let n = 0; n < 160 && bad < 40; n++) {
       try {
         B.act(g, w.id, a, true);
       } catch (e) {
-        refusal(e, 'Bụi Đỏ');
+        refusal(e, 'BANG!');
       }
     }
-    for (const p of g.ps) if (!p.bot && k % 4 === 0) look(B.view(g, p.id), 'Bụi Đỏ');
+    for (const p of g.ps) if (!p.bot && k % 4 === 0) look(B.view(g, p.id), 'BANG!');
   }
-  look(B.view(g, 'h0'), 'Bụi Đỏ');
+  look(B.view(g, 'h0'), 'BANG!');
 }
-// Mèo Mìn: the clock jumps from one event to the next, and one player presses whatever is on offer.
+// Mèo Nổ: the clock jumps from one event to the next, and one player presses whatever is on offer.
 const F = await import('../src/games/meo-min.js'), now = Date.now;
 let clock = now();
 Date.now = () => clock;
@@ -179,20 +179,20 @@ for (let n = 0; n < 160 && bad < 40; n++) {
     for (const p of g.ps) {
       if (p.bot || g.phase !== 'play') continue;
       const v = F.view(g, p.id);
-      if (k % 3 === 0) look(v, 'Mèo Mìn');
+      if (k % 3 === 0) look(v, 'Mèo Nổ');
       const all = [...v.hand, ...v.stash], c = rnd(all), t = Math.floor(Math.random() * g.ps.length), id = c?.id, at = v.choice?.cards?.[0]?.id;
       const same = all.filter((x) => x.k === c?.k).slice(0, 3), five = [...new Map(all.map((x) => [x.k, x.id])).values()].slice(0, 5);
       const any = [{ k: 'play', id, t }, { k: 'combo', ids: same.map((x) => x.id), t, want: rnd(v.kinds) }, { k: 'combo', ids: five, want: rnd(Object.keys(v.bin)) }, { k: 'hiss' }, { k: 'blind', i: 0 }, { k: 'tip' }, { k: 'ghost', id: v.ghost[0]?.id }, { k: 'spot', at: 0 }, { k: 'dive', id: at }, { k: 'swipe', id: at }, { k: 'give', id }, { k: 'recall', id }, { k: 'duel', v: rnd(F.MOVES) }, { k: 'revive', t }, { k: 'tin', use: rnd(['snip', 'sand', 'ninth']) }];
       try {
         F.act(g, p.id, v.choice ? any.find((a) => a.k === v.choice.k && Math.random() < 0.9) || rnd(any) : v.myTurn && Math.random() < 0.3 ? { k: 'draw' } : rnd(any), true);
       } catch (e) {
-        refusal(e, 'Mèo Mìn');
+        refusal(e, 'Mèo Nổ');
       }
     }
     clock += F.nextTick(g) || 0;
     F.tick(g);
   }
-  look(F.view(g, 'h0'), 'Mèo Mìn');
+  look(F.view(g, 'h0'), 'Mèo Nổ');
 }
 Date.now = now;
 // Ma Sói: random roles and random moves, every player looking at every step.

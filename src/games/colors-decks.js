@@ -1,16 +1,16 @@
-// Deck lists and card names for Xếp Màu and its two optional modes.
+// Deck lists and card names for UNO and its two optional modes.
 // A card is { id, c, v } where c is a colour code ('w' = wild) and v its value.
-// Double-sided cards (mode "Hai mặt") also carry b: { c, v }, the face currently turned down.
+// Double-sided cards (mode "UNO Flip!") also carry b: { c, v }, the face currently turned down.
 
 import { m, loc } from '../../public/i18n.js';
 
 // Colour names: the day side and classic deck use r/y/g/b, the night side uses v/o/t/p.
-export const CN = loc({ r: 'Đỏ', y: 'Vàng', g: 'Lá', b: 'Dương', v: 'Tím', o: 'Cam', t: 'Ngọc', p: 'Hồng' });
+export const CN = loc({ r: 'Đỏ', y: 'Vàng', g: 'Xanh lá', b: 'Xanh dương', v: 'Tím', o: 'Cam', t: 'Xanh ngọc', p: 'Hồng' });
 export const SIDE_COLS = { L: 'rygb', D: 'votp' };
 
 // Names of coloured cards (shown with their colour) and of wild cards.
-export const VN = loc({ skip: 'Mất lượt', rev: 'Đảo chiều', '+1': 'Rút 1', '+2': 'Rút 2', '+4': 'Rút 4', '+5': 'Rút 5', skipAll: 'Cấm cả bàn', flip: 'Lật mặt', dump: 'Xả màu' });
-export const WVN = loc({ wild: 'Đổi màu', '+4': 'Đổi màu rút 4', 'w+2': 'Đổi màu rút 2', wcol: 'Săn màu', 'r+4': 'Ngược rút 4', '+6': 'Đổi màu rút 6', '+10': 'Đổi màu rút 10', roul: 'Vòng quay màu' });
+export const VN = loc({ skip: 'Skip', rev: 'Reverse', '+1': 'Draw One', '+2': 'Draw Two', '+4': 'Draw Four', '+5': 'Draw Five', skipAll: 'Skip Everyone', flip: 'Flip', dump: 'Discard All' });
+export const WVN = loc({ wild: 'Wild', '+4': 'Wild Draw Four', 'w+2': 'Wild Draw Two', wcol: 'Wild Draw Color', 'r+4': 'Wild Reverse Draw 4', '+6': 'Wild Draw 6', '+10': 'Wild Draw 10', roul: 'Wild Color Roulette' });
 
 // Cards that make the next player draw, and how many. Stacking: a draw card may be laid on a
 // pending draw whose card draws the same number or fewer.
@@ -22,7 +22,7 @@ export const HUNT = ['wcol', 'roul'];
 
 export const isWild = (c) => c.c === 'w';
 export const drawN = (c) => DRAW[c.v] || 0;
-// These return messages (see public/i18n.js): "Rút 2 Đỏ", "Đổi màu (chọn Đỏ)", "số 7".
+// These return messages (see public/i18n.js): "Draw Two Đỏ", "Wild (chọn Đỏ)", "số 7".
 export const colName = (k) => m(CN[k]);
 export const faceName = (c, col) => (!isWild(c) ? m`${VN[c.v] ? m(VN[c.v]) : c.v} ${colName(c.c)}##lá` : col ? m`${m(WVN[c.v])} (chọn ${colName(col)})` : m(WVN[c.v]));
 export const valName = (c) => (VN[c.v] ? m(VN[c.v]) : m`số ${c.v}`);
@@ -41,8 +41,8 @@ export function classicFaces() {
   return d;
 }
 
-// "Hai mặt", day side: 116 faces. Per colour: 0, 1–9 twice, Rút 1, Đảo chiều, Mất lượt and
-// Lật mặt twice each; plus 4 Đổi màu and 4 Đổi màu rút 2.
+// "UNO Flip!", day side: 116 faces. Per colour: 0, 1–9 twice, Draw One, Reverse, Skip and
+// Flip twice each; plus 4 Wild and 4 Wild Draw Two.
 export function dayFaces() {
   const d = [];
   for (const c of SIDE_COLS.L) {
@@ -53,8 +53,8 @@ export function dayFaces() {
   return d;
 }
 
-// "Hai mặt", night side: 116 faces in Tím, Cam, Ngọc, Hồng. Per colour: 0, 1–9 twice, Rút 5,
-// Đảo chiều, Cấm cả bàn and Lật mặt twice each; plus 4 Đổi màu and 4 Săn màu.
+// "UNO Flip!", night side: 116 faces in Tím, Cam, Xanh ngọc, Hồng. Per colour: 0, 1–9 twice, Draw Five,
+// Reverse, Skip Everyone and Flip twice each; plus 4 Wild and 4 Wild Draw Color.
 export function nightFaces() {
   const d = [];
   for (const c of SIDE_COLS.D) {
@@ -65,9 +65,9 @@ export function nightFaces() {
   return d;
 }
 
-// "Không khoan nhượng": 142 cards. Per colour: 0–9 twice, Mất lượt, Đảo chiều, Rút 2, Rút 4 and
-// Xả màu twice each, one Cấm cả bàn; plus 6 Ngược rút 4, 4 Đổi màu rút 6, 2 Đổi màu rút 10 and
-// 6 Vòng quay màu.
+// "UNO No Mercy": 142 cards. Per colour: 0–9 twice, Skip, Reverse, Draw Two, Draw Four and
+// Discard All twice each, one Skip Everyone; plus 6 Wild Reverse Draw 4, 4 Wild Draw 6, 2 Wild Draw 10 and
+// 6 Wild Color Roulette.
 export function mercyFaces() {
   const d = [];
   for (const c of 'rygb') {
@@ -78,7 +78,7 @@ export function mercyFaces() {
   return d;
 }
 
-// Pair day and night faces into physical cards. Lật mặt is a flip on both sides, so the card
+// Pair day and night faces into physical cards. Flip is a flip on both sides, so the card
 // that turns the game over shows a flip of the other side's colour; the rest pair at random.
 export function pairFaces(day, night, shuffle) {
   const fl = (f) => f.v === 'flip';

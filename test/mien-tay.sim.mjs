@@ -1,4 +1,4 @@
-// Plays hundreds of Bụi Đỏ games with bots and random "human" agents, across random expansion mixes.
+// Plays hundreds of BANG! games with bots and random "human" agents, across random expansion mixes.
 // Asserts: every game ends with a correct winner, the card (and shop item) count is conserved after every
 // step, rejected actions leave the state untouched, and view() never leaks another player's hand,
 // a hidden role or the deck order.  Run: node test/mien-tay.sim.mjs [games]

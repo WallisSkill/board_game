@@ -1,4 +1,4 @@
-// Mèo Mìn effects. The server keeps a short list in view.fx ({ seq, k, who, ... }); each event plays once, one after
+// Mèo Nổ effects. The server keeps a short list in view.fx ({ seq, k, who, ... }); each event plays once, one after
 // another, in a layer outside #app, because every server push redraws #app and would cut a running effect short.
 // With reduced motion, or in a hidden tab, events are only marked as seen.
 import { cardFace, ghostCard, backFace, catFace, moveIcon, fxImg, allImgs, PIECE, SEATS } from './meo-min-art.js';
@@ -186,7 +186,7 @@ const FX = {
     const a = seat(f.who), m = mid(), w = Math.min(230, 34 * unit());
     pop(PIECE.hiss, { x: (a.x + m.x * 2) / 3, y: (a.y + m.y * 2) / 3 }, { w, dur: 950, from: 0.1, to: 1.2, spin: 10, key: 'hiss' });
     ring(m, f.lv % 2 ? RED : GREEN, { size: w * 1.5, dur: 600, delay: 120 });
-    word(t('Xì!'), { x: a.x, y: a.y - 20 }, 'hot', { rise: 60 });
+    word(t('Nope!'), { x: a.x, y: a.y - 20 }, 'hot', { rise: 60 });
     shake(q('.mm-mid'), 8);
     return 800;
   },
@@ -208,7 +208,7 @@ const FX = {
     const a = seat(f.who), b = paws(f.t);
     pop(PIECE.net, a, { w: 130, dur: 800, from: 1.6, to: 1, key: 'net' });
     fly(card(f.card || null), a, b, { w: 66, dur: 700, delay: 420, spin: 20 });
-    word(t('Mắc lưới!'), a, 'teal');
+    word(t('Bị lấy mất!'), a, 'teal');
     return 950;
   },
   fuse(f) {
@@ -217,7 +217,7 @@ const FX = {
     go(el, [{ transform: T(0, 0, 0.3), opacity: 0 }, { transform: T(m.x - d.x, m.y - d.y - 10, 1.15, -6), opacity: 1, offset: 0.25 }, { transform: T(m.x - d.x, m.y - d.y - 10, 1.1, 6), offset: 0.45 }, { transform: T(m.x - d.x, m.y - d.y - 10, 1.16, -5), offset: 0.62 }, { transform: T(s.x - d.x, s.y - d.y, 0.55), opacity: 1, offset: 0.92 }, { transform: T(s.x - d.x, s.y - d.y, 0.5), opacity: 0 }], 1300);
     for (let i = 0; i < 4; i++) bits({ x: m.x, y: m.y - w * 0.5 }, [AMBER, CREAM, RED], 5, { spread: 50, size: 6, delay: 250 + i * 170, dur: 420 });
     flash('rgba(228,65,47,.35)', 700);
-    word(t('Hộp mìn!'), { x: m.x, y: m.y - w * 0.75 }, 'hot', { dur: 1200 });
+    word(t('Exploding Kitten!'), { x: m.x, y: m.y - w * 0.75 }, 'hot', { dur: 1200 });
     shake(q('.mm-table'), 5, 600);
     return 1150;
   },
@@ -230,7 +230,7 @@ const FX = {
     }
     bits(s, f.use === 'sand' ? ['#e8c680', '#f3d99c'] : [GREEN, CREAM], 16, { delay: 360, spread: 100 });
     ring(s, GREEN, { size: 190, delay: 360 });
-    word(f.use === 'sand' ? t('Nhốt rồi!') : t('Cắt kịp!'), s, 'good', { delay: 320 });
+    word(f.use === 'sand' ? t('Giữ được rồi!') : t('Gỡ kịp!'), s, 'good', { delay: 320 });
     return 850;
   },
   drum(f) {
@@ -239,7 +239,7 @@ const FX = {
     go(el, [{ transform: T(0, -60, 0.4), opacity: 0 }, { transform: T(m.x - d.x, m.y - d.y - 60, 1.1), opacity: 1, offset: 0.25 }, { transform: T(m.x - d.x, m.y - d.y, 1), offset: 0.42, easing: 'ease-in' }, { transform: T(m.x - d.x, m.y - d.y, 1.04, 3), offset: 0.6 }, { transform: T(m.x - d.x, m.y - d.y, 1, -2), opacity: 1, offset: 0.82 }, { transform: T(m.x - d.x, m.y - d.y, 0.9), opacity: 0 }], 1300);
     ring(m, RED, { size: 260, delay: 520, width: 12 });
     flash('rgba(160,20,20,.45)', 800);
-    word(f.up ? t('Hết cứu!') : t('Thùng đỏ!'), { x: m.x, y: m.y - w * 0.7 }, 'hot');
+    word(f.up ? t('Hết cứu!') : t('Imploding Kitten!'), { x: m.x, y: m.y - w * 0.7 }, 'hot');
     setTimeout(() => shake(q('.mm-table'), 9, 500), 520);
     return 1150;
   },
@@ -268,7 +268,7 @@ const FX = {
   skip(f) {
     const s = seat(f.who);
     for (let i = 0; i < 4; i++) pop(PIECE.paw, { x: s.x + (i - 1.5) * 40, y: s.y + (i % 2 ? 14 : -14) }, { w: 34, dur: 620, delay: i * 110, from: 0.6, to: 1 });
-    word(f.all ? t('Chuồn hẳn!') : t('Lẻn qua!'), s, 'teal');
+    word(f.all ? t('Super Skip!') : t('Skip!'), s, 'teal');
     return 600;
   },
   attack(f) {
@@ -284,7 +284,7 @@ const FX = {
     loop?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(2.2)' }, { filter: 'brightness(1)' }], { duration: 900 });
     const m = mid(), el = put('<span class="mm-turn">⟲</span>', m, 150);
     go(el, [{ transform: T(0, 0, 0.4, view.dir < 0 ? 180 : -180), opacity: 0 }, { transform: T(0, 0, 1.1, 0), opacity: 1, offset: 0.5 }, { transform: T(0, 0, 1, view.dir < 0 ? -180 : 180), opacity: 0 }], 950);
-    word(t('Đảo chiều!'), { x: m.x, y: m.y - 60 }, 'teal');
+    word(t('Reverse!'), { x: m.x, y: m.y - 60 }, 'teal');
     return 700;
   },
   shuffle() {
@@ -318,7 +318,7 @@ const FX = {
     const d = deck();
     for (let i = 0; i < 3; i++) go(put(PIECE.tin, { x: d.x + (i - 1) * 46, y: d.y }, 64), [{ transform: T(0, 120, 0.6), opacity: 0 }, { transform: T(0, -50, 1.1, (i - 1) * 8), opacity: 1, offset: 0.5 }, { transform: T(-(i - 1) * 46, 0, 0.7), opacity: 0 }], 1000, { delay: i * 120 });
     ring(d, RED, { size: 200, delay: 700 });
-    word(t('Dồn mìn!'), { x: d.x, y: d.y - 70 }, 'hot', { delay: 200 });
+    word(t('Catomic Bomb!'), { x: d.x, y: d.y - 70 }, 'hot', { delay: 200 });
     return 1000;
   },
   beg(f) {
@@ -371,7 +371,7 @@ const FX = {
     const a = seat(f.who), b = seat(f.t), m = mid(), w = Math.min(130, 22 * unit());
     for (const [p, i, s] of [[a, f.who, -1], [b, f.t, 1]]) go(put(catFace(SEATS[i % SEATS.length], { eyes: 'angry', mouth: 'hiss' }), p, w), [{ transform: T(0, 0, 0.5), opacity: 0 }, { transform: T(m.x - p.x + s * w * 0.7, m.y - p.y, 1.1, s * 4), opacity: 1, offset: 0.4 }, { transform: T(m.x - p.x + s * w * 0.6, m.y - p.y, 1.1, -s * 4), opacity: 1, offset: 0.8 }, { transform: T(m.x - p.x + s * w, m.y - p.y, 0.8), opacity: 0 }], 1500);
     pop(PIECE.bolt, m, { w: w * 0.9, dur: 900, delay: 520, key: 'duel' });
-    word(t('Gừừừ…'), { x: m.x, y: m.y - w * 0.75 }, 'hot', { dur: 1400 });
+    word(t('Gâu gâu!'), { x: m.x, y: m.y - w * 0.75 }, 'hot', { dur: 1400 });
     return 1300;
   },
   clash(f) {

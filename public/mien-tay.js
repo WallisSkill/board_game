@@ -1,4 +1,4 @@
-// Bụi Đỏ client: lobby options, the table view and its clicks. app.js passes its helpers in init().
+// BANG! client: lobby options, the table view and its clicks. app.js passes its helpers in init().
 import { seatVars, handRoom, turnHint } from './seats.js';
 import { CARD, CHAR, EVENT, ITEM, COST, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
 
@@ -19,13 +19,13 @@ export function init(ctx) {
   }
 }
 
-export const meta = loc({ n: 'Bụi Đỏ', cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' }, ['n', 'sub']);
+export const meta = loc({ n: 'BANG!', cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' }, ['n', 'sub']);
 
 const PACKS = loc([
-  { k: 'events', n: 'Gió Cát', d: 'Bộ sự kiện: từ vòng 2, mỗi vòng lật một thẻ đổi luật (bão cát, trăng máu, ngày nghỉ…). Thẻ cuối Hoàng hôn đỏ giữ tới hết ván.' },
-  { k: 'gold', n: 'Vàng Ròng', d: 'Vàng và tiệm tạp hóa: mỗi lượt nhận 1 vàng, bán 1 lá lấy 1 vàng, hạ được người thêm 2 vàng. Tiệm luôn bày 3 món.' },
-  { k: 'chars2', n: 'Tay Súng Lạ', d: '8 nhân vật mới: Ông Mỏ, Cô Đàn, Lão Săn, Chủ Tiệm, Kẻ Lạ, Bà Góa Đen, Cười Khẩy, Sơ Hiền.' },
-  { k: 'cards2', n: 'Hàng Lậu', d: '14 lá mới: Rượu mạnh, Bẫy thú, Ẩn nấp, Phi dao, Súng hai nòng, Đổi chác, Cháy kho.' },
+  { k: 'events', n: 'High Noon', d: 'Bộ sự kiện: từ vòng 2, mỗi vòng lật một thẻ đổi luật (Train Arrival, Shootout, The Sermon…). Thẻ cuối High Noon giữ tới hết ván.' },
+  { k: 'gold', n: 'Gold Rush', d: 'Vàng và tiệm tạp hóa: mỗi lượt nhận 1 vàng, bán 1 lá lấy 1 vàng, hạ được người thêm 2 vàng. Tiệm luôn bày 3 món.' },
+  { k: 'chars2', n: 'Dodge City (nhân vật)', d: '8 nhân vật mới: Elena Fuente, Greg Digger, Herb Hunter, Pixie Pete, Apache Kid, Belle Star, Chuck Wengam, Vera Custer.' },
+  { k: 'cards2', n: 'Dodge City (lá bài)', d: '14 lá mới: Whisky, Bẫy thú, Escape, Knife, Shotgun, Đổi chác, Brawl.' },
 ], ['n', 'd']);
 const ROLESETS = {
   3: ['sheriff', 'outlaw', 'traitor'],
@@ -52,12 +52,12 @@ export function opts(R, host) {
    <p class="hint">${bots ? t`Máy sẽ ngồi vào ${bots} ghế trống.` : t('Đủ người, không cần máy.')}</p>
    <div class="mt-roles">${roles}</div>
    <h3 style="margin-top:18px">${t`Bản mở rộng`}</h3>${PACKS.map(tg).join('')}
-   <ol class="rules"><li>${t`Cảnh sát trưởng lộ mặt và đi trước, các vai khác giữ kín.`}</li><li>${t`Đầu lượt rút 2 lá rồi đánh tùy ý; Nổ súng mỗi lượt 1 lần. Cuối lượt giữ số lá không quá số máu.`}</li><li>${t`Chỉ bắn được người trong tầm súng. Khoảng cách là số ghế gần nhất tới họ, cộng trừ Ngựa ô và Ống nhòm.`}</li><li>${t`Bị bắn thì Lăn né, sắp gục thì uống Vại bia. Song sắt, Thuốc nổ, Thùng nước được quyết bằng rút kiểm tra.`}</li></ol>`;
+   <ol class="rules"><li>${t`Cảnh sát trưởng lộ mặt và đi trước, các vai khác giữ kín.`}</li><li>${t`Đầu lượt rút 2 lá rồi đánh tùy ý; Bang! mỗi lượt 1 lần. Cuối lượt giữ số lá không quá số máu.`}</li><li>${t`Chỉ bắn được người trong tầm súng. Khoảng cách là số ghế gần nhất tới họ, cộng trừ Mustang và Scope.`}</li><li>${t`Bị bắn thì đánh Missed!, sắp gục thì uống Beer. Jail, Dynamite, Barrel được quyết bằng rút kiểm tra.`}</li></ol>`;
 }
 
 /* ---------- Game view ---------- */
 const nameOf = (v, i) => C.esc(v.ps[i]?.name ?? '');
-const WAITK = loc({ shot: 'né đòn', ambush: 'thoát Phục kích', duel: 'bắn trả trong Tay đôi', dying: 'cứu mạng', store: 'chọn lá ở Chợ phiên' });
+const WAITK = loc({ shot: 'né đòn', ambush: 'thoát Indians!', duel: 'bắn trả trong Duel', dying: 'cứu mạng', store: 'chọn lá ở General Store' });
 
 function seat(v, j, k, U, tgs) {
   const { esc } = C;
@@ -88,20 +88,20 @@ function askBox(v) {
   let q = '',
     acts = '';
   if (a.kind === 'shot') {
-    q = a.src === 'volley' ? t`${by} xả Mưa đạn vào cả bàn!` : a.src === 'knife' ? t`${by} phi dao vào bạn!` : t`${by} nổ súng vào bạn!`;
-    if (a.need > 1) q += ' ' + t`Cần ${a.need} lá Lăn né.`;
-    acts = (has('dodge') ? btn('dodge', t('Né!'), 1) : '') + (has('hide') ? btn('hide', t('Ẩn nấp'), !has('dodge')) : '') + btn('take', t('Chịu trúng đạn'));
+    q = a.src === 'volley' ? t`${by} đánh Gatling vào cả bàn!` : a.src === 'knife' ? t`${by} đánh Knife vào bạn!` : t`${by} đánh Bang! vào bạn!`;
+    if (a.need > 1) q += ' ' + t`Cần ${a.need} lá Missed!`;
+    acts = (has('dodge') ? btn('dodge', t('Né!'), 1) : '') + (has('hide') ? btn('hide', t('Escape'), !has('dodge')) : '') + btn('take', t('Chịu trúng đạn'));
   } else if (a.kind === 'ambush') {
-    q = t`Phục kích của ${by}! Bỏ 1 lá Nổ súng để thoát.`;
-    acts = (has('shot') ? btn('shot', t('Bỏ Nổ súng'), 1) : '') + (has('hide') ? btn('hide', t('Ẩn nấp'), !has('shot')) : '') + btn('take', t('Chịu mất 1 máu'));
+    q = t`Indians! từ ${by}! Bỏ 1 lá Bang! để thoát.`;
+    acts = (has('shot') ? btn('shot', t('Bỏ Bang!'), 1) : '') + (has('hide') ? btn('hide', t('Escape'), !has('shot')) : '') + btn('take', t('Chịu mất 1 máu'));
   } else if (a.kind === 'duel') {
-    q = t`Tay đôi với ${`<b>${nameOf(v, a.other)}</b>`}: tới lượt bạn bắn.`;
-    acts = (has('shot') ? btn('shot', t('Bắn trả'), 1) : '') + (has('hide') ? btn('hide', t('Ẩn nấp'), !has('shot')) : '') + btn('take', t('Chịu thua'));
+    q = t`Duel với ${`<b>${nameOf(v, a.other)}</b>`}: tới lượt bạn bắn.`;
+    acts = (has('shot') ? btn('shot', t('Bắn trả'), 1) : '') + (has('hide') ? btn('hide', t('Escape'), !has('shot')) : '') + btn('take', t('Chịu thua'));
   } else if (a.kind === 'dying') {
     q = t`Bạn sắp gục! Cần thêm ${a.need} máu để đứng dậy.`;
     acts = (has('beer') ? btn('beer', t('Uống bia'), 1) : '') + btn('take', t('Chịu gục'));
   } else if (a.kind === 'store') {
-    q = t('Chợ phiên: chọn 1 lá bạn muốn lấy.');
+    q = t('General Store: chọn 1 lá bạn muốn lấy.');
     acts = `<div class="mt-storepick">${v.store.map((c) => cardFace(c, `data-a="mt-store" data-id="${c.id}"`, 'sm ok')).join('')}</div>`;
   }
   return `<div class="mt-ask ${a.kind}" role="alertdialog" aria-label="${t`Phản ứng`}"><p>${q}</p><div class="ctl">${acts}</div></div>`;
@@ -129,10 +129,10 @@ export function view() {
 
   const seats = Array.from({ length: n }, (_, k) => seat(v, (me + k) % n, k, U, tgs)).join('');
   const evCard = v.o.events
-    ? `<div class="mtev" title="${v.ev ? EVENT[v.ev].d : ''}">${v.ev ? `${evIcon(v.ev)}<b>${EVENT[v.ev].n}</b><small>${EVENT[v.ev].d}</small>` : `${evIcon('calm')}<b>${t`Gió Cát`}</b><small>${t`Sự kiện đầu tiên lật ở vòng 2. Còn ${v.evLeft} thẻ.`}</small>`}</div>`
+    ? `<div class="mtev" title="${v.ev ? EVENT[v.ev].d : ''}">${v.ev ? `${evIcon(v.ev)}<b>${EVENT[v.ev].n}</b><small>${EVENT[v.ev].d}</small>` : `${evIcon('calm')}<b>${t`High Noon`}</b><small>${t`Sự kiện đầu tiên lật ở vòng 2. Còn ${v.evLeft} thẻ.`}</small>`}</div>`
     : '';
   const mid = `<div class="mt-mid"><div class="pile">${cardBack()}<small>${t`${v.deck} lá`}</small></div><div class="pile">${v.top ? cardFace(v.top, 'tabindex="-1" aria-disabled="true"', 'sm') : '<span class="mtslot"></span>'}<small>${t`Chồng bỏ`}</small></div>${evCard}
-   ${v.store.length && v.ask?.kind !== 'store' ? `<div class="mt-store"><small>${t`Chợ phiên`}</small>${v.store.map((c) => cardFace(c, 'tabindex="-1" aria-disabled="true"', 'xs')).join('')}</div>` : ''}<div class="mt-round">${t`Vòng ${v.round}`}</div></div>`;
+   ${v.store.length && v.ask?.kind !== 'store' ? `<div class="mt-store"><small>${t`General Store`}</small>${v.store.map((c) => cardFace(c, 'tabindex="-1" aria-disabled="true"', 'xs')).join('')}</div>` : ''}<div class="mt-round">${t`Vòng ${v.round}`}</div></div>`;
 
   // Status line and controls.
   const last = v.log[v.log.length - 1] || '';
@@ -145,7 +145,7 @@ export function view() {
   }
   let ctl = '';
   if (v.myTurn && v.st === 'main') {
-    const parts = [`<span class="chip">${t`Nổ súng ${v.shots}/${v.shotLimit >= 99 ? '∞' : v.shotLimit} · tầm ${v.range}`}</span>`];
+    const parts = [`<span class="chip">${t`Bang! ${v.shots}/${v.shotLimit >= 99 ? '∞' : v.shotLimit} · tầm ${v.range}`}</span>`];
     if (selCard && U.pickT != null) {
       const T = v.ps[U.pickT];
       parts.push(`<span class="mt-help">${t`${CARD[selCard.k].n} ${esc(T.name)}: lấy lá nào?`}</span>`);
@@ -176,7 +176,7 @@ export function view() {
     : '';
   const log = `<div class="mt-log" aria-label="${t`Nhật ký ván`}" tabindex="0"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
 
-  // Hand fanned at the bottom, as in Xếp Màu.
+  // Hand fanned at the bottom, as in UNO.
   const h = v.hand.length,
     mid2 = (h - 1) / 2,
     { cw, room } = handRoom(Math.max(80, Math.min(112, innerWidth * 0.14)));
@@ -209,7 +209,7 @@ export function view() {
 
   queueMicrotask(after);
   return `<section class="band mt playing"><div class="wrap">
-   <div class="status"><b>${t`Bụi Đỏ · phòng ${esc(S.room.code)}`}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ` · ${t`đã gục`}`}</span>` : ''}<span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng`}</span>${netBadge()}</div>
+   <div class="status"><b>${t`BANG! · phòng ${esc(S.room.code)}`}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ` · ${t`đã gục`}`}</span>` : ''}<span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng`}</span>${netBadge()}</div>
    <div class="mt-table" data-n="${n}"><div class="mt-felt" aria-hidden="true"></div>${mid}${seats}</div>
    <p class="msg mt-msg" aria-live="polite">${esc(last)} ${now}</p>
    ${ctl ? `<div class="ctl mt-ctl">${ctl}</div>` : ''}${turnHint()}
@@ -227,7 +227,7 @@ export function view() {
 const FX = {
   hit: (f) => ({ t: `−${f.n}`, cls: 'hit', img: 'hit', shake: 1 }),
   heal: (f) => ({ t: `+${f.n}`, cls: 'heal', img: 'heal' }),
-  dodge: (f) => ({ t: f.barrel ? t('Thùng đỡ!') : t('Né!'), cls: 'dodge', img: f.barrel ? 'splash' : 'dodge' }),
+  dodge: (f) => ({ t: f.barrel ? t('Barrel đỡ!') : t('Né!'), cls: 'dodge', img: f.barrel ? 'splash' : 'dodge' }),
   boom: () => ({ t: t('BÙM!'), cls: 'boom', img: 'boom', size: 1.9, shake: 1 }),
   die: () => ({ t: t('Gục!'), cls: 'hit', img: 'hat', size: 1.3 }),
   jailed: () => ({ t: t('Mất lượt'), cls: 'dodge', img: 'bars' }),
@@ -238,7 +238,7 @@ const FX = {
 };
 // Cards and events that also show one big picture over the middle of the table.
 const BIG = { volley: 'volley', ambush: 'ambush', saloon: 'confetti' };
-const EVBIG = { dust: 'dust', moon: 'redmoon', dusk: 'redmoon' };
+const EVBIG = { dust: 'dust' };
 
 // The layers sit outside #app: every server push redraws #app and would cut running effects short.
 function layer(id) {

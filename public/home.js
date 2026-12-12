@@ -29,11 +29,11 @@ const T = loc({
     'xep-mau': {
       short: '1–8 người, có máy',
       head: 'Hết bài trước thì thắng',
-      text: 'Đánh theo màu hoặc số, đè +2 lên +2, thách thức lá +4, và nhớ báo khi còn một lá. Rê chuột hoặc chạm vào lá bài để nhấc lên.',
+      text: 'Đánh theo màu hoặc số, đè +2 lên +2, thách thức lá +4, và nhớ hô UNO khi còn một lá. Rê chuột hoặc chạm vào lá bài để nhấc lên.',
       modes: [
-        ['Luật thường', 'Cộng dồn lá rút, thách thức, bắt lỗi quên báo.'],
-        ['Hai mặt', 'Một lá lật là cả bàn đổi sang Mặt Đêm, bài mạnh hơn hẳn.'],
-        ['Không khoan nhượng', 'Rút tới +10, đổi cả tay bài, ôm 25 lá là bị loại.'],
+        ['Luật thường', 'Cộng dồn lá rút, thách thức, bắt lỗi quên hô UNO.'],
+        ['UNO Flip!', 'Một lá lật là cả bàn đổi sang Mặt Tối, bài mạnh hơn hẳn.'],
+        ['UNO No Mercy', 'Rút tới +10, đổi cả tay bài, ôm 25 lá là bị loại.'],
       ],
     },
     'mien-tay': {
@@ -45,7 +45,7 @@ const T = loc({
     'meo-min': {
       short: '2–10 người, có máy',
       head: 'Rút một lá. Mong là cá.',
-      text: 'Ca đêm ở xưởng cá hộp: trong chồng có mấy hộp gài mìn. Soi đèn, đùn ca cho người khác, xì để chặn bài, và cắt ngòi cho kịp nếu rút phải.',
+      text: 'Trong chồng có mấy lá Exploding Kitten. Dùng See the Future để xem trước, Attack để đẩy lượt, Nope để chặn bài, và Defuse cho kịp nếu rút phải.',
       facts: (n) => [[String(n), t('loại lá bài')], ['4', t('gói mở rộng')], ['1', t('con mèo còn lại sau cùng')]],
     },
   },
@@ -53,7 +53,7 @@ const T = loc({
   steps: [
     ['Tạo phòng', 'Chọn trò chơi, nhập tên và bấm Tạo phòng mới.'],
     ['Gửi mã', 'Đưa mã bốn ký tự hoặc đường link cho bạn bè.'],
-    ['Chơi', 'Thiếu người thì Xếp Màu, Bụi Đỏ và Mèo Mìn có máy ngồi vào chỗ trống.'],
+    ['Chơi', 'Thiếu người thì UNO, BANG! và Mèo Nổ có máy ngồi vào chỗ trống.'],
   ],
   foot: 'Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.',
 });
