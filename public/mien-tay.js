@@ -1,5 +1,5 @@
 // BANG! client: lobby options, the table view and its clicks. app.js passes its helpers in init().
-import { seatVars, handRoom, turnHint } from './seats.js';
+import { seatVars, layHand, turnHint } from './seats.js';
 import { CARD, CHAR, EVENT, ITEM, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
 
 import { t, loc } from './i18n.js';
@@ -227,23 +227,17 @@ export function view() {
   const log = `<div class="mt-log" aria-label="${t`Nhật ký ván`}" tabindex="0"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
 
   // Hand fanned at the bottom, as in UNO.
-  const h = v.hand.length,
-    mid2 = (h - 1) / 2,
-    { cw, room } = handRoom(Math.max(80, Math.min(112, innerWidth * 0.14)));
-  const stepX = h > 1 ? Math.min(cw * 0.66, (room - cw) / (h - 1)) : cw,
-    ov = Math.max(0, cw - stepX),
-    spread = Math.min(5, 44 / Math.max(h, 1));
+  const lay = layHand(v.hand.length, Math.max(80, Math.min(112, innerWidth * 0.14)));
   const picking = (v.myTurn && (v.st === 'discard' || U.mode)) || v.ask?.ids;
   const hand = v.hand
     .map((c, i) => {
-      const d = i - mid2;
       let st = '';
       if (v.myTurn && v.st === 'discard') st = U.dis.includes(c.id) ? 'sel' : 'ok';
       else if (v.ask) st = v.ask.ids?.includes(c.id) ? 'ok' : '';
       else if (U.mode && v.myTurn) st = c.id === U.sel || U.two?.includes(c.id) ? 'sel' : U.mode === 'skill' && U.sk.ids && !U.sk.ids.includes(c.id) ? 'no' : 'ok';
       else if (v.myTurn && v.st === 'main') st = c.id === U.sel ? 'sel' : v.tg[i] ? 'ok' : 'no';
       const clickable = v.myTurn || picking;
-      return cardFace(c, `data-a="mt-card" data-id="${c.id}" ${clickable ? '' : 'disabled'} style="--a:${(d * spread).toFixed(1)}deg;--dy:${(Math.abs(d) ** 2 * spread * 0.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, st);
+      return cardFace(c, `data-a="mt-card" data-id="${c.id}" ${clickable ? '' : 'disabled'} style="${lay.card(i)}"`, st);
     })
     .join('');
 
@@ -259,7 +253,7 @@ export function view() {
   }
 
   queueMicrotask(after);
-  return `<section class="band mt playing"><div class="wrap">
+  return `<section class="band mt playing${lay.attr}><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ` · ${t`đã gục`}`}</span>` : ''}<span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng`}</span>${netBadge()}</div>
    <div class="mt-table" data-n="${n}"><div class="mt-felt" aria-hidden="true"></div>${mid}${seats}</div>
    <p class="msg mt-msg" aria-live="polite">${esc(last)} ${now}</p>

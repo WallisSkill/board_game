@@ -6,7 +6,7 @@ import { cardFx, cardFxReset } from './fx-cards.js';
 import * as MT from './mien-tay.js';
 import * as MM from './meo-min.js';
 import * as DM from './dungeon.js';
-import { seatVars, handRoom, turnHint } from './seats.js';
+import { seatVars, layHand, turnHint } from './seats.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
 import { langSwitch } from './lang-switch.js';
@@ -322,15 +322,14 @@ function cmView() {
   const order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
   const dark = v.side === 'D', dk = dark ? ' dk' : '';
   const opps = order.map((i, k) => { const p = v.ps[i]; return `<div style="${seatVars(k + 1, n)}" class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`(máy)`}</small>` : ''}${p.out ? `<span class="ko">${t`Bị loại`}</span>` : ''}<br>${p.back ? `<span class="backs" aria-label="${t`Mặt sau bài của ${esc(p.name)}`}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : v.limit ? t`${p.n}/${v.limit} lá` : t`${p.n} lá`}${v.vuln === i ? ` · ${t`quên hô UNO!`}` : p.n === 1 ? ` · ${t`UNO!`}` : ''}</span></div>`; }).join('');
-  const h = v.hand.length, mid = (h - 1) / 2, { cw, room } = handRoom(Math.max(76, Math.min(104, innerWidth * 0.14)));
-  const stepX = h > 1 ? Math.min(cw * 0.62, (room - cw) / (h - 1)) : cw, ov = Math.max(0, cw - stepX), spread = Math.min(5, 44 / Math.max(h, 1));
-  const hand = v.hand.map((c, i) => { const d = i - mid; return cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="--a:${(d * spread).toFixed(1)}deg;--dy:${(mid ? (d / mid) ** 2 * Math.min(14, mid ** 2 * spread * 0.35) : 0).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk); }).join('');
+  const h = v.hand.length, lay = layHand(h, Math.max(76, Math.min(104, innerWidth * 0.14)), { ratio: 1.5, share: 0.62, tight: 0.42 });
+  const hand = v.hand.map((c, i) => cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="${lay.card(i)}"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk)).join('');
   const mode = modeOf(v.o), meOut = v.ps[me]?.out;
   let nx = (me + v.dir + n) % n;
   for (let k = 0; k < n && v.ps[nx]?.out; k++) nx = (nx + v.dir + n) % n; // skip knocked-out seats
   const nextName = v.ps[nx]?.name;
   const host = isHost();
-  return `<section class="band cm playing${dark ? ' night' : ''}"><div class="wrap">
+  return `<section class="band cm playing${dark ? ' night' : ''}${lay.attr}><div class="wrap">
    <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span>` : ''}${netBadge()}</div>
    <div class="cm-table" data-n="${n}"><div class="cm-felt" aria-hidden="true"></div><div class="opps">${opps}</div>
    <div class="center">
