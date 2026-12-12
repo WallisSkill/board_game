@@ -176,6 +176,8 @@ export function view() {
   else if (picked.length > 1) ctl.push(help(t('Chưa thành bộ: cần 2 hoặc 3 lá giống nhau, hoặc 5 lá khác nhau.')));
   else if (sacked(v) && v.myTurn) ctl.push(help(t('Bạn đang bị Curse of the Cat Butt: chạm một lá úp để đánh mò, hoặc rút.')));
   else if (v.ghost.length) ctl.push(help(v.haunt ? t('Chạm một lá ma để quậy người đang chơi.') : t('Mỗi lượt chỉ một hồn ma được quậy. Chờ lúc bàn rảnh tay.')));
+  // With few to choose from, their names are buttons too: nobody has to guess that a seat can be pressed.
+  if (tgs && tgs.length <= 4 && !v.react) ctl.push(`<span class="aims">${tgs.map((i) => B('mm-tgt', t`Chọn ${esc(v.ps[i].name)}`, { data: `data-i="${i}"` })).join('')}</span>`);
   if (v.myTurn && !picked.length) {
     ctl.push(B('mm-draw', t('Rút một lá'), { cls: 'btn' + (v.up ? ' mm-danger' : '') }));
     if (P.bucket) ctl.push(B('mm-tip', t('Giấu lại Exploding Kitten đang giữ'), { cls: 'ghost' }));

@@ -202,7 +202,7 @@ export function view() {
     } else if (selCard && U.mode === 'plus') {
       parts.push(`<span class="mt-help">${t`Chạm thêm một lá để bỏ cùng ${`<b>${CARD[selCard.k].n}</b>`}.`}</span>`, B('mt-cancel', t('Hủy'), { cls: 'ghost' }));
     } else if (selName) {
-      parts.push(`<span class="mt-help">${t`Chọn người để ${`<b>${selName}</b>`}: ghế sáng viền cam là nhắm được.`}</span>`, B('mt-cancel', t('Hủy'), { cls: 'ghost' }));
+      parts.push(`<span class="mt-help">${t`Chọn người để ${`<b>${selName}</b>`}: ghế sáng viền cam là nhắm được.`}</span>`, tgs?.length <= 4 ? `<span class="aims">${tgs.map((j) => B('mt-tgt', t`Nhắm ${esc(v.ps[j].name)}`, { cls: 'btn', data: `data-i="${j}"` })).join('')}</span>` : '', B('mt-cancel', t('Hủy'), { cls: 'ghost' }));
     } else if (U.mode) {
       parts.push(`<span class="mt-help">${t`Chạm lá để bỏ (${(U.two || []).length}/${U.sk.cards}).`}</span>`, B('mt-cancel', t('Hủy'), { cls: 'ghost' }));
     } else {
