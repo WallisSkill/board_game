@@ -72,6 +72,8 @@ export function cardFx(prev, next) {
   const newHand = evs.some((e) => (e.k === 'swap' && (e.who === me || e.with === me)) || (e.k === 'pass' && !prev?.ps[me]?.out));
   const cur = (prev?.ps || next.ps).map((p) => p.n); // hand sizes as the events go by
   let paint = null; // colours of the last card played: one for a coloured card, all four for a wild
+  let dir = prev?.dir ?? next.dir, owed = prev?.pending?.n || 0; // turn direction and cards to draw, as the events go by
+  const lastPlay = evs.findLast((e) => e.k === 'play');
   let under = prev?.top ? { ...prev.top, side: prev.side } : null;
   for (const e of evs) {
     const x = { ...e };
@@ -85,6 +87,15 @@ export function cardFx(prev, next) {
       under = x.card;
       x.more = evs.some((f) => MODE_EVENTS.includes(f.k));
       cur[e.who]--;
+      const v = e.card.v, n = DRAWS[v] || 0;
+      if (v === 'rev' || v === 'r+4') dir = -dir;
+      if (n) owed += n;
+      x.dir = dir;
+      x.n = n;
+      x.owed = owed;
+      x.hit = nextSeat(prev || next, e.who, dir);
+      x.duel = (prev || next).ps.filter((p) => !p.out).length === 2; // with two players a reverse skips the other one
+      if (e === lastPlay) x.col = next.color;
       if (!playsPending++ && x.under) hold.top = x.under;
     } else if (e.k === 'draw' || e.k === 'deal') {
       const targets = e.k === 'deal' ? next.ps.map((p, i) => [i, p.n]) : [[e.who, e.n]];
@@ -98,7 +109,7 @@ export function cardFx(prev, next) {
           if (hold.counts[who] == null) hold.counts[who] = e.k === 'deal' ? 0 : cur[who];
           hold.drawsLeft[who] = (hold.drawsLeft[who] || 0) + n;
         }
-        if (e.k === 'draw') cur[who] += n;
+        if (e.k === 'draw') cur[who] += n, (owed = 0);
       }
     } else if (e.k === 'swap' || e.k === 'pass') {
       const seats = next.ps.map((p, i) => i).filter((i) => !prev?.ps[i]?.out);
@@ -142,13 +153,25 @@ export function cardFx(prev, next) {
   };
 }
 
+const DRAWS = { '+1': 1, '+2': 2, 'w+2': 2, '+4': 4, 'r+4': 4, '+5': 5, '+6': 6, '+10': 10 };
+const SPECIAL = new Set(['skip', 'rev', 'wild', ...Object.keys(DRAWS)]);
+// The next player still in the game, going round in direction d.
+function nextSeat(v, from, d) {
+  const n = v.ps.length;
+  for (let k = 1; k < n; k++) {
+    const i = (((from + d * k) % n) + n) % n;
+    if (!v.ps[i].out) return i;
+  }
+  return from;
+}
+
 /* ---------- Pictures ---------- */
 // Fetch the painted effects when a game starts: they are short, so loading on first use would miss them.
 const asked = new Set();
 function preload(v) {
-  const keys = ['burst', 'crack', 'clash', 'ring_r', 'ring_y', 'ring_g', 'ring_b'];
-  if (v.o?.flip) keys.push('flip', 'skipAll', 'roulette-dk');
-  if (v.o?.nomercy) keys.push('swap', 'pass', 'dump', 'skipAll', 'roulette', 'splash', 'out');
+  const keys = ['burst', 'crack', 'clash', 'ring_r', 'ring_y', 'ring_g', 'ring_b', 'skipAll', 'splash'];
+  if (v.o?.flip) keys.push('flip', 'roulette-dk');
+  if (v.o?.nomercy) keys.push('swap', 'pass', 'dump', 'roulette', 'out');
   for (const k of keys) {
     if (asked.has(k) || reduced.matches) continue;
     const url = getComputedStyle(document.documentElement).getPropertyValue('--art-fx_' + k).match(/url\(["']?(.+?)["']?\)/)?.[1];
@@ -321,7 +344,7 @@ const MODE_EVENTS = ['flip', 'swap', 'pass', 'dump', 'skipAll', 'roulette', 'out
 const drawGap = (x) => Math.min(150, 1000 / Math.max(1, Math.min(x.n || 1, 12)));
 const DUR = {
   deal: (x, v) => dealCount(v) * dealGap(v) + 500,
-  play: (x) => (x.more ? 620 : 470),
+  play: (x) => (SPECIAL.has(x.card.v) ? 1000 : x.more ? 620 : 470),
   draw: (x) => Math.min(x.n || 1, 12) * drawGap(x) + 280,
   call: () => 150,
   caught: () => 650,
@@ -369,10 +392,7 @@ const RUN = {
       el.remove();
       document.querySelectorAll('.fx-snap .now .card').forEach((c) => (c.outerHTML = cardHTML(x.card, '', 'lg' + nightCls(x.card, x.card.side))));
       landGlow(P, x.paint);
-      if (x.card.v === '+6' || x.card.v === '+10') {
-        art('splash', P, Math.min(innerWidth, 460), 1000, x.paint);
-        pop('fx-bang', x.card.v + '!', P, { dur: 1000 });
-      }
+      if (SPECIAL.has(x.card.v)) special(x, v, P, g);
     });
   },
   draw(x, v, g) {
@@ -580,6 +600,120 @@ function landOne(who, id) {
 const bumpCount = (who) =>
   $app.querySelector(`.opp[data-p="${who}"] .cnt`)?.animate([{ transform: 'scale(1.35)', color: 'var(--moon)' }, { transform: 'none' }], { duration: 260 });
 
+// Skip, reverse, draw and wild cards each act out what they do, and to whom.
+function special(x, v, P, g) {
+  const k = x.card.v, tint = x.paint.length > 1 ? '#fff' : `var(--${x.paint[0]})`, mine = x.hit === v.me;
+  const tone = (el, c) => (el.style.setProperty('--tone', c), el);
+  if (k === 'skip' || (k === 'rev' && x.duel)) {
+    if (k === 'skip') art('skipAll', P, Math.min(innerWidth, 330), 800, x.paint);
+    else turnArrows(P, x.dir, tint);
+    // The sign is thrown from the pile and stamps the player who loses the turn.
+    const at = chipBox(x.hit) || seatBox(x.hit), el = document.createElement('div');
+    el.className = 'fx-nope';
+    el.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>';
+    Object.assign(el.style, { left: at.x + 'px', top: at.y + 'px' });
+    layer().append(el);
+    const T = (dx, dy, s, r) => `translate(-50%,-50%) translate(${dx}px,${dy}px) scale(${s}) rotate(${r}deg)`;
+    el.animate(
+      [
+        { transform: T(P.x - at.x, P.y - at.y, 0.3, -200), opacity: 0 },
+        { transform: T(P.x - at.x, P.y - at.y, 1.9, -120), opacity: 1, offset: 0.2, easing: 'cubic-bezier(.6,0,.9,.5)' },
+        { transform: T(0, 0, 0.85, 0), opacity: 1, offset: 0.45 },
+        { transform: T(0, 0, 1, 0), opacity: 1, offset: 0.52 },
+        { transform: T(0, 0, 1, 0), opacity: 1, offset: 0.85 },
+        { transform: T(0, 0, 1.15, 0), opacity: 0 },
+      ],
+      { duration: 1300, fill: 'both' },
+    );
+    setTimeout(() => el.remove(), 1320);
+    later(580, g, () => {
+      jolt(x.hit);
+      pop('fx-bubble bad', mine ? 'Bạn mất lượt!' : 'Mất lượt!', above(x.hit), { dur: 1300 });
+    });
+    return;
+  }
+  if (k === 'rev' || k === 'r+4') {
+    turnArrows(P, x.dir, tint);
+    // Players light up one after another in the new direction.
+    let i = x.who;
+    for (let n = 0; n < v.ps.length; n++, i = nextSeat(v, i, x.dir)) {
+      const seat = i;
+      if (n && seat === x.who) break;
+      later(120 + n * 130, g, () => {
+        const b = chipBox(seat) || seatBox(seat), el = tone(document.createElement('div'), tint);
+        el.className = 'fx-spot';
+        Object.assign(el.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 10 + 'px', height: b.h + 10 + 'px' });
+        layer().append(el);
+        setTimeout(() => el.remove(), 520);
+      });
+    }
+    if (k === 'rev') tone(pop('fx-bang', 'Đảo chiều!', { x: P.x, y: P.y }, { dur: 1100 }), tint);
+  }
+  if (x.n) {
+    const big = x.n >= 4, notes = [x.owed > x.n ? `Cộng dồn ${x.owed} lá` : '', x.card.c === 'w' && x.col ? `Màu ${CN[x.col]}` : ''].filter(Boolean);
+    if (big) art('splash', P, Math.min(innerWidth, 320 + x.n * 14), 1000, x.paint);
+    tone(pop('fx-bang', `+${x.n}!`, P, { dur: 1100, sub: notes.join(' · ') }), tint);
+    // Sparks race to the player who has to draw.
+    const to = seatBox(x.hit);
+    for (let n = 0; n < 9; n++) {
+      const el = tone(document.createElement('div'), `var(--${x.paint[n % x.paint.length]})`), r = 26 - n * 2;
+      el.className = 'fx-spark';
+      Object.assign(el.style, { left: to.x + 'px', top: to.y + 'px', width: r + 'px', height: r + 'px' });
+      layer().append(el);
+      const dx = P.x - to.x, dy = P.y - to.y, bend = 50 * Math.sign(dx || 1);
+      el.animate(
+        [
+          { transform: `translate(-50%,-50%) translate(${dx}px,${dy}px) scale(.4)`, opacity: 0 },
+          { transform: `translate(-50%,-50%) translate(${dx / 2 + bend}px,${dy / 2}px) scale(1.2)`, opacity: 1, offset: 0.5 },
+          { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0.9 },
+        ],
+        { duration: 420, delay: 260 + n * 28, fill: 'both', easing: 'ease-in' },
+      );
+      setTimeout(() => el.remove(), 720 + n * 28);
+    }
+    later(700, g, () => {
+      jolt(x.hit);
+      art('crack', { x: to.x, y: to.y - (mine ? to.h * 0.2 : 0) }, mine ? Math.min(innerWidth, 380) : 130 + x.n * 8, 700, x.paint);
+      pop('fx-bubble bad', mine ? `Bạn bị +${x.owed}!` : `Bị +${x.owed}!`, above(x.hit), { dur: 1400 });
+    });
+  }
+  if (k === 'wild' && x.col) {
+    // The four colours settle into the chosen one.
+    later(420, g, () => {
+      const el = tone(document.createElement('div'), `var(--${x.col})`);
+      el.className = 'fx-wave';
+      Object.assign(el.style, { left: P.x + 'px', top: P.y + 'px' });
+      layer().append(el);
+      setTimeout(() => el.remove(), 900);
+      tone(pop('fx-bang', `Màu ${CN[x.col]}!`, P, { dur: 1200 }), `var(--${x.col})`);
+    });
+  }
+}
+// Two arrows sweeping round the pile the way play now goes (1 is clockwise on screen).
+function turnArrows(P, dir, tint) {
+  const el = document.createElement('div'), d = Math.min(Math.max(P.w, P.h) * 2.1, innerWidth * 0.9);
+  el.className = 'fx-turn';
+  el.innerHTML = '<svg viewBox="0 0 100 100"><g><path d="M14 50A36 36 0 0 1 80 30"/><path class="h" d="M88 41L86 20L69 32Z"/><path d="M86 50A36 36 0 0 1 20 70"/><path class="h" d="M12 59L14 80L31 68Z"/></g></svg>';
+  Object.assign(el.style, { left: P.x + 'px', top: P.y + 'px', width: d + 'px', height: d + 'px' });
+  el.style.setProperty('--tone', tint);
+  layer().append(el);
+  const T = (s, r) => `translate(-50%,-50%) scale(${s * dir},${s}) rotate(${r}deg)`;
+  el.animate(
+    [
+      { transform: T(0.5, -160), opacity: 0 },
+      { transform: T(1.08, 40), opacity: 1, offset: 0.3 },
+      { transform: T(1, 300), opacity: 1, offset: 0.8 },
+      { transform: T(1.15, 380), opacity: 0 },
+    ],
+    { duration: 1150, easing: 'ease-in-out', fill: 'both' },
+  );
+  setTimeout(() => el.remove(), 1170);
+}
+// A player's seat (or your hand) shakes when something hits it.
+function jolt(who) {
+  const el = who === latest?.me ? $app.querySelector('.hand') : $app.querySelector(`.opp[data-p="${who}"]`);
+  el?.animate([0, -9, 8, -6, 4, 0].map((d) => ({ translate: d + 'px 0' })), { duration: 380 });
+}
 // The flash when a card lands: rings of light in the card's own colour, or in all four for a wild.
 function landGlow(P, paint) {
   const wild = paint.length > 1, d = Math.max(P.w, P.h), edge = paint.map((c) => `var(--${c})`).join(' ');
