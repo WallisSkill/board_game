@@ -245,3 +245,10 @@
   .mt-ask{padding:6px 10px}.mt-ask p{font-size:14px;margin-bottom:4px}.mt-ask .ctl :is(.btn,.ghost){min-height:36px;padding:4px 14px;font-size:14px}
   .mt-storepick .mtc{--cw:min(62px,21dvh)}
 }
+
+/* Vera Custer chooses whose skill to borrow */
+.mt-copy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;width:100%;max-height:min(46dvh,340px);overflow-y:auto}
+.mt-copy button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:7px 10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:var(--ink);text-align:left}
+.mt-copy button:hover{background:rgba(255,255,255,.22)}
+.mt-copy :is(svg,img){width:44px;height:44px;border-radius:50%;object-fit:cover}
+.mt-copy small{display:block;font-size:12.5px;line-height:1.3}
