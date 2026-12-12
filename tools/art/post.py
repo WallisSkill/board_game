@@ -256,6 +256,14 @@ def village():
     a, m = arr(c), smooth((335 - R) / 14)[..., None]
     plain = np.array([236, 216, 176]) * (1.02 - .16 * (R / 335)[..., None]) + np.random.default_rng(1).normal(0, 3, (1024, 1024, 1))
     out(a * (1 - m) + plain * m, v + 'compass_cut.png')
+    # the watchman's house is asleep: put its lit windows out
+    h = arr(Image.open('raw/vg/out_home_1_0.75.png').convert('RGB'))
+    warm = ((h[..., 0] > 95) & (h[..., 0] - h[..., 2] > 45)).astype(np.uint8) * 255
+    warm[:548] = 0  # the straw roof is warm too
+    warm[760:] = 0
+    w = arr(Image.fromarray(warm).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(5)))[..., None] / 255
+    grey = h.mean(axis=2, keepdims=True)
+    out(h * (1 - w) + grey * np.array([.22, .26, .42]) * w, v + 'home_dark.png')
     # cloud ring only: drop the sky outside it, centre the ring
     im = Image.open(v + 'cloud_1.png').convert('RGB')
     a = np.clip(arr(im) - 14, 0, None) / 241
