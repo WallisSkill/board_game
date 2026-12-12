@@ -7,12 +7,13 @@
 // only names and numbers in ${}, built inside the function that plays the scene.
 // Painted art: an id listed in public/img/fx/manifest.js replaces the SVG drawing of that piece; the rest stay SVG.
 //   Backdrops (opaque, fill the screen, calm in the middle): night (no moon), dawn (no sun), lynch (gallows),
-//     win_wolf, win_village, win_other (tanner, cult or a draw); cardback (5:7)
+//     win_<side> for a winner with a picture of its own (ghoul, tiger, huli...), else win_wolf, win_village or
+//     win_other; cardback (5:7)
 //   Glows on black (a luminance mask drops the black): moon, sun, claw, shield, splash_heal, smoke_poison, muzzle
 //   Solid pictures on black or transparent (the #wfx-key filter drops only the black and keeps deep colours):
 //     candle (beside the dead) and one emblem per rarer role effect: white (white wolf), water (holy water),
-//     silence (talisman), lovers (heart), cult (sigil), bear (growling head), jail, refuge, trap, gorge, infect,
-//     ghoul, tiger, stab, dream (these nine still use the role icon)
+//     silence (talisman), lovers (heart), cult (sigil), bear (growling head). The other ids are the keys of ART
+//     in fx-ws-scenes.js and fx-ws-village.js, where the pictures of the village roles are explained
 import { t } from './i18n.js';
 import { icon } from './art.js';
 import { FX_IMG } from './img/fx/manifest.js';
@@ -254,12 +255,12 @@ function win(v, e) {
   const wolf = kind === 'wolf';
   const [title, sub] = v.winner ? endTitle(v) : wolf ? [t('Phe Ma sói thắng'), t('Sói đã áp đảo cả làng.')] : [t('Dân làng thắng'), t('Mọi mối nguy đã bị diệt trừ.')];
   const confetti = kind !== 'village' ? '' : `<div class="wfx-conf">${Array.from({ length: 36 }, (_, k) => `<i style="left:${rnd(0, 100).toFixed(1)}%;background:${['#ffd166', '#ff7a59', '#46d39a', '#8fb3ff', '#fbefe6'][k % 5]}"></i>`).join('')}</div>`;
-  const back = 'win_' + kind;
+  const own = has('win_' + e.side), back = 'win_' + (own ? e.side : kind);
   const claws = `<div class="wfx-slash">${clawArt(slashes('0 0 400 300', ['M40 20L240 290', 'M120 10L320 280', 'M200 20L380 260']))}</div>`;
   const art = {
     wolf: (has(back) ? '' : `<div class="wfx-wolf">${icon(e.side)}</div>`) + claws,
     village: has(back) ? '' : `<div class="wfx-sun">${pic('sun') || SUN}</div><div class="wfx-houses">${icon('villager').repeat(3)}</div>`,
-    other: `<div class="wfx-wolf">${(e.side === 'cult' && pic('cult')) || icon(e.side)}</div>`,
+    other: own ? '' : `<div class="wfx-wolf">${(e.side === 'cult' && pic('cult')) || icon(e.side)}</div>`, // its own backdrop shows the winner
   }[kind];
   return stage(`win ${kind}${has(back) ? ' img' : ''}`, `<div class="wfx-bgimg" style="${bgimg(back, 'rgba(0,0,0,.2),rgba(0,0,0,.5)')}"></div>${confetti}<div class="wfx-col">${art}<h2 class="wfx-big">${title}</h2><p class="wfx-sub">${sub}</p></div>`, async (st, q, qa) => {
     A(st, [{ opacity: 0 }, { opacity: 1 }], 500);

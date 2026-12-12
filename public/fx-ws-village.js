@@ -1,14 +1,17 @@
 // Ma Sói animations for the village-folklore roles (bodyguard, jailer, ghoul, tiger, crier...).
 // Same rules as fx-ws-scenes.js, whose toolkit T it uses: one scene per event k, each ending on a frame that
 // tells the result by itself, captions built when the scene plays as one whole sentence.
-// Painted art replaces a drawing when its id exists in public/img/fx/manifest.js: the keys of ART below.
+// Painted art replaces a drawing when its id exists in public/img/fx/manifest.js: the keys of ART below. Nine more:
+//   refuge, dream and stab (blade pointing down left) stand in for temple, cloud and dagger; trap (open jaws) and
+//   jail (bars) replace drawings made in code; gorge (lunging wolf), infect (bite mark), ghoul (grasping hand) and
+//   tiger (claw marks) are added to their scenes.
 import { t } from './i18n.js';
 import { ROLES } from './ws-roles.js';
 
 const svg = (body, vb = '0 0 100 100') => `<svg class="mx-s" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 const ART = {
-  ghoul: svg('<g fill="none" stroke="#7dff9a" stroke-width="5" stroke-linecap="round" opacity=".9"><path d="M38 52c-10 14 6 20-4 42M50 54c4 14-8 22 2 42M62 52c10 12-4 22 6 38"/></g><path d="M24 34C24 12 36 4 50 4s26 8 26 30c0 16-10 26-26 26S24 50 24 34z" fill="#d7f5d9"/><path d="M22 36C16 10 34 0 50 0s36 8 28 40c-4-12-8-18-12-22-10 6-28 4-36 0-4 6-6 10-8 18z" fill="#12241a"/><path d="M34 34l12 4-11 5zM66 34l-12 4 11 5z" fill="#e5383b"/><path d="M40 50h20l-4 6-3-4-3 5-3-5-3 4z" fill="#3a0008"/>'),
-  tiger: svg('<circle cx="22" cy="24" r="13" fill="#e08a2a"/><circle cx="78" cy="24" r="13" fill="#e08a2a"/><circle cx="50" cy="52" r="40" fill="#f2a03d"/><path d="M50 12l-5 14h10zM30 18l6 12M70 18l-6 12M12 46l16 4M12 60l16-2M88 46l-16 4M88 60l-16-2" stroke="#2a140a" stroke-width="6" stroke-linecap="round" fill="#2a140a"/><ellipse cx="50" cy="68" rx="22" ry="16" fill="#fbefe6"/><path d="M42 58h16l-8 9z" fill="#2a140a"/><path d="M34 74h32l-4 14-5-8-7 9-7-9-5 8z" fill="#8f1020"/><path d="M36 74l5 10 4-10zM64 74l-5 10-4-10z" fill="#fff"/><path d="M26 42l14 5-13 6zM74 42l-14 5 13 6z" fill="#fff3a0"/><circle cx="33" cy="47" r="3"/><circle cx="67" cy="47" r="3"/>'),
+  ghoul_head: svg('<g fill="none" stroke="#7dff9a" stroke-width="5" stroke-linecap="round" opacity=".9"><path d="M38 52c-10 14 6 20-4 42M50 54c4 14-8 22 2 42M62 52c10 12-4 22 6 38"/></g><path d="M24 34C24 12 36 4 50 4s26 8 26 30c0 16-10 26-26 26S24 50 24 34z" fill="#d7f5d9"/><path d="M22 36C16 10 34 0 50 0s36 8 28 40c-4-12-8-18-12-22-10 6-28 4-36 0-4 6-6 10-8 18z" fill="#12241a"/><path d="M34 34l12 4-11 5zM66 34l-12 4 11 5z" fill="#e5383b"/><path d="M40 50h20l-4 6-3-4-3 5-3-5-3 4z" fill="#3a0008"/>'),
+  tiger_head: svg('<circle cx="22" cy="24" r="13" fill="#e08a2a"/><circle cx="78" cy="24" r="13" fill="#e08a2a"/><circle cx="50" cy="52" r="40" fill="#f2a03d"/><path d="M50 12l-5 14h10zM30 18l6 12M70 18l-6 12M12 46l16 4M12 60l16-2M88 46l-16 4M88 60l-16-2" stroke="#2a140a" stroke-width="6" stroke-linecap="round" fill="#2a140a"/><ellipse cx="50" cy="68" rx="22" ry="16" fill="#fbefe6"/><path d="M42 58h16l-8 9z" fill="#2a140a"/><path d="M34 74h32l-4 14-5-8-7 9-7-9-5 8z" fill="#8f1020"/><path d="M36 74l5 10 4-10zM64 74l-5 10-4-10z" fill="#fff"/><path d="M26 42l14 5-13 6zM74 42l-14 5 13 6z" fill="#fff3a0"/><circle cx="33" cy="47" r="3"/><circle cx="67" cy="47" r="3"/>'),
   spear: svg('<path d="M47 24h6v74h-6z" fill="#8a5a3a"/><path d="M50 0l11 22-11 10-11-10z" fill="#dfe7f2" stroke="#8d99ae" stroke-width="2"/><path d="M42 30h16l4 12-6-3-6 5-6-5-6 3z" fill="#c8442f"/>'),
   eye: svg('<path d="M2 50C18 22 32 14 50 14s32 8 48 36C82 78 68 86 50 86S18 78 2 50z" fill="#f4ecd2" stroke="#b5892a" stroke-width="4"/><circle cx="50" cy="50" r="24" fill="#2f7fe0"/><circle cx="50" cy="50" r="11" fill="#0b1130"/><path d="M50 26v-8M50 82v-8M26 50h-8M82 50h-8" stroke="#8fd3ff" stroke-width="3"/><circle cx="42" cy="41" r="5" fill="#fff"/>'),
   sticks: svg('<g stroke="#f2d9a0" stroke-width="5" stroke-linecap="round"><path d="M34 44L24 10M42 44L38 6M58 44L62 8M66 44L78 12"/></g><path d="M24 40h52l-6 54H30z" fill="#b3452a"/><path d="M24 40h52l-1 8H25z" fill="#e2a83a"/><circle cx="50" cy="70" r="11" fill="none" stroke="#ffd166" stroke-width="4"/>'),
@@ -40,6 +43,7 @@ const CSS = `
 .mx-full{inset:-8% -14%}
 .mx-under{left:-16%;width:132%;bottom:-34%;aspect-ratio:1}
 .mx-hall{left:-62%;width:224%;bottom:-6%;aspect-ratio:1;z-index:-1}.mx .wfx-hold:has(>.mx-hall){isolation:isolate;margin-top:22%}
+.mx-lock{inset:-9% -24% -5%}.mx-grab{left:-12%;width:124%;bottom:-16%;aspect-ratio:1}.mx-rip{inset:-6% -14%}.mx-tilt{width:100%;height:100%;rotate:-45deg}
 .mx-tiger{left:50%;top:50%;width:min(86vw,420px);height:min(86vw,420px);margin:calc(min(86vw,420px)/-2)}
 /* jail bars, over one card or over the whole screen */
 .mx-bars{position:absolute;inset:-6% -8%;display:flex;justify-content:space-around;border:8px solid #4a5468;border-radius:10px;background:rgba(6,8,20,.25);box-shadow:0 6px 18px rgba(0,0,0,.6)}
@@ -70,22 +74,23 @@ const CSS = `
 .mx-tails .mx-s{height:100%}
 .mx-knock{position:relative;width:min(46vw,200px);aspect-ratio:1}.mx-knock .mx-mal{position:absolute;right:-34%;top:-34%;width:62%;aspect-ratio:1;transform-origin:60% 100%}
 .mx-wave{position:absolute;left:50%;top:56%;width:130px;height:130px;margin:-65px;border-radius:50%;border:5px solid #ffd166;opacity:0}
-:is(.mx-house,.mx-dish,.mx-knock,.mx-cup,.mx-tails,.mx-count) .wfx-pic{-webkit-mask:none;mask:none;filter:url(#wfx-key)}
+:is(.mx-jt,.mx-house,.mx-dish,.mx-knock,.mx-cup,.mx-tails,.mx-count) .wfx-pic{-webkit-mask:none;mask:none;filter:url(#wfx-key)}
 .mx-dish{position:relative;width:min(52vw,220px);aspect-ratio:1}.mx-dish .mx-lidbowl{position:absolute;inset:6% 8% auto;aspect-ratio:1}
 `;
 
 export function villageScenes(K, T) {
-  const { A, W, hold, fadeIn, pic, rnd, TEETH, BURST, ROPE } = K;
+  const { A, W, hold, fadeIn, pic, has, rnd, TEETH, BURST, ROPE } = K;
   const { b, names, one, face, row, scene, glow, shake, pop, slam, fall, uncover, dropRope, ropeAway, hide, OWN } = T;
-  const art = (id, cls = '') => `<div class="mx-art ${cls}">${pic(id) || ART[id]}</div>`;
+  const art = (id, cls = '', alt = '') => `<div class="mx-art ${cls}">${pic(id) || pic(alt) || ART[id]}</div>`;
+  const extra = (id, cls) => (has(id) ? `<div class="mx-art ${cls}">${pic(id)}</div>` : ''); // painted only
   const swing = (el, deg = 14, ms = 1500) => A(el, [0, deg, -deg * 0.8, deg * 0.5, -deg * 0.3, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: ms, easing: 'ease-in-out' });
   const grey = (el) => A(el, [{ filter: 'none' }, { filter: 'grayscale(.85) brightness(.7)' }], 500);
   const puffs = (n, rgb) => Array.from({ length: n }, () => `<i class="mx-puff" style="left:${rnd(5, 85).toFixed(0)}%;top:${rnd(10, 85).toFixed(0)}%;background:radial-gradient(circle,rgba(${rgb},.75),transparent 68%)"></i>`).join('');
   const drift = (els) => els.forEach((el, k) => A(el, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.3)', opacity: 1, offset: 0.5 }, { transform: 'scale(1.9) translateY(-14px)', opacity: 0.55 }], { duration: 1500, delay: k * 70 }));
-  const bars = '<div class="mx-bars">' + '<i></i>'.repeat(5) + '</div>';
+  const bars = () => extra('jail', 'mx-lock') || '<div class="mx-bars">' + '<i></i>'.repeat(5) + '</div>';
   const drop = (el, ms = 420) => A(el, [{ transform: 'translateY(-80vh)' }, { transform: 'translateY(0)', offset: 0.7 }, { transform: 'translateY(-10px)', offset: 0.84 }, { transform: 'none' }], { duration: ms, easing: 'ease-in' });
   // The communal house comes down around somebody; the village and the sexton see the same picture.
-  const shelter = (v, e, cap) => scene('', one(v, e.i, art('temple', 'mx-hall')), cap, async (st, q) => {
+  const shelter = (v, e, cap) => scene('', one(v, e.i, art('temple', 'mx-hall', 'refuge')), cap, async (st, q) => {
     await fadeIn(q('.wfx-card'), 300);
     await A(q('.mx-hall'), [{ transform: 'translateY(40vh) scale(.8)', opacity: 0 }, { transform: 'translateY(-8px)', opacity: 1, offset: 0.8 }, { transform: 'none', opacity: 1 }], 700);
     A(q('.wfx-card'), [{ transform: 'none' }, { transform: 'translateY(19%) scale(.6)' }], 500);
@@ -93,7 +98,7 @@ export function villageScenes(K, T) {
     await fadeIn(q('.wfx-cap'), 400);
     await hold(1500);
   });
-  const cloudOver = (v, e, cap, out) => scene('', `<div class="mx-bubble">${art('cloud')}${one(v, e.i)}</div>`, cap, async (st, q) => {
+  const cloudOver = (v, e, cap, out) => scene('', `<div class="mx-bubble">${art('cloud', '', 'dream')}${one(v, e.i)}</div>`, cap, async (st, q) => {
     A(q('.wfx-hold'), [{ opacity: 0 }, { opacity: 0 }], 10);
     await A(q('.mx-bubble>.mx-art'), [{ transform: `translateY(${out ? -40 : 46}vh) scale(.3)`, opacity: 0 }, { transform: 'none', opacity: 0.95 }], { duration: 1100, easing: 'ease-in-out' });
     await A(q('.wfx-hold'), [{ opacity: 0, filter: 'blur(10px)' }, { opacity: 1, filter: 'blur(0)' }], 800);
@@ -127,9 +132,9 @@ export function villageScenes(K, T) {
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1700);
     }),
-    jail: (v, e) => scene('', one(v, e.i, bars), t`${b(v, e.i)} bị nhốt tới sáng`, async (st, q) => {
+    jail: (v, e) => scene('', one(v, e.i, bars()), t`${b(v, e.i)} bị nhốt tới sáng`, async (st, q) => {
       await fadeIn(q('.wfx-card'), 300);
-      await drop(q('.mx-bars'));
+      await drop(q('.mx-bars,.mx-lock'));
       shake(q('.wfx-hold'), 5, 260);
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1500);
@@ -187,10 +192,11 @@ export function villageScenes(K, T) {
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1900);
     }),
-    trap: (v, e) => scene('', `${one(v, e.i)}<div class="mx-tr"><div class="mx-jt">${half(true)}</div></div>`, t`Bẫy đã đặt trước nhà ${b(v, e.i)}`, async (st, q) => {
+    trap: (v, e) => scene('', `${one(v, e.i)}<div class="mx-tr"><div class="mx-jt">${pic('trap') || half(true)}</div></div>`, t`Bẫy đã đặt trước nhà ${b(v, e.i)}`, async (st, q) => {
       fadeIn(q('.wfx-card'), 300);
       await A(q('.mx-tr'), [{ transform: 'translateY(30vh)', opacity: 0 }, { transform: 'none', opacity: 1 }], 500);
-      await A(q('.mx-jt'), [{ transform: 'perspective(500px) rotateX(0)' }, { transform: 'perspective(500px) rotateX(-52deg)' }], { duration: 700, easing: 'ease-in-out' });
+      if (has('trap')) await A(q('.mx-jt'), [{ transform: 'scaleY(.35)' }, { transform: 'scaleY(1.12)', offset: 0.7 }, { transform: 'none' }], 600); // painted open already
+      else await A(q('.mx-jt'), [{ transform: 'perspective(500px) rotateX(0)' }, { transform: 'perspective(500px) rotateX(-52deg)' }], { duration: 700, easing: 'ease-in-out' });
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1400);
     }),
@@ -255,8 +261,9 @@ export function villageScenes(K, T) {
     }),
 
     /* ----- Wolves and things in the dark ----- */
-    gorge: (v, e) => scene('', one(v, e.i, `<div class="wfx-jaw up">${TEETH(false)}</div><div class="wfx-jaw dn">${TEETH(true)}</div>`), t`Bạn cắn thêm ${b(v, e.i)}`, async (st, q) => {
+    gorge: (v, e) => scene('', one(v, e.i, `<div class="wfx-jaw up">${TEETH(false)}</div><div class="wfx-jaw dn">${TEETH(true)}</div>${extra('gorge', 'mx-over mx-lunge')}`), t`Bạn cắn thêm ${b(v, e.i)}`, async (st, q) => {
       await fadeIn(q('.wfx-card'), 300);
+      if (q('.mx-lunge')) await A(q('.mx-lunge'), [{ transform: 'translateY(-40vh) scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.55 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 800, easing: 'ease-in' });
       const snap = (s) => [0, 1, 2].flatMap((k) => [{ transform: `translateY(${s * 120}%)`, opacity: k ? 1 : 0, offset: k / 3 }, { transform: 'translateY(0)', opacity: 1, offset: k / 3 + 0.2 }]).concat({ transform: `translateY(${s * 130}%)`, opacity: 0 });
       A(q('.wfx-jaw.up'), snap(-1), 1300);
       A(q('.wfx-jaw.dn'), snap(1), 1300);
@@ -268,24 +275,28 @@ export function villageScenes(K, T) {
       await fadeIn(q('.wfx-cap'), 400, 200);
       await hold(1500);
     }),
-    infect: (v, e) => scene('', one(v, e.i, `<div class="mx-venom"></div>${[30, 46, 62].map((x) => `<i class="mx-drop" style="left:${x}%"></i>`).join('')}${art('fang2', 'mx-float')}`), t`Nọc sói ngấm vào ${b(v, e.i)}`, async (st, q, qa) => {
+    infect: (v, e) => scene('', one(v, e.i, `<div class="mx-venom"></div>${[30, 46, 62].map((x) => `<i class="mx-drop" style="left:${x}%"></i>`).join('')}${extra('infect', 'mx-over mx-mark')}${art('fang2', 'mx-float')}`), t`Nọc sói ngấm vào ${b(v, e.i)}`, async (st, q, qa) => {
       hide(q('.mx-venom'));
+      if (q('.mx-mark')) hide(q('.mx-mark'));
       qa('.mx-drop').forEach(hide);
       fadeIn(q('.wfx-card'), 300);
       await A(q('.mx-float'), [{ transform: 'translateY(-50vh)', opacity: 0 }, { transform: 'none', opacity: 1 }], 500);
       await Promise.all(qa('.mx-drop').map((el, k) => A(el, [{ transform: 'translateY(0) scale(.4)', opacity: 0 }, { transform: 'translateY(10px)', opacity: 1, offset: 0.3 }, { transform: 'translateY(120px)', opacity: 0 }], { duration: 650, delay: k * 200, easing: 'ease-in' })));
       A(q('.mx-venom'), [{ opacity: 0, clipPath: 'circle(0% at 50% 20%)' }, { opacity: 1, clipPath: 'circle(110% at 50% 20%)' }], 1000);
+      if (q('.mx-mark')) slam(q('.mx-mark'), 450);
       await shake(q('.wfx-card'), 4, 700);
       glow(q('.wfx-card'), '255,50,80');
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1600);
     }),
     // The head that flies at night with its entrails trailing.
-    ghoul: (v, e) => scene('', one(v, e.i, `<div class="mx-green"></div>${art('ghoul', 'mx-float')}`), t`Ma lai rút ruột ${b(v, e.i)}: cuối ngày mai sẽ gục`, async (st, q) => {
+    ghoul: (v, e) => scene('', one(v, e.i, `<div class="mx-green"></div>${extra('ghoul', 'mx-grab')}${art('ghoul_head', 'mx-float')}`), t`Ma lai rút ruột ${b(v, e.i)}: cuối ngày mai sẽ gục`, async (st, q) => {
       hide(q('.mx-green'));
+      if (q('.mx-grab')) hide(q('.mx-grab'));
       fadeIn(q('.wfx-card'), 300);
       await A(q('.mx-float'), [{ transform: 'translate(-50vw,-30vh) rotate(-20deg) scale(.6)', opacity: 0 }, { transform: 'translate(30vw,-16vh) rotate(16deg) scale(.8)', opacity: 1, offset: 0.45 }, { transform: 'translate(-10vw,-8vh) rotate(-8deg)', offset: 0.75 }, { transform: 'none', opacity: 1 }], { duration: 1600, easing: 'ease-in-out' });
       A(q('.mx-green'), [{ opacity: 0 }, { opacity: 1 }], 700);
+      if (q('.mx-grab')) A(q('.mx-grab'), [{ transform: 'translateY(90%) rotate(14deg)', opacity: 0 }, { transform: 'translateY(-8%)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], 600);
       await shake(q('.wfx-card'), 4, 600);
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1600);
@@ -297,7 +308,7 @@ export function villageScenes(K, T) {
       await hold(1800);
     }),
     // The victim of the ghouls and the mauled wrestler learn how long they have left.
-    gutted: (v) => scene('', `<div class="wfx-hold">${OWN(v)}<div class="mx-green"></div>${art('ghoul', 'mx-float')}</div>`, t('Ma lai đã ghé nhà bạn: trời tối là bạn gục'), async (st, q) => {
+    gutted: (v) => scene('', `<div class="wfx-hold">${OWN(v)}<div class="mx-green"></div>${art('ghoul_head', 'mx-float')}</div>`, t('Ma lai đã ghé nhà bạn: trời tối là bạn gục'), async (st, q) => {
       await fadeIn(q('.wfx-card'), 300);
       A(q('.mx-green'), [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.6, offset: 0.7 }, { opacity: 1 }], 1400);
       await A(q('.mx-float'), [{ transform: 'none', opacity: 1 }, { transform: 'translate(14px,-18px) rotate(10deg)', opacity: 1, offset: 0.4 }, { transform: 'translate(0,-10vh) scale(.9)', opacity: 0.35 }], 1400);
@@ -314,15 +325,17 @@ export function villageScenes(K, T) {
       await fadeIn(q('.wfx-cap'), 400);
       await hold(2000);
     }),
-    tiger: (v, e) => scene('', `${one(v, e.i)}`, t`Bạn vồ lấy ${b(v, e.i)}`, async (st, q) => {
+    tiger: (v, e) => scene('', one(v, e.i, extra('tiger', 'mx-rip')), t`Bạn vồ lấy ${b(v, e.i)}`, async (st, q) => {
+      if (q('.mx-rip')) hide(q('.mx-rip'));
       await fadeIn(q('.wfx-card'), 300);
       await A(q('.mx-tiger'), [{ transform: 'scale(.12)', opacity: 0, filter: 'brightness(0)' }, { transform: 'scale(.3)', opacity: 1, filter: 'brightness(.3)', offset: 0.55 }, { transform: 'scale(1.15)', opacity: 1, filter: 'brightness(1)' }], { duration: 1000, easing: 'ease-in' });
       shake(st, 12, 420);
+      if (q('.mx-rip')) A(q('.mx-rip'), [{ clipPath: 'inset(0 0 100% 0)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1 }], { duration: 300, easing: 'ease-in' });
       A(q('.wfx-card'), [{ transform: 'none', filter: 'none' }, { transform: 'translateY(16px) rotate(-9deg)', filter: 'grayscale(.6) brightness(.8)' }], 400);
       await A(q('.mx-tiger'), [{ transform: 'scale(1.15)', opacity: 1 }, { transform: 'translateY(-34%) scale(.5)', opacity: 1 }], 500);
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1600);
-    }, art('tiger', 'mx-tiger')),
+    }, art('tiger_head', 'mx-tiger')),
     sick: (v, e) => scene('', one(v, e.i, puffs(9, '150,200,60')), t('Con mồi mang dịch: đêm mai cả bầy không đi săn được'), async (st, q, qa) => {
       await fadeIn(q('.wfx-card'), 300);
       drift(qa('.mx-puff'));
@@ -384,7 +397,7 @@ export function villageScenes(K, T) {
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1700);
     }),
-    stab: (v, e) => scene('', one(v, e.i, art('dagger', 'mx-over')), t`Nhát dao đã nhắm vào ${b(v, e.i)}`, async (st, q) => {
+    stab: (v, e) => scene('', one(v, e.i, has('stab') && !has('dagger') ? `<div class="mx-art mx-over"><div class="mx-tilt">${pic('stab')}</div></div>` : art('dagger', 'mx-over')), t`Nhát dao đã nhắm vào ${b(v, e.i)}`, async (st, q) => {
       await fadeIn(q('.wfx-card'), 300);
       await A(q('.mx-over'), [{ transform: 'translate(54vw,-40vh) rotate(800deg) scale(.7)', opacity: 0 }, { transform: 'translate(36vw,-26vh) rotate(560deg) scale(.7)', opacity: 1, offset: 0.3 }, { transform: 'translate(22%,-34%) rotate(24deg) scale(.8)', opacity: 1 }], { duration: 750, easing: 'ease-in' });
       shake(q('.wfx-hold'), 8, 320);
