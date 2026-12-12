@@ -12,9 +12,13 @@
   .stacked :is(.mt-ctl,.mm-ctl){bottom:calc(var(--hh) + 8px)}
   .stacked :is(.mt-ask,.mm-ask,.dm-ask,.dm-help){bottom:calc(var(--hh) + 10px)}
 }
+/* The names of those you can aim at, as buttons beside "Cancel". */
+.aims{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.aims .btn{flex:1 1 auto;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Sideways the rows reach further up: what lies on the table moves beside itself instead of below. */
 @media (max-height:560px) and (orientation:landscape){
   .stacked :is(.mt-ask,.mm-ask){bottom:calc(var(--hh) + 4px)}
   .stacked .cm-table :is(.deck,.now){grid-auto-flow:column;align-items:center}
   .stacked .cm-table .center{top:47%}
+  .mt-ctl .aims:has(:nth-child(3)){display:none} /* more would cover a seat, and the seats glow */
 }
