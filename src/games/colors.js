@@ -1,11 +1,11 @@
-// Xếp Màu: shedding card game matched by colour or value. Server-authoritative; bots fill empty seats.
+// UNO: shedding card game matched by colour or value. Server-authoritative; bots fill empty seats.
 // Options: stacking draw cards, challenging a wild draw, and catching a player who forgot to call their last card.
-// Modes (at most one): "Hai mặt" (double-sided deck that flips over) and "Không khoan nhượng"
+// Modes (at most one): "UNO Flip!" (double-sided deck that flips over) and "UNO No Mercy"
 // (harsher deck, stacking always on, 7-0 rule, draw until playable, knocked out at 25 cards).
 import { SIDE_COLS, CHALLENGEABLE, HUNT, isWild, drawN, colName, faceName, valName, buildDeck } from './colors-decks.js';
 import { m, loc, fail } from '../../public/i18n.js';
 
-export const title = 'Xếp Màu';
+export const title = 'UNO';
 export const minPlayers = 1;
 export const maxPlayers = 8;
 export const allowBots = true;
@@ -13,7 +13,7 @@ export const allowBots = true;
 const BOTS = Object.values(loc(['Mèo Mun', 'Bác Gấu', 'Cú Đêm', 'Cáo Lửa', 'Rùa Già']));
 const BOT_DELAY = 1100;
 const CATCH_WINDOW = 2200; // ms a forgotten call stays catchable before a bot moves on
-export const MERCY_LIMIT = 25; // "Không khoan nhượng": holding this many cards knocks you out
+export const MERCY_LIMIT = 25; // "UNO No Mercy": holding this many cards knocks you out
 
 export function defaults() {
   return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, noWildLast: true, flip: false, nomercy: false };
@@ -32,7 +32,7 @@ export function cleanOpts(o) {
     nomercy: b(o.nomercy, false) && !flip, // the two modes do not combine
   };
 }
-// Which toggles a mode overrides: "Không khoan nhượng" always stacks and has no challenge.
+// Which toggles a mode overrides: "UNO No Mercy" always stacks and has no challenge.
 const stackOn = (g) => g.o.stack || g.o.nomercy;
 const challengeOn = (g) => g.o.challenge && !g.o.nomercy;
 
@@ -126,7 +126,7 @@ function endTurn(g, k = 1) {
   g.said = false;
 }
 
-// "Hai mặt": every card in the game turns over. The draw pile and the discard pile are turned
+// "UNO Flip!": every card in the game turns over. The draw pile and the discard pile are turned
 // upside down; the flip card just played stays on top, now showing its other face (also a flip).
 function flipAll(g, pi) {
   const turnOver = (c) => {
@@ -149,7 +149,7 @@ function flipAll(g, pi) {
   fx(g, { k: 'flip', who: pi, side: g.side });
 }
 
-// Wild "Săn màu" / "Vòng quay màu": the next player draws until the chosen colour turns up, then loses the turn.
+// Wild "Wild Draw Color" / "Wild Color Roulette": the next player draws until the chosen colour turns up, then loses the turn.
 function hunt(g, pi, col) {
   const vi = nextIdx(g);
   const V = g.ps[vi];
@@ -169,7 +169,7 @@ function hunt(g, pi, col) {
   return hit ? m`${V.name} rút ${n} lá mới gặp màu ${colName(col)} và mất lượt` : m`${V.name} rút ${n} lá và mất lượt`;
 }
 
-// 0 in "Không khoan nhượng": every hand moves one seat along the direction of play.
+// 0 in "UNO No Mercy": every hand moves one seat along the direction of play.
 function passHands(g, pi) {
   const seats = [];
   let j = pi;
@@ -195,7 +195,7 @@ function play(g, pi, hi, col, target) {
   fx(g, { k: 'play', who: pi, card: face(c) });
   let note = m`${p.name} đánh ${faceName(c, wild ? g.color : null)}`; // grows into one sentence, each step wrapping the last
   if (c.v === 'dump') {
-    // Discard every other card of that colour too, under the Xả màu card.
+    // Discard every other card of that colour too, under the Discard All card.
     const same = p.hand.filter((x) => x.c === c.c);
     if (same.length) {
       p.hand = p.hand.filter((x) => x.c !== c.c);
@@ -215,14 +215,14 @@ function play(g, pi, hi, col, target) {
   }
   if (p.hand.length === 1) {
     if (g.said || (p.bot && Math.random() < 0.88)) {
-      note = m`${note}, hô "Báo 1 lá!"`;
+      note = m`${note}, hô "UNO!"`;
       fx(g, { k: 'call', who: pi });
     } else if (g.o.catchCall) {
       g.vuln = pi;
       g.vulnAt = Date.now();
     } else {
       draw(g, p, 2);
-      note = m`${note} nhưng quên báo, phạt rút 2`;
+      note = m`${note} nhưng quên hô UNO, phạt rút 2`;
       fx(g, { k: 'draw', who: pi, n: 2 });
     }
   }
@@ -237,7 +237,7 @@ function play(g, pi, hi, col, target) {
     if (alive(g) === 2) k = 2;
   } else if (c.v === 'flip') {
     flipAll(g, pi);
-    note = m`${note}. Cả ván lật sang ${g.side === 'D' ? m('Mặt Đêm') : m('Mặt Ngày')}, màu ${colName(g.color)}`;
+    note = m`${note}. Cả ván lật sang ${g.side === 'D' ? m('Mặt Tối') : m('Mặt Sáng')}, màu ${colName(g.color)}`;
   } else if (g.o.nomercy && c.v === '7') {
     const T = g.ps[target];
     [p.hand, T.hand] = [T.hand, p.hand];
@@ -302,11 +302,11 @@ function catchCall(g, by) {
   draw(g, p, 2);
   fx(g, { k: 'caught', who: v, by });
   fx(g, { k: 'draw', who: v, n: 2 });
-  g.msg = m`${g.ps[by].name} bắt lỗi ${p.name} quên báo 1 lá! ${p.name} rút 2.`;
+  g.msg = m`${g.ps[by].name} bắt lỗi ${p.name} quên hô UNO! ${p.name} rút 2.`;
   g.vuln = null;
 }
 
-// Draw on your turn: one card, or in "Không khoan nhượng" until a playable card turns up.
+// Draw on your turn: one card, or in "UNO No Mercy" until a playable card turns up.
 function drawTurn(g, me) {
   const P = g.ps[me];
   let n = 0, got = null;
@@ -399,7 +399,7 @@ function doAct(g, pid, a) {
   if (a.k === 'say') {
     if (g.vuln === me) {
       g.vuln = null;
-      g.msg = m`${P.name} kịp hô "Báo 1 lá!"`;
+      g.msg = m`${P.name} kịp hô "UNO!"`;
       fx(g, { k: 'call', who: me });
       return;
     }
@@ -414,7 +414,7 @@ function doAct(g, pid, a) {
       const c = P.hand[a.i];
       if (!c) return;
       if (g.drawn != null && c.id !== g.drawn) fail('Chỉ được đánh lá vừa rút, hoặc bỏ lượt.');
-      if (wildLast(g, c, P)) fail('Không được kết thúc bằng lá Đổi màu. Hãy rút bài.');
+      if (wildLast(g, c, P)) fail('Không được kết thúc bằng lá Wild. Hãy rút bài.');
       if (!canPlay(g, c, P)) fail(whyNot(g));
       if (isWild(c) && !cols(g).includes(a.col)) fail('Hãy chọn màu.');
       let target;
@@ -541,7 +541,7 @@ function bestColor(g, p, skip) {
   return Object.keys(n).sort((a, b) => n[b] - n[a] || Math.random() - 0.5)[0];
 }
 
-// The other face of a card, as opponents see it in "Hai mặt".
+// The other face of a card, as opponents see it in "UNO Flip!".
 const backFace = (c) => ({ c: c.b.c, v: c.b.v });
 
 export function view(g, pid) {
@@ -552,7 +552,7 @@ export function view(g, pid) {
     phase: g.phase,
     me,
     o: g.o,
-    // In "Hai mặt" everyone sees the turned-down faces of the others' hands (sorted, so the order
+    // In "UNO Flip!" everyone sees the turned-down faces of the others' hands (sorted, so the order
     // gives nothing away), but never their own.
     ps: g.ps.map((p, i) => ({ name: p.name, bot: p.bot, n: p.hand.length, out: !!p.out, ...(g.o.flip && i !== me ? { back: sortHand(p.hand.map(backFace)) } : {}) })),
     hand: P ? P.hand.map(face) : [],

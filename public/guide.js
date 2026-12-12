@@ -51,9 +51,9 @@ let open = null;
 
 /* ---------- Pictures ---------- */
 // data-pic on a list item or paragraph names what to show beside it, separated by spaces:
-//   r.skip, w.+4, t.flip            an Xếp Màu card: colour and value (night colours get the night face)
-//   card:shot, char:ba-rau, role:…  a Bụi Đỏ card, character, role, event or item
-//   label:tin, spook:chill, cat:mun, move:pounce  a Mèo Mìn card, ghost card, cat (cat:ma is a ghost) or duel move
+//   r.skip, w.+4, t.flip            a UNO card: colour and value (night colours get the night face)
+//   card:shot, char:ba-rau, role:…  a BANG! card, character, role, event or item
+//   label:tin, spook:chill, cat:mun, move:pounce  a Mèo Nổ card, ghost card, cat (cat:ma is a ghost) or duel move
 const KINDS = { card: (k) => cardFace({ k, r: 2, s: 's' }), char: portrait, role: roleIcon, event: evIcon, item: itemIcon,
   label: (k) => labelFace({ k }), spook: (k) => ghostCard({ k }), cat: (k) => (k === 'ma' ? ghostFace() : catFace(k)), move: moveIcon };
 function picture(id) {

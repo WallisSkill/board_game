@@ -1,4 +1,4 @@
-// Card animations for Xếp Màu. The server keeps a short event list in view.fx ({seq, k, who, ...});
+// Card animations for UNO. The server keeps a short event list in view.fx ({seq, k, who, ...});
 // each event plays once. Flying cards, bubbles and banners live in a fixed overlay so re-rendering #app
 // never cuts them off. While a card is in flight the rendered page is "held" one step behind (old top
 // card on the pile, old count on a chip, freshly drawn cards hidden) and caught up when the card lands.
@@ -404,7 +404,7 @@ const RUN = {
   },
   call(x) {
     const s = seatBox(x.who);
-    pop('fx-bubble', t('Báo 1 lá!'), { x: s.x, y: s.y - (x.who === latest.me ? s.h * 0.55 : 26) });
+    pop('fx-bubble', t('UNO!'), { x: s.x, y: s.y - (x.who === latest.me ? s.h * 0.55 : 26) });
   },
   caught(x) {
     const c = chipBox(x.who);
@@ -424,7 +424,7 @@ const RUN = {
       art('crack', { x: s.x, y: s.y - s.h * 0.3 }, Math.min(innerWidth, 420), 800);
     }
     const s = seatBox(x.who);
-    pop('fx-bubble bad', t('Quên báo! +2'), { x: s.x, y: s.y - (x.who === latest.me ? s.h * 0.55 : 26) }, { dur: 1500 });
+    pop('fx-bubble bad', t('Quên hô UNO! +2'), { x: s.x, y: s.y - (x.who === latest.me ? s.h * 0.55 : 26) }, { dur: 1500 });
     if (x.by != null && x.by !== x.who) {
       const b = seatBox(x.by);
       pop('fx-bubble', t('Bắt được!'), { x: b.x, y: b.y - (x.by === latest.me ? b.h * 0.55 : 26) }, { dur: 1300 });
@@ -432,7 +432,7 @@ const RUN = {
   },
   challenge(x, v) {
     const P = pileBox(), name = (i) => (i === v.me ? t('Bạn') : v.ps[i]?.name || '');
-    const banner = pop('fx-banner', t('Thách thức!'), { x: innerWidth / 2, y: P.y }, { dur: 1750, sub: t`${name(x.who)} thách ${name(x.against)} về lá Rút 4` });
+    const banner = pop('fx-banner', t('Thách thức!'), { x: innerWidth / 2, y: P.y }, { dur: 1750, sub: t`${name(x.who)} thách ${name(x.against)} về lá Wild Draw Four` });
     art('clash', { x: innerWidth / 2, y: P.y }, Math.min(innerWidth, 560), 1700);
     setTimeout(() => {
       if (!x.won) art('crack', { x: innerWidth / 2, y: P.y + 20 }, Math.min(innerWidth, 380), 850);
@@ -457,7 +457,7 @@ const RUN = {
     }, 1200);
   },
 
-  // "Hai mặt" and "Không khoan nhượng".
+  // "UNO Flip!" and "UNO No Mercy".
   flip(x) {
     const P = pileBox(), night = x.side === 'D';
     // The old side is sucked into the flip card, uncovering the other side.
@@ -467,7 +467,7 @@ const RUN = {
     );
     if (shut) setTimeout(() => x.snap.remove(), 750);
     art('flip', P, Math.min(innerWidth, 600), 1300, x.paint);
-    pop('fx-banner' + (night ? ' night' : ' sun'), night ? t('Mặt Đêm') : t('Mặt Ngày'), { x: innerWidth / 2, y: P.y }, { dur: 1500, sub: t('Mọi lá bài lật sang mặt kia') });
+    pop('fx-banner' + (night ? ' night' : ' sun'), night ? t('Mặt Tối') : t('Mặt Sáng'), { x: innerWidth / 2, y: P.y }, { dur: 1500, sub: t('Mọi lá bài lật sang mặt kia') });
     $app.querySelectorAll('.hand .card, .backs .mini, .deck .dface').forEach((el, k) => {
       el.animate([{ scale: '0 1' }, { scale: '1 1' }], { duration: 320, delay: 120 + (k % 24) * 22, easing: 'ease-out', fill: 'backwards' });
     });
@@ -503,7 +503,7 @@ const RUN = {
   skipAll(x, v) {
     const P = pileBox();
     art('skipAll', P, Math.min(innerWidth, 420), 1100, x.paint);
-    pop('fx-bang', t('Cấm cả bàn!'), P, { dur: 1100 });
+    pop('fx-bang', t('Skip Everyone!'), P, { dur: 1100 });
     v.ps.forEach((p, i) => {
       if (i !== x.who && !p.out) pop('fx-ban', '⊘', chipBox(i) || seatBox(i), { dur: 1000 });
     });
@@ -543,7 +543,7 @@ const RUN = {
   },
 };
 
-// Whole hands change seats (7 and 0 in "Không khoan nhượng"): x.routes is [[from, to], ...].
+// Whole hands change seats (7 and 0 in "UNO No Mercy"): x.routes is [[from, to], ...].
 function moveHands(x, g) {
   const me = latest.me;
   for (const [from, to] of x.routes) {
@@ -650,7 +650,7 @@ function special(x, v, P, g) {
         setTimeout(() => el.remove(), 520);
       });
     }
-    if (k === 'rev') tone(pop('fx-bang', t('Đảo chiều!'), { x: P.x, y: P.y }, { dur: 1100 }), tint);
+    if (k === 'rev') tone(pop('fx-bang', t('Reverse!'), { x: P.x, y: P.y }, { dur: 1100 }), tint);
   }
   if (x.n) {
     const big = x.n >= 4, notes = [x.owed > x.n ? t`Cộng dồn ${x.owed} lá` : '', x.card.c === 'w' && x.col ? t`Màu ${CN[x.col]}` : ''].filter(Boolean);

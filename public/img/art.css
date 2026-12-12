@@ -24,13 +24,13 @@ html.art-village_dawn body:is([data-phase=day],[data-phase=vote],[data-phase=ver
   background:linear-gradient(180deg,rgba(40,20,40,.42),rgba(24,18,46,.76) 40%,rgba(16,16,40,.9)),
   var(--art-village_dawn) center/cover no-repeat}
 
-/* Xếp Màu: velvet card table and the painted card back. */
+/* UNO: velvet card table and the painted card back. */
 html.art-table .cm{background:#3d0d20}
 html.art-table .cm::before{background:radial-gradient(ellipse at 50% 38%,rgba(60,10,30,.15),rgba(26,5,14,.72) 78%),
   var(--art-table) center/cover no-repeat}
 html.art-cardback .back,html.art-cardback .fan i{background:var(--art-cardback) center/cover no-repeat,#2a0d18}
 
-/* Xếp Màu night side (the .cm section gets class "night"): the same table by moonlight and a night card back. */
+/* UNO night side (the .cm section gets class "night"): the same table by moonlight and a night card back. */
 html.art-table_night .cm.night{background:#1a1240}
 html.art-table_night .cm.night::before{background:radial-gradient(ellipse at 50% 38%,rgba(40,20,80,.12),rgba(8,6,24,.72) 78%),
   var(--art-table_night) center/cover no-repeat}

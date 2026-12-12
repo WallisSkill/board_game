@@ -108,7 +108,7 @@ export function makeScenes(K) {
   const TURNED = loc({ sleeper: 'Một con sói đã chết: bạn tỉnh giấc ngủ đông và nhập bầy', tempted: 'Hai ngày liền không xử được ai: bạn mất niềm tin và hoá sói' });
   const scenes = {
     /* ----- Secret: what your own role does or learns ----- */
-    // Thầy lang: herbs circle the patient and settle into a glow.
+    // Bác sĩ: herbs circle the patient and settle into a glow.
     doctor: (v, e) => scene('', one(v, e.i, Array.from({ length: 8 }, () => `<i class="mx-leaf">${ART.leaf}</i>`).join('') + art('medicine', 'mx-side l')), t`${b(v, e.i)} đã uống thuốc: đêm nay không gì giết được`, async (st, q, qa) => {
       fadeIn(q('.wfx-card'), 300);
       await pop(q('.mx-side'), 400);
@@ -132,7 +132,7 @@ export function makeScenes(K) {
       await hold(1700);
     }),
 
-    // Bé tò mò: eyelids open on a wolf; if it turned round, red eyes flare.
+    // Cô bé: eyelids open on a wolf; if it turned round, red eyes flare.
     peek: (v, e) => scene('mx-peek', `<div class="mx-top">${one(v, e.i)}</div>`, e.caught ? t`${b(v, e.i)} là sói… và nó đã nhìn thấy bạn!` : t`Hé mắt thấy rồi: ${b(v, e.i)} là sói!`, async (st, q, qa) => {
       const lid = (s) => [{ transform: 'translateY(0)' }, { transform: `translateY(${s * 26}%)`, offset: 0.3 }, { transform: `translateY(${s * 6}%)`, offset: 0.5 }, { transform: `translateY(${s * 74}%)` }];
       A(q('.mx-lid.up'), lid(-1), { duration: 1500, easing: 'ease-in-out' });
@@ -180,7 +180,7 @@ export function makeScenes(K) {
       await hold(1700);
     }),
 
-    // Kẻ bị nguyền: claws tear through the card from inside and a wolf looks out.
+    // Bán sói: claws tear through the card from inside and a wolf looks out.
     turn: (v, e) => scene('', `<div class="mx-shk">${`<div class="wfx-hold">${face(v, e.i, e.old || 'unknown')}<div class="mx-face">${face(v, e.i, 'wolf')}</div><div class="wfx-cclaw">${pic('claw') || CCLAW}</div></div>`}</div>`, v.me === e.i ? (TURNED[e.old] || t('Bạn đã hoá sói! Từ đêm sau, đi săn cùng bầy')) : t`${b(v, e.i)} đã hoá sói và nhập bầy!`, async (st, q) => {
       A(q('.mx-face'), [{ clipPath: 'circle(0% at 50% 45%)' }, { clipPath: 'circle(0% at 50% 45%)' }], 10);
       await fadeIn(q('.wfx-card'), 300);
@@ -195,7 +195,7 @@ export function makeScenes(K) {
       await hold(1800);
     }, '<div class="mx-flash" style="background:#ff3b3b"></div>'),
 
-    // Gã say: the bottle tips over, the blur clears, a new role looks back.
+    // Kẻ say rượu: the bottle tips over, the blur clears, a new role looks back.
     sober: (v, e) => scene('', `<div class="wfx-hold">${face(v, e.i, 'drunk')}<div class="mx-face">${face(v, e.i, e.role)}</div><div class="mx-art mx-low">${BOTTLE('#e2a83a')}</div></div>`, t`Tỉnh rượu rồi! Bạn là <b>${ROLES[e.role]?.n || '?'}</b>`, async (st, q) => {
       A(q('.mx-face'), [{ opacity: 0 }, { opacity: 0 }], 10);
       await A(q('.wfx-card'), [{ transform: 'rotate(-5deg)', filter: 'blur(5px)', opacity: 0 }, { transform: 'rotate(6deg)', filter: 'blur(3px)', opacity: 1, offset: 0.3 }, { transform: 'rotate(-5deg)', filter: 'blur(4px)', offset: 0.65 }, { transform: 'none', filter: 'blur(2px)', opacity: 1 }], { duration: 1200, easing: 'ease-in-out' });
@@ -232,7 +232,7 @@ export function makeScenes(K) {
     }, [[6, 12], [70, 8], [38, 3], [4, 46], [76, 42], [10, 80], [68, 78], [40, 88]].map(([x, y]) => `<div class="mx-red" style="left:${x}%;top:${y}%">${ART.red}</div>`).join('')),
 
     // Night one: who belongs with whom.
-    twins: (v, e) => scene('', `<div class="wfx-pair"><div class="wfx-hold">${face(v, v.me, 'twin')}</div><div class="wfx-hold">${face(v, e.i, 'twin')}</div><div class="mx-ring"></div></div>`, t`${b(v, e.i)} là anh em song sinh của bạn`, async (st, q, qa) => {
+    twins: (v, e) => scene('', `<div class="wfx-pair"><div class="wfx-hold">${face(v, v.me, 'twin')}</div><div class="wfx-hold">${face(v, e.i, 'twin')}</div><div class="mx-ring"></div></div>`, t`${b(v, e.i)} là chị em của bạn`, async (st, q, qa) => {
       await Promise.all(qa('.wfx-hold').map((el, k) => A(el, [{ transform: `translateX(${k ? 45 : -45}vw) scaleX(-1)`, opacity: 0 }, { transform: 'scaleX(1)', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.3,1.1,.5,1)' })));
       A(q('.mx-ring'), [{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(3.4)', opacity: 0 }], 900);
       qa('.wfx-card').forEach((el) => glow(el, '255,236,170'));
@@ -261,8 +261,8 @@ export function makeScenes(K) {
     },
 
     /* ----- Public: what the whole village sees ----- */
-    // Lý trưởng: the medal is stamped on his card; his vote counts twice.
-    mayor: (v, e) => scene('', one(v, e.i, `${art('medal', 'mx-side l')}<span class="mx-badge">×2</span>`), t`${b(v, e.i)} là Lý trưởng: lá phiếu tính gấp đôi`, async (st, q) => {
+    // Thị trưởng: the medal is stamped on his card; his vote counts twice.
+    mayor: (v, e) => scene('', one(v, e.i, `${art('medal', 'mx-side l')}<span class="mx-badge">×2</span>`), t`${b(v, e.i)} là Thị trưởng: lá phiếu tính gấp đôi`, async (st, q) => {
       A(q('.mx-badge'), [{ opacity: 0 }, { opacity: 0 }], 10);
       await fadeIn(q('.wfx-card'), 300);
       await slam(q('.mx-side'), 550);
@@ -271,8 +271,8 @@ export function makeScenes(K) {
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1500);
     }),
-    // Cậu ấm: the rope is on him when the crown flares, and it snaps away.
-    spared: (v, e) => scene('', one(v, e.i, ROPE + art('crown', 'mx-hat')), t`${b(v, e.i)} là Cậu ấm! Làng tha cho lần này`, async (st, q) => {
+    // Hoàng tử: the rope is on him when the crown flares, and it snaps away.
+    spared: (v, e) => scene('', one(v, e.i, ROPE + art('crown', 'mx-hat')), t`${b(v, e.i)} là Hoàng tử! Làng tha cho lần này`, async (st, q) => {
       A(q('.mx-hat'), [{ opacity: 0 }, { opacity: 0 }], 10);
       fadeIn(q('.wfx-card'), 300);
       await dropRope(q);
@@ -284,8 +284,8 @@ export function makeScenes(K) {
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1700);
     }, '<div class="mx-flash" style="background:#ffd166"></div>'),
-    // Thằng khờ: he twirls out of the noose, bells ringing, and loses his vote.
-    fool: (v, e) => scene('', one(v, e.i, `${ROPE}${art('jester', 'mx-hat')}<span class="mx-stamp">${t`Mất quyền bỏ phiếu`}</span>`), t`${b(v, e.i)} là Thằng khờ, làng không nỡ treo`, async (st, q) => {
+    // Kẻ ngốc: he twirls out of the noose, bells ringing, and loses his vote.
+    fool: (v, e) => scene('', one(v, e.i, `${ROPE}${art('jester', 'mx-hat')}<span class="mx-stamp">${t`Mất quyền bỏ phiếu`}</span>`), t`${b(v, e.i)} là Kẻ ngốc, làng không nỡ treo`, async (st, q) => {
       A(q('.mx-hat'), [{ opacity: 0 }, { opacity: 0 }], 10);
       A(q('.mx-stamp'), [{ opacity: 0 }, { opacity: 0 }], 10);
       fadeIn(q('.wfx-card'), 300);
@@ -305,7 +305,7 @@ export function makeScenes(K) {
       await hold(1500);
       await ropeAway(q);
     }),
-    // Xạ thủ liều: one shot in broad daylight. A wrong target costs both lives.
+    // Xạ thủ: one shot in broad daylight. A wrong target costs both lives.
     duel: (v, e) => scene('', `<div class="mx-duel"><div class="wfx-hold">${card(v, e.by)}${art('gun', 'mx-gun')}<div class="mx-fire">${pic('muzzle') || BURST}</div></div><div class="wfx-hold">${card(v, e.i)}</div><div class="mx-streak"></div></div>`, e.hit ? t`${b(v, e.by)} bắn trúng sói: ${b(v, e.i)}!` : t`${b(v, e.by)} bắn nhầm ${b(v, e.i)} và đền mạng`, async (st, q, qa) => {
       const [by, to] = qa('.wfx-hold');
       A(by, [{ transform: 'translateX(-50vw)', opacity: 0 }, { transform: 'none', opacity: 1 }], 500);

@@ -1,98 +1,105 @@
-// Bụi Đỏ: card texts, card faces, character portraits and role badges.
+// BANG!: card texts, card faces, character portraits and role badges.
 // Pictures come from art/mien-tay/manifest.js; a key with no picture falls back to the flat SVG drawn here.
 import { MT_IMG } from './art/mien-tay/manifest.js';
 import { loc } from './i18n.js';
 
+// Names changed after the pictures were painted: some keys show the picture that suits their new name better.
+const SWAP = {
+  char: { 'chi-dao': 'mat-ung', 'mat-ung': 'chi-dao', 'co-dan': 'ong-mo', 'ong-mo': 'co-dan' }, // Jesse Jones, Rose Doolan, Greg Digger, Elena Fuente
+  card: { mail: 'coach', coach: 'mail', fire: 'sabot' }, // Stagecoach, Wells Fargo, Brawl
+  event: { rain: 'rail', rail: 'calm', dusk: 'heat', heat: 'sunday' }, // Train Arrival, Lasso, High Noon, The Reverend
+};
+const art = (kind, k) => SWAP[kind]?.[k] || k;
 // decoding=sync: the page is redrawn on every server push, and async decoding would make pictures blink.
-const pic = (kind, k) => (MT_IMG[kind]?.[k] ? `<img src="${MT_IMG[kind][k]}" alt="" decoding="sync" draggable="false">` : '');
+const pic = (kind, k) => (MT_IMG[kind]?.[art(kind, k)] ? `<img src="${MT_IMG[kind][art(kind, k)]}" alt="" decoding="sync" draggable="false">` : '');
 export const fxImg = (k) => MT_IMG.fx?.[k] || '';
 export const allImgs = () => ['card', 'fx', 'event', 'item'].flatMap((kind) => Object.values(MT_IMG[kind] || {}));
 
 // c: card colour family (atk attack, def defence, heal, act action, eq equipment, gun weapon)
 export const CARD = loc({
-  shot: { n: 'Nổ súng', c: 'atk', d: 'Bắn một người trong tầm súng. Họ phải Lăn né, không thì mất 1 máu. Mỗi lượt được 1 lần.' },
-  dodge: { n: 'Lăn né', c: 'def', d: 'Chỉ dùng khi bị tấn công: né một phát Nổ súng, Phi dao hoặc Mưa đạn.' },
-  beer: { n: 'Vại bia', c: 'heal', d: 'Hồi 1 máu. Uống được cả lúc sắp gục để sống lại. Vô dụng khi chỉ còn 2 người.' },
-  saloon: { n: 'Tiệc quán', c: 'heal', d: 'Mọi người còn sống hồi 1 máu.' },
-  store: { n: 'Chợ phiên', c: 'act', d: 'Lật số lá bằng số người còn sống. Lần lượt từ bạn, mỗi người chọn 1 lá.' },
-  duel: { n: 'Tay đôi', c: 'atk', d: 'Thách một người bất kỳ. Hai bên lần lượt bỏ Nổ súng, ai hết trước mất 1 máu.' },
-  volley: { n: 'Mưa đạn', c: 'atk', d: 'Bắn mọi người khác: ai không Lăn né được mất 1 máu.' },
-  ambush: { n: 'Phục kích', c: 'atk', d: 'Mọi người khác phải bỏ 1 lá Nổ súng, không thì mất 1 máu.' },
-  steal: { n: 'Móc túi', c: 'act', d: 'Lấy 1 lá trên tay (ngẫu nhiên) hoặc 1 món trước mặt của người ở khoảng cách 1.' },
-  sabot: { n: 'Phá bĩnh', c: 'act', d: 'Bắt một người bất kỳ bỏ 1 lá trên tay (ngẫu nhiên) hoặc 1 món trước mặt.' },
-  mail: { n: 'Bưu kiện', c: 'act', d: 'Rút 2 lá.' },
-  coach: { n: 'Xe thư', c: 'act', d: 'Rút 3 lá.' },
-  jail: { n: 'Song sắt', c: 'eq', d: 'Đặt trước mặt một người (trừ Cảnh sát trưởng). Đầu lượt họ rút kiểm tra: ♥ thì thoát, còn lại mất lượt.' },
-  dyn: { n: 'Bó thuốc nổ', c: 'eq', d: 'Đặt trước mặt bạn. Đầu lượt rút kiểm tra: ♠ từ 2 tới 9 thì nổ, mất 3 máu; không thì chuyền cho người kế tiếp.' },
-  barrel: { n: 'Thùng nước', c: 'eq', d: 'Khi bị bắn, rút kiểm tra: ♥ thì coi như đã Lăn né.' },
-  scope: { n: 'Ống nhòm', c: 'eq', d: 'Bạn nhìn mọi người gần hơn 1.' },
-  horse: { n: 'Ngựa ô', c: 'eq', d: 'Mọi người nhìn bạn xa hơn 1.' },
-  w1: { n: 'Súng kíp liên thanh', c: 'gun', d: 'Tầm 1. Nổ súng bao nhiêu lần tùy thích trong lượt.' },
-  w2: { n: 'Súng lục nòng bạc', c: 'gun', d: 'Tầm bắn 2.' },
-  w3: { n: 'Súng trường ngắn', c: 'gun', d: 'Tầm bắn 3.' },
-  w4: { n: 'Súng săn', c: 'gun', d: 'Tầm bắn 4.' },
-  w5: { n: 'Súng bắn tỉa', c: 'gun', d: 'Tầm bắn 5.' },
-  whiskey: { n: 'Rượu mạnh', c: 'heal', d: 'Hồi 2 máu, dùng như Vại bia (cả lúc sắp gục).' },
+  shot: { n: 'Bang!', c: 'atk', d: 'Bắn một người trong tầm súng. Họ phải đánh Missed!, không thì mất 1 máu. Mỗi lượt được 1 lần.' },
+  dodge: { n: 'Missed!', c: 'def', d: 'Chỉ dùng khi bị tấn công: né một phát Bang!, Knife hoặc Gatling.' },
+  beer: { n: 'Beer', c: 'heal', d: 'Hồi 1 máu. Uống được cả lúc sắp gục để sống lại. Vô dụng khi chỉ còn 2 người.' },
+  saloon: { n: 'Saloon', c: 'heal', d: 'Mọi người còn sống hồi 1 máu.' },
+  store: { n: 'General Store', c: 'act', d: 'Lật số lá bằng số người còn sống. Lần lượt từ bạn, mỗi người chọn 1 lá.' },
+  duel: { n: 'Duel', c: 'atk', d: 'Thách một người bất kỳ. Hai bên lần lượt bỏ Bang!, ai hết trước mất 1 máu.' },
+  volley: { n: 'Gatling', c: 'atk', d: 'Bắn mọi người khác: ai không có Missed! mất 1 máu.' },
+  ambush: { n: 'Indians!', c: 'atk', d: 'Mọi người khác phải bỏ 1 lá Bang!, không thì mất 1 máu.' },
+  steal: { n: 'Panic!', c: 'act', d: 'Lấy 1 lá trên tay (ngẫu nhiên) hoặc 1 món trước mặt của người ở khoảng cách 1.' },
+  sabot: { n: 'Cat Balou', c: 'act', d: 'Bắt một người bất kỳ bỏ 1 lá trên tay (ngẫu nhiên) hoặc 1 món trước mặt.' },
+  mail: { n: 'Stagecoach', c: 'act', d: 'Rút 2 lá.' },
+  coach: { n: 'Wells Fargo', c: 'act', d: 'Rút 3 lá.' },
+  jail: { n: 'Jail', c: 'eq', d: 'Đặt trước mặt một người (trừ Cảnh sát trưởng). Đầu lượt họ rút kiểm tra: ♥ thì thoát, còn lại mất lượt.' },
+  dyn: { n: 'Dynamite', c: 'eq', d: 'Đặt trước mặt bạn. Đầu lượt rút kiểm tra: ♠ từ 2 tới 9 thì nổ, mất 3 máu; không thì chuyền cho người kế tiếp.' },
+  barrel: { n: 'Barrel', c: 'eq', d: 'Khi bị bắn, rút kiểm tra: ♥ thì coi như đã đánh Missed!' },
+  scope: { n: 'Scope', c: 'eq', d: 'Bạn nhìn mọi người gần hơn 1.' },
+  horse: { n: 'Mustang', c: 'eq', d: 'Mọi người nhìn bạn xa hơn 1.' },
+  w1: { n: 'Volcanic', c: 'gun', d: 'Tầm 1. Đánh Bang! bao nhiêu lần tùy thích trong lượt.' },
+  w2: { n: 'Schofield', c: 'gun', d: 'Tầm bắn 2.' },
+  w3: { n: 'Remington', c: 'gun', d: 'Tầm bắn 3.' },
+  w4: { n: 'Rev. Carabine', c: 'gun', d: 'Tầm bắn 4.' },
+  w5: { n: 'Winchester', c: 'gun', d: 'Tầm bắn 5.' },
+  whiskey: { n: 'Whisky', c: 'heal', d: 'Hồi 2 máu, dùng như Beer (cả lúc sắp gục).' },
   trap: { n: 'Bẫy thú', c: 'eq', d: 'Đặt trước mặt người khác. Đầu lượt họ rút kiểm tra: ♣ thì mất 1 máu. Bẫy bị bỏ sau đó.' },
-  hide: { n: 'Ẩn nấp', c: 'def', d: 'Chỉ dùng khi bị tấn công: thoát Mưa đạn, Phục kích hoặc Tay đôi.' },
-  knife: { n: 'Phi dao', c: 'atk', d: 'Tấn công người ở khoảng cách 1. Không tính vào giới hạn Nổ súng; né bằng Lăn né.' },
-  shotgun: { n: 'Súng hai nòng', c: 'gun', d: 'Tầm 2. Phát Nổ súng của bạn không bị Thùng nước chặn.' },
+  hide: { n: 'Escape', c: 'def', d: 'Chỉ dùng khi bị tấn công: thoát Gatling, Indians! hoặc Duel.' },
+  knife: { n: 'Knife', c: 'atk', d: 'Tấn công người ở khoảng cách 1. Không tính vào giới hạn Bang!; né bằng Missed!' },
+  shotgun: { n: 'Shotgun', c: 'gun', d: 'Tầm 2. Phát Bang! của bạn không bị Barrel chặn.' },
   swap: { n: 'Đổi chác', c: 'act', d: 'Lấy 1 lá ngẫu nhiên trên tay một người, rồi trả họ 1 lá ngẫu nhiên của bạn.' },
-  fire: { n: 'Cháy kho', c: 'act', d: 'Mọi người khác bỏ 1 lá ngẫu nhiên trên tay.' },
+  fire: { n: 'Brawl', c: 'act', d: 'Mọi người khác bỏ 1 lá ngẫu nhiên trên tay.' },
 }, ['n', 'd']);
 
 export const CHAR = loc({
-  'ba-rau': { n: 'Ba Râu', d: 'Thợ rèn: đầu lượt, nếu chưa có súng thì rút thêm 1 lá.' },
-  'co-sao': { n: 'Cô Sáo', d: 'Mỗi lần né được đòn (Lăn né hoặc Thùng nước), rút 1 lá.' },
-  'lao-tho': { n: 'Lão Thồ', d: 'Cuối lượt được giữ số lá bằng máu tối đa, không phải máu hiện tại.' },
-  'bay-tia': { n: 'Bảy Tỉa', d: 'Phát Nổ súng của bạn không bị Thùng nước chặn.' },
-  'sau-bac': { n: 'Sáu Bạc', d: 'Khi bạn rút kiểm tra ra lá ♦, bạn lấy luôn lá đó lên tay.' },
-  'tam-thuoc': { n: 'Tám Thuốc', d: 'Thầy lang: Vại bia và Rượu mạnh hồi cho bạn thêm 1 máu.' },
-  'chin-bai': { n: 'Cô Chín Bài', d: 'Mỗi lượt một lần: bỏ 1 lá bất kỳ để rút 1 lá.' },
-  'mat-ung': { n: 'Mắt Ưng', d: 'Móc túi được người ở bất kỳ khoảng cách nào.' },
-  'ut-gan': { n: 'Út Gan', d: 'Trong Tay đôi và Phục kích, được bỏ Lăn né thay cho Nổ súng.' },
-  'bon-thep': { n: 'Bốn Thép', d: 'Không hề hấn gì trước Mưa đạn và Phục kích.' },
-  'tu-nhan': { n: 'Ông Tư Nhàn', d: 'Cuối lượt, nếu cả lượt không đánh lá nào, hồi 1 máu.' },
-  'hong-quan': { n: 'Bà Hồng Quán', d: 'Mỗi khi có người uống Vại bia hoặc Rượu mạnh, bạn rút 1 lá.' },
-  'thay-dong': { n: 'Thầy Đồng', d: 'Thuốc nổ không bao giờ nổ ở chỗ bạn; thoát Song sắt khi rút ra ♥ hoặc ♦.' },
-  'chi-dao': { n: 'Chị Dao', d: 'Nổ súng trúng người đang không còn lá nào trên tay thì gây 2 máu.' },
-  'hai-lua': { n: 'Hai Lúa', d: 'Mỗi khi loại được một người, hồi 1 máu.' },
-  'be-le': { n: 'Bé Lẹ', d: 'Mỗi lượt được Nổ súng 2 lần.' },
-  'ong-mo': { n: 'Ông Mỏ', d: 'Dùng được Lăn né như một Vại bia (hồi 1 máu).', pack: 1 },
-  'co-dan': { n: 'Cô Đàn', d: 'Mỗi khi có người khác bị loại, hồi 1 máu.', pack: 1 },
-  'lao-san': { n: 'Lão Săn', d: 'Mỗi khi Nổ súng hay Phi dao của bạn bị né, rút 1 lá.', pack: 1 },
-  'chu-tiem': { n: 'Chủ Tiệm', d: 'Đầu lượt, nếu 2 lá rút được cùng chất thì rút thêm 1.', pack: 1 },
-  'ke-la': { n: 'Kẻ Lạ', d: 'Không ai Móc túi, Phá bĩnh hay Đổi chác được với bạn.', pack: 1 },
-  'ba-goa': { n: 'Bà Góa Đen', d: 'Ai Nổ súng trúng bạn phải bỏ 1 lá ngẫu nhiên trên tay.', pack: 1 },
-  'cuoi-khay': { n: 'Cười Khẩy', d: 'Mỗi khi Nổ súng của bạn trúng đích, rút 1 lá.', pack: 1 },
-  'so-hien': { n: 'Sơ Hiền', d: 'Đầu lượt, nếu đang mất máu, rút kiểm tra: ♥ thì hồi 1 máu.', pack: 1 },
+  'ba-rau': { n: 'Kit Carlson', d: 'Đầu lượt, nếu chưa có súng thì rút thêm 1 lá.' },
+  'co-sao': { n: 'Molly Stark', d: 'Mỗi lần né được đòn (Missed! hoặc Barrel), rút 1 lá.' },
+  'lao-tho': { n: 'Sean Mallory', d: 'Cuối lượt được giữ số lá bằng máu tối đa, không phải máu hiện tại.' },
+  'bay-tia': { n: 'Slab the Killer', d: 'Phát Bang! của bạn không bị Barrel chặn.' },
+  'sau-bac': { n: 'Black Jack', d: 'Khi bạn rút kiểm tra ra lá ♦, bạn lấy luôn lá đó lên tay.' },
+  'tam-thuoc': { n: 'Tequila Joe', d: 'Beer và Whisky hồi cho bạn thêm 1 máu.' },
+  'chin-bai': { n: 'Suzy Lafayette', d: 'Mỗi lượt một lần: bỏ 1 lá bất kỳ để rút 1 lá.' },
+  'mat-ung': { n: 'Rose Doolan', d: 'Dùng Panic! được với người ở bất kỳ khoảng cách nào.' },
+  'ut-gan': { n: 'Calamity Janet', d: 'Trong Duel và Indians!, được bỏ Missed! thay cho Bang!' },
+  'bon-thep': { n: 'Paul Regret', d: 'Không hề hấn gì trước Gatling và Indians!' },
+  'tu-nhan': { n: 'Sid Ketchum', d: 'Cuối lượt, nếu cả lượt không đánh lá nào, hồi 1 máu.' },
+  'hong-quan': { n: 'Madam Yto', d: 'Mỗi khi có người uống Beer hoặc Whisky, bạn rút 1 lá.' },
+  'thay-dong': { n: 'Lucky Duke', d: 'Dynamite không bao giờ nổ ở chỗ bạn; thoát Jail khi rút ra ♥ hoặc ♦.' },
+  'chi-dao': { n: 'Jesse Jones', d: 'Bang! trúng người đang không còn lá nào trên tay thì gây 2 máu.' },
+  'hai-lua': { n: 'Vulture Sam', d: 'Mỗi khi loại được một người, hồi 1 máu.' },
+  'be-le': { n: 'Willy the Kid', d: 'Mỗi lượt được đánh 2 lá Bang!' },
+  'ong-mo': { n: 'Elena Fuente', d: 'Dùng được Missed! như một Beer (hồi 1 máu).', pack: 1 },
+  'co-dan': { n: 'Greg Digger', d: 'Mỗi khi có người khác bị loại, hồi 1 máu.', pack: 1 },
+  'lao-san': { n: 'Herb Hunter', d: 'Mỗi khi Bang! hay Knife của bạn bị né, rút 1 lá.', pack: 1 },
+  'chu-tiem': { n: 'Pixie Pete', d: 'Đầu lượt, nếu 2 lá rút được cùng chất thì rút thêm 1.', pack: 1 },
+  'ke-la': { n: 'Apache Kid', d: 'Không ai dùng được Panic!, Cat Balou hay Đổi chác với bạn.', pack: 1 },
+  'ba-goa': { n: 'Belle Star', d: 'Ai bắn Bang! trúng bạn phải bỏ 1 lá ngẫu nhiên trên tay.', pack: 1 },
+  'cuoi-khay': { n: 'Chuck Wengam', d: 'Mỗi khi Bang! của bạn trúng đích, rút 1 lá.', pack: 1 },
+  'so-hien': { n: 'Vera Custer', d: 'Đầu lượt, nếu đang mất máu, rút kiểm tra: ♥ thì hồi 1 máu.', pack: 1 },
 }, ['n', 'd']);
 
 export const EVENT = loc({
   calm: { n: 'Trời yên gió lặng', d: 'Không có gì đặc biệt.' },
-  heat: { n: 'Nắng cháy da', d: 'Vại bia và Rượu mạnh không có tác dụng.' },
-  rain: { n: 'Mưa đầu mùa', d: 'Đầu lượt mỗi người rút thêm 1 lá.' },
-  dust: { n: 'Bão cát', d: 'Mọi khoảng cách đều bằng 1.' },
-  fest: { n: 'Hội chợ', d: 'Nổ súng không giới hạn số lần mỗi lượt.' },
-  moon: { n: 'Trăng máu', d: 'Mọi lá rút kiểm tra đều coi như ♥.' },
-  sunday: { n: 'Ngày nghỉ', d: 'Không ai được Nổ súng hay đấu Tay đôi.' },
-  rail: { n: 'Đường ray mới', d: 'Ngựa ô, Ống nhòm, Kính ngắm và Ủng da rắn mất tác dụng.' },
+  heat: { n: 'The Reverend', d: 'Beer và Whisky không có tác dụng.' },
+  rain: { n: 'Train Arrival', d: 'Đầu lượt mỗi người rút thêm 1 lá.' },
+  dust: { n: 'Ambush', d: 'Mọi khoảng cách đều bằng 1.' },
+  fest: { n: 'Shootout', d: 'Bang! không giới hạn số lần mỗi lượt.' },
+  moon: { n: 'Blessing', d: 'Mọi lá rút kiểm tra đều coi như ♥.' },
+  sunday: { n: 'The Sermon', d: 'Không ai được đánh Bang! hay đấu Duel.' },
+  rail: { n: 'Lasso', d: 'Mustang, Scope, Binocular và Boots mất tác dụng.' },
   snake: { n: 'Rắn chuông', d: 'Đầu lượt rút kiểm tra: ♠ thì mất 1 máu.' },
-  brew: { n: 'Rượu lậu', d: 'Vại bia và Rượu mạnh hồi thêm 1 máu.' },
+  brew: { n: 'Rượu lậu', d: 'Beer và Whisky hồi thêm 1 máu.' },
   drought: { n: 'Hạn hán', d: 'Cuối lượt chỉ được giữ tối đa 3 lá.' },
   bounty: { n: 'Treo thưởng', d: 'Ai loại được người khác rút thêm 2 lá.' },
-  dusk: { n: 'Hoàng hôn đỏ', d: 'Thẻ cuối, giữ tới hết ván: cần 2 Lăn né để né một phát Nổ súng.' },
+  dusk: { n: 'High Noon', d: 'Thẻ cuối, giữ tới hết ván: cần 2 Missed! để né một phát Bang!' },
 }, ['n', 'd']);
 
 export const ITEM = loc({
-  whistle: { n: 'Còi tàu', d: 'Rút 1 lá.' },
-  tonic: { n: 'Thuốc bổ', d: 'Hồi 1 máu.' },
+  whistle: { n: 'Union Pacific', d: 'Rút 1 lá.' },
+  tonic: { n: 'Rhum', d: 'Hồi 1 máu.' },
   map: { n: 'Bản đồ kho báu', d: 'Rút 2 lá.' },
-  bullet: { n: 'Đạn bạc', d: 'Lượt này, Nổ súng của bạn cần thêm 1 Lăn né mới né được.' },
-  spurs: { n: 'Đinh thúc ngựa', d: 'Giữ trước mặt: Nổ súng thêm 1 lần mỗi lượt.' },
-  charm: { n: 'Bùa móng ngựa', d: 'Giữ trước mặt: lần đầu sắp gục, bùa vỡ và bạn còn 1 máu.' },
-  lens: { n: 'Kính ngắm', d: 'Giữ trước mặt: nhìn mọi người gần hơn 1.' },
-  boots: { n: 'Ủng da rắn', d: 'Giữ trước mặt: mọi người nhìn bạn xa hơn 1.' },
+  bullet: { n: 'Đạn bạc', d: 'Lượt này, Bang! của bạn cần thêm 1 Missed! mới né được.' },
+  spurs: { n: 'Đinh thúc ngựa', d: 'Giữ trước mặt: đánh Bang! thêm 1 lần mỗi lượt.' },
+  charm: { n: 'Horseshoe', d: 'Giữ trước mặt: lần đầu sắp gục, Horseshoe vỡ và bạn còn 1 máu.' },
+  lens: { n: 'Binocular', d: 'Giữ trước mặt: nhìn mọi người gần hơn 1.' },
+  boots: { n: 'Boots', d: 'Giữ trước mặt: mọi người nhìn bạn xa hơn 1.' },
   vest: { n: 'Áo da bò', d: 'Giữ trước mặt: +1 máu tối đa và hồi 1 máu.' },
 }, ['n', 'd']);
 export const COST = { whistle: 1, tonic: 2, map: 2, bullet: 2, spurs: 3, charm: 3, lens: 3, boots: 3, vest: 4 };
@@ -167,7 +174,7 @@ const ITEM_ICON = {
 const SUIT = { h: '♥', d: '♦', c: '♣', s: '♠' };
 const rankName = (r) => (r <= 10 ? String(r) : 'JQKA'[r - 11]);
 export const cardStr = (c) => `${rankName(c.r)}${SUIT[c.s]}`;
-export const icon = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[k] || ICON.back}</svg>`;
+export const icon = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[art('card', k)] || ICON.back}</svg>`;
 export const evIcon = (k) => pic('event', k) || `<svg viewBox="0 0 64 64" aria-hidden="true">${EV_ICON[k] || EV_ICON.calm}</svg>`;
 export const itemSvg = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ITEM_ICON[k] || ICON.back}</svg>`; // for small chips
 export const itemIcon = (k) => pic('item', k) || itemSvg(k);
@@ -217,7 +224,7 @@ const LOOK = {
 export function portrait(ch) {
   const img = pic('char', ch);
   if (img) return img;
-  const L = LOOK[ch] || { skin: '#e0a878', hat: '#5a4636', band: '#c8442f', bg: '#8a5a35' };
+  const L = LOOK[art('char', ch)] || { skin: '#e0a878', hat: '#5a4636', band: '#c8442f', bg: '#8a5a35' };
   const hair = L.hair ? `<path d="M14 30c0 16 4 26 8 30h20c4-4 8-14 8-30z" fill="${L.hair}"/>` : '';
   const hood = L.hood ? `<path d="M10 64c0-30 8-44 22-44s22 14 22 44z" fill="${L.hat}"/><path d="M16 30h32" stroke="${L.band}" stroke-width="4"/>` : '';
   const face = `<ellipse cx="32" cy="36" rx="14" ry="16" fill="${L.skin}"/>`;

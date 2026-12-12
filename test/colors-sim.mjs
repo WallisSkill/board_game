@@ -1,4 +1,4 @@
-// Plays many Xếp Màu games in every mode with bots and scripted humans and checks invariants:
+// Plays many UNO games in every mode with bots and scripted humans and checks invariants:
 // games end, the card count is conserved, view() leaks no other hand, the modes' special rules fire.
 // Run: node test/colors-sim.mjs [gamesPerMode]
 import * as G from '../src/games/colors.js';
@@ -177,7 +177,7 @@ for (const mode of Object.keys(MODES)) {
       assert(st.knockGames > 0, 'nomercy: the mercy rule never triggered');
     }
     if (mode !== 'nomercy') assert(!st.fx.out && !st.fx.swap && !st.fx.pass, `${mode}: no-mercy rules leaked into this mode`);
-    if (mode !== 'flip') assert(!st.fx.flip, `${mode}: flip happened outside Hai mặt`);
+    if (mode !== 'flip') assert(!st.fx.flip, `${mode}: flip happened outside UNO Flip!`);
     console.log(`ok ${mode}: ${st.games} games, avg ${(st.steps / st.games).toFixed(0)} steps, ${st.stalls} stalemates, ${st.knockGames} with knock-outs (${st.lastStanding} won by last standing), ${st.refused} illegal human moves refused, ${st.noWildWins} wins checked for noWildLast`);
     console.log('   fx', JSON.stringify(st.fx));
   } catch (e) {

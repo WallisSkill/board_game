@@ -1,4 +1,4 @@
-// Mèo Mìn client: lobby options, the table view and its clicks. app.js passes its helpers in init().
+// Mèo Nổ client: lobby options, the table view and its clicks. app.js passes its helpers in init().
 // Effects live in meo-min-fx.js, pictures in meo-min-art.js, card texts in meo-min-cards.js.
 import { seatVars, handRoom, turnHint } from './seats.js';
 import { CARDS, GHOSTS, PACKS, comboOf } from './meo-min-cards.js';
@@ -15,7 +15,7 @@ export function init(ctx) {
   setInterval(clocks, 250);
 }
 
-export const meta = loc({ n: 'Mèo Mìn', cls: 'mm', sub: '2–10 người · rút cá hộp trong ca đêm, đừng rút phải hộp mìn · chơi cùng bạn bè và máy' }, ['n', 'sub']);
+export const meta = loc({ n: 'Mèo Nổ', cls: 'mm', sub: '2–10 người · rút bài, đừng rút phải Exploding Kitten · chơi cùng bạn bè và máy' }, ['n', 'sub']);
 const MOVE = loc({ pounce: { n: 'Vồ', d: 'thắng Lừa' }, feint: { n: 'Lừa', d: 'thắng Né' }, dodge: { n: 'Né##gườm', d: 'thắng Vồ' } });
 
 /* ---------- Lobby ---------- */
@@ -24,11 +24,11 @@ export function opts(R, host) {
   const seg = (key, vals, lab) => `<div class="seg" role="group" aria-label="${lab}">${vals.map((k) => `<button class="${k === o[key] ? 'on' : ''}" data-a="opt" data-k="${key}" data-v="${k}" ${dis}>${k}</button>`).join('')}</div>`;
   const bots = Math.max(0, o.seats - R.players.length);
   const tg = ({ k, n, d }) => `<label class="chk"><input type="checkbox" id="opt-${k}" ${o[k] ? 'checked' : ''} ${dis}><span><b>${n}</b><small class="hint" style="display:block">${d}</small></span></label>`;
-  return `<p>${t`Số mèo trong ca`}</p>${seg('seats', [2, 3, 4, 5, 6, 7, 8, 9, 10], t('Số mèo trong ca'))}
+  return `<p>${t`Số mèo quanh bàn`}</p>${seg('seats', [2, 3, 4, 5, 6, 7, 8, 9, 10], t('Số mèo quanh bàn'))}
    <p class="hint">${bots ? t`Máy sẽ ngồi vào ${bots} ghế trống.` : t('Đủ người, không cần máy.')}</p>
-   <p>${t`Số giây để Xì!`}</p>${seg('react', [3, 5, 8], t('Số giây để Xì!'))}
+   <p>${t`Số giây để Nope`}</p>${seg('react', [3, 5, 8], t('Số giây để Nope'))}
    <h3 style="margin-top:18px">${t`Bản mở rộng`}</h3>${PACKS.map(tg).join('')}
-   <ol class="rules"><li>${t`Tới lượt: đánh bao nhiêu lá tùy thích, rồi rút 1 lá để hết lượt.`}</li><li>${t`Rút phải Hộp mìn mà không cắt được ngòi thì nổ và bị loại. Người cuối cùng còn lại thắng.`}</li><li>${t`Cắt ngòi xong, bạn giấu hộp mìn lại vào chỗ nào trong chồng cũng được.`}</li><li>${t`Hai lá giống nhau: rút trộm 1 lá. Ba lá: đòi đúng lá mình muốn. Năm lá khác nhau: lấy lại 1 lá từ chồng bỏ.`}</li></ol>`;
+   <ol class="rules"><li>${t`Tới lượt: đánh bao nhiêu lá tùy thích, rồi rút 1 lá để hết lượt.`}</li><li>${t`Rút phải Exploding Kitten mà không có Defuse thì nổ và bị loại. Người cuối cùng còn lại thắng.`}</li><li>${t`Dùng Defuse xong, bạn giấu Exploding Kitten lại vào chỗ nào trong chồng cũng được.`}</li><li>${t`Hai lá giống nhau: rút trộm 1 lá. Ba lá: đòi đúng lá mình muốn. Năm lá khác nhau: lấy lại 1 lá từ chồng bỏ.`}</li></ol>`;
 }
 
 /* ---------- Helpers ---------- */
@@ -53,11 +53,11 @@ function seat(v, j, k, tgs) {
   const on = v.phase === 'play' && v.turn === j, waits = v.ask?.who.includes(j);
   const cls = ['mms', p.alive ? '' : 'dead', on ? 'turn' : '', waits ? 'asked' : '', target ? 'tgt' : '', me ? 'me' : '', v.react?.who === j ? 'by' : ''].join(' ');
   const bits = [
-    p.worn ? `<i class="mm-bit" title="${t`Đai đồ nghề: ${p.stash} lá`}">${PIECE.belt}${p.stash}</i>` : '',
-    p.bucket ? `<i class="mm-bit" title="${t`Đang nhốt một hộp mìn`}">${PIECE.bucket}</i>` : '',
-    p.net != null ? `<i class="mm-bit" title="${t`Lưới của ${C.esc(v.ps[p.net].name)}`}">${PIECE.net}</i>` : '',
-    p.sacked ? `<i class="mm-bit" title="${t`Đang bị trùm bao`}">${PIECE.sack}</i>` : '',
-    ...p.dabs.map((x) => `<i class="mm-bit dab" title="${t`Dính sơn: ${CARDS[x].n}`}">${CARDS[x].n}</i>`),
+    p.worn ? `<i class="mm-bit" title="${t`Tower of Power: ${p.stash} lá`}">${PIECE.belt}${p.stash}</i>` : '',
+    p.bucket ? `<i class="mm-bit" title="${t`Đang giữ một Exploding Kitten`}">${PIECE.bucket}</i>` : '',
+    p.net != null ? `<i class="mm-bit" title="${t`I’ll Take That của ${C.esc(v.ps[p.net].name)}`}">${PIECE.net}</i>` : '',
+    p.sacked ? `<i class="mm-bit" title="${t`Đang bị Curse of the Cat Butt`}">${PIECE.sack}</i>` : '',
+    ...p.dabs.map((x) => `<i class="mm-bit dab" title="${t`Bị Mark: ${CARDS[x].n}`}">${CARDS[x].n}</i>`),
   ].join('');
   const info = p.alive ? t`${p.n} lá` : v.o.lives ? t`Hồn ma · ${p.ghost} lá` : t`Đã nổ`;
   return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, v.ps.length)}" ${target ? `data-a="mm-tgt" data-i="${j}"` : ''}>
@@ -76,15 +76,15 @@ function middle(v) {
   return `<div class="mm-mid">
     <button class="mm-deck${can ? ' go' : ''}${v.up ? ' hot' : ''}" data-a="mm-draw" ${can ? '' : 'disabled'} aria-label="${t`Rút một lá`}">${deck}<small>${t`${v.deck} lá`}</small></button>
     <div class="mm-bin">${v.top ? cardFace({ k: v.top }, 'tabindex="-1" aria-disabled="true"', 'sm') : '<span class="mm-slot"></span>'}<small>${t`Chồng bỏ`}</small></div>
-    <div class="mm-risk" title="${t`Khả năng lá kế tiếp là mìn, nếu không biết gì thêm`}">${PIECE.tin}<b>${v.bombs}</b><span>${risk}%</span></div>
-    ${r ? `<div class="mm-react${r.lv ? ' hiss' : ''}" role="status"><b>${r.lv ? t`${nameOf(v, r.by)}: Xì!` : t`${nameOf(v, r.who)}: ${jobName(r.c)}`}</b>${r.lv ? `<small>${r.lv % 2 ? t`${jobName(r.c)} đang bị chặn` : t`${jobName(r.c)} được gỡ chặn`}</small>` : r.t != null ? `<small>→ ${nameOf(v, r.t)}${r.want ? ` · ${CARDS[r.want].n}` : ''}</small>` : r.want ? `<small>${CARDS[r.want].n}</small>` : ''}${timer(r.until, r.total)}</div>` : ''}
+    <div class="mm-risk" title="${t`Khả năng lá kế tiếp là bom, nếu không biết gì thêm`}">${PIECE.tin}<b>${v.bombs}</b><span>${risk}%</span></div>
+    ${r ? `<div class="mm-react${r.lv ? ' hiss' : ''}" role="status"><b>${r.lv ? t`${nameOf(v, r.by)}: Nope!` : t`${nameOf(v, r.who)}: ${jobName(r.c)}`}</b>${r.lv ? `<small>${r.lv % 2 ? t`${jobName(r.c)} đang bị chặn` : t`${jobName(r.c)} được gỡ chặn`}</small>` : r.t != null ? `<small>→ ${nameOf(v, r.t)}${r.want ? ` · ${CARDS[r.want].n}` : ''}</small>` : r.want ? `<small>${CARDS[r.want].n}</small>` : ''}${timer(r.until, r.total)}</div>` : ''}
   </div>`;
 }
 
 /* ---------- Questions put to you ---------- */
 const WAIT = loc({
-  tin: 'đang cắt ngòi', spot: 'đang giấu lá vào chồng', give: 'chọn lá đưa đi', order: 'đang xếp lại chồng', swipe: 'đang lục bài',
-  revive: 'đang gọi hồn', dive: 'đang bới thùng rác', recall: 'trả bài về kho', duel: 'gườm nhau',
+  tin: 'đang dùng Defuse', spot: 'đang giấu lá vào chồng', give: 'chọn lá đưa đi', order: 'đang xếp lại chồng', swipe: 'đang lục bài',
+  revive: 'đang gọi hồn', dive: 'đang bới thùng rác', recall: 'trả bài về chồng', duel: 'gườm nhau',
 });
 function choiceBox(v, U) {
   const { B } = C, c = v.choice, a = v.ask, clock = timer(a.until, a.total);
@@ -92,19 +92,19 @@ function choiceBox(v, U) {
   const n = v.ps[v.me].n;
   switch (c.k) {
     case 'tin': {
-      const lab = { snip: t('Cắt ngòi!'), sand: t('Nhốt vào Thùng cát'), ninth: t('Dùng Mạng thứ chín') };
-      return box(t('Hộp mìn! Ngòi đang cháy…'), `<div class="mm-burn" aria-hidden="true" style="--t:${a.total}ms;--gone:${left(a.until) - a.total}ms"><i></i></div><div class="ctl">${c.use.map((u, i) => B('mm-tin', lab[u], { cls: i ? 'ghost' : 'btn big pulse', data: `data-v="${u}"` })).join('')}</div>`, 'tin');
+      const lab = { snip: t('Defuse!'), sand: t('Dùng Streaking Kitten'), ninth: t('Dùng Zombie Kitten') };
+      return box(t('Exploding Kitten! Ngòi đang cháy…'), `<div class="mm-burn" aria-hidden="true" style="--t:${a.total}ms;--gone:${left(a.until) - a.total}ms"><i></i></div><div class="ctl">${c.use.map((u, i) => B('mm-tin', lab[u], { cls: i ? 'ghost' : 'btn big pulse', data: `data-v="${u}"` })).join('')}</div>`, 'tin');
     }
     case 'spot': {
       const max = c.n, at = Math.min(max, U.at ?? 0);
-      const q = a.why === 'bury' ? t`Lá trên cùng là ${`<b>${CARDS[c.card].n}</b>`}. Chôn nó vào đâu?` : a.why === 'drum' ? t('Giấu Thùng đỏ vào đâu? Nó sẽ nằm ngửa trong chồng.') : t('Giấu hộp mìn vào đâu trong chồng?');
+      const q = a.why === 'bury' ? t`Lá trên cùng là ${`<b>${CARDS[c.card].n}</b>`}. Chôn nó vào đâu?` : a.why === 'drum' ? t('Giấu Imploding Kitten vào đâu? Nó sẽ nằm ngửa trong chồng.') : t('Giấu Exploding Kitten vào đâu trong chồng?');
       const quick = [[0, t('Trên cùng')], [1, t('Dưới 1 lá')], [Math.round(max / 2), t('Giữa chồng')], [max, t('Dưới đáy')]].filter(([x], i, l) => x <= max && l.findIndex(([y]) => y === x) === i);
       return box(q, `<div class="mm-spot">${cardFace({ k: c.card }, 'tabindex="-1"', 'xs')}<div><input type="range" id="mm-at" min="0" max="${max}" value="${at}" aria-label="${t`Vị trí trong chồng`}"><output id="mm-out">${spotText(at, max)}</output></div></div>
         <div class="ctl small">${quick.map(([x, l]) => B('mm-at', l, { cls: 'ghost', data: `data-v="${x}"` })).join('')}${B('mm-hide', a.why === 'bury' ? t('Chôn') : t('Giấu'), { cls: 'btn' })}</div>`, 'spot');
     }
     case 'give':
     case 'recall': {
-      const q = c.k === 'give' ? t`${nameOf(v, a.to)} nhìn bạn bằng đôi mắt long lanh. Đưa lá nào?` : t('Trả kho: chọn 1 lá để xáo vào chồng.');
+      const q = c.k === 'give' ? t`${nameOf(v, a.to)} đánh Favor vào bạn. Đưa lá nào?` : t('Garbage Collection: chọn 1 lá để xáo vào chồng.');
       const ready = sacked(v) || (U.sel.length === 1 && v.hand.some((x) => x.id === U.sel[0]));
       const body = sacked(v) ? `<div class="mm-row">${Array.from({ length: n }, (_, i) => backFace(`data-a="mm-blindpick" data-i="${i}"`, 'xs', 'button')).join('')}</div>` : `<div class="ctl">${ready ? B('mm-give', c.k === 'give' ? t`Đưa ${CARDS[v.hand.find((x) => x.id === U.sel[0]).k].n}` : t`Trả ${CARDS[v.hand.find((x) => x.id === U.sel[0]).k].n}`, { cls: 'btn' }) : `<span class="mm-help">${t`Chạm một lá trên tay.`}</span>`}</div>`;
       return box(q, body);
@@ -165,7 +165,7 @@ export function view() {
   // Controls: what the selected cards do, and the buttons for it.
   let ctl = [];
   const help = (x) => `<span class="mm-help">${x}</span>`;
-  if (v.react?.can) ctl = [B('mm-hiss', t('Xì!'), { cls: 'btn big pulse mm-hissb' }), B('mm-pass', t('Cho qua'), { cls: 'ghost' })];
+  if (v.react?.can) ctl = [B('mm-hiss', t('Nope!'), { cls: 'btn big pulse mm-hissb' }), B('mm-pass', t('Cho qua'), { cls: 'ghost' })];
   else if (v.choice || v.phase !== 'play') ctl = [];
   else if (one) {
     ctl.push(help(`<b>${CARDS[one.k].n}</b>: ${CARDS[one.k].d}`));
@@ -174,11 +174,11 @@ export function view() {
   } else if (combo === 'five') ctl.push(B('mm-five', t('Đánh bộ năm'), { dis: !v.myTurn || !Object.keys(v.bin).length }));
   else if (combo) ctl.push(help(!v.myTurn ? t('Đôi hoặc bộ ba: chờ tới lượt bạn.') : combo === 'pair' ? t('Đánh đôi: chọn người để rút trộm 1 lá.') : t('Bộ ba: chọn người, rồi gọi tên lá bạn muốn.')));
   else if (picked.length > 1) ctl.push(help(t('Chưa thành bộ: cần 2 hoặc 3 lá giống nhau, hoặc 5 lá khác nhau.')));
-  else if (sacked(v) && v.myTurn) ctl.push(help(t('Bạn đang bị trùm bao: chạm một lá úp để đánh mò, hoặc rút.')));
+  else if (sacked(v) && v.myTurn) ctl.push(help(t('Bạn đang bị Curse of the Cat Butt: chạm một lá úp để đánh mò, hoặc rút.')));
   else if (v.ghost.length) ctl.push(help(v.haunt ? t('Chạm một lá ma để quậy người đang chơi.') : t('Mỗi lượt chỉ một hồn ma được quậy. Chờ lúc bàn rảnh tay.')));
   if (v.myTurn && !picked.length) {
     ctl.push(B('mm-draw', t('Rút một lá'), { cls: 'btn' + (v.up ? ' mm-danger' : '') }));
-    if (P.bucket) ctl.push(B('mm-tip', t('Giấu lại hộp mìn trong Thùng cát'), { cls: 'ghost' }));
+    if (P.bucket) ctl.push(B('mm-tip', t('Giấu lại Exploding Kitten đang giữ'), { cls: 'ghost' }));
     ctl.push(`<span class="chip mm-idle" data-mmt="${v.until}" data-late="20000"></span>`);
   } else if (picked.length) ctl.push(B('mm-cancel', t('Bỏ chọn'), { cls: 'ghost' }));
 
@@ -203,14 +203,14 @@ export function view() {
     const host = isHost(), won = v.winner === v.me;
     over = U.closed
       ? `<div class="ctl" style="margin-top:12px">${B('mm-open', t('Xem kết quả'), { cls: 'btn' })}${host ? B('again', t('Ván mới'), { cls: 'ghost' }) : ''}</div>`
-      : `<div class="shade"><div class="dlg mm-over" role="dialog" aria-label="${t`Kết thúc ván`}"><span class="mm-ava champ">${catFace(SEATS[v.winner % SEATS.length], { eyes: 'shut' })}</span><h2>${won ? t('Bạn thắng!') : t`${esc(v.ps[v.winner].name)} thắng!`}</h2><p>${t`Con mèo cuối cùng còn đủ ria mép trong xưởng.`}</p>
+      : `<div class="shade"><div class="dlg mm-over" role="dialog" aria-label="${t`Kết thúc ván`}"><span class="mm-ava champ">${catFace(SEATS[v.winner % SEATS.length], { eyes: 'shut' })}</span><h2>${won ? t('Bạn thắng!') : t`${esc(v.ps[v.winner].name)} thắng!`}</h2><p>${t`Con mèo cuối cùng còn đủ ria mép quanh bàn.`}</p>
         <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`}${B('mm-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
   }
   const bin = Object.entries(v.bin).sort((a, b) => b[1] - a[1]).map(([k, x]) => `<li class="f-${CARDS[k].c}"><b>${CARDS[k].n}</b> ×${x}</li>`).join('');
 
   queueMicrotask(() => after(v));
   return `<section class="band mm playing${v.dark ? ' dark' : ''}"><div class="wrap">
-   <div class="status"><b>${t`Mèo Mìn · phòng ${esc(S.room.code)}`}</b><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} mèo · ${v.bombs} mìn trong ${v.deck} lá`}</span>${netBadge()}</div>
+   <div class="status"><b>${t`Mèo Nổ · phòng ${esc(S.room.code)}`}</b><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} mèo · ${v.bombs} bom trong ${v.deck} lá`}</span>${netBadge()}</div>
    <p class="msg mm-msg" aria-live="polite">${esc(v.msg)} ${now}</p>
    <div class="mm-table${v.dir < 0 ? ' rev' : ''}" data-n="${n}"><div class="mm-loop" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="98" rx="49" ry="49" pathLength="240"/></svg></div>${middle(v)}${peek}${seats}</div>
    ${ctl.length ? `<div class="ctl mm-ctl${v.react?.can ? ' hot' : ''}">${ctl.join('')}</div>` : ''}${turnHint()}
@@ -256,7 +256,7 @@ export function click(a, b) {
       if (!c) return;
       if (v.react?.can && c.k === 'hiss') return act({ k: 'hiss' });
       if (v.choice?.k === 'give' || v.choice?.k === 'recall') {
-        if (c.belt) return toast('Lá trong đai thì không đưa đi được.');
+        if (c.belt) return toast('Lá trong Tower of Power thì không đưa đi được.');
         U.sel = [id];
         return render();
       }

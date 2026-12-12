@@ -598,7 +598,7 @@ test('dreamer speaks after death, twice', () => {
   const { g, A, night, start, vote, sleep } = game(['wolf', 'dreamer', ...vill(9)]);
   start();
   night('wolf', 0, { i: [1] });
-  check(/báo mộng|Người báo mộng/.test(g.news) || !g.players[1].alive, 'dreamer dead');
+  check(/báo mộng|Hồn ma/.test(g.news) || !g.players[1].alive, 'dreamer dead');
   for (let k = 0; k < 2; k++) {
     vote(-1);
     sleep();

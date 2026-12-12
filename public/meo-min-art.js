@@ -1,4 +1,4 @@
-// Mèo Mìn: card faces, the cats round the belt and the small pictures used by the effects, drawn as flat SVG.
+// Mèo Nổ: card faces, the cats round the belt and the small pictures used by the effects, drawn as flat SVG.
 // Painted pictures come from art/meo-min/manifest.js; a key without one uses the drawing here.
 import { MM_IMG } from './art/meo-min/manifest.js';
 import { CARDS, GHOSTS, isCat } from './meo-min-cards.js';
@@ -126,7 +126,7 @@ const cardArt = (k) => pic('card', k) || svg(ART[k] || '');
 // The name sits on top: in a fan that is the part you can read.
 export function cardFace(c, attrs = '', cls = '') {
   const C = CARDS[c.k], img = !!MM_IMG.card?.[c.k];
-  return `<button class="mmc f-${C.c}${isCat(c.k) ? ' k-' + c.k : ''}${img ? ' pic' : ''} ${cls}" ${attrs} title="${C.n}: ${C.d}"><b>${C.n}</b>${cardArt(c.k)}${c.dab ? `<i class="mm-paint" title="${t`Dính sơn: cả bàn đều thấy`}"></i>` : ''}${c.belt ? `<i class="mm-clip">${t`đai`}</i>` : ''}</button>`;
+  return `<button class="mmc f-${C.c}${isCat(c.k) ? ' k-' + c.k : ''}${img ? ' pic' : ''} ${cls}" ${attrs} title="${C.n}: ${C.d}"><b>${C.n}</b>${cardArt(c.k)}${c.dab ? `<i class="mm-paint" title="${t`Bị Mark: cả bàn đều thấy`}"></i>` : ''}${c.belt ? `<i class="mm-clip">${t`trong tháp`}</i>` : ''}</button>`;
 }
 export const ghostCard = (c, attrs = '', cls = '') => `<button class="mmc f-ghost${MM_IMG.ghost?.[c.k] ? ' pic' : ''} ${cls}" ${attrs} title="${GHOSTS[c.k].n}: ${GHOSTS[c.k].d}"><b>${GHOSTS[c.k].n}</b>${pic('ghost', c.k) || svg(GART[c.k])}</button>`;
 export const backFace = (attrs = '', cls = '', tag = 'span') => `<${tag} class="mmc mm-back ${cls}" ${attrs}>${MM_IMG.back ? `<img src="${MM_IMG.back}" alt="">` : svg(`<circle cx="50" cy="50" r="33" fill="none" stroke="${CREAM}" stroke-width="3" stroke-dasharray="7 6"/>${at(50, 50, 1.7, fish())}`)}</${tag}>`;

@@ -148,7 +148,7 @@ summary{cursor:pointer;color:#c9cfee;min-height:44px;display:flex;align-items:ce
 @keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 0 6px rgba(244,236,210,.25)}}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
 
-/* Xếp Màu card animations (public/fx-cards.js) */
+/* UNO card animations (public/fx-cards.js) */
 .fx-layer{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
 .fx-layer>*{position:absolute}
 .fx-layer .card{transition:none;width:auto;margin:0;will-change:transform}

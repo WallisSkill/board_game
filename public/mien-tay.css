@@ -1,4 +1,4 @@
-/* Bụi Đỏ: dusty red table, parchment cards. Loaded by mien-tay.js. */
+/* BANG!: dusty red table, parchment cards. Loaded by mien-tay.js. */
 .mt{background:radial-gradient(ellipse at 50% 28%,#8a3a24,#3a140e 72%);min-height:calc(100vh - 66px)}
 .mt .wrap{max-width:1120px}
 .mt .status b{color:#ffd166}

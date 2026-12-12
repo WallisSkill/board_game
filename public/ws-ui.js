@@ -10,11 +10,11 @@ const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 export const WIN = loc({
   village: ['Dân làng thắng', 'Mọi mối nguy đã bị diệt trừ.'],
   wolf: ['Phe Ma sói thắng', 'Sói đã áp đảo cả làng.'],
-  tanner: ['Gã chán đời thắng', 'Hắn chỉ muốn bị treo cổ, và làng đã chiều hắn.'],
+  tanner: ['Kẻ chán đời thắng', 'Hắn chỉ muốn bị treo cổ, và làng đã chiều hắn.'],
   whitewolf: ['Sói trắng thắng', 'Kẻ phản bầy là người cuối cùng còn đứng.'],
   cult: ['Giáo phái thắng', 'Mọi người còn sống đều đã quy phục Trưởng giáo phái.'],
   lovers: ['Đôi tình nhân thắng', 'Giữa làng hoang chỉ còn lại hai người yêu nhau.'],
-  ghoul: ['Ma lai thắng', 'Đêm xuống, chẳng còn ai dám ở lại ngôi làng này.'],
+  ghoul: ['Ma cà rồng thắng', 'Đêm xuống, chẳng còn ai dám ở lại ngôi làng này.'],
   tiger: ['Ông Ba Mươi thắng', 'Cả làng chỉ còn tiếng hổ gầm.'],
   huli: ['Hồ ly thắng', 'Ai cũng tưởng mình đã thắng, trừ con cáo đang mỉm cười.'],
   none: ['Hoà, không ai thắng', 'Làng rơi vào bế tắc, không phe nào thắng được.'],
@@ -33,7 +33,7 @@ function problems(roles, n) {
   const out = [], used = roleCount(roles), biters = PACKISH.reduce((a, r) => a + (roles[r] || 0), 0);
   if (used > n) out.push(t`Đã chọn ${used} vai nhưng phòng chỉ có ${n} người.`);
   if (!CORE_WOLVES.some((r) => roles[r])) out.push(t('Cần ít nhất một con sói thật sự (không tính Sói trắng, Sói móm, Sói ngủ đông).'));
-  if (biters * 2 >= n) out.push(t('Quá nhiều sói và Ma lai so với số người.'));
+  if (biters * 2 >= n) out.push(t('Quá nhiều sói và Ma cà rồng so với số người.'));
   return out;
 }
 

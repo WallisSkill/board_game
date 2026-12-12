@@ -152,7 +152,7 @@ All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in to
 | `img/fx/tiger_head.webp` | animagine | 1 | roaring tiger head, front view, symmetrical, open mouth, big fangs, fierce glowing eyes, orange and black fur, (tiger:1.3), animal focus, no humans, simple background, black background, pure black background, glowing, magic effect, centered, isolated, high contrast, vivid light, dark fantasy, painterly, masterpiece, high score, great score, absurdres |
 | `img/fx/ghoul_head.webp` | animagine | 1 | img2img over the game's SVG drawing (svgguide.mjs, paint.py), denoise 0.75: horror, floating severed head of a pale ghost woman, very long flowing black hair, glowing red eyes, sharp teeth grin, glowing green entrails ribbons trailing down from the neck, green spectral glow, simple background, black background, object focus, detailed texture, dramatic rim light, dark fantasy, painterly, masterpiece, high score, great score, absurdres |
 
-## Xếp Màu effects
+## UNO effects
 
 | File | Model | Seed | Prompt |
 |---|---|---|---|
@@ -171,7 +171,7 @@ All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in to
 | `img/fx/out.webp` | animagine | 2 | crumpled pile of blank cards crushed, cracked red stamp ring around it, dust, impact, no humans, simple background, black background, pure black background, glowing, magic effect, centered, isolated, high contrast, vivid light, dark fantasy, painterly, masterpiece, high score, great score, absurdres |
 | `img/fx/splash.webp` | animagine | 2 | huge explosive impact splash, orange and magenta energy blast, shockwave, debris sparks, no humans, simple background, black background, pure black background, glowing, magic effect, centered, isolated, high contrast, vivid light, dark fantasy, painterly, masterpiece, high score, great score, absurdres |
 
-## Xếp Màu card emblems
+## UNO card emblems
 
 | File | Model | Seed | Prompt |
 |---|---|---|---|
@@ -180,14 +180,14 @@ All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in to
 | `img/cards/roul.webp` | animagine | 2 | color wheel with four segments red yellow green blue and a small pointer at the top, no humans, round emblem, circular medallion icon, centered, flat bold shapes, clean, simple white background, storybook game icon, painterly, masterpiece, high score, great score, absurdres |
 | `img/cards/wcol-dk.webp` | animagine | 2 | crosshair target reticle over a color wheel with purple orange teal pink segments, no humans, round emblem, circular medallion icon, centered, flat bold shapes, clean, simple dark purple background, glowing, storybook game icon, painterly, masterpiece, high score, great score, absurdres |
 
-## Xếp Màu night side
+## UNO night side
 
 | File | Model | Seed | Prompt |
 |---|---|---|---|
 | `img/scenes/table_night.webp` | sdxl-base | 3 | recoloured from scenes/table (cloth to violet, wood and gold cooled to moonlight) with Pillow; no new generation |
 | `img/scenes/cardback_night.webp` | animagine | 1 | card back, crescent moon and stars emblem in the center, deep violet and silver filigree, night sky, no humans, ornate playing card back design, perfectly symmetrical, full frame, flat illustration, art nouveau ornaments, highly detailed, masterpiece, high score, great score, absurdres |
 
-## Bụi Đỏ characters
+## BANG! characters
 
 | File | Model | Seed | Prompt |
 |---|---|---|---|
@@ -216,7 +216,7 @@ All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in to
 | `art/mien-tay/char/ut-gan.webp` | animagine | 2 | 1girl, bold youngest daughter, red cowboy hat, freckles, determined grin, revolver on hip, solo, portrait, head and shoulders, looking at viewer, old west, wild west frontier, dusty red town at sundown in background, warm orange rim light, painterly, storybook illustration, masterpiece, high score, great score, absurdres |
 | `art/mien-tay/char/lao-tho.webp` | animagine | 3 | 1boy, male focus, very old man, wrinkled face, white stubble, carrying an enormous overloaded backpack piled high with pots and bundles, leather straps over his shoulders, wide brim hat, tired smile, solo, portrait, head and shoulders, looking at viewer, old west, wild west frontier, dusty red town at sundown in background, warm orange rim light, painterly, storybook illustration, masterpiece, high score, great score, absurdres |
 
-## Bụi Đỏ roles
+## BANG! roles
 
 | File | Model | Seed | Prompt |
 |---|---|---|---|
@@ -225,7 +225,7 @@ All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in to
 | `art/mien-tay/role/traitor.webp` | sdxl-base | 8 | a green snake coiled, hissing, forked tongue, isolated on a plain light beige background, wild west, old west, vintage western illustration, painterly, warm golden light, highly detailed, centered, single object, product shot |
 | `art/mien-tay/role/outlaw.webp` | sdxl-base | 11 | a red paisley bandana neckerchief tied in a knot, folded red cloth, outlaw mask, isolated on a plain light beige background, wild west, old west, vintage western illustration, painterly, warm golden light, highly detailed, centered, single object, product shot |
 
-## Bụi Đỏ cards
+## BANG! cards
 
 | File | Model | Seed | Prompt |
 |---|---|---|---|
@@ -260,7 +260,7 @@ All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in to
 | `art/mien-tay/card/whiskey.webp` | sdxl-base | 8 | a amber whiskey bottle with a cork, isolated on a plain light beige background, wild west, old west, vintage western illustration, painterly, warm golden light, highly detailed, centered, single subject |
 | `art/mien-tay/card/trap.webp` | sdxl-base | 12 | an open steel bear trap with jagged teeth and a chain, jaw trap lying on sand, isolated on a plain light beige background, wild west, old west, vintage western illustration, painterly, warm golden light, highly detailed, centered, single subject |
 
-## Bụi Đỏ events
+## BANG! events
 
 | File | Model | Seed | Prompt |
 |---|---|---|---|
@@ -278,7 +278,7 @@ All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in to
 | `art/mien-tay/event/snake.webp` | animagine | 5 | close-up of a coiled rattlesnake on desert sand, raised rattle tail, hissing open mouth, sharp fangs, desert rocks, no humans, scenery, old west, wild west, painting, detailed illustration, dramatic sky, masterpiece, high score, great score, absurdres |
 | `art/mien-tay/event/dust.webp` | sdxl-base | 10 | a massive wall of orange dust storm swallowing a small wooden wild west town, swirling sand, tumbleweeds blowing in the wind, low visibility, wild west, vintage western illustration, painterly, dramatic, highly detailed |
 
-## Bụi Đỏ shop items
+## BANG! shop items
 
 | File | Model | Seed | Prompt |
 |---|---|---|---|
@@ -292,13 +292,13 @@ All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in to
 | `art/mien-tay/item/vest.webp` | sdxl-base | 8 | a cowhide leather vest, isolated on a plain light beige background, wild west, old west, vintage western illustration, painterly, warm golden light, highly detailed, centered, single object, product shot |
 | `art/mien-tay/item/tonic.webp` | sdxl-base | 11 | a small blank glass bottle of glowing amber tonic with a cork stopper, no label, plain glass, isolated on a plain light beige background, wild west, old west, vintage western illustration, painterly, warm golden light, highly detailed, centered, single object, product shot |
 
-## Bụi Đỏ home picture
+## BANG! home picture
 
 | File | Model | Seed | Prompt |
 |---|---|---|---|
 | `art/mien-tay/home.webp` | sdxl-base | 63 | wide desert landscape at blazing red sundown, distant black silhouettes of a small wooden frontier town with a water tower and windmill on the horizon, tall cacti in the foreground, wagon wheel tracks, vintage western illustration, storybook illustration, dark fantasy, painterly, highly detailed, dramatic lighting, wide angle |
 
-## Bụi Đỏ effects
+## BANG! effects
 
 | File | Model | Seed | Prompt |
 |---|---|---|---|
