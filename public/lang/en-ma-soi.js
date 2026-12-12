@@ -190,4 +190,7 @@ export default {
   'Nghĩa sĩ {0} bước lên chết thay {1}': 'The Loyal Friend {0} steps up to die for {1}',
   'Ai đã bỏ phiếu cho Thầy đồ phải hổ thẹn: ngày mai không được bỏ phiếu': 'Shame on those who voted for the Schoolmaster: no vote tomorrow',
   'Trời vừa tối, {0} gục chết': 'Night falls, and these drop dead: {0}',
+  'Sói cắn bạn đêm qua nhưng chẳng làm gì được bạn': 'The wolves bit you last night, and it did nothing to you',
+  'Bạn là con sói cuối cùng, mà với hàm răng này thì không cắn nổi ai': 'You are the last wolf, and with those gums you cannot bite anyone',
+  'Cả bầy đổ bệnh: đêm nay không đi săn được': 'The whole pack is ill: no hunt tonight',
 };
