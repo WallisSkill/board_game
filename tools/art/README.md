@@ -18,6 +18,8 @@ and need Pillow and numpy (run them with ComfyUI's own venv Python). Raw PNGs ar
    `python paint.py 1,2 0.62,0.75 [id ...]` paints them, so a picture fits the slot its drawing had.
    `python mmguide.py 0.87 1,2 [key ...]` does the same for Mèo Nổ cards the model cannot compose from words (a stack of
    cards, a target, a tower of crowns): it draws a rough sketch and paints over it. `mmguide.py cardback` makes the card back.
+   `python wwguide.py 0.62,0.7 1,2 [key ...]` does it with SDXL base for BANG! things (pocket pistols, a musket, a pickaxe, a
+   peace pipe, a gun belt, a bottle with a label that has no writing).
 5. `python post.py` applies the Pillow touch-ups (night table, village without its moon, cut-out moon, sun and
    shield) and cuts solid props out of SDXL's flat backdrops onto black (`cut`). It needs scipy as well.
 6. Edit `picks.json` (portraits, main scenes) and `picks2.json` (everything else), then `python pack.py ../../public`.
