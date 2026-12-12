@@ -25,7 +25,11 @@ export const MT_IMG = {
     "thay-dong": "/art/mien-tay/char/thay-dong.webp",
     "tu-nhan": "/art/mien-tay/char/tu-nhan.webp",
     "ut-gan": "/art/mien-tay/char/ut-gan.webp",
-    "lao-tho": "/art/mien-tay/char/lao-tho.webp"
+    "lao-tho": "/art/mien-tay/char/lao-tho.webp",
+    "bart": "/art/mien-tay/char/bart.webp",
+    "gringo": "/art/mien-tay/char/gringo.webp",
+    "jour": "/art/mien-tay/char/jour.webp",
+    "pedro": "/art/mien-tay/char/pedro.webp"
   },
   "role": {
     "sheriff": "/art/mien-tay/role/sheriff.webp",

@@ -114,13 +114,17 @@
   "thay-dong": "raw/mtchar/thay-dong_1.png",
   "tu-nhan": "raw/mtchar/tu-nhan_1.png",
   "ut-gan": "raw/mtchar/ut-gan_2.png",
-  "lao-tho": "raw/mtchar2/lao-tho_3.png"
+  "lao-tho": "raw/mtchar2/lao-tho_3.png",
+  "bart": "raw/mtchar3/bart_2.png",
+  "gringo": "raw/mtchar3/gringo_2.png",
+  "jour": "raw/mtchar3/jour_3.png",
+  "pedro": "raw/mtchar3/pedro_3.png"
  },
  "mtevent": {
-  "bounty": "raw/mtevent/bounty_2.png",
-  "brew": "raw/mtevent/brew_2.png",
-  "calm": "raw/mtevent/calm_2.png",
-  "drought": "raw/mtevent/drought_2.png",
+  "bounty": "raw/mtn3/bounty_4.png",
+  "brew": "raw/mtn4/brew_4.png",
+  "calm": "raw/mtn3/calm_3.png",
+  "drought": "raw/mtn3/drought_2.png",
   "dusk": "raw/mtn/dusk_4.png",
   "fest": "raw/mtn/fest_3.png",
   "moon": "raw/mtn/moon_4.png",
@@ -128,7 +132,7 @@
   "sunday": "raw/mtevent/sunday_2.png",
   "heat": "raw/mtn2/heat_4.png",
   "rain": "raw/mtn/rain_2.png",
-  "snake": "raw/mtevent2/snake_5.png",
+  "snake": "raw/mtn3/snake_4b.png",
   "dust": "raw/mtn/dust_3.png"
  },
  "mthome": {
