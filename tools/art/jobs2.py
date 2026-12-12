@@ -39,6 +39,12 @@ KINDS = {
             'painterly, warm golden light, highly detailed, centered, single object, product shot', 'frame, border, card, book, box, easel, '),
     'sfx': (1024, 1024, 'isolated on a pure black background, glowing, centered, nothing else, digital painting, high contrast',
             'people, landscape, ground, stars, frame, border, '),
+    'sprop': (1024, 1024, 'fantasy storybook game item illustration, hand painted, isolated on a pure solid black background, '
+              'bright rim light, bold simple silhouette, whole object visible, centered, single object',
+              'people, hands, table, floor, ground, landscape, shadow on wall, white background, grey background, frame, border, cropped, multiple objects, '),
+    'swhite': (1024, 1024, 'fantasy storybook game item illustration, hand painted, bold clean outline, isolated on a plain flat white background, '
+               'simple silhouette, whole object visible with wide margins, centered',
+               'people, hands, landscape, frame, border, ornament, cropped, dark background, '),
     'sevent': (832, 1216, 'wild west, vintage western illustration, painterly, dramatic, highly detailed', ''),
     'wfull': (1344, 768, 'no humans, scenery, old west, wild west frontier town main street at sundown, painterly, storybook '
               'illustration, highly detailed, wide shot', PEOPLE_NEG),
@@ -248,6 +254,41 @@ G['wfxa'] = [
     ('shield', 'fxb', 'shield, heater shield made of glowing blue light, translucent, front view, symmetrical'),
     ('smoke_poison', 'fxb', 'purple smoke cloud, billowing poison gas, glowing'),
     ('splash_heal', 'fxb', 'green liquid splash, glowing green water drops, sparkles'),
+]
+
+G['wfx2'] = [  # second batch of Ma Sói effect sprites (FX_IMG)
+    ('medicine', 'sprop', 'a wooden mortar bowl filled with fresh green herbs and leaves, with a wooden pestle resting in it'),
+    ('lens', 'sprop', 'a round violet magic lens, an ornate glowing purple ring with a completely empty black middle, thin circular frame'),
+    ('crown', 'sprop', 'a small shiny golden royal crown with pointed tips and little gems, front view'),
+    ('jester', 'sprop', 'a colorful jester hat with three floppy points and golden bells, red and green, front view'),
+    ('medal', 'sprop', 'a round gold medal with an embossed star hanging from a red ribbon, front view'),
+    ('fang', 'sprop', 'two broken white wolf fangs, large curved ivory canine teeth with cracked snapped ends'),
+    ('orb', 'sprop', 'a glowing crystal ball on a small golden stand with one mystical eye inside the glass, violet and blue light'),
+    ('ballot', 'sprop', 'a wooden ballot box with a narrow dark slot in its lid, seen from the front, iron corners'),
+    ('gun', 'sprop', 'an antique flintlock pistol, side view, barrel pointing to the left, curved wooden grip at the lower right, brass fittings'),
+    ('bear_sleep', 'sprop', 'a cute brown bear curled up asleep, closed eyes, peaceful, thick fluffy fur, lying down'),
+]
+G['wfx2b'] = [
+    ('fang', 'swhite', 'two curved ivory animal teeth side by side, long pointed fangs broken in half with jagged cracked edges, separate loose teeth'),
+    ('ballot', 'swhite', 'a simple closed wooden voting box seen straight from the front, a folded white paper ballot sliding into a slot on top'),
+    ('orb', 'swhite', 'a crystal ball on a small golden stand, a large human eye with a violet iris floating inside the glass sphere'),
+]
+G['wfx2c'] = [
+    ('fang', 'swhite', 'one single smooth curved ivory canine tooth, sabertooth fossil tooth, long pointed tip at the bottom, root at the top'),
+]
+G['mtfix3'] = [
+    ('home', 'sfull', 'wide desert landscape at blazing red sundown, distant black silhouettes of a small wooden frontier town with a water tower and windmill on the horizon, tall cacti in the foreground, wagon wheel tracks, vintage western illustration'),
+]
+G['wfx2a'] = [
+    ('lens', 'fxb', 'glowing purple magic ring, ornate circular frame, empty center, violet light'),
+    ('bear_sleep', 'fxb', 'brown bear, sleeping, curled up, closed eyes, lying, fluffy, animal focus'),
+    ('fang', 'fxb', 'two wolf fangs, broken tooth, ivory, crack'),
+]
+G['mtfix2'] = [  # Bụi Đỏ touch-ups: three gun cards that looked alike, and a street without shop signs
+    ('shot', 'sobj', 'a single revolver seen from the side firing to the left, huge bright muzzle flash and a cloud of white gun smoke, bullet flying'),
+    ('w1', 'sobj', 'two small pocket pistols crossed in an X shape, dark blued steel, pearl white grips'),
+    ('w2', 'sobj', 'a long barrel silver revolver with floral engraving lying in a red velvet lined open wooden case'),
+    ('home', 'sfull', 'dusty wild west frontier street at red sundown, wooden saloon with swinging doors and porch, cactus, water barrels, plain wooden walls without any signs, long shadows, vintage western illustration'),
 ]
 
 

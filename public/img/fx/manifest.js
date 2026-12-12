@@ -23,5 +23,15 @@ export const FX_IMG = {
   "silence": "/img/fx/silence.webp",
   "lovers": "/img/fx/lovers.webp",
   "cult": "/img/fx/cult.webp",
-  "bear": "/img/fx/bear.webp"
+  "bear": "/img/fx/bear.webp",
+  "medicine": "/img/fx/medicine.webp",
+  "lens": "/img/fx/lens.webp",
+  "crown": "/img/fx/crown.webp",
+  "jester": "/img/fx/jester.webp",
+  "medal": "/img/fx/medal.webp",
+  "fang": "/img/fx/fang.webp",
+  "orb": "/img/fx/orb.webp",
+  "ballot": "/img/fx/ballot.webp",
+  "gun": "/img/fx/gun.webp",
+  "bear_sleep": "/img/fx/bear_sleep.webp"
 };

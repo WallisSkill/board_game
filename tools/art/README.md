@@ -12,7 +12,8 @@ and need Pillow and numpy (run them with ComfyUI's own venv Python). Raw PNGs ar
    can be restarted without re-queueing.
 3. `python sheet.py out.jpg 260 6 raw/*.png` makes a contact sheet to compare seeds.
 4. `python img2img.py in.png out.png "<pos>" "<neg>" <seed> <denoise>` (used for the dawn version of the night village).
-5. `python post.py` applies the Pillow touch-ups (night table, village without its moon, cut-out moon, sun and shield).
+5. `python post.py` applies the Pillow touch-ups (night table, village without its moon, cut-out moon, sun and
+   shield) and cuts solid props out of SDXL's flat backdrops onto black (`cut`). It needs scipy as well.
 6. Edit `picks.json` (portraits, main scenes) and `picks2.json` (everything else), then `python pack.py ../../public`.
    It writes WebP files and the manifests `public/img/manifest.js` (ROLE_IMG, SCENE_IMG, CARD_IMG),
    `public/img/fx/manifest.js` (FX_IMG, read by fx-werewolf.js) and `public/art/mien-tay/manifest.js` (MT_IMG):

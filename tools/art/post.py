@@ -1,5 +1,5 @@
 """Pillow touch-ups on raw pictures before packing (no new generation). Usage: python post.py"""
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
 
 yy, xx = np.mgrid[0:1024, 0:1024]
@@ -94,6 +94,113 @@ def lift():
         out((a + .32 * a.max(axis=2, keepdims=True)) * 255, f'raw/wsfx/{k}_lift.png')
 
 
-for f in (table_night, night_nomoon, moon, sun, shield, smoke, lift):
-    f()
-    print('done', f.__name__)
+
+
+# ---- Solid props on black (second effect batch). SDXL base draws them on a flat backdrop; cut them out. ----
+def cut(path, tol=26, box=None, seeds=(), erase=(), flip=False, keep=1, size=1024, pad=.07, floor=0, also=(), pockets=0):
+    """Object on a flat backdrop -> centred on black. The backdrop is flood-filled from the picture's edges (and extra seed
+    points); `erase` drops boxes; `also` = (x, y, tol) floods an inner gap or a floor shadow by that pixel's own colour;
+    `pockets` = N also opens every enclosed patch of backdrop colour above N pixels; `keep` is how many of the largest pieces stay."""
+    from scipy import ndimage as nd
+    im = Image.open(path).convert('RGB')
+    if box:
+        im = im.crop(box)
+    a = arr(im)
+    h, w = a.shape[:2]
+    if floor:  # already on near-black: brightness decides
+        obj = a.max(axis=2) > floor
+    else:
+        bg = np.median(np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3), a[:, :6].reshape(-1, 3), a[:, -6:].reshape(-1, 3)]), axis=0)
+        near = np.abs(a - bg).max(axis=2) < tol
+        lab, _ = nd.label(near)
+        ids = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) | {lab[y, x] for x, y in seeds}
+        obj = ~np.isin(lab, [i for i in ids if i])
+    for x0, y0, x1, y1 in erase:
+        obj[y0:y1, x0:x1] = False
+    gaps = np.zeros((h, w), bool)
+    for x, y, t in also:
+        ref = np.median(a[max(0, y - 2):y + 3, max(0, x - 2):x + 3].reshape(-1, 3), axis=0)
+        glab, _ = nd.label(np.abs(a - ref).max(axis=2) < t)
+        if glab[y, x]:
+            gaps |= nd.binary_dilation(glab == glab[y, x], iterations=3)
+    if pockets and not floor:
+        sizes = np.bincount(lab.ravel())
+        sizes[0] = 0
+        gaps |= nd.binary_dilation((sizes[lab] > pockets) & obj, iterations=2)
+    obj = nd.binary_opening(obj & ~gaps, iterations=2)
+    lab, n = nd.label(obj)
+    if n > keep:
+        sizes = nd.sum(obj, lab, range(1, n + 1))
+        obj = np.isin(lab, np.argsort(sizes)[::-1][:keep] + 1)
+    if not seeds:
+        obj = nd.binary_fill_holes(obj) & ~gaps
+    obj = nd.binary_erosion(obj, iterations=2)
+    al = nd.gaussian_filter(obj.astype(np.float32), 1.2)
+    ys, xs = np.where(obj)
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    o = Image.fromarray((a * al[..., None]).clip(0, 255).astype(np.uint8)).crop((x0, y0, x1, y1))
+    if flip:
+        o = o.transpose(Image.FLIP_LEFT_RIGHT)
+    s = size * (1 - 2 * pad) / max(o.size)
+    o = o.resize((round(o.width * s), round(o.height * s)), Image.LANCZOS)
+    c = Image.new('RGB', (size, size))
+    c.paste(o, ((size - o.width) // 2, (size - o.height) // 2))
+    return c
+
+
+def lit(im, gamma=.85, gain=1.05):
+    """A little brighter, so dark outlines and wood still read at 100 px on a dark stage."""
+    return Image.fromarray(((arr(im) / 255) ** gamma * gain * 255).clip(0, 255).astype(np.uint8))
+
+
+def props():
+    out_dir = 'raw/wfx2/'
+    lit(cut('raw/wfx2/medicine_54.png', 40)).save(out_dir + 'medicine_cut.png')
+    lit(cut('raw/wfx2/crown_53.png', floor=70)).save(out_dir + 'crown_cut.png')
+    lit(cut('raw/wfx2/jester_54.png', 30, also=((260, 520, 34), (200, 900, 26), (400, 908, 26), (700, 900, 26)))).save(out_dir + 'jester_cut.png')
+    lit(cut('raw/wfx2/medal_53.png', floor=95, box=(300, 400, 740, 960))).save(out_dir + 'medal_cut.png')
+    lit(cut('raw/wfx2b/orb_63.png', 30, also=((450, 720, 30), (590, 720, 30), (250, 862, 22), (780, 862, 22)))).save(out_dir + 'orb_cut.png')
+    # the animation drops its own slip in, so paint out the drawn one and show the open slot
+    b = Image.open('raw/wfx2b/ballot_62.png').convert('RGB')
+    d = ImageDraw.Draw(b)
+    d.polygon([(366, 88), (640, 88), (655, 246), (400, 222)], fill=b.getpixel((4, 4)))
+    d.polygon([(398, 224), (648, 247), (652, 292), (404, 306)], fill=(222, 178, 130))
+    d.polygon([(368, 266), (606, 258), (652, 288), (412, 305)], fill=(10, 6, 4))
+    d.line([(396, 222), (650, 246)], fill=(10, 6, 4), width=6)
+    b.save('raw/wfx2b/ballot_62_empty.png')
+    lit(cut('raw/wfx2b/ballot_62_empty.png', 46, also=((230, 772, 24), (380, 840, 24), (600, 880, 24))), 1.15, 1).save(out_dir + 'ballot_cut.png')
+    lit(cut('raw/wfx2/gun_54.png', 30, box=(40, 430, 1000, 960), flip=True,
+            erase=((0, 0, 960, 12), (0, 0, 425, 115), (0, 0, 150, 190)), pockets=250)).save(out_dir + 'gun_cut.png')
+    # two fangs from one drawing, each snapped along a jagged line with the tip knocked aside
+    f = cut('raw/wfx2c/fang_71.png', 22, pad=.02)
+    a = arr(f)
+    yy_, xx_ = np.mgrid[0:1024, 0:1024]
+    saw = 600 + .18 * (xx_ - 512) + 34 * (2 * np.abs((xx_ / 62) % 1 - .5) - .5)
+    top, tip = (Image.fromarray((a * m[..., None]).astype(np.uint8)) for m in (yy_ < saw, yy_ > saw + 10))
+    c = Image.new('RGB', (1024, 1024))
+
+    def put(piece, deg, scale, x, y, mirror):
+        p = piece.crop(piece.getbbox())
+        p = p.transpose(Image.FLIP_LEFT_RIGHT) if mirror else p
+        p = p.resize((round(p.width * scale), round(p.height * scale)), Image.LANCZOS).rotate(deg, Image.BICUBIC, expand=True)
+        m = p.convert('L').point(lambda v: 255 if v > 10 else 0).filter(ImageFilter.GaussianBlur(1))
+        c.paste(p, (x - p.width // 2, y - p.height // 2), m)
+
+    put(top, 8, .8, 280, 320, True)
+    put(tip, 48, .8, 250, 800, True)
+    put(top, -8, .8, 744, 320, False)
+    put(tip, -16, .8, 700, 800, False)
+    lit(c).save(out_dir + 'fang_cut.png')
+    # drawn on black already: fade the edge, lift the dark fur
+    b = np.clip(arr(Image.open('raw/wfx2a/bear_sleep_52.png').convert('RGB')) - 10, 0, None) / 245
+    lum = b.max(axis=2, keepdims=True)
+    out(b / np.maximum(lum, 1e-3) * lum ** .62 * np.clip(lum / .04, 0, 1) * smooth((512 - np.hypot(xx - 530, yy - 512)) / 150)[..., None] * 255, out_dir + 'bear_sleep_cut.png')
+    # only the violet ring, enlarged to fill the square
+    n = Image.open('raw/wfx2a/lens_53.png').convert('RGB').crop((512 - 262, 508 - 262, 512 + 262, 508 + 262)).resize((1024, 1024), Image.LANCZOS)
+    out(np.clip(arr(n) - 16, 0, None) * 1.15 * smooth((506 - R) / 50)[..., None], out_dir + 'lens_cut.png')
+
+
+if __name__ == '__main__':
+    for f in (table_night, night_nomoon, moon, sun, shield, smoke, lift, props):
+        f()
+        print('done', f.__name__)
