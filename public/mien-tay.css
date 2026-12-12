@@ -207,7 +207,6 @@
 @media (prefers-reduced-motion:reduce){.mts.tgt,.mt-winart{animation:none}.mtfx-layer{display:none}}
 
 /* Painted art (art/mien-tay): photos need cropping and a readable corner where the SVGs did not. */
-.game .mtart{display:block;width:100%;height:clamp(200px,32vw,300px);object-fit:cover;object-position:50% 60%}
 .mt img{object-fit:cover}
 .mt .me-role img{width:28px;height:28px}
 :is(.mt-rchip,.me-role,.rb,.mt-reveal) img,.mts .who>img,.mt-me img{border-radius:50%}

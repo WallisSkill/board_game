@@ -1,0 +1,101 @@
+// The front page: one band per game, showing the real cards, roles and characters you play with.
+import { cardHTML, icon, wolfArt, fanArt } from './art.js';
+import { ROLES } from './ws-roles.js';
+import { CHAR, ROLE, cardFace, portrait, roleIcon, evIcon } from './mien-tay-art.js';
+import { seatVars } from './seats.js';
+
+// All wording on the page, in one place.
+const T = {
+  title: 'Chọn một bàn, gọi bạn bè vào',
+  lead: 'Ba trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.',
+  codeLabel: 'Bạn bè gửi mã phòng?',
+  codeHint: 'ABCD',
+  enter: 'Vào phòng',
+  resume: 'Ván bạn đang chơi',
+  back: 'Vào lại',
+  room: 'phòng',
+  play: 'Chơi',
+  guide: 'Hướng dẫn chơi',
+  games: {
+    'ma-soi': {
+      short: '4–18 người',
+      head: 'Ai trong làng là sói?',
+      text: 'Đêm xuống, sói chọn con mồi. Sáng ra, cả làng cãi nhau xem treo cổ ai. Điện thoại giữ kín vai của bạn và làm luôn quản trò.',
+      facts: (n) => [[String(n), 'vai, bật tắt từng vai'], ['4–18', 'người chơi'], ['0', 'lần phải chuyền máy']],
+    },
+    'xep-mau': {
+      short: '1–10 người, có máy',
+      head: 'Hết bài trước thì thắng',
+      text: 'Đánh theo màu hoặc số, đè +2 lên +2, thách thức lá +4, và nhớ báo khi còn một lá. Rê chuột hoặc chạm vào lá bài để nhấc lên.',
+      modes: [
+        ['Luật thường', 'Cộng dồn lá rút, thách thức, bắt lỗi quên báo.'],
+        ['Hai mặt', 'Một lá lật là cả bàn đổi sang Mặt Đêm, bài mạnh hơn hẳn.'],
+        ['Không khoan nhượng', 'Rút tới +10, đổi cả tay bài, ôm 25 lá là bị loại.'],
+      ],
+    },
+    'mien-tay': {
+      short: '3–8 người, có máy',
+      head: 'Ai cũng có súng, chỉ một người lộ mặt',
+      text: 'Ai cũng biết Cảnh sát trưởng, còn lại đều giấu vai. Tính khoảng cách, chọn lúc nổ súng và đoán xem ai đang đứng về phía bạn.',
+      facts: (n) => [[String(n), 'nhân vật có tài riêng'], ['4', 'gói mở rộng'], ['3–8', 'người quanh bàn']],
+    },
+  },
+  how: 'Vào bàn trong một phút',
+  steps: [
+    ['Tạo phòng', 'Chọn trò chơi, nhập tên và bấm Tạo phòng mới.'],
+    ['Gửi mã', 'Đưa mã bốn ký tự hoặc đường link cho bạn bè.'],
+    ['Chơi', 'Thiếu người thì Xếp Màu và Bụi Đỏ có máy ngồi vào chỗ trống.'],
+  ],
+  foot: 'Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.',
+};
+
+const CAST = ['seer', 'witch', 'guard', 'wolf', 'hunter', 'cupid', 'whitewolf'];
+const HAND = [{ c: 'r', v: '7' }, { c: 'y', v: 'skip' }, { c: 'g', v: '+2' }, { c: 'w', v: 'wild' }, { c: 'b', v: 'rev' }, { c: 'r', v: 'flip' }, { c: 'w', v: '+4' }];
+const GUNS = ['ba-rau', 'co-sao', 'bay-tia', 'chi-dao', 'mat-ung', 'be-le', 'thay-dong'];
+const DRAWS = [{ k: 'dodge', r: 6, s: 'h' }, { k: 'shot', r: 12, s: 's' }, { k: 'dyn', r: 2, s: 'h' }];
+
+// Cards held like a hand: the same tilt and dip as at the table.
+const fan = (list, draw, step = 6) => list.map((x, i) => {
+  const d = i - (list.length - 1) / 2;
+  return draw(x, `style="--a:${(d * step).toFixed(1)}deg;--dy:${(d * d * step * 0.45).toFixed(1)}px" tabindex="-1"`);
+}).join('');
+
+export function homeView({ names, esc, rooms }) {
+  const G = T.games;
+  const facts = (list) => `<dl class="hf">${list.map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl>`;
+  const acts = (k) => `<div class="ha"><a class="btn big" href="#${k}">${T.play} ${names[k]}</a><button class="ghost" data-a="guide" data-g="${k}">${T.guide}</button></div>`;
+  const words = (k, extra) => `<div class="hw"><h2>${names[k]}</h2><h3>${G[k].head}</h3><p>${G[k].text}</p>${extra}${acts(k)}</div>`;
+  const door = (k, art) => `<a class="door d-${k}" href="#${k}">${art}<span><b>${names[k]}</b><small>${G[k].short}</small></span></a>`;
+
+  return `<div class="home">
+  <section class="doors">
+    <div class="dgrid">${door('ma-soi', wolfArt)}${door('xep-mau', fanArt)}${door('mien-tay', evIcon('dusk'))}</div>
+    <div class="band hello"><div class="wrap">
+      <div><h1>${T.title}</h1><p>${T.lead}</p></div>
+      <div class="joinbox"><label for="code">${T.codeLabel}</label><div><input id="code" class="code" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="${T.codeHint}"><button class="btn" data-a="join">${T.enter}</button></div></div>
+    </div></div>
+  </section>
+  ${rooms.length ? `<section class="band resume"><div class="wrap"><h2>${T.resume}</h2><div>${rooms.map((r) => `<a href="#phong-${esc(r.code)}"><b>${names[r.game]}</b><span>${T.room} ${esc(r.code)}</span><i>${T.back}</i></a>`).join('')}</div></div></section>` : ''}
+
+  <section class="band hb h-ws"><div class="wrap">
+    ${words('ma-soi', facts(G['ma-soi'].facts(Object.keys(ROLES).length)))}
+    <div class="hp cast" aria-hidden="true">${fan(CAST, (r, at) => `<div class="cc ${ROLES[r].side}" ${at}>${icon(r)}<b>${ROLES[r].n}</b></div>`, 5)}</div>
+  </div></section>
+
+  <section class="band hb h-cm"><div class="wrap">
+    <div class="hp hand7" aria-hidden="true">${fan(HAND, (c, at) => cardHTML(c, at, 'lg'), 7)}</div>
+    ${words('xep-mau', `<ul class="hm">${G['xep-mau'].modes.map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('')}</ul>`)}
+  </div></section>
+
+  <section class="band hb h-mt"><div class="wrap">
+    ${words('mien-tay', facts(G['mien-tay'].facts(Object.keys(CHAR).length)))}
+    <div class="hp town" aria-hidden="true"><div class="ring"></div>
+      ${GUNS.map((c, k) => `<div class="gun" style="${seatVars(k, GUNS.length)}">${portrait(c)}<b>${CHAR[c].n}</b></div>`).join('')}
+      <div class="tcards">${fan(DRAWS, (c, at) => cardFace(c, at), 9)}</div>
+      <div class="tr">${Object.keys(ROLE).slice(0, 4).map((r) => roleIcon(r)).join('')}</div>
+    </div>
+  </div></section>
+
+  <section class="band how"><div class="wrap"><h2>${T.how}</h2><ol>${T.steps.map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('')}</ol><p>${T.foot}</p></div></section>
+  </div>`;
+}

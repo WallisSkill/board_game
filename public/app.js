@@ -1,4 +1,5 @@
-import { ROLES, SPECIAL, icon, CN, cardHTML, wolfArt, fanArt } from './art.js';
+import { ROLES, SPECIAL, icon, CN, cardHTML } from './art.js';
+import { homeView as homePage } from './home.js';
 import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf } from './cm-cards.js';
 import { wsFx } from './fx-werewolf.js';
 import { cardFx, cardFxReset } from './fx-cards.js';
@@ -14,8 +15,8 @@ const store = {
   set(k, v) { try { localStorage.setItem('bc-' + k, JSON.stringify(v)); } catch {} },
 };
 const GAMES = {
-  'ma-soi': { n: 'Ma Sói', art: wolfArt, cls: 'ws', sub: '4–18 người · mỗi người một điện thoại · server làm quản trò' },
-  'xep-mau': { n: 'Xếp Màu', art: fanArt, cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' },
+  'ma-soi': { n: 'Ma Sói', cls: 'ws', sub: '4–18 người · mỗi người một điện thoại · server làm quản trò' },
+  'xep-mau': { n: 'Xếp Màu', cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' },
   'mien-tay': MT.meta,
 };
 
@@ -37,6 +38,7 @@ function connect(code, game) {
     const m = JSON.parse(e.data);
     if (m.t === 'hello') store.set('tok-' + code, m.token);
     else if (m.t === 'state') {
+      if (S.room?.code !== m.room.code) keepRoom(m.room.code, m.room.game);
       const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
       const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? m.view : null); // card animations read Xếp Màu views only
       if (S.view?.phase !== m.view?.phase || S.view?.step !== m.view?.step) S.ui = {};
@@ -50,6 +52,7 @@ function connect(code, game) {
       S.ws = null;
       ws.onclose = null;
       store.set('tok-' + code, null);
+      keepRoom(code, null);
       render();
     }
   };
@@ -81,12 +84,13 @@ const scene = (t, say, body = '', acts = '') => `<div class="scene"><h2>${t}</h2
 const shell = (cls, inner) => `<section class="band ${cls}">${cls === 'ws' ? '<div class="deco" aria-hidden="true"></div>' : ''}<div class="wrap">${inner}</div></section>`;
 
 /* ---------- Home and landing ---------- */
-function homeView() {
-  return `<section class="band hero"><div class="wrap"><h1>Bàn chơi</h1><p>Board game chơi online cùng bạn bè. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.</p></div></section>
-  <section class="band" style="padding-top:0"><div class="wrap"><div class="games">
-  ${Object.entries(GAMES).map(([k, g]) => `<a class="game" href="#${k}">${g.art}<div><span style="flex:1 1 220px"><h2>${g.n}</h2><p>${g.sub}</p></span><span class="go">Chơi</span></div></a>`).join('')}
-  </div><p class="more">Thêm game mới sẽ xuất hiện ở đây.</p></div></section>`;
+// Rooms this device was in lately, newest first, so a game can be picked up again from the front page.
+const lastRooms = () => store.get('rooms', []).filter((r) => GAMES[r.game] && Date.now() - r.at < 12 * 3600e3);
+function keepRoom(code, game) {
+  const rest = lastRooms().filter((r) => r.code !== code);
+  store.set('rooms', game ? [{ code, game, at: Date.now() }, ...rest].slice(0, 4) : rest);
 }
+const homeView = () => homePage({ names: Object.fromEntries(Object.entries(GAMES).map(([k, g]) => [k, g.n])), esc, rooms: lastRooms() });
 function landingView(k) {
   const g = GAMES[k];
   return shell(g.cls, `<div class="setup"><h1>${g.n}</h1><p class="lead" style="margin:10px auto 0">${g.sub}</p>
@@ -286,7 +290,7 @@ function onClick(e) {
     case 'join': {
       const c = document.getElementById('code').value.trim().toUpperCase();
       if (!/^[A-Z0-9]{4,8}$/.test(c)) return toast('Mã phòng gồm 4 ký tự.');
-      if (saveName()) location.hash = 'phong-' + c;
+      if (S.route === 'home' || saveName()) location.hash = 'phong-' + c; // from the front page the room asks for the name
       return;
     }
     case 'enter': if (saveName()) { connect(S.code); render(); } return;
@@ -296,7 +300,7 @@ function onClick(e) {
       return;
     }
     case 'guide': import('./guide.js').then((m) => m.openGuide(b.dataset.g)); return;
-    case 'leave': send({ t: 'leave' }); location.hash = ''; return;
+    case 'leave': keepRoom(R.code, null); send({ t: 'leave' }); location.hash = ''; return;
     case 'kick': return send({ t: 'kick', id: b.dataset.id });
     case 'start': return send({ t: 'start' });
     case 'lobby': return send({ t: 'lobby' });

@@ -1,6 +1,6 @@
 // Bụi Đỏ client: lobby options, the table view and its clicks. app.js passes its helpers in init().
 import { seatVars, handRoom, TURN_HINT } from './seats.js';
-import { CARD, CHAR, EVENT, ITEM, COST, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, mtArt, cardStr, fxImg, allImgs } from './mien-tay-art.js';
+import { CARD, CHAR, EVENT, ITEM, COST, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 let lastSeq = null;
@@ -16,7 +16,7 @@ export function init(ctx) {
   }
 }
 
-export const meta = { n: 'Bụi Đỏ', art: mtArt, cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' };
+export const meta = { n: 'Bụi Đỏ', cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' };
 
 const PACKS = [
   ['events', 'Gió Cát', 'Bộ sự kiện: từ vòng 2, mỗi vòng lật một thẻ đổi luật (bão cát, trăng máu, ngày nghỉ…). Thẻ cuối Hoàng hôn đỏ giữ tới hết ván.'],
