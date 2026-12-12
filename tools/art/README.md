@@ -6,16 +6,18 @@ and need Pillow and numpy (run them with ComfyUI's own venv Python). Raw PNGs ar
 1. Job lists:
    - `python jobs.py p 11 22 33 [role ...]` writes Ma Sói portrait jobs (`s` = SDXL-base scenes, `a` = Animagine scenes).
    - `python jobs2.py <group[,group]> 1 2 [key ...]` writes the other groups: `wfx*` (Ma Sói effects; `wsfx*` is an earlier set, only `win_wolf` is used from it), `xmfx`, `xmcard`,
-     `xmscene` (Xếp Màu), and `mtchar`, `mtrole`, `mtcard`, `mtevent`, `mtitem`, `mthome`, `mtfx` (Bụi Đỏ). Groups ending in a
+     `xmscene` (Xếp Màu), and `mtchar`, `mtrole`, `mtcard`, `mtevent`, `mtitem`, `mthome`, `mtfx` (Bụi Đỏ), and `mmc`, `mmg`, `mmo` (Mèo Nổ). Groups ending in a
      digit are redos with better prompts.
 2. `python gen.py jobs….json` queues every job and saves the PNGs under `raw/`. Results are matched by prompt content, so it
-   can be restarted without re-queueing.
+   can be restarted without re-queueing. `--front` puts redos ahead of a long batch.
 3. `python sheet.py out.jpg 260 6 raw/*.png` makes a contact sheet to compare seeds.
 4. `python img2img.py in.png out.png "<pos>" "<neg>" <seed> <denoise>` (used for the dawn version of the night village).
    `guide.py` draws rough shapes for things the models do not know (a jaw trap, a bite mark, prison bars); `img2img.py` then
    paints over them.
    `node svgguide.mjs ../../public/fx-ws-village.js raw/vg <id ...>` turns the game's own SVG props into such shapes, and
    `python paint.py 1,2 0.62,0.75 [id ...]` paints them, so a picture fits the slot its drawing had.
+   `python mmguide.py 0.87 1,2 [key ...]` does the same for Mèo Nổ cards the model cannot compose from words (a stack of
+   cards, a target, a tower of crowns): it draws a rough sketch and paints over it. `mmguide.py cardback` makes the card back.
 5. `python post.py` applies the Pillow touch-ups (night table, village without its moon, cut-out moon, sun and
    shield) and cuts solid props out of SDXL's flat backdrops onto black (`cut`). It needs scipy as well.
 6. Edit `picks.json` (portraits, main scenes) and `picks2.json` (everything else), then `python pack.py ../../public`.
@@ -26,7 +28,9 @@ and need Pillow and numpy (run them with ComfyUI's own venv Python). Raw PNGs ar
    - Xếp Màu effects 512×512 and Bụi Đỏ effects 384×384, with alpha taken from the glow-on-black original;
    - Ma Sói effects: backdrops 1536 wide, sprites 512×512 left on black (the page masks them by brightness);
    - card emblems 256×256 cut to a circle;
-   - Bụi Đỏ characters 384×384, cards/events 360×504, roles/items 256×256.
+   - Bụi Đỏ characters 384×384, cards/events 360×504, roles/items 256×256;
+   - Mèo Nổ cards and ghost cards 360×504 (`public/art/meo-min/manifest.js`, MM_IMG). The name covers the top fifth of the
+     card, so `under_label` finds the subject on its flat background and fits it into the part below.
 7. `python report.py ../../docs/art-prompts.md` lists every picked picture with its model, seed and prompt.
 
 Lessons: in Animagine, "storybook illustration" or "parchment" pulls in books, and "painting" pulls in picture frames. The

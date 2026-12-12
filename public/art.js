@@ -32,9 +32,7 @@ const ICON = {
   villager: '<path d="M8 30L32 10l24 20z" fill="#c4553a"/><path d="M13 29h38v25H13z" fill="#e7c99a"/><path d="M27 38h10v16H27z" fill="#6b3a24"/><path d="M17 34h7v6h-7z" fill="#ffd166"/>',
   unknown: '<circle cx="32" cy="32" r="24" fill="#3b4270"/><text x="32" y="42" text-anchor="middle" font-size="30" font-weight="800" fill="#c9cfee" font-family="Baloo 2,sans-serif">?</text>',
 };
-// The picture painted for Ông Tơ is an old man with a red thread; Thần tình yêu (Cupid) wears the young matchmaker's.
-const ROLE_PIC = { ...ROLE_IMG, cupid: ROLE_IMG.matchmaker || ROLE_IMG.cupid };
-export const icon = (r) => (ROLE_PIC[r] ? rolePic(ROLE_PIC[r]) : `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[r] || ICON.unknown}</svg>`);
+export const icon = (r) => (ROLE_IMG[r] ? rolePic(ROLE_IMG[r]) : `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[r] || ICON.unknown}</svg>`);
 
 export { CN, VN } from './cm-cards.js';
 const SYM = {

@@ -2,8 +2,8 @@
 Usage: python pack.py <repo_public_dir>     (reads picks.json and, if present, picks2.json next to this script)
 picks.json:  {"roles": {"wolf": "raw/wolf_22.png", ...}, "scenes": {"village_night": "raw/...png", ...}}
 picks2.json: {"<group>": {"<key>": "raw/<group>/<key>_<seed>.png", ...}, ...}  (groups from jobs2.py)
-Writes public/img/manifest.js (ROLE_IMG, SCENE_IMG, CARD_IMG), public/img/fx/manifest.js (FX_IMG, Ma Sói effects)
-and public/art/mien-tay/manifest.js (MT_IMG).
+Writes public/img/manifest.js (ROLE_IMG, SCENE_IMG, CARD_IMG), public/img/fx/manifest.js (FX_IMG, Ma Sói effects),
+public/art/mien-tay/manifest.js (MT_IMG) and public/art/meo-min/manifest.js (MM_IMG, Mèo Nổ).
 """
 import json, os, sys
 import numpy as np
@@ -57,6 +57,30 @@ def circle(im, size):
     ImageDraw.Draw(m).ellipse((6, 6, size * 4 - 6, size * 4 - 6), fill=255)
     im.putalpha(m.resize((size, size), Image.LANCZOS))
     return im
+
+
+def under_label(im, w, h, label=0.2):
+    """Mèo Nổ card: the name covers the top of the card, so the subject is found on its flat background and scaled to
+    fill the part below; whatever is missing around it is the background carried on."""
+    a = np.asarray(im, dtype=np.float32)
+    rim = np.concatenate([a[:12].reshape(-1, 3), a[:, :12].reshape(-1, 3), a[:, -12:].reshape(-1, 3)])
+    far = np.abs(a - np.median(rim, axis=0)).max(axis=2) > 38
+    xs, ys = np.nonzero(far.mean(axis=0) > 0.012)[0], np.nonzero(far.mean(axis=1) > 0.012)[0]
+    x0, x1, y0, y1 = (xs[0], xs[-1], ys[0], ys[-1]) if len(xs) and len(ys) else (0, im.width, 0, im.height)
+    top = round(h * label)
+    s = min(w * 0.94 / (x1 - x0 + 1), (h - top) * 0.94 / (y1 - y0 + 1))
+    s = max(s, w / im.width)  # a picture that fills its square keeps filling the card
+    big = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+    cx, cy = (x0 + x1) / 2 * s, (y0 + y1) / 2 * s
+    left = round(cx - w / 2)
+    if big.width >= w:
+        left = min(max(left, 0), big.width - w)
+    up = round(cy - top - (h - top) / 2)
+    if y1 > im.height * 0.97:  # cut off by the bottom edge: keep that edge at the bottom of the card
+        up = big.height - h
+    pad = max(0, -left, -up, left + w - big.width, up + h - big.height)
+    b = np.pad(np.asarray(big), ((pad, pad), (pad, pad), (0, 0)), mode='edge')
+    return Image.fromarray(b[up + pad:up + pad + h, left + pad:left + pad + w])
 
 
 def save(im, path, limit=LIMIT):
@@ -131,6 +155,15 @@ if 'home' in picks2.get('mthome', {}):
     save(fit(src(picks2['mthome']['home']), 1600, 0), f'{pub}/art/mien-tay/home.webp')
     mt['home'] = '/art/mien-tay/home.webp'
 
+mm = {'card': {}, 'ghost': {}, 'cat': {}, 'fx': {}}  # Mèo Nổ
+for g, kind in (('mmcard', 'card'), ('mmghost', 'ghost')):
+    for key, p in picks2.get(g, {}).items():
+        save(under_label(src(p), 360, 504), f'{pub}/art/meo-min/{kind}/{key}.webp', 45_000)
+        mm[kind][key] = f'/art/meo-min/{kind}/{key}.webp'
+for key, p in picks2.get('mmone', {}).items():  # back, home
+    save(fit(src(p), *((360, 504) if key == 'back' else (832, 0))), f'{pub}/art/meo-min/{key}.webp', 110_000)
+    mm[key] = f'/art/meo-min/{key}.webp'
+
 for a, r in ALIASES.items():
     if r in roles and a not in roles:
         roles[a] = roles[r]
@@ -152,5 +185,12 @@ if any(mt[k] for k in mt):
           f'export const MT_IMG = {json.dumps(mt, indent=2, ensure_ascii=False)};\n')
     os.makedirs(f'{pub}/art/mien-tay', exist_ok=True)
     open(f'{pub}/art/mien-tay/manifest.js', 'w', encoding='utf-8', newline='\n').write(js)
+if mm['card']:
+    js = (HEAD + '// Painted pictures for Mèo Nổ: MM_IMG[kind][key] -> path. Kinds: card, ghost, cat, fx; plus back and home.\n'
+          '// Anything missing here is drawn as SVG by meo-min-art.js.\n'
+          f'export const MM_IMG = {json.dumps(mm, indent=2, ensure_ascii=False)};\n')
+    os.makedirs(f'{pub}/art/meo-min', exist_ok=True)
+    open(f'{pub}/art/meo-min/manifest.js', 'w', encoding='utf-8', newline='\n').write(js)
 print('manifest:', len(roles), 'roles (with aliases),', len(scenes), 'scenes,', len(cards), 'cards,',
-      sum(len(v) for v in mt.values() if isinstance(v, dict)), 'mien-tay')
+      sum(len(v) for v in mt.values() if isinstance(v, dict)), 'mien-tay,',
+      len(mm['card']) + len(mm['ghost']), 'meo-min cards')

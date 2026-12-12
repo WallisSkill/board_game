@@ -404,6 +404,122 @@ G['vfx'] = [  # second batch read by public/fx-ws-village.js
     ('fang2', 'fxb', 'two sharp white upper fangs side by side, vampire fangs, pointing down, red drops dripping from the tips, glossy ivory, only teeth'),
 ]
 
+# ---- Pictures for the real names (Mèo Nổ, BANG!, Ma Sói) ----
+KINDS['mm'] = (1024, 1024, 'no humans, animal focus, chibi, cartoon, thick outlines, bold lineart, cute, round body, big eyes, vivid colors, '
+               'simple background, flat color background, centered, full body',
+               'human, 1girl, 1boy, cat ears on human, photorealistic, extra legs, extra tail, multiple views, pattern, card suit, ')
+KINDS['mmhome'] = (1344, 768, 'no humans, animal focus, chibi, cartoon, thick outlines, bold lineart, cute, round body, big eyes, vivid colors, wide shot',
+                   'human, 1girl, 1boy, cat ears on human, photorealistic, extra legs, extra tail, multiple views, card suit, ')
+KINDS['mmback'] = (832, 1216, 'no humans, cartoon, thick outlines, bold lineart, flat color, symmetrical, full frame', 'human, 1girl, 1boy, photorealistic, card suit, ')
+KINDS['med'] = (896, 1152, 'modest clothing, upper body, portrait, looking at viewer, night, full moon, moonlight, medieval village background, '
+                'dark fantasy, painterly, soft rim light, deep blue shadows, warm lantern glow',
+                'bad anatomy, bad hands, extra fingers, missing fingers, extra arms, deformed, cropped head, cleavage, large breasts, revealing clothes, '
+                'multiple views, comic, speech bubble, nsfw, modern clothes, sci-fi, ')
+MM_BG = {'boom': 'bright yellow background', 'save': 'mint green background', 'run': 'bright orange background', 'see': 'sky blue background',
+         'move': 'light purple background', 'take': 'golden yellow background', 'hit': 'hot pink background', 'hiss': 'cream background'}
+G['mmc'] = [(k, 'mm', f'{p}, {MM_BG.get(bg, bg + " background")}') for k, bg, p in [  # Mèo Nổ cards -> public/art/meo-min/card
+    ('tin', 'boom', 'cat, orange kitten hugging a big round black bomb, lit fuse, sparks, worried'),
+    ('snip', 'save', 'cat, grey cat holding big red wire cutters, cutting the fuse of a round black bomb, focused, sweatdrop'),
+    ('slip', 'run', 'cat, black cat sneaking on tiptoes, walking on hind legs, side view, sly grin, looking back'),
+    ('shift', 'run', 'cat, ginger cat pouncing at viewer, jumping, claws out, open mouth, fangs, fierce, speed lines'),
+    ('lamp', 'see', 'cat, grey cat, big glowing crystal ball, paws on crystal ball, amazed, wide eyes'),
+    ('churn', 'move', 'cat, white cat in the middle of a whirlwind of flying blank cards, cards circling around, excited, open mouth'),
+    ('beg', 'take', 'cat, kitten begging, paws together, huge sparkling teary eyes, puppy eyes, blush, sitting'),
+    ('hiss', 'hiss', 'cat, grumpy black cat, one huge paw pushed towards viewer, pink paw pads in foreground, stop gesture, foreshortening, frown, v-shaped eyebrows'),
+    ('muop', 'turquoise', 'cat, tabby cat inside a giant taco, taco shell, lettuce, tomato, cheese, smile'),
+    ('mun', 'light pink', '(cat watermelon hybrid:1.3), round cat with green striped watermelon rind fur, red belly with black watermelon seeds, smile, sitting'),
+    ('tamthe', 'teal', '(potato with cat ears and cat face:1.3), hairy brown potato, messy hair tufts, whiskers, small paws'),
+    ('xiem', 'lavender', 'cat, siamese cat with a (very long bushy brown beard:1.4), mustache, proud, arms crossed'),
+    ('vang', 'light blue', 'cat, orange cat, (rainbow pouring out of its open mouth:1.4), rainbow stream, puddle of rainbow'),
+    ('drum', 'boom', 'cat, kitten being sucked into a (black hole:1.3), dark swirling spiral vortex, stretched body, scared, reaching out'),
+    ('back', 'run', 'cat, cat chasing its own tail, running in a circle, curled in a ring, circular motion lines, dizzy'),
+    ('under', 'run', 'cat, cat pulling one blank card out from the bottom of a (tall wobbly stack of cards:1.2), tongue out'),
+    ('sort', 'see', 'cat, cat sitting, holding (three big blank cards:1.2) in its paws, card fan, thinking, smirk'),
+    ('point', 'run', 'cat, cat aiming bow and arrow, one eye closed, big red and white bullseye target'),
+    ('stray', 'beige', 'cat, scruffy stray cat, spiky messy fur, torn ear, bandaid on cheek, fish bone in mouth, wild grin'),
+    ('sand', 'save', 'cat, kitten running very fast, side view, carrying a round black bomb with lit fuse over its head, speed lines, dust cloud'),
+    ('flip', 'move', '(two cats:1.2), white cat and black cat, curled together in a circle, yin yang, one upside down, rotational symmetry'),
+    ('gone', 'run', 'cat, superhero cat, flying, red cape, arm stretched forward, confident smile, speed lines'),
+    ('owl', 'see', 'cat, fortune teller cat, purple turban with a gem, big glowing crystal ball, floating blank cards in an arc above'),
+    ('chief', 'see', 'cat, wizard cat, pointed wizard hat with stars, holding a big fan of five blank cards, magic sparkles'),
+    ('sack', 'hit', '(cat seen from behind:1.4), huge round fluffy cat butt, tail raised, looking back over shoulder, smug'),
+    ('rig', 'move', '(mushroom cloud shaped like a cat head:1.4), cat ears, angry cat face in the explosion cloud, orange fire, big explosion'),
+    ('dab', 'hit', 'cat, painter cat holding a paintbrush with red paint, red paw prints around, paint bucket, beret'),
+    ('recall', 'move', 'cat, cat in a green work cap pushing a big green garbage bin on wheels, trash, crumpled paper'),
+    ('growl', 'hit', 'cat, kitten wearing a dog costume hood with floppy dog ears, spiked collar, barking loudly, open mouth, shout lines'),
+    ('belt', 'take', 'cat, king cat wearing a (very tall golden crown tower with many tiers:1.4), red royal cape, proud'),
+    ('bury', 'run', 'cat, cat digging a hole with a shovel, pile of brown dirt, a blank card in the hole, sneaky look'),
+    ('share', 'see', '(two cats:1.2), grey cat and orange cat cheek to cheek, looking at one big glowing crystal ball together, amazed'),
+    ('net', 'take', 'cat, cat stretching a very long arm to grab a blank card, mischievous grin, snatching'),
+    ('swipe', 'take', 'cat, burglar cat, black eye mask, black and white striped shirt, carrying a big loot sack, tiptoe, sly grin'),
+    ('ninth', 'save', 'cat, (zombie kitten:1.3), green fur, stitches, half-lidded eyes, crawling out of a dirt grave, tombstone, arms forward'),
+    ('dive', 'take', '(cat diving head first into a metal trash can:1.3), only hind legs and tail sticking out, fish bone, banana peel'),
+]]
+G['mmg'] = [(k, 'mm', p + ', dark blue background, pale blue glow') for k, p in [  # ghost cards -> public/art/meo-min/ghost
+    ('chill', '(two cats:1.2), white translucent ghost cat floating behind a scared shivering orange cat, snowflakes, icy breath'),
+    ('gust', 'ghost cat, white translucent floating cat with wispy tail, puffed cheeks, blowing strong wind, blank cards flying away'),
+    ('dark', 'ghost cat, white translucent floating cat with wispy tail, pulling the cord of a hanging lamp, light bulb going out, mischievous'),
+    ('rattle', 'ghost cat, white translucent floating cat with wispy tail, wrapped in heavy iron chains, ball and chain, shaking chains, spooky'),
+    ('nudge', 'ghost cat, white translucent floating cat with wispy tail, pushing one blank card off the top of a stack of cards with a paw, smug'),
+]]
+G['mmo'] = [
+    ('back', 'mmback', 'playing card back design, one round cat head emblem with a round bomb in the center, paw prints, dark teal and cream colors'),
+    ('back2', 'mm', 'round badge emblem, black cat head silhouette with big yellow eyes inside a round black bomb with a lit fuse, dark teal background'),
+    ('home', 'mmhome', '(five cats sitting around a round table playing cards:1.2), holding blank cards, one round black bomb with a lit sparking fuse in the middle of the table, nervous faces, dark teal room, warm light'),
+]
+G['mtn'] = [  # BANG! pictures for the real names (SDXL base): cards, then events, then items
+    ('coach', 'sobj', 'a heavy old iron strongbox chest with rivets and a big brass padlock, lid half open, full of gold coins'),
+    ('fire', 'sobj', 'a wild saloon brawl, two cowboys throwing punches at each other, a wooden chair flying through the air, broken bottles and flying hats'),
+    ('heat', 'sevent', 'a stern old preacher in a black coat and wide black hat, holding a bible to his chest, raising his open palm to refuse a mug of beer on the bar'),
+    ('rain', 'sevent', 'a big black steam locomotive arriving at a small wooden western train station, front view, white steam, platform, desert hills'),
+    ('dust', 'sevent', 'ambush in a narrow western alley, dark silhouettes of two gunmen with hats hiding behind the corners on both sides, long shadows, empty sunlit street between them'),
+    ('fest', 'sevent', 'shootout in the middle of a dusty western main street, two gunslingers facing each other with drawn revolvers, muzzle flash and gun smoke'),
+    ('moon', 'sevent', 'a warm golden beam of holy light shining down from parted clouds onto a small western town with a white wooden church'),
+    ('rail', 'sevent', 'a cowboy on a horse swinging a big lasso rope loop high in the air above his head, blue sky, desert'),
+    ('dusk', 'sevent', 'empty western main street at high noon, tall wooden clock tower in the middle with both hands at twelve, blazing white sun straight above, harsh light'),
+]
+G['mtni'] = [
+    ('whistle', 'ssq', 'one old american steam locomotive, black iron and polished brass, cowcatcher, side view, whole engine'),
+    ('lens', 'ssq', 'one pair of antique brass and leather binoculars, two barrels side by side, front view'),
+]
+G['mtna'] = [  # the same events in the Animagine look of the other event cards
+    ('rain', 'wevent2', 'train, steam locomotive arriving at a small wooden train station, front view, steam, railroad tracks, platform, desert'),
+    ('moon', 'wevent2', 'light rays, golden beam of light shining down from parted clouds onto a small desert town with a white wooden church, warm light'),
+    ('dusk', 'wevent2', 'clock tower, tall wooden clock tower at the end of an empty main street, noon, bright sun overhead, blue sky, dusty road, saloon buildings'),
+    ('rail', 'wevent2', 'lasso, big rope loop flying in the air, rope, desert, blue sky, wooden fence'),
+]
+G['wsr'] = [  # Ma Sói portraits for the real names -> public/img/roles
+    ('crier', 'med', '1boy, solo, male focus, troublemaker, wicked wide grin, sly narrowed eyes, index finger on lips, shabby green coat, messy dark hair, arguing angry crowd silhouettes behind him, torches'),
+    ('cupid', 'med', '1boy, solo, child, cherub, small white feathered wings, curly blond hair, white and gold tunic, holding a golden bow, heart-tipped arrow, playful smile, floating pink hearts glow'),
+    ('fortune', 'med', '1girl, solo, adult woman, seer, (large glowing golden aura circle around her:1.3), radiant halo of light, glowing golden eyes, hand raised, white and gold robe, long dark hair'),
+    ('weigher', 'med', '1boy, solo, male focus, detective, (holding magnifying glass in front of one eye:1.3), brown coat with short cape, flat cap, sharp smile'),
+    ('geomancer', 'med', '1boy, solo, male focus, paranormal investigator, holding up a lantern with eerie green flame, small notebook in other hand, long dark coat, round glasses, scarf, ghostly wisps around'),
+    ('ghoul', 'med', '1boy, solo, male focus, vampire, black cape with high collar and red lining, pale skin, red eyes, fangs, sly smile, slicked back black hair, bats flying'),
+    ('heir', 'med', '(2boys, identical twins:1.2), doppelganger, young man in grey hooded cloak, transparent glowing blue ghostly copy of himself standing right behind his shoulder, same face, eerie'),
+    ('glutton', 'med', 'no humans, (big bad wolf:1.3), huge grey werewolf standing upright, hunched, wicked sly grin, licking lips, long tongue, sharp teeth, big claws, yellow eyes'),
+    ('priest', 'med', '1boy, solo, male focus, catholic priest, black cassock, white clerical collar, silver cross necklace, short grey hair, holding up a glass bottle of glowing holy water, calm stern face'),
+]
+G['wfx4'] = [  # vampire effects (were drawn for Ma lai) -> FX_IMG ghoul, ghoul_head, win_ghoul
+    ('ghoul', 'fxb', 'vampire bat flying towards viewer, spread wings, glowing red eyes, fangs, red glow, (bat:1.3), animal focus'),
+    ('ghoul_head', 'fxb', '(vampire head:1.3), pale man face, slicked back black hair, glowing red eyes, open mouth with long fangs, high red collar, red rim light, front view'),
+    ('win_ghoul', 'sfull', 'a gothic vampire castle on a cliff above a small medieval village at night, huge blood red moon, swarm of bats flying out, red mist'),
+]
+G['wfx5'] = [  # the hand that grabs the victim; the bat of wfx4 flies as ghoul_head
+    ('ghoul', 'fxb', 'pale vampire hand with long sharp black fingernails reaching up, clawing hand, black sleeve with red lining, eerie glow, only the hand'),
+]
+G['wsr2'] = [  # redos
+    ('cupid', 'med', '1boy, solo, child, cupid, (drawing a golden bow with a heart-tipped arrow:1.4), holding bow, aiming, big white feathered wings, curly blond hair, white tunic, playful smile'),
+    ('heir', 'med', '(2boys, identical twin young men:1.3), brown hair, no hood, faces visible, same face, back to back, left one normal in a brown coat, right one a (transparent glowing blue ghost copy:1.3)'),
+    ('heir2', 'med', '1boy, young man with brown hair, brown coat, uneasy look, standing beside a large mirror, his glowing blue reflection grins wickedly at him, doppelganger'),
+]
+G['mtn2'] = [
+    ('heat', 'sevent', 'portrait of a stern old frontier preacher in a black coat with a white clerical collar and a wide black hat, holding up a big black bible with a golden cross, angry look, a spilled beer mug on the wooden bar in front of him'),
+]
+KINDS['mmdoor'] = (832, 1024, KINDS['mmhome'][2].replace(', wide shot', ''), KINDS['mmhome'][3])
+G['mmo2'] = [  # the front page door is tall and its lower third is covered by the name of the game
+    ('home', 'mmdoor', '(three scared cats huddled together around one big round black bomb with a lit sparking fuse:1.3), orange cat, black cat, grey cat, wide eyes, sweatdrop, bomb glowing, dark teal room, warm light, upper body'),
+]
+
 
 def make(group, seeds, keys=None):
     jobs = []
