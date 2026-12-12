@@ -101,6 +101,7 @@ export class Room extends DurableObject {
       [this.s = null, this.alarmAt] = await Promise.all([ctx.storage.get('s'), ctx.storage.getAlarm()]);
       // Rooms from before they closed with their host (they have no time of last use) are closed, not taken over.
       if (this.s && !this.s.at) await this.forget();
+      if (this.s?.g) this.E.mend?.(this.s.g);
       if (this.s) this.missed();
     });
   }

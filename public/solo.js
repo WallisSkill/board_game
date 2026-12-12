@@ -73,6 +73,7 @@ export async function openSolo(game, { name, opts, emit }) {
   const saved = box.get(key);
   if (saved?.g && !['over', 'end'].includes(saved.g.phase)) {
     g = later(saved.g, Date.now() - saved.at);
+    E.mend?.(g);
     room.opts = saved.opts;
     push();
   } else {

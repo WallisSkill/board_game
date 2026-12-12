@@ -1,11 +1,12 @@
 // BANG! client: lobby options, the table view and its clicks. app.js passes its helpers in init().
 import { seatVars, handRoom, turnHint } from './seats.js';
-import { CARD, CHAR, EVENT, ITEM, COST, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
+import { CARD, CHAR, EVENT, ITEM, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
 
 import { t, loc } from './i18n.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 let lastSeq = null;
+const PLUS = ['whiskey', 'fire', 'spring', 'rag', 'tequila']; // cost another card from the hand
 let lastGame = null;
 
 export function init(ctx) {
@@ -23,9 +24,9 @@ export const meta = loc({ n: 'BANG!', cls: 'mt', sub: '3–8 người · vai ẩ
 
 const PACKS = loc([
   { k: 'events', n: 'High Noon', d: 'Bộ sự kiện: từ vòng 2, mỗi vòng lật một thẻ đổi luật (Train Arrival, Shootout, The Sermon…). Thẻ cuối High Noon giữ tới hết ván.' },
-  { k: 'gold', n: 'Gold Rush', d: 'Vàng và tiệm tạp hóa: mỗi lượt nhận 1 vàng, bán 1 lá lấy 1 vàng, hạ được người thêm 2 vàng. Tiệm luôn bày 3 món. Thêm nhân vật Madam Yto.' },
-  { k: 'chars2', n: 'Dodge City (nhân vật)', d: '11 nhân vật mới: Molly Stark, Sean Mallory, Tequila Joe, Elena Fuente, Greg Digger, Herb Hunter, Pixie Pete, Apache Kid, Belle Star, Chuck Wengam, Vera Custer.' },
-  { k: 'cards2', n: 'Dodge City (lá bài)', d: '14 lá mới: Whisky, Bẫy thú, Escape, Knife, Shotgun, Đổi chác, Brawl.' },
+  { k: 'gold', n: 'Gold Rush', d: 'Làm người khác mất 1 máu thì được 1 vàng, dùng vàng mua đồ nghề. Thêm 24 món đồ và 8 nhân vật.' },
+  { k: 'chars2', n: 'Dodge City (nhân vật)', d: '15 nhân vật mới, như Molly Stark, Vera Custer, Doc Holyday, Pat Brennan.' },
+  { k: 'cards2', n: 'Dodge City (lá bài)', d: 'Thêm 40 lá, trong đó 14 lá xanh lá đặt trước mặt để dành dùng sau.' },
 ], ['n', 'd']);
 const ROLESETS = {
   3: ['sheriff', 'outlaw', 'traitor'],
@@ -57,7 +58,27 @@ export function opts(R, host) {
 
 /* ---------- Game view ---------- */
 const nameOf = (v, i) => C.esc(v.ps[i]?.name ?? '');
-const WAITK = loc({ shot: 'né đòn', ambush: 'thoát Indians!', duel: 'bắn trả trong Duel', dying: 'cứu mạng', store: 'chọn lá ở General Store', kit: 'chọn bài đầu lượt', jesse: 'chọn bài đầu lượt', pedro: 'chọn bài đầu lượt', copy: 'chọn tài' });
+const WAITK = loc({ shot: 'né đòn', ambush: 'thoát Indians!', duel: 'bắn trả trong Duel', dying: 'cứu mạng', store: 'chọn lá ở General Store', kit: 'chọn bài đầu lượt', jesse: 'chọn bài đầu lượt', pedro: 'chọn bài đầu lượt', copy: 'chọn tài', pat: 'chọn bài đầu lượt', dutch: 'chọn bài đầu lượt', brawl: 'chọn lá trong Brawl', gear: 'dùng món đồ vừa lật' });
+const SKILL = loc({
+  sid: 'Tài: bỏ 2 lá, hồi 1 máu', chuck: 'Tài: mất 1 máu, rút 2 lá', jose: 'Tài: bỏ 1 lá xanh dương, rút 2 lá', doc: 'Tài: bỏ 2 lá, bắn 1 phát',
+  jacky: 'Tài: 2 vàng, bắn 1 phát', josh: 'Tài: 2 vàng, lật 1 món đồ', raddie: 'Tài: 1 vàng, rút 1 lá', pan: 'Gold Pan: 1 vàng, rút 1 lá', sack: 'Rucksack: 2 vàng, hồi 1 máu',
+});
+// One way to use a piece of equipment, in words.
+function moveLabel(v, k, { as, t: who, pick }) {
+  const name = who === v.me ? t('bạn') : nameOf(v, who), what = pick === 'hand' ? t('1 lá trên tay') : pick != null ? CARD[v.ps[who].eq.find((c) => c.id === pick)?.k]?.n : '';
+  if (as === 'beer') return t('Như Beer: hồi 1 máu');
+  if (as === 'shot') return t`Như Bang!: bắn ${name}`;
+  if (as === 'steal') return t`Như Panic!: lấy ${what} của ${name}`;
+  if (as === 'store') return t('Như General Store');
+  if (as === 'duel') return t`Như Duel: thách ${name}`;
+  if (as === 'sabot') return t`Như Cat Balou: bỏ ${what} của ${name}`;
+  if (k === 'sip') return t`Hồi 1 máu cho ${name}`;
+  if (k === 'wanted') return t`Treo lên ${name}`;
+  return t`Dùng ${ITEM[k].n}`;
+}
+const moveList = (v, k, moves, a) => `<div class="mt-moves">${moves.map((mv, j) => C.B(a, moveLabel(v, k, mv), { cls: 'ghost', data: `data-j="${j}"` })).join('')}</div>`;
+// What is being aimed: { t: who can be chosen, a: the action to send, grab: choose a card of theirs too, name }.
+const aimed = (U) => U.aim || null;
 
 function seat(v, j, k, U, tgs) {
   const { esc } = C;
@@ -68,7 +89,7 @@ function seat(v, j, k, U, tgs) {
   const cls = ['mts', p.alive ? '' : 'dead', v.phase === 'play' && v.turn === j ? 'turn' : '', v.wait?.who === j ? 'wait' : '', target ? 'tgt' : '', U.pickT === j ? 'picking' : '', me ? 'me' : ''].join(' ');
   const hp = Array.from({ length: p.max }, (_, h) => `<i class="${h < p.hp ? 'on' : ''}"></i>`).join('');
   const roleT = p.role ? ROLE[p.role].n : t('Vai ẩn');
-  const eq = p.eq.map((c) => eqChip(c)).join('') + p.items.map((it) => `<span class="mteq item" title="${ITEM[it].n}: ${ITEM[it].d}">${itemSvg(it)}<span>${ITEM[it].n}</span></span>`).join('');
+  const eq = p.eq.map((c) => eqChip(c, '', c.fresh ? 'fresh' : '')).join('') + p.items.map((it) => `<span class="mteq item" title="${ITEM[it].n}: ${ITEM[it].d}">${itemSvg(it)}<span>${ITEM[it].n}</span></span>`).join('');
   const info = p.alive ? [t`${p.n} lá`, p.d != null ? t`cách ${p.d}` : '', v.o.gold ? t`${p.gold} vàng` : ''].filter(Boolean).join(' · ') : t`Đã gục · ${ROLE[p.role].n}`;
   return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''}>
     <div class="who">${portrait(p.ch)}<span class="nm"><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`máy`}</small>` : ''}${me ? ` <small>${t`bạn`}</small>` : ''}<small class="ch" title="${CHAR[p.as || p.ch].d}">${CHAR[p.ch].n}${p.as ? ` (${t`đang dùng tài của ${CHAR[p.as].n}`})` : ''}</small></span><span class="rb" title="${roleT}">${roleIcon(p.role || 'unknown')}</span></div>
@@ -88,18 +109,18 @@ function askBox(v) {
   let q = '',
     acts = '';
   if (a.kind === 'shot') {
-    q = a.src === 'volley' ? t`${by} đánh Gatling vào cả bàn!` : a.src === 'knife' ? t`${by} đánh Knife vào bạn!` : t`${by} đánh Bang! vào bạn!`;
+    q = a.src === 'volley' ? t`${by} đánh Gatling vào cả bàn!` : a.card ? t`${by} nã ${CARD[a.card].n} vào cả bàn!` : a.name ? t`${by} dùng ${C.esc(a.name)} bắn bạn!` : t`${by} đánh Bang! vào bạn!`;
     if (a.need > 1) q += ' ' + t`Cần ${a.need} lá Missed!`;
-    acts = (has('dodge') ? btn('dodge', t('Né!'), 1) : '') + (has('hide') ? btn('hide', t('Escape'), !has('dodge')) : '') + btn('take', t('Chịu trúng đạn'));
+    acts = (has('dodge') && (a.ids?.length || !a.greens.length) ? btn('dodge', t('Né!'), 1) : '') + (has('dodge') ? a.greens.map((c) => B('mt-resp', t`Né bằng ${CARD[c.k].n}`, { cls: 'ghost', data: `data-v="dodge" data-id="${c.id}"` })).join('') : '') + btn('take', t('Chịu trúng đạn'));
   } else if (a.kind === 'ambush') {
     q = t`Indians! từ ${by}! Bỏ 1 lá Bang! để thoát.`;
-    acts = (has('shot') ? btn('shot', t('Bỏ Bang!'), 1) : '') + (has('hide') ? btn('hide', t('Escape'), !has('shot')) : '') + btn('take', t('Chịu mất 1 máu'));
+    acts = (has('shot') ? btn('shot', t('Bỏ Bang!'), 1) : '') + btn('take', t('Chịu mất 1 máu'));
   } else if (a.kind === 'duel') {
     q = t`Duel với ${`<b>${nameOf(v, a.other)}</b>`}: tới lượt bạn bắn.`;
-    acts = (has('shot') ? btn('shot', t('Bắn trả'), 1) : '') + (has('hide') ? btn('hide', t('Escape'), !has('shot')) : '') + btn('take', t('Chịu thua'));
+    acts = (has('shot') ? btn('shot', t('Bắn trả'), 1) : '') + btn('take', t('Chịu thua'));
   } else if (a.kind === 'dying') {
     q = t`Bạn sắp gục! Cần thêm ${a.need} máu để đứng dậy.`;
-    acts = (has('beer') ? btn('beer', t('Uống bia'), 1) : '') + (has('sid') ? btn('sid', t('Bỏ 2 lá (+1 máu)'), !has('beer')) : '') + btn('take', t('Chịu gục'));
+    acts = (has('beer') ? btn('beer', t('Uống bia'), 1) : '') + (has('sack') ? btn('sack', SKILL.sack, !has('beer')) : '') + (has('sid') ? btn('sid', t('Bỏ 2 lá (+1 máu)'), !has('beer')) : '') + btn('take', t('Chịu gục'));
   } else if (a.kind === 'kit') {
     q = t`Đầu lượt: chọn lá bạn muốn rút (còn ${a.left} lá).`;
     acts = `<div class="mt-storepick">${a.cards.map((c) => cardFace(c, `data-a="mt-store" data-id="${c.id}"`, 'sm ok')).join('')}</div>`;
@@ -109,6 +130,19 @@ function askBox(v) {
   } else if (a.kind === 'pedro') {
     q = t('Rút lá đầu tiên từ đâu?');
     acts = btn('top', t`Chồng bỏ: ${CARD[v.top.k].n}`, 1) + btn('deck', t('Chồng bài'));
+  } else if (a.kind === 'dutch') {
+    q = t('Chọn 1 trong 2 lá vừa rút để bỏ, bạn được 1 vàng.');
+    acts = `<div class="mt-storepick">${a.cards.map((c) => cardFace(c, `data-a="mt-store" data-id="${c.id}"`, 'sm ok')).join('')}</div>`;
+  } else if (a.kind === 'pat') {
+    q = t('Rút bài như thường, hay lấy 1 lá trên bàn?');
+    acts = btn('deck', t('Rút từ chồng bài'), 1) + a.table.map(({ t: j, c }) => B('mt-resp', t`${CARD[c.k].n} của ${j === v.me ? t('bạn') : nameOf(v, j)}`, { cls: 'ghost', data: `data-v="card" data-id="${c.id}"` })).join('');
+  } else if (a.kind === 'brawl') {
+    const T = v.ps[a.t];
+    q = t`Brawl: ${`<b>${nameOf(v, a.t)}</b>`} mất lá nào?`;
+    acts = (T.n ? btn('hand', t('Lá trên tay (ngẫu nhiên)'), 1) : '') + T.eq.map((c) => B('mt-resp', CARD[c.k].n, { cls: 'ghost', data: `data-v="eq" data-id="${c.id}"` })).join('');
+  } else if (a.kind === 'gear') {
+    q = t`Bạn lật được ${`<b>${ITEM[a.item].n}</b>`}: ${ITEM[a.item].d}`;
+    acts = moveList(v, a.item, a.moves, 'mt-gear') + btn('drop', t('Bỏ món này'));
   } else if (a.kind === 'copy') {
     q = t('Bắt chước tài của ai tới lượt sau?');
     acts = `<div class="mt-copy">${a.list.map((j) => `<button data-a="mt-resp" data-v="pick" data-id="${j}">${portrait(v.ps[j].ch)}<span><b>${CHAR[v.ps[j].ch].n}</b><small>${CHAR[v.ps[j].ch].d}</small></span></button>`).join('')}</div>`;
@@ -131,13 +165,14 @@ export function view() {
     lastGame = gameKey;
     lastSeq = null;
   }
-  if (!v.myTurn || v.st !== 'main') Object.assign(U, { sel: null, pickT: null, mode: null, two: [] });
+  if (!v.myTurn || v.st !== 'main') Object.assign(U, { sel: null, pickT: null, mode: null, two: [], aim: null, shop: null });
   if (U.sel != null && !v.hand.some((c) => c.id === U.sel)) Object.assign(U, { sel: null, pickT: null });
   if (!v.myTurn || v.st !== 'discard') U.dis = [];
   U.dis = U.dis.filter((id) => v.hand.some((c) => c.id === id));
   const selI = v.hand.findIndex((c) => c.id === U.sel);
-  const tgs = selI >= 0 && U.pickT == null && U.mode !== 'plus' ? v.tg[selI] : null;
-  const selCard = selI >= 0 ? v.hand[selI] : null;
+  const aim = aimed(U);
+  const tgs = U.pickT != null ? null : aim ? aim.t : selI >= 0 && U.mode !== 'plus' ? v.tg[selI] : null;
+  const selCard = selI >= 0 ? v.hand[selI] : null, selName = aim ? aim.name : selCard && CARD[selCard.k].n;
 
   const seats = Array.from({ length: n }, (_, k) => seat(v, (me + k) % n, k, U, tgs)).join('');
   const evCard = v.o.events
@@ -158,22 +193,22 @@ export function view() {
   let ctl = '';
   if (v.myTurn && v.st === 'main') {
     const parts = [`<span class="chip">${t`Bang! ${v.shots}/${v.shotLimit >= 99 ? '∞' : v.shotLimit} · tầm ${v.range}`}</span>`];
-    if (selCard && U.pickT != null) {
+    if (selName && U.pickT != null) {
       const T = v.ps[U.pickT];
-      parts.push(`<span class="mt-help">${t`${CARD[selCard.k].n} ${esc(T.name)}: lấy lá nào?`}</span>`);
+      parts.push(`<span class="mt-help">${t`${selName} ${esc(T.name)}: lấy lá nào?`}</span>`);
       if (T.n) parts.push(B('mt-pick', t('Lá trên tay (ngẫu nhiên)'), { cls: 'btn', data: 'data-v="hand"' }));
       T.eq.forEach((c) => parts.push(B('mt-pick', CARD[c.k].n, { cls: 'btn', data: `data-v="${c.id}"` })));
       parts.push(B('mt-cancel', t('Hủy'), { cls: 'ghost' }));
     } else if (selCard && U.mode === 'plus') {
       parts.push(`<span class="mt-help">${t`Chạm thêm một lá để bỏ cùng ${`<b>${CARD[selCard.k].n}</b>`}.`}</span>`, B('mt-cancel', t('Hủy'), { cls: 'ghost' }));
-    } else if (selCard) {
-      parts.push(`<span class="mt-help">${t`Chọn người để ${`<b>${CARD[selCard.k].n}</b>`}: ghế sáng viền cam là nhắm được.`}</span>`, B('mt-cancel', t('Hủy'), { cls: 'ghost' }));
+    } else if (selName) {
+      parts.push(`<span class="mt-help">${t`Chọn người để ${`<b>${selName}</b>`}: ghế sáng viền cam là nhắm được.`}</span>`, B('mt-cancel', t('Hủy'), { cls: 'ghost' }));
     } else if (U.mode) {
-      parts.push(`<span class="mt-help">${U.mode === 'skill' ? t`Chạm 2 lá để bỏ (${(U.two || []).length}/2).` : t('Chạm một lá để bán lấy 1 vàng.')}</span>`, B('mt-cancel', t('Hủy'), { cls: 'ghost' }));
+      parts.push(`<span class="mt-help">${t`Chạm lá để bỏ (${(U.two || []).length}/${U.sk.cards}).`}</span>`, B('mt-cancel', t('Hủy'), { cls: 'ghost' }));
     } else {
-      if (v.skill === 'sid') parts.push(B('mt-mode', t('Tài: bỏ 2 lá, hồi 1 máu'), { cls: 'ghost', data: 'data-v="skill"' }));
-      if (v.skill === 'chuck') parts.push(B('mt-skill', t('Tài: mất 1 máu, rút 2 lá'), { cls: 'ghost' }));
-      if (v.o.gold && !v.used.sell && v.hand.length) parts.push(B('mt-mode', t('Bán 1 lá (+1 vàng)'), { cls: 'ghost', data: 'data-v="sell"' }));
+      for (const s of v.skills) parts.push(B('mt-sk', SKILL[s.k], { cls: 'ghost', data: `data-v="${s.k}"` }));
+      for (const c of P.eq) if (v.uses[c.id]) parts.push(B('mt-use', t`Dùng ${CARD[c.k].n}`, { cls: 'ghost green', data: `data-id="${c.id}" title="${CARD[c.k].d}"` }));
+      if (v.beerGold) parts.push(B('mt-gold', t('Đổi 1 Beer lấy 1 vàng'), { cls: 'ghost' }));
       parts.push(B('mt-end', t('Hết lượt'), { cls: 'btn' }));
     }
     ctl = parts.join('');
@@ -182,9 +217,9 @@ export function view() {
     ctl = `<span class="mt-help">${t`Cuối lượt chỉ được giữ ${v.limit} lá: chạm chọn ${need} lá để bỏ (${U.dis.length}/${need}).`}</span>${B('mt-dis', t`Bỏ ${need} lá`, { cls: 'btn', dis: U.dis.length !== need })}`;
   }
   const shop = v.o.gold
-    ? `<div class="mt-shop"><b>${t`Tiệm tạp hóa`}</b><span class="chip">${t`Bạn có ${P ? P.gold : 0} vàng`}</span>${v.shop
-        .map((k, i) => `<button class="mtitem" data-a="mt-buy" data-i="${i}" ${v.myTurn && v.st === 'main' && P && P.gold >= COST[k] && !(P.items.includes(k)) ? '' : 'disabled'} title="${ITEM[k].d}">${itemIcon(k)}<span>${ITEM[k].n}<small>${t`${COST[k]} vàng`} · ${ITEM[k].d}</small></span></button>`)
-        .join('')}</div>`
+    ? `<div class="mt-shop"><b>${t`Đồ nghề`}</b><span class="chip">${t`Bạn có ${P ? P.gold : 0} vàng`}</span>${v.shop
+        .map(({ k, cost, moves }, i) => `<button class="mtitem${U.shop === i ? ' on' : ''}" data-a="mt-buy" data-i="${i}" ${moves.length ? '' : 'disabled'} title="${ITEM[k].d}">${itemIcon(k)}<span>${ITEM[k].n}<small>${t`${cost} vàng`} · ${ITEM[k].d}</small></span></button>`)
+        .join('')}${v.shop[U.shop]?.moves.length ? moveList(v, v.shop[U.shop].k, v.shop[U.shop].moves, 'mt-move') : ''}${v.strips.length ? `<div class="mt-moves">${v.strips.map((s) => B('mt-strip', t`Phá ${ITEM[s.k].n} của ${nameOf(v, s.t)} (${s.cost} vàng)`, { cls: 'ghost', data: `data-i="${s.t}" data-v="${s.k}"` })).join('')}</div>` : ''}</div>`
     : '';
   const mine = P
     ? `<div class="mt-me"><div>${roleIcon(P.role)}<span><b>${ROLE[P.role].n}</b><small>${ROLE[P.role].d}</small></span></div><div>${portrait(P.ch)}<span><b>${CHAR[P.ch].n}</b><small>${CHAR[P.ch].d}</small></span></div></div>`
@@ -205,7 +240,7 @@ export function view() {
       let st = '';
       if (v.myTurn && v.st === 'discard') st = U.dis.includes(c.id) ? 'sel' : 'ok';
       else if (v.ask) st = v.ask.ids?.includes(c.id) ? 'ok' : '';
-      else if (U.mode && v.myTurn) st = c.id === U.sel || U.two?.includes(c.id) ? 'sel' : 'ok';
+      else if (U.mode && v.myTurn) st = c.id === U.sel || U.two?.includes(c.id) ? 'sel' : U.mode === 'skill' && U.sk.ids && !U.sk.ids.includes(c.id) ? 'no' : 'ok';
       else if (v.myTurn && v.st === 'main') st = c.id === U.sel ? 'sel' : v.tg[i] ? 'ok' : 'no';
       const clickable = v.myTurn || picking;
       return cardFace(c, `data-a="mt-card" data-id="${c.id}" ${clickable ? '' : 'disabled'} style="--a:${(d * spread).toFixed(1)}deg;--dy:${(Math.abs(d) ** 2 * spread * 0.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, st);
@@ -251,6 +286,7 @@ const FX = {
   play: (f) => ({ t: CARD[f.card.k]?.n || '', cls: 'play', img: f.card.k === 'shot' ? 'muzzle' : '' }),
   duelshot: () => ({ t: t('Bắn trả!'), cls: 'play', img: 'muzzle' }),
   buy: (f) => ({ t: ITEM[f.item]?.n || '', cls: 'heal', img: 'coin' }),
+  fire: () => ({ t: '', cls: 'play', img: 'muzzle' }),
 };
 // Cards and events that also show one big picture over the middle of the table.
 const BIG = { volley: 'volley', ambush: 'ambush', saloon: 'confetti' };
@@ -329,12 +365,14 @@ function after() {
     s.textContent = d.t;
     drop(layer('mtfx-text'), s, p.x, p.y - el.clientHeight / 2 + 12, at);
     if (d.shake) el.classList.add('shake');
-    if (f.k !== 'play') continue;
+    if (f.k !== 'play' && f.k !== 'fire') continue;
     const T = seatEl(f.t);
-    if (T && (f.card.k === 'shot' || f.card.k === 'knife')) {
+    if (T && (f.k === 'fire' || f.card.k === 'shot')) {
       // The picture is a spark falling straight down, so turn "down" towards the target.
       const q = centre(T);
       sprite('streak', p.x, p.y, 120, at + 0.1, 'fly', { '--dx': q.x - p.x + 'px', '--dy': q.y - p.y + 'px', '--rot': Math.atan2(q.y - p.y, q.x - p.x) - Math.PI / 2 + 'rad' });
+    } else if (f.k === 'fire') {
+      continue;
     } else if (T && f.card.k === 'duel') {
       const q = centre(T);
       sprite('duel', (p.x + q.x) / 2, (p.y + q.y) / 2, 220, at, 'big');
@@ -361,26 +399,25 @@ export function click(a, b) {
       if (!v.myTurn) return toast(v.ask ? t('Hãy chọn cách phản ứng ở khung phía trên bài.') : t('Chưa tới lượt bạn.'));
       if (U.mode === 'plus') {
         const first = U.sel;
+        const c = v.hand.find((x) => x.id === first), ts = v.tg[v.hand.indexOf(c)] || [], a = { k: 'play', id: first, plus: id };
         Object.assign(U, { sel: null, mode: null });
+        if (first !== id && ts.length) U.aim = { t: ts, a, grab: c.k === 'rag', name: CARD[c.k].n };
         render();
-        return first === id ? undefined : act({ k: 'play', id: first, plus: id });
+        return first === id || ts.length ? undefined : act(a);
       }
       if (U.mode === 'skill') {
+        const s = U.sk;
+        if (s.ids && !s.ids.includes(id)) return toast(t('Hãy chọn một lá trang bị viền xanh dương để bỏ.'));
         U.two = U.two?.includes(id) ? U.two.filter((x) => x !== id) : [...(U.two || []), id];
-        const ids = U.two;
-        if (ids.length === 2) Object.assign(U, { mode: null, two: [] });
+        const ids = U.two, full = ids.length === s.cards, a = { k: 'skill', s: s.k, ids };
+        if (full) Object.assign(U, { mode: null, two: [], aim: s.t ? { t: s.t, a, name: t('bắn') } : null });
         render();
-        return ids.length === 2 ? act({ k: 'skill', ids }) : undefined;
-      }
-      if (U.mode) {
-        const m = U.mode;
-        U.mode = null;
-        render();
-        return act({ k: m, id });
+        return full && !s.t ? act(a) : undefined;
       }
       const tgs = v.tg[i];
       if (!tgs) return toast(v.why[i] || 'Không dùng được lá này lúc này.');
-      if (['whiskey', 'fire'].includes(v.hand[i].k)) {
+      U.aim = null;
+      if (PLUS.includes(v.hand[i].k)) {
         Object.assign(U, { sel: id, pickT: null, mode: 'plus' });
         return render();
       }
@@ -393,6 +430,16 @@ export function click(a, b) {
     }
     case 'mt-tgt': {
       const j = +b.dataset.i;
+      if (U.aim) {
+        const { a, grab } = U.aim;
+        if (grab && v.ps[j].eq.length) {
+          U.pickT = j;
+          return render();
+        }
+        U.aim = null;
+        render();
+        return act({ ...a, t: j, ...(grab && { pick: 'hand' }) });
+      }
       const c = v.hand.find((x) => x.id === U.sel);
       if (!c) return;
       if ((c.k === 'steal' || c.k === 'sabot') && v.ps[j].eq.length) {
@@ -406,19 +453,45 @@ export function click(a, b) {
     case 'mt-pick': {
       const c = v.hand.find((x) => x.id === U.sel);
       const j = U.pickT;
+      if (U.aim) {
+        const { a } = U.aim;
+        Object.assign(U, { aim: null, pickT: null });
+        render();
+        return act({ ...a, t: j, pick: b.dataset.v === 'hand' ? 'hand' : +b.dataset.v });
+      }
       Object.assign(U, { sel: null, pickT: null });
       render();
       if (c && j != null) act({ k: 'play', id: c.id, t: j, pick: b.dataset.v === 'hand' ? 'hand' : +b.dataset.v });
       return;
     }
     case 'mt-cancel':
-      Object.assign(U, { sel: null, pickT: null, mode: null, two: [] });
+      Object.assign(U, { sel: null, pickT: null, mode: null, two: [], aim: null });
       return render();
-    case 'mt-skill':
-      return act({ k: 'skill' });
-    case 'mt-mode':
-      Object.assign(U, { mode: U.mode === b.dataset.v ? null : b.dataset.v, sel: null, pickT: null, two: [] });
+    case 'mt-sk': {
+      const s = v.skills.find((x) => x.k === b.dataset.v);
+      if (!s) return;
+      if (s.cards) Object.assign(U, { mode: 'skill', sk: s, two: [], sel: null });
+      else if (s.t) U.aim = { t: s.t, a: { k: 'skill', s: s.k }, name: t('bắn') };
+      else return act({ k: 'skill', s: s.k });
       return render();
+    }
+    case 'mt-use': {
+      const c = v.ps[v.me].eq.find((x) => x.id === id), ts = v.uses[id];
+      if (!c || !ts) return;
+      if (!ts.length) return act({ k: 'use', id });
+      U.aim = { t: ts, a: { k: 'use', id }, grab: c.k === 'cone' || c.k === 'cancan', name: CARD[c.k].n };
+      return render();
+    }
+    case 'mt-gold':
+      return act({ k: 'gold', id: v.hand.find((c) => c.k === 'beer')?.id });
+    case 'mt-move':
+    case 'mt-gear': {
+      const mv = (a === 'mt-gear' ? v.ask.moves : v.shop[U.shop].moves)[+b.dataset.j], i = U.shop;
+      U.shop = null;
+      return act(a === 'mt-gear' ? { k: 'resp', use: 'use', ...mv } : { k: 'buy', i, ...mv });
+    }
+    case 'mt-strip':
+      return act({ k: 'strip', t: +b.dataset.i, item: b.dataset.v });
     case 'mt-end':
       return act({ k: 'end' });
     case 'mt-dis': {
@@ -430,8 +503,12 @@ export function click(a, b) {
       return act({ k: 'resp', use: b.dataset.v, ...(id != null && { id }) });
     case 'mt-store':
       return act({ k: 'resp', use: 'pick', id });
-    case 'mt-buy':
-      return act({ k: 'buy', i: +b.dataset.i });
+    case 'mt-buy': {
+      const i = +b.dataset.i, { moves } = v.shop[i];
+      if (moves.length === 1 && moves[0].t == null && !moves[0].as) return act({ k: 'buy', i });
+      U.shop = U.shop === i ? null : i;
+      return render();
+    }
     case 'mt-close':
       U.closed = true;
       return render();

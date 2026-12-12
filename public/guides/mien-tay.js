@@ -60,7 +60,7 @@ ${ul([
   '<b>Scope</b> trước mặt bạn: bạn nhìn mọi người gần hơn 1.',
   'Khoảng cách không bao giờ nhỏ hơn 1.',
   '<b>Tầm súng</b> là 1 nếu chưa có súng; súng cho tầm 1 đến 5. Bạn chỉ đánh Bang! được người có khoảng cách không lớn hơn tầm súng của mình.',
-  'Knife và Panic! chỉ dùng với người cách đúng 1. Duel, Cat Balou, Jail, Bẫy thú, Đổi chác nhắm được người ở bất kỳ đâu.',
+  'Panic!, Punch, Knife và Derringer chỉ dùng với người cách đúng 1. Duel, Cat Balou và Jail nhắm được người ở bất kỳ đâu.',
 ])}
 <p>Trên bàn, mỗi ghế ghi sẵn "cách N" tính từ bạn. Khi bạn chọn một lá cần nhắm, các ghế nhắm được sẽ sáng viền cam.</p>`,
     },
@@ -68,12 +68,12 @@ ${ul([
       id: 'mot-luot',
       h: 'Một lượt chơi',
       html: `<ol>
-<li><b>Đầu lượt</b>, theo thứ tự: lật thẻ sự kiện (chỉ khi có High Noon, ở lượt Cảnh sát trưởng từ vòng 2); mất 1 máu nếu đang có sự kiện High Noon; Dynamite; Bẫy thú; Jail; Vera Custer chọn tài. Xem mục Rút kiểm tra.</li>
-<li><b>Rút 2 lá</b> (sự kiện và tài nhân vật có thể đổi số lá hoặc chỗ rút). Có Gold Rush thì nhận thêm 1 vàng.</li>
-<li><b>Đánh bài</b> bao nhiêu lá tùy thích, theo thứ tự tùy ý. Giới hạn duy nhất: <b>Bang! chỉ 1 lần mỗi lượt</b> (Volcanic, sự kiện Shootout, Willy the Kid và Đinh thúc ngựa nới giới hạn này). Missed! và Escape chỉ dùng khi bị tấn công.</li>
+<li><b>Đầu lượt</b>, theo thứ tự: lật thẻ sự kiện (chỉ khi có High Noon, ở lượt Cảnh sát trưởng từ vòng 2); mất 1 máu nếu đang có sự kiện High Noon; Dynamite; Jail; Vera Custer chọn tài. Xem mục Rút kiểm tra.</li>
+<li><b>Rút 2 lá</b> (sự kiện và tài nhân vật có thể đổi số lá hoặc chỗ rút).</li>
+<li><b>Đánh bài</b> bao nhiêu lá tùy thích, theo thứ tự tùy ý. Giới hạn duy nhất: <b>Bang! chỉ 1 lần mỗi lượt</b> (Volcanic, sự kiện Shootout và Willy the Kid nới giới hạn này; các lá bắn khác không tính). Missed! chỉ dùng khi bị tấn công.</li>
 <li><b>Hết lượt</b>: bấm "Hết lượt". Nếu số lá trên tay nhiều hơn số máu hiện có, bạn phải chọn bỏ bớt cho vừa.</li>
 </ol>
-<p><b>Trang bị</b> (viền xanh lục hoặc nâu) đặt trước mặt và nằm đó tới khi bị lấy hay phá. Mỗi người không thể có hai món cùng tên. Chỉ được có một khẩu súng: đặt súng mới thì súng cũ bị bỏ. Jail và Bẫy thú đặt trước mặt người khác; Dynamite đặt trước mặt chính bạn.</p>
+<p><b>Trang bị</b> (viền xanh lục hoặc nâu) đặt trước mặt và nằm đó tới khi bị lấy hay phá. Mỗi người không thể có hai món cùng tên. Chỉ được có một khẩu súng: đặt súng mới thì súng cũ bị bỏ. Jail đặt trước mặt người khác; Dynamite đặt trước mặt chính bạn.</p>
 <p>Chồng bài hết thì chồng bỏ được xào lại làm chồng bài mới.</p>`,
     },
     {
@@ -81,11 +81,11 @@ ${ul([
       h: 'Phản ứng khi bị tấn công',
       html: `<p>Khi bị nhắm, một khung hiện ngay trên bài của bạn để chọn cách phản ứng. Nếu bạn không có lá nào cứu được thì game tự tính là trúng, không cần bấm.</p>
 ${ul([
-  '<b>Bang!, Knife</b>: đánh Missed! để né, hoặc chịu mất 1 máu. Nếu có Barrel, game rút kiểm tra trước: ra ♥ thì coi như đã né một lần.',
-  '<b>Gatling</b>: lần lượt từng người khác phải đánh Missed! (hoặc Escape), không thì mất 1 máu. Barrel vẫn dùng được.',
-  '<b>Indians!</b>: lần lượt từng người khác phải bỏ 1 lá Bang! (hoặc Escape), không thì mất 1 máu.',
-  '<b>Duel</b>: người bị thách bỏ 1 lá Bang! trước, rồi tới người thách, cứ thế luân phiên. Ai không bỏ được (hoặc chọn chịu thua) mất 1 máu. Escape chấm dứt Duel, không ai mất máu.',
-  'Có lúc cần <b>2 lá Missed!</b> mới né được một phát Bang! (Slab the Killer, Đạn bạc). Barrel ra ♥ tính là một lá. Không đủ số lá cần thì phát đó trúng, bạn không mất lá Missed! nào.',
+  '<b>Bang! và các lá bắn khác</b>: đánh Missed! để né, hoặc chịu mất 1 máu. Nếu có Barrel, game rút kiểm tra trước: ra ♥ thì coi như đã né một lần.',
+  '<b>Gatling</b>: lần lượt từng người khác phải đánh Missed!, không thì mất 1 máu. Barrel vẫn dùng được.',
+  '<b>Indians!</b>: lần lượt từng người khác phải bỏ 1 lá Bang!, không thì mất 1 máu.',
+  '<b>Duel</b>: người bị thách bỏ 1 lá Bang! trước, rồi tới người thách, cứ thế luân phiên. Ai không bỏ được (hoặc chọn chịu thua) mất 1 máu.',
+  'Có lúc cần <b>2 lá Missed!</b> mới né được một phát Bang! (Slab the Killer). Barrel ra ♥ tính là một lá. Không đủ số lá cần thì phát đó trúng, bạn không mất lá Missed! nào.',
   '<b>Sắp gục</b>: khi máu về 0 hoặc thấp hơn, bạn được uống Beer ngay lúc đó, kể cả ngoài lượt, cho tới khi máu lên lại ít nhất 1. Chỉ uống được nếu bài trên tay đủ để cứu sống. Bia vô dụng khi chỉ còn 2 người sống, và khi đang có sự kiện The Reverend.',
 ])}
 <p>Trong lúc chờ một người phản ứng, ghế của họ có viền xanh đứt nét và dòng trạng thái ghi "Đang chờ …".</p>`,
@@ -97,9 +97,8 @@ ${ul([
 ${ul([
   '<b>Jail</b>: đầu lượt người bị nhốt rút kiểm tra. Ra ♥ thì thoát và chơi bình thường; chất khác thì mất trọn lượt đó. Dù thế nào Jail cũng bị bỏ sau lần kiểm tra. Không thể nhốt Cảnh sát trưởng.',
   '<b>Dynamite</b>: đầu lượt người đang giữ rút kiểm tra. Ra ♠ từ 2 tới 9 thì nổ: mất 3 máu, thuốc nổ bị bỏ. Không thì chuyền sang người còn sống kế tiếp theo chiều kim đồng hồ.',
-  '<b>Barrel</b>: mỗi khi bị Bang!, Knife hoặc Gatling, rút kiểm tra; ra ♥ thì coi như đã né một lần.',
-  '<b>Bẫy thú</b> (Dodge City): đầu lượt rút kiểm tra; ra ♣ thì mất 1 máu. Bẫy bị bỏ sau đó.',
-  '<b>Lucky Duke</b> lật 2 lá mỗi lần rút kiểm tra và lấy lá có lợi hơn.',
+  '<b>Barrel</b>: mỗi khi bị bắn, rút kiểm tra; ra ♥ thì coi như đã né một lần.',
+  '<b>Lucky Duke</b> lật thêm 1 lá mỗi lần rút kiểm tra, Horseshoe (Gold Rush) cũng vậy, rồi lấy lá có lợi nhất.',
   '<b>Blessing</b> và <b>The Curse</b> (sự kiện): mọi lá đều coi như ♥, hoặc đều coi như ♠.',
 ])}`,
     },
@@ -110,8 +109,8 @@ ${ul([
   'Người gục lật vai. Toàn bộ bài trên tay và trước mặt họ bị bỏ; đồ mua ở tiệm trả về tiệm.',
   'Hạ được một <b>Kẻ cướp</b>: người hạ rút 3 lá thưởng.',
   '<b>Cảnh sát trưởng hạ nhầm Phó cảnh sát</b>: Cảnh sát trưởng phải bỏ hết bài trên tay và trước mặt.',
-  'Có Vulture Sam trên bàn thì bài của người gục về tay Vulture Sam. Có Gold Rush thì người hạ được thêm 2 vàng.',
-  'Mất máu vì Dynamite, Bẫy thú hay High Noon thì không ai được tính là người hạ.',
+  'Có Vulture Sam trên bàn thì bài của người gục về tay Vulture Sam.',
+  'Mất máu vì Dynamite hay High Noon thì không ai được tính là người hạ.',
   'Game kiểm tra thắng thua ngay khi có người gục; nếu ván kết thúc thì không phát thưởng nữa.',
 ])}`,
     },
@@ -121,7 +120,7 @@ ${ul([
       html: `<p>Bộ bài cơ bản có 80 lá, đúng chất và số như bộ in. Màu viền: đỏ là tấn công, xanh dương là phòng thủ, cam là hồi máu, tím là hành động, xanh lục là trang bị, nâu là súng.</p>
 ${ul([
   '{card:shot} <b>Bang!</b> (25 lá): bắn một người trong tầm súng; họ phải đánh Missed!, không thì mất 1 máu. Mỗi lượt 1 lần.',
-  '{card:dodge} <b>Missed!</b> (12): chỉ dùng khi bị Bang!, Knife hoặc Gatling.',
+  '{card:dodge} <b>Missed!</b> (12): chỉ dùng khi bị bắn.',
   '{card:beer} <b>Beer</b> (6): hồi 1 máu. Chỉ đánh được khi đang mất máu. Dùng được lúc sắp gục. Vô dụng khi chỉ còn 2 người.',
   '{card:saloon} <b>Saloon</b> (1): mọi người còn sống hồi 1 máu. Đánh được khi có ít nhất một người đang mất máu.',
   '{card:store} <b>General Store</b> (2): lật số lá bằng số người còn sống. Lần lượt từ bạn theo chiều kim đồng hồ, mỗi người chọn 1 lá.',
@@ -159,7 +158,7 @@ ${ul([
   "{char:hai-lua} <b>Vulture Sam</b>: Khi có người bị loại, lấy hết bài trên tay và trước mặt họ.",
   "{char:be-le} <b>Willy the Kid</b>: Đánh bao nhiêu lá Bang! trong lượt cũng được.",
 ])}
-<p>Bản mở rộng <b>Dodge City</b> thêm 11 người:</p>
+<p>Bản mở rộng <b>Dodge City</b> thêm 15 người:</p>
 ${ul([
   "{char:co-sao} <b>Molly Stark</b>: Mỗi khi dùng Missed!, Beer hoặc Bang! ngoài lượt mình, rút 1 lá.",
   "{char:lao-tho} <b>Sean Mallory</b> (3 máu): Cuối lượt được giữ tới 10 lá trên tay.",
@@ -172,10 +171,21 @@ ${ul([
   "{char:ba-goa} <b>Belle Star</b>: Trong lượt của bạn, mọi lá trước mặt người khác mất tác dụng.",
   "{char:cuoi-khay} <b>Chuck Wengam</b>: Trong lượt mình, chịu mất 1 máu để rút 2 lá, bao nhiêu lần cũng được, trừ máu cuối cùng.",
   "{char:so-hien} <b>Vera Custer</b> (3 máu): Đầu lượt, chọn một người còn sống và dùng tài của họ tới lượt sau.",
+  "{char:bill} <b>Bill Noface</b>: Đầu lượt rút 1 lá, cộng 1 lá cho mỗi máu đang mất.",
+  "{char:doc} <b>Doc Holyday</b>: Mỗi lượt một lần, bỏ 2 lá để bắn một người trong tầm. Không tính là lá Bang! của lượt.",
+  "{char:jose} <b>Jose Delgado</b>: Trong lượt, bỏ 1 lá trang bị viền xanh dương để rút 2 lá, nhiều nhất 2 lần mỗi lượt.",
+  "{char:pat} <b>Pat Brennan</b>: Đầu lượt, thay vì rút bài, được lấy 1 lá đang nằm trước mặt một người bất kỳ.",
 ])}
-<p>Bản mở rộng <b>Gold Rush</b> thêm 1 người:</p>
+<p>Bản mở rộng <b>Gold Rush</b> thêm 8 người:</p>
 ${ul([
   "{char:hong-quan} <b>Madam Yto</b>: Mỗi khi có người uống Beer, kể cả bạn, rút 1 lá.",
+  "{char:don} <b>Don Bell</b>: Cuối lượt rút kiểm tra: ra ♥ hoặc ♦ thì chơi thêm một lượt.",
+  "{char:dutch} <b>Dutch Will</b>: Đầu lượt rút 2 lá, bỏ 1 trong 2 lá đó và lấy 1 vàng.",
+  "{char:jacky} <b>Jacky Murieta</b>: Trong lượt, trả 2 vàng để bắn một người trong tầm, bao nhiêu lần cũng được.",
+  "{char:josh} <b>Josh McCloud</b>: Trong lượt, trả 2 vàng để lật món đồ trên cùng của chồng đồ và dùng ngay.",
+  "{char:luzena} <b>Pretty Luzena</b>: Mỗi lượt, món đồ đầu tiên bạn mua rẻ hơn 1 vàng.",
+  "{char:raddie} <b>Raddie Snake</b>: Trong lượt, trả 1 vàng để rút 1 lá, nhiều nhất 2 lần mỗi lượt.",
+  "{char:simeon} <b>Simeon Picos</b>: Mỗi khi mất 1 máu, lấy 1 vàng.",
 ])}`,
     },
     {
@@ -198,25 +208,66 @@ ${ul([
   "{event:bounty} <b>The Daltons</b>: Lúc lật thẻ: ai có lá trước mặt thì mất 1 lá ngẫu nhiên trong số đó.",
   "{event:dusk} <b>High Noon</b>: Thẻ cuối, giữ tới hết ván: đầu lượt mỗi người mất 1 máu.",
 ])}
-<h3>Gold Rush: vàng và tiệm tạp hóa</h3>
+<h3>Gold Rush: vàng và đồ nghề</h3>
 ${ul([
-  'Mỗi người bắt đầu với 1 vàng và nhận thêm 1 vàng mỗi khi rút bài đầu lượt. Hạ được một người: thêm 2 vàng.',
-  'Trong lượt của mình, mỗi lượt được bán 1 lá trên tay lấy 1 vàng.',
-  'Tiệm luôn bày 3 món. Mua trong lượt của mình bao nhiêu tùy túi tiền; món đã mua được thay ngay bằng món mới.',
-  '{item:whistle item:tonic item:map item:bullet} Dùng ngay: <b>Union Pacific</b> (1 vàng, rút 1 lá), <b>Rhum</b> (2 vàng, hồi 1 máu), <b>Bản đồ kho báu</b> (2 vàng, rút 2 lá), <b>Đạn bạc</b> (2 vàng, lượt này mỗi phát Bang! của bạn cần thêm 1 Missed! mới né được).',
-  '{item:spurs item:charm item:lens item:boots item:vest} Giữ trước mặt (không có hai món cùng tên): <b>Đinh thúc ngựa</b> (3 vàng, đánh Bang! thêm 1 lần mỗi lượt), <b>Horseshoe</b> (3 vàng, lần đầu sắp gục thì Horseshoe vỡ và bạn còn 1 máu), <b>Binocular</b> (3 vàng, nhìn mọi người gần hơn 1), <b>Boots</b> (3 vàng, mọi người nhìn bạn xa hơn 1), <b>Áo da bò</b> (4 vàng, +1 máu tối đa và hồi 1 máu).',
+  'Đầu ván không ai có vàng. Cứ làm người khác mất 1 máu, bằng cách nào cũng được, bạn nhận <b>1 vàng</b>.',
+  'Trong lượt mình, bạn cũng có thể đổi một lá <b>Beer</b> lấy 1 vàng thay vì uống, bao nhiêu lá tùy ý.',
+  'Luôn có 3 món đồ bày ra. Trong lượt mình mua bao nhiêu tùy túi tiền; món đã mua được thay ngay bằng món mới.',
+  'Có món dùng ngay, có món nằm lại trước mặt bạn. Không ai có hai món cùng tên; Panic! và Cat Balou không đụng tới đồ được.',
+  'Trong lượt mình, trả <b>nhiều hơn giá gốc 1 vàng</b> để phá một món trước mặt người khác.',
+  'Ai gục thì mất hết đồ và vàng. Vulture Sam không nhặt được những thứ này.',
 ])}
-<h3>Dodge City (nhân vật): 11 nhân vật mới</h3>
-<p>Thêm Molly Stark, Sean Mallory, Tequila Joe, Elena Fuente, Greg Digger, Herb Hunter, Pixie Pete, Apache Kid, Belle Star, Chuck Wengam, Vera Custer vào nhóm nhân vật được chia (xem mục Nhân vật).</p>
-<h3>Dodge City (lá bài): 14 lá mới</h3>
+<p>Dùng ngay:</p>
 ${ul([
-  '{card:whiskey} <b>Whisky</b> (2 lá): bỏ kèm 1 lá khác trên tay để hồi 2 máu. Không cứu được lúc sắp gục.',
-  '{card:trap} <b>Bẫy thú</b> (2): đặt trước mặt người khác; đầu lượt họ rút kiểm tra, ra ♣ thì mất 1 máu. Bẫy bị bỏ sau đó.',
-  '{card:hide} <b>Escape</b> (3): khi bị tấn công, thoát Gatling, Indians! hoặc chấm dứt Duel.',
-  '{card:knife} <b>Knife</b> (3): tấn công người cách 1, không tính vào giới hạn Bang!, né bằng Missed!',
-  '{card:shotgun} <b>Shotgun</b> (1): tầm 2; Bang! của bạn không bị Barrel chặn.',
-  '{card:swap} <b>Đổi chác</b> (2): lấy 1 lá ngẫu nhiên trên tay một người, rồi trả họ 1 lá ngẫu nhiên trên tay bạn (có thể đúng lá vừa lấy).',
-  '{card:fire} <b>Brawl</b> (1): bỏ kèm 1 lá khác trên tay; mọi người khác mất 1 lá ngẫu nhiên trên tay, hết bài thì mất 1 lá trước mặt.',
+  "{item:sip} <b>Shot</b> (1 vàng, 3 món): Một người bất kỳ, kể cả bạn, hồi 1 máu.",
+  "{item:bottle} <b>Bottle</b> (2 vàng, 3 món): Dùng như một Panic!, một Beer hoặc một Bang!. Không tính là lá Bang! của lượt.",
+  "{item:pard} <b>Pardner</b> (2 vàng, 3 món): Dùng như một General Store, một Duel hoặc một Cat Balou.",
+  "{item:tonic} <b>Rhum</b> (3 vàng, 2 món): Lật 4 lá: mỗi chất khác nhau hồi cho bạn 1 máu.",
+  "{item:whistle} <b>Union Pacific</b> (4 vàng): Rút 4 lá.",
+  "{item:rush} <b>Gold Rush</b> (5 vàng): Hết lượt ngay, hồi đầy máu rồi chơi lại một lượt mới.",
+])}
+<p>Nằm lại trước mặt bạn:</p>
+${ul([
+  "{item:belt} <b>Gun Belt</b> (2 vàng): Cuối lượt được giữ tới 8 lá trên tay.",
+  "{item:charm} <b>Horseshoe</b> (2 vàng): Mỗi khi rút kiểm tra, lật thêm 1 lá và lấy lá có lợi hơn.",
+  "{item:wanted} <b>Wanted</b> (2 vàng, 3 món): Treo lên một người bất kỳ. Ai hạ được họ rút thêm 2 lá và lấy 1 vàng.",
+  "{item:calumet} <b>Calumet</b> (3 vàng): Lá ♦ của người khác không có tác dụng với bạn, trừ trong Duel.",
+  "{item:pan} <b>Gold Pan</b> (3 vàng): Trong lượt mình, trả 1 vàng để rút 1 lá, nhiều nhất 2 lần mỗi lượt.",
+  "{item:boots} <b>Boots</b> (3 vàng): Mỗi khi mất 1 máu, rút 1 lá. Không tính máu cuối cùng.",
+  "{item:luck} <b>Lucky Charm</b> (3 vàng): Mỗi khi mất 1 máu, lấy 1 vàng. Không tính máu cuối cùng.",
+  "{item:sack} <b>Rucksack</b> (3 vàng): Trả 2 vàng để hồi 1 máu, trong lượt mình hoặc lúc sắp gục.",
+  "{item:pick} <b>Pickaxe</b> (4 vàng): Đầu lượt rút thêm 1 lá.",
+])}
+<h3>Dodge City (nhân vật): 15 nhân vật mới</h3>
+<p>Xem mục Nhân vật.</p>
+<h3>Dodge City (lá bài): thêm 40 lá</h3>
+<p>Mười sáu lá là lá cũ in thêm: 4 Bang!, 2 Beer và mỗi thứ 1 lá Missed!, Panic!, Cat Balou, General Store, Indians!, Barrel, Dynamite, Mustang, Remington, Rev. Carabine. Còn lại là lá mới.</p>
+${ul([
+  "{card:bino} <b>Binocular</b>: Bạn nhìn mọi người gần hơn 1. Cộng được với Scope.",
+  "{card:hideout} <b>Hideout</b>: Mọi người nhìn bạn xa hơn 1. Cộng được với Mustang.",
+  "{card:punch} <b>Punch</b>: Bắn một người ở khoảng cách 1. Không tính là lá Bang! của lượt.",
+  "{card:duck} <b>Dodge</b> (2 lá): Dùng như Missed!, rồi rút 1 lá.",
+  "{card:spring} <b>Springfield</b>: Bỏ kèm 1 lá khác trên tay để bắn một người ở bất kỳ khoảng cách nào.",
+  "{card:rag} <b>Rag Time</b>: Bỏ kèm 1 lá khác trên tay để lấy 1 lá của một người bất kỳ, xa mấy cũng được.",
+  "{card:fire} <b>Brawl</b>: Bỏ kèm 1 lá khác trên tay: mỗi người khác mất 1 lá do bạn chọn, trên tay (ngẫu nhiên) hoặc trước mặt.",
+  "{card:tequila} <b>Tequila</b>: Bỏ kèm 1 lá khác trên tay để một người bất kỳ, kể cả bạn, hồi 1 máu.",
+  "{card:whiskey} <b>Whisky</b>: Bỏ kèm 1 lá khác trên tay để hồi 2 máu. Không cứu được lúc sắp gục.",
+])}
+<p><b>Lá xanh lá</b> đặt trước mặt và nằm chờ ở đó. Không dùng được ngay trong lượt vừa đặt; từ sau lượt đó, bỏ lá ra lúc nào có tác dụng: lá dùng như Missed! thì khi bị bắn, các lá khác thì trong lượt của bạn. Không ai có hai lá cùng tên, và người khác lấy hay phá được.</p>
+${ul([
+  "{card:bible} <b>Bible</b>: Bỏ ra như một Missed!, rồi rút 1 lá.",
+  "{card:hat} <b>Ten Gallon Hat</b>: Bỏ ra như một Missed!",
+  "{card:plate} <b>Iron Plate</b> (2 lá): Bỏ ra như một Missed!",
+  "{card:sombrero} <b>Sombrero</b>: Bỏ ra như một Missed!",
+  "{card:knife} <b>Knife</b>: Bỏ ra để bắn một người ở khoảng cách 1.",
+  "{card:derr} <b>Derringer</b>: Bỏ ra để bắn một người ở khoảng cách 1, rồi rút 1 lá.",
+  "{card:pepper} <b>Pepperbox</b>: Bỏ ra để bắn một người trong tầm súng.",
+  "{card:buffalo} <b>Buffalo Rifle</b>: Bỏ ra để bắn một người ở bất kỳ khoảng cách nào.",
+  "{card:howit} <b>Howitzer</b>: Bỏ ra để bắn mọi người khác, như Gatling.",
+  "{card:canteen} <b>Canteen</b>: Bỏ ra để hồi 1 máu.",
+  "{card:cancan} <b>Can Can</b>: Bỏ ra để bắt một người bất kỳ bỏ 1 lá, như Cat Balou.",
+  "{card:cone} <b>Conestoga</b>: Bỏ ra để lấy 1 lá của một người bất kỳ, xa mấy cũng được.",
+  "{card:pony} <b>Pony Express</b>: Bỏ ra để rút 3 lá.",
 ])}`,
     },
     {
