@@ -33,7 +33,7 @@ for (const f of files) {
 // Data tables register their strings when loaded (the ones that need no browser).
 globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.document ??= { addEventListener() {}, documentElement: { classList: { add() {} }, style: { setProperty() {} } }, createElement: () => ({}), head: { append() {} } };
-for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'src/games/mien-tay.js', 'src/games/colors.js']) await import(new URL(f, ROOT));
+for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'src/games/mien-tay.js', 'src/games/meo-min.js', 'src/games/colors.js']) await import(new URL(f, ROOT));
 const inCode = files.map(source).join('\n');
 for (const k of tableKeys) if (!(k in EN)) fail(`a table string has no English text: ${JSON.stringify(k)}`);
 const holes = (s) => [...new Set([...s.matchAll(/\{(\d+)/g)].map((x) => x[1]))].sort().join();
@@ -153,6 +153,32 @@ for (let n = 0; n < 160 && bad < 40; n++) {
   }
   look(B.view(g, 'h0'), 'Bụi Đỏ');
 }
+// Mèo Mìn: the clock jumps from one event to the next, and one player presses whatever is on offer.
+const F = await import('../src/games/meo-min.js'), now = Date.now;
+let clock = now();
+Date.now = () => clock;
+for (let n = 0; n < 160 && bad < 40; n++) {
+  const g = F.create({ seats: 2 + (n % 9), react: 3, drum: n % 2, cool: n % 3 > 0, alley: n % 5 > 1, lives: n % 4 > 0 }, people(1 + (n % 3)));
+  for (let k = 0; k < 3000 && g.phase === 'play'; k++) {
+    for (const p of g.ps) {
+      if (p.bot || g.phase !== 'play') continue;
+      const v = F.view(g, p.id);
+      if (k % 3 === 0) look(v, 'Mèo Mìn');
+      const all = [...v.hand, ...v.stash], c = rnd(all), t = Math.floor(Math.random() * g.ps.length), id = c?.id, at = v.choice?.cards?.[0]?.id;
+      const same = all.filter((x) => x.k === c?.k).slice(0, 3), five = [...new Map(all.map((x) => [x.k, x.id])).values()].slice(0, 5);
+      const any = [{ k: 'play', id, t }, { k: 'combo', ids: same.map((x) => x.id), t, want: rnd(v.kinds) }, { k: 'combo', ids: five, want: rnd(Object.keys(v.bin)) }, { k: 'hiss' }, { k: 'blind', i: 0 }, { k: 'tip' }, { k: 'ghost', id: v.ghost[0]?.id }, { k: 'spot', at: 0 }, { k: 'dive', id: at }, { k: 'swipe', id: at }, { k: 'give', id }, { k: 'recall', id }, { k: 'duel', v: rnd(F.MOVES) }, { k: 'revive', t }, { k: 'tin', use: rnd(['snip', 'sand', 'ninth']) }];
+      try {
+        F.act(g, p.id, v.choice ? any.find((a) => a.k === v.choice.k && Math.random() < 0.9) || rnd(any) : v.myTurn && Math.random() < 0.3 ? { k: 'draw' } : rnd(any), true);
+      } catch (e) {
+        refusal(e, 'Mèo Mìn');
+      }
+    }
+    clock += F.nextTick(g) || 0;
+    F.tick(g);
+  }
+  look(F.view(g, 'h0'), 'Mèo Mìn');
+}
+Date.now = now;
 // Ma Sói: random roles and random moves, every player looking at every step.
 const W = await import('../src/games/werewolf.js'), { PICKABLE, CORE_WOLVES, PACKISH, NIGHT } = await import('../public/ws-roles.js');
 for (let n = 0; n < 260 && bad < 40; n++) {

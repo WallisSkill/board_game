@@ -2,6 +2,8 @@
 import { cardHTML, icon, wolfArt, fanArt } from './art.js';
 import { ROLES } from './ws-roles.js';
 import { CHAR, ROLE, cardFace, portrait, roleIcon, evIcon } from './mien-tay-art.js';
+import { cardFace as labelFace, catFace, homeArt, PIECE, SEATS } from './meo-min-art.js';
+import { CARDS } from './meo-min-cards.js';
 import { seatVars } from './seats.js';
 import { VERSION } from './version.js';
 import { t, loc } from './i18n.js';
@@ -9,7 +11,7 @@ import { t, loc } from './i18n.js';
 // All wording on the page, in one place. loc() makes every string here follow the language (see i18n.js).
 const T = loc({
   title: 'Chọn một bàn, gọi bạn bè vào',
-  lead: 'Ba trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.',
+  lead: 'Bốn trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.',
   codeLabel: 'Bạn bè gửi mã phòng?',
   enter: 'Vào phòng',
   resume: 'Ván bạn đang chơi',
@@ -40,12 +42,18 @@ const T = loc({
       text: 'Ai cũng biết Cảnh sát trưởng, còn lại đều giấu vai. Tính khoảng cách, chọn lúc nổ súng và đoán xem ai đang đứng về phía bạn.',
       facts: (n) => [[String(n), t('nhân vật có tài riêng')], ['4', t('gói mở rộng')], ['3–8', t('người quanh bàn')]],
     },
+    'meo-min': {
+      short: '2–10 người, có máy',
+      head: 'Rút một lá. Mong là cá.',
+      text: 'Ca đêm ở xưởng cá hộp: trong chồng có mấy hộp gài mìn. Soi đèn, đùn ca cho người khác, xì để chặn bài, và cắt ngòi cho kịp nếu rút phải.',
+      facts: (n) => [[String(n), t('loại lá bài')], ['4', t('gói mở rộng')], ['1', t('con mèo còn lại sau cùng')]],
+    },
   },
   how: 'Vào bàn trong một phút',
   steps: [
     ['Tạo phòng', 'Chọn trò chơi, nhập tên và bấm Tạo phòng mới.'],
     ['Gửi mã', 'Đưa mã bốn ký tự hoặc đường link cho bạn bè.'],
-    ['Chơi', 'Thiếu người thì Xếp Màu và Bụi Đỏ có máy ngồi vào chỗ trống.'],
+    ['Chơi', 'Thiếu người thì Xếp Màu, Bụi Đỏ và Mèo Mìn có máy ngồi vào chỗ trống.'],
   ],
   foot: 'Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.',
 });
@@ -53,6 +61,7 @@ const T = loc({
 const CAST = ['seer', 'witch', 'guard', 'wolf', 'hunter', 'cupid', 'whitewolf'];
 const HAND = [{ c: 'r', v: '7' }, { c: 'y', v: 'skip' }, { c: 'g', v: '+2' }, { c: 'w', v: 'wild' }, { c: 'b', v: 'rev' }, { c: 'r', v: 'flip' }, { c: 'w', v: '+4' }];
 const GUNS = ['ba-rau', 'co-sao', 'bay-tia', 'chi-dao', 'mat-ung', 'be-le', 'thay-dong'];
+const LABELS = ['lamp', 'hiss', 'tin', 'snip', 'shift'];
 const DRAWS = [{ k: 'dodge', r: 6, s: 'h' }, { k: 'shot', r: 12, s: 's' }, { k: 'dyn', r: 2, s: 'h' }];
 
 // Cards held like a hand: the same tilt and dip as at the table.
@@ -70,7 +79,7 @@ export function homeView({ names, esc, rooms }) {
 
   return `<div class="home">
   <section class="doors">
-    <div class="dgrid">${door('ma-soi', wolfArt)}${door('xep-mau', fanArt)}${door('mien-tay', evIcon('dusk'))}</div>
+    <div class="dgrid">${door('ma-soi', wolfArt)}${door('xep-mau', fanArt)}${door('mien-tay', evIcon('dusk'))}${door('meo-min', homeArt())}</div>
     <div class="band hello"><div class="wrap">
       <div><h1>${T.title}</h1><p>${T.lead}</p></div>
       <div class="joinbox"><label for="code">${T.codeLabel}</label><div><input id="code" class="code" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><button class="btn" data-a="join">${T.enter}</button></div></div>
@@ -95,6 +104,15 @@ export function homeView({ names, esc, rooms }) {
       <div class="tcards">${fan(DRAWS, (c, at) => cardFace(c, at), 9)}</div>
       <div class="tr">${Object.keys(ROLE).slice(0, 4).map((r) => roleIcon(r)).join('')}</div>
     </div>
+  </div></section>
+
+  <section class="band hb h-mm"><div class="wrap">
+    <div class="hp shift" aria-hidden="true">
+      <div class="tins">${fan(LABELS, (k, at) => labelFace({ k }, at), 7)}</div>
+      <div class="rollers"><div>${[0, 1].map(() => ['plain', 'plain', 'tin', 'plain', 'plain', 'plain', 'drum', 'plain'].map((k) => `<span>${PIECE[k]}</span>`).join('')).join('')}</div></div>
+      <div class="crew">${SEATS.slice(0, 6).map((k) => `<span class="mm-ava">${catFace(k)}</span>`).join('')}</div>
+    </div>
+    ${words('meo-min', facts(G['meo-min'].facts(Object.keys(CARDS).length)))}
   </div></section>
 
   <section class="band how"><div class="wrap"><h2>${T.how}</h2><ol>${T.steps.map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('')}</ol><p>${T.foot}</p>${VERSION ? `<p class="ver">${t`Phiên bản ${VERSION}`}</p>` : ''}</div></section>

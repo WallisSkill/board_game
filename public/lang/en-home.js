@@ -1,7 +1,7 @@
 // The front page (home.js).
 export default {
   'Chọn một bàn, gọi bạn bè vào': 'Pick a table, call your friends',
-  'Ba trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.': 'Three games, familiar with a twist, played online. Everyone opens the page on their own phone, types the room code and joins in.',
+  'Bốn trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.': 'Four games, familiar with a twist, played online. Everyone opens the page on their own phone, types the room code and joins in.',
   'Bạn bè gửi mã phòng?': 'Got a room code from a friend?',
   'Ván bạn đang chơi': 'Games you are in',
   'Vào lại': 'Go back in',
@@ -25,12 +25,17 @@ export default {
   'nhân vật có tài riêng': 'characters, each with a skill',
   'gói mở rộng': 'expansions',
   'người quanh bàn': 'players at the table',
+  '2–10 người, có máy': '2–10 players, with bots',
+  'Rút một lá. Mong là cá.': 'Take a tin. Hope for fish.',
+  'Ca đêm ở xưởng cá hộp: trong chồng có mấy hộp gài mìn. Soi đèn, đùn ca cho người khác, xì để chặn bài, và cắt ngòi cho kịp nếu rút phải.': 'Night shift at the fish cannery, and some of the tins have a fuse. Light up the belt, push your shift onto someone else, hiss at their cards, and snip in time if you draw a bad one.',
+  'loại lá bài': 'kinds of card',
+  'con mèo còn lại sau cùng': 'cat left at the end',
   'Vào bàn trong một phút': 'At the table in a minute',
   'Tạo phòng': 'Create a room',
   'Chọn trò chơi, nhập tên và bấm Tạo phòng mới.': 'Pick a game, type your name and press New room.',
   'Gửi mã': 'Send the code',
   'Đưa mã bốn ký tự hoặc đường link cho bạn bè.': 'Give your friends the four-character code or the link.',
-  'Thiếu người thì Xếp Màu và Bụi Đỏ có máy ngồi vào chỗ trống.': 'Not enough people? In Colour Stack and Red Dust, bots take the empty seats.',
+  'Thiếu người thì Xếp Màu, Bụi Đỏ và Mèo Mìn có máy ngồi vào chỗ trống.': 'Not enough people? In Colour Stack, Red Dust and Fuse Cats, bots take the empty seats.',
   'Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.': 'All the rules are behind the How to play button of each game.',
   'Phiên bản {0}': 'Version {0}',
 };

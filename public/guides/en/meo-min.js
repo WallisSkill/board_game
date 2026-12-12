@@ -1,0 +1,47 @@
+// How to play Fuse Cats. The same sections as ../meo-min.js, in English.
+import { CARDS, GHOSTS } from '../../meo-min-cards.js';
+
+const ul = (items) => `<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+const list = (p) => `<dl>${Object.values(CARDS).filter((c) => c.p === p && c.c !== 'cat').map((c) => `<dt>${c.n}</dt><dd>${c.d}</dd>`).join('')}</dl>`;
+
+// Read when shown, not when loaded: the card texts follow the language.
+const sections = [
+  ['muc-tieu', 'The goal', () => `<p>Night shift at the fish cannery. The cats take turns lifting tins off the belt, and a few of those tins are rigged. Draw a bomb you cannot snip and you <b>blow up and are out</b>. The last cat left wins.</p>
+<p>For 2 to 10 players. Bots take the empty seats.</p>`],
+  ['chuan-bi', 'Setting up', () => ul([
+    'Everyone gets 6 random cards and 1 Snip.',
+    'The deck holds one bomb fewer than there are players, so exactly one cat is left at the end.',
+    'The deck also holds 2 more Snips (3 with 7 players or more).',
+    'The deck grows with the number of players. Turning on more expansions makes it more varied, not longer: some cards are set aside at random.',
+  ])],
+  ['mot-luot', 'A turn', () => `<ol>
+<li>Play as many cards as you like, or none. Tap a card to read what it does, then press Play or tap the player you are aiming at.</li>
+<li>Draw the top card of the deck. If it is not a bomb, keep it and your turn is over.</li>
+</ol>
+<p>The small box in the middle shows how many bombs are left and the chance that the next card is one. After 75 seconds without a move, a card is drawn for you.</p>`],
+  ['rut-phai-min', 'Drawing a bomb', () => `<p>The fuse burns for 12 seconds. If you have a Snip (or another rescue card from an expansion), press it, then <b>hide the tin wherever you like in the deck</b>: on top for the next cat, or at the bottom, far away. Only you know where it is.</p>
+<p>Forget to press and the fuse is snipped for you. With nothing to save you, the tin goes off at once and your whole hand goes to the discard pile.</p>`],
+  ['xi', 'Hiss! to stop a card', () => `<p>Whenever someone plays, the table has a few seconds (3, 5 or 8, chosen by the host) to play <b>Hiss!</b> and stop it. A Hiss! can be hissed at too: an odd number of them stops the card, an even number lets it through.</p>
+${ul([
+  'The clock ends early when nobody can stop the card any more, or when everyone who could has pressed Let it pass. The table never says who holds a Hiss!.',
+  'A card that was stopped is gone; it does not come back to your hand.',
+  'These cannot be stopped: bombs, rescue cards while the fuse burns, drawing, putting on a Tool Belt, and ghost cards.',
+])}`],
+  ['doi-va-bo', 'Pairs, threes and fives', () => `<p>The five crew cats do nothing on their own, but any card can be part of a set, not only cats.</p>
+${ul([
+  '<b>Two of a kind</b>: pick a player and steal 1 random card from their hand.',
+  '<b>Three of a kind</b>: pick a player and name a card. If they have it, they hand it over; if not, you get nothing.',
+  '<b>Five different cards</b>: take back any 1 card from the discard pile.',
+])}`],
+  ['la-co-ban', 'Basic cards', () => `${list(undefined)}<p>Double shifts add up: if you were given 2 turns and pass them on at once, the next cat takes 4.</p>`],
+  ['thung-do', 'Expansion: Red Drum', () => `${list('drum')}<p>With 4 players or more, the Red Drum takes the place of one Fused Tin; with fewer, it is added. When it reaches the top face up, the whole table sees it. This pack also adds Nobody's Cat, which stands in for any cat in a pair or a three.</p>`],
+  ['gan-li', 'Expansion: Steady Paws', () => `${list('cool')}<p>A Sand Bucket stands in front of you where everyone can see it. If the deck runs out, every tin that is locked up goes back in.</p>`],
+  ['ngo-sau', 'Expansion: Back Alley', () => `${list('alley')}<h4>The staring match</h4><p>Both cats choose a move in secret: <b>Pounce</b> beats Bluff, <b>Bluff</b> beats Sidestep, <b>Sidestep</b> beats Pounce. The same move means another go; after two ties, luck decides. The loser takes a double shift.</p>`],
+  ['chin-mang', 'Expansion: Nine Lives', () => `${list('lives')}<h4>Ghosts</h4><p>After you blow up, you stay at the table and get 1 ghost card. Every time the turn passes your seat you get 1 more, up to 3. Play them while the table is free; only one ghost may act in each turn of the living.</p>
+<dl>${Object.values(GHOSTS).map((c) => `<dt>${c.n}</dt><dd>${c.d}</dd>`).join('')}</dl><p>A cat that is called back picks up 3 random cards from the discard pile, and one bomb that went off returns to the deck.</p>`],
+];
+
+export default {
+  title: 'Fuse Cats',
+  sections: sections.map(([id, h, text]) => ({ id, h, get html() { return text(); } })),
+};
