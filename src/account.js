@@ -4,6 +4,7 @@ import { m as say, isMsg } from '../public/i18n.js';
 import { googleUser } from './google.js';
 import { BASE, FLOOR, ladder, ladders } from './rank.js';
 import { allBans, setBans } from './bans.js';
+import { friends } from './friends.js';
 import { mailId } from '../public/login-key.js';
 
 const DAYS = 60, COOKIE = 'bc_session';
@@ -37,7 +38,7 @@ const isAdmin = async (req, env, user) => !!user?.admin && user.admin === (local
 export async function whoIs(req, env) {
   const c = cookie(req);
   if (!c || !env.DB) return null;
-  return env.DB.prepare('SELECT u.id, u.name, u.mail, u.pass, u.salt, s.admin, s.google FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), Date.now()).first();
+  return env.DB.prepare('SELECT u.id, u.name, u.code, u.mail, u.pass, u.salt, s.admin, s.google FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), Date.now()).first();
 }
 // May this visitor sit at a table with other people? That takes an account; against the bots the game runs in their own
 // browser (public/solo.js). When accounts are off, or the database does not answer, nobody is kept out.
@@ -147,8 +148,10 @@ async function login(req, env) {
 
 async function me(req, env, GAMES) {
   const [user, bans] = await Promise.all([whoIs(req, env), allBans(env, GAMES)]);
-  const size = Object.fromEntries(ladders(GAMES).map(({ key, ranked: { min, max } }) => [key, [min, max]]));
-  const out = { on: true, client: env.GOOGLE_CLIENT_ID || null, dev: local(req, env), user: null, bans, size };
+  // size: how many play on each ladder. rules: by which rules, for the page to say so before anybody queues.
+  const all = ladders(GAMES), size = Object.fromEntries(all.map(({ key, ranked: { min, max } }) => [key, [min, max]]));
+  const rules = Object.fromEntries(all.map(({ key, game, ranked: { min, opts, secs } }) => [key, { o: opts(min, bans[game]), secs }]));
+  const out = { on: true, client: env.GOOGLE_CLIENT_ID || null, dev: local(req, env), user: null, bans, size, rules };
   if (!user) return json(out);
   const { results } = await env.DB.prepare('SELECT game, elo, games, wins FROM ratings WHERE user = ?').bind(user.id).all();
   return json({ ...out, user: { name: user.name, admin: await isAdmin(req, env, user), mail: user.mail, pass: !!user.pass, google: !!user.google, ratings: Object.fromEntries(results.map(({ game, ...r }) => [game, r])) } });
@@ -163,6 +166,7 @@ export async function api(req, env, GAMES) {
   try {
     if (what === 'me' && !post) return await me(req, env, GAMES);
     if (what === 'login' && post) return await login(req, env);
+    if (what === 'queue' && !post) return json(await env.LOBBY.get(env.LOBBY.idFromName('lobby')).counts(), 200, { 'Cache-Control': 'public, max-age=5' });
     if (what === 'top' && !post) {
       const game = url.searchParams.get('game');
       if (!ladder(GAMES, game)) return no('game', 404);
@@ -175,6 +179,8 @@ export async function api(req, env, GAMES) {
       const { results } = await env.DB.prepare('SELECT game, at, won, delta FROM results WHERE user = ? ORDER BY at DESC LIMIT 30').bind(user.id).all();
       return json(results);
     }
+    const f = what.match(/^friends(?:\/(info|chat))?$/);
+    if (f) return json(await friends(req, env, user, f[1], (code) => env.ROOMS.get(env.ROOMS.idFromName(code))));
     if (what === 'password' && post) return await setPass(req, env, user);
     if (what === 'name' && post) {
       const name = cleanName((await req.json().catch(() => ({}))).name);
@@ -197,6 +203,7 @@ export async function api(req, env, GAMES) {
     }
     return no('?', 404);
   } catch (e) {
+    if (e.msg) return no(e.msg);
     console.error(e);
     return no(say('Có lỗi xảy ra.'), 500);
   }

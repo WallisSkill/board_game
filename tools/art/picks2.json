@@ -291,5 +291,17 @@
  "mmone": {
   "back": "raw/mmo/back_made.png",
   "home": "raw/mmo2/home_6.png"
+ },
+ "cocard": {
+  "duke": "raw/cofin/duke_2_0.3.png",
+  "assassin": "raw/cofin/assassin_2_0.3.png",
+  "captain": "raw/cofin/captain_2_0.3.png",
+  "ambassador": "raw/cofin/ambassador_1_0.3.png",
+  "contessa": "raw/cofin/contessa_3_0.3.png",
+  "inquisitor": "raw/cofin/inquisitor_1_0.3.png"
+ },
+ "coone": {
+  "back": "raw/coone/back_2m.png",
+  "home": "raw/cofin/home_throne_2_0.72.png"
  }
 }

@@ -25,6 +25,8 @@ export const ranked = {
   min: 4,
   max: 4,
   solo: {}, // one against one is ranked as well (ladder() in src/rank.js)
+  modes: { flip: { opts: { flip: true } }, nomercy: { opts: { nomercy: true } } }, // each a ladder of its own
+  secs: { turn: RANK_TURN / 1000 }, // shown before anybody queues
   opts: () => ({ ...defaults(), bots: 0 }),
   cards: () => [...new Set(classicFaces().map((f) => 'card:' + f.v))],
   fits: (g) => g.deck.length >= 35,

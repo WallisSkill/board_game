@@ -1,6 +1,6 @@
 // The real Worker with a counter beside it, for test/room.mjs. Reading the counters does not wake a room.
 import worker, { Room as RealRoom } from '../src/worker.js';
-export { Lobby } from '../src/worker.js';
+export { Lobby, Friends } from '../src/worker.js';
 
 const seen = {}; // room code -> { builds, puts, alarms, fired, left }
 

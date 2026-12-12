@@ -51,16 +51,18 @@ BASE = {'raw/wfx3/stab_cut.png': ('raw/wfx3/stab_2.png', 'cut out'),
         'raw/mtcard4/bible_1b.png': ('raw/mtcard4/bible_1.png', 'bullet hole added'),
         'raw/mtcard4/plate_4b.png': ('raw/mtcard4/plate_4.png', 'bullet holes added'),
         'raw/mtn3/snake_4b.png': ('raw/mtn3/snake_4.png', 'garbled corner mark replaced by a small spade'),
+        'raw/coone/back_2m.png': ('raw/coone/back_2.png', 'drawn with 34 steps, CFG 6; border cut off and one quarter mirrored by coguide.py back'),
         'raw/mmo/back_made.png': ('raw/mmo/back2_1.png', 'set on a teal card with paw prints by mmguide.py cardback')}
 DEST = {'wfx': 'img/fx/{}.webp', 'xmfx': 'img/fx/{}.webp', 'xmcard': 'img/cards/{}.webp', 'xmscene': 'img/scenes/{}.webp',
         'mtchar': 'art/mien-tay/char/{}.webp', 'mtrole': 'art/mien-tay/role/{}.webp', 'mtcard': 'art/mien-tay/card/{}.webp',
         'mtevent': 'art/mien-tay/event/{}.webp', 'mtitem': 'art/mien-tay/item/{}.webp', 'mthome': 'art/mien-tay/{}.webp',
         'mtfx': 'art/mien-tay/fx/{}.webp', 'mmcard': 'art/meo-min/card/{}.webp', 'mmghost': 'art/meo-min/ghost/{}.webp',
-        'mmone': 'art/meo-min/{}.webp'}
+        'mmone': 'art/meo-min/{}.webp', 'cocard': 'art/coup/card/{}.webp', 'coone': 'art/coup/{}.webp'}
 TITLE = {'roles': 'Ma Sói portraits', 'scenes': 'Scenes', 'wfx': 'Ma Sói effects', 'xmfx': 'UNO effects',
          'xmcard': 'UNO card emblems', 'xmscene': 'UNO night side', 'mtchar': 'BANG! characters', 'mtrole': 'BANG! roles',
          'mtcard': 'BANG! cards', 'mtevent': 'BANG! events', 'mtitem': 'BANG! shop items', 'mthome': 'BANG! home picture',
-         'mtfx': 'BANG! effects', 'mmcard': 'Mèo Nổ cards', 'mmghost': 'Mèo Nổ ghost cards', 'mmone': 'Mèo Nổ card back and home picture'}
+         'mtfx': 'BANG! effects', 'mmcard': 'Mèo Nổ cards', 'mmghost': 'Mèo Nổ ghost cards', 'mmone': 'Mèo Nổ card back and home picture',
+         'cocard': 'Coup cards', 'coone': 'Coup card back and home picture'}
 
 for _k in ('beads_4', 'lantern_3', 'basket_3', 'cup_1', 'plate_2', 'compass_2', 'cloud_1'):
     _n = _k.split('_')[0]
@@ -85,11 +87,26 @@ def sketched_ww(src):  # raw/wwg/<key>_<seed>_<denoise>.png, painted over a sket
     return {'seed': int(seed), 'ckpt': 'sdxl', 'pos': f'img2img over a drawn sketch (wwguide.py), denoise {d}: {P[k][1]}, {TAIL}'}
 
 
+def finished(src):  # raw/cofin/<key>_<seed>_<denoise>.png, the light pass of cofinish.py over a touched-up picture
+    from cofinish import START, THRONE, prompt
+    k, seed, d = os.path.basename(src)[:-4].rsplit('_', 2)
+    if k == 'home_throne':
+        return {'seed': int(seed), 'ckpt': 'sdxl', 'pos': 'in four steps. 1: img2img over a drawn sketch (coguide.py sketch), seed 1, denoise 0.8: digital oil painting, visible thick brush '
+                'strokes, cinematic volumetric light, dark science fiction, throne room of a decadent far future palace at dusk, dark robed courtiers standing on both sides of a long table '
+                'heaped with gold coins, tall empty ornate throne in the centre, huge round window with violet and orange sunset and futuristic towers, polished floor reflections, carved '
+                f'golden columns, deep purple and gold colours, highly detailed. 2: table, coins, cards and throne drawn in (coguide.py table). 3: cofinish.py, seed 3, denoise 0.4: {prompt("home")}. '
+                f'4: the throne alone, enlarged (cofinish.py throne), seed {seed}, denoise {d}: {THRONE}'}
+    first = {'captain': 'raw/cocard/captain_15.png', 'contessa': 'raw/cocard2/contessa_23.png', 'ambassador': 'raw/cocard2/ambassador_25.png'}.get(k, START[k])
+    fix = {'captain': ', star map drawn in', 'contessa': ', black sleeves turned red and a stray earring removed', 'ambassador': ', a scribble in the corner removed'}.get(k, '')
+    used_neg.add(jobs[first]['neg'])
+    return {'seed': jobs[first]['seed'], 'ckpt': 'sdxl', 'pos': f'{jobs[first]["pos"]} (then{fix + " by coguide.py," if fix else ""} a light img2img pass by cofinish.py, seed {seed}, denoise {d})'}
+
+
 def row(dest, src):
     src, note = BASE.get(src, (src, ''))
-    j = jobs.get(src) or EXTRA.get(src) or (sketched if '/mmg2/' in src else sketched_ww if '/wwg/' in src else guided)(src)
+    j = jobs.get(src) or EXTRA.get(src) or (finished if '/cofin/' in src else sketched if '/mmg2/' in src else sketched_ww if '/wwg/' in src else guided)(src)
     model = 'animagine' if 'anim' in j.get('ckpt', '') else 'sdxl-base'
-    return f'| `{dest}` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")}{f" (then{'' if 'mmguide' in note else ' in post.py'}: {note})" if note else ""} |'
+    return f'| `{dest}` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")}{f" (then{'' if 'guide.py' in note else ' in post.py'}: {note})" if note else ""} |'
 
 
 lines = ['# Art prompts', '', 'All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in tools/art/. '
