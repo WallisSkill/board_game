@@ -25,7 +25,7 @@ const SHOW = loc({
     head: 'Rút một lá. Mong là cá.', text: 'Trong chồng có mấy lá Exploding Kitten. Dùng See the Future để xem trước, Attack để đẩy lượt, Nope để chặn bài, và Defuse cho kịp nếu rút phải.' },
   'ham-nguc': { seats: [2, 6], art: dungeonArt, bg: '#1f1830', at: '50% 12%', small: '50% 18%', tall: true,
     head: 'Mười máu, một bộ bài, và ai cũng là kẻ địch', text: 'Chọn một tướng rồi lao vào đánh cho tới khi chỉ còn một kẻ đứng. Dựng khiên chắn đòn, nối tia chớp để ra thẻ liên tục, đổi máu với kẻ đang dẫn đầu.' },
-  coup: { seats: [2, 10], art: coupArt, bg: '#1a130a', at: '45% 50%', small: '45% 50%',
+  coup: { seats: [2, 10], art: coupArt, bg: '#170d24', at: '45% 45%', small: '45% 45%',
     head: 'Nói mình là ai cũng được, miễn đừng bị bắt bài', text: 'Mỗi người hai lá úp. Nhận là Duke để thu thuế, là Assassin để trừ khử đối thủ, có lá đó thật hay không thì tùy bạn. Ai nghi thì Challenge, bên sai mất một lá.' },
 }, ['head', 'text']);
 const PLAIN = { seats: null, art: () => '', bg: '#3a1c2e', at: '50%', small: '50%', head: '', text: '' }; // a game without an entry still shows up
