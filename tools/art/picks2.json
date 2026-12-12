@@ -30,7 +30,10 @@
   "orb": "raw/wfx2/orb_cut.png",
   "ballot": "raw/wfx2/ballot_cut.png",
   "gun": "raw/wfx2/gun_cut.png",
-  "bear_sleep": "raw/wfx2/bear_sleep_cut.png"
+  "bear_sleep": "raw/wfx2/bear_sleep_cut.png",
+  "win_ghoul": "raw/wfx3/win_ghoul_1.png",
+  "win_tiger": "raw/wfx3/win_tiger_1.png",
+  "win_huli": "raw/wfx3/win_huli_1.png"
  },
  "xmfx": {
   "burst": "raw/xmfx/burst_2.png",

@@ -33,5 +33,8 @@ export const FX_IMG = {
   "orb": "/img/fx/orb.webp",
   "ballot": "/img/fx/ballot.webp",
   "gun": "/img/fx/gun.webp",
-  "bear_sleep": "/img/fx/bear_sleep.webp"
+  "bear_sleep": "/img/fx/bear_sleep.webp",
+  "win_ghoul": "/img/fx/win_ghoul.webp",
+  "win_tiger": "/img/fx/win_tiger.webp",
+  "win_huli": "/img/fx/win_huli.webp"
 };
