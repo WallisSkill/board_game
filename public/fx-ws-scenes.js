@@ -1,10 +1,12 @@
 // More Ma Sói animations: one scene per moment that fx-werewolf.js does not draw itself.
 // fx-werewolf.js calls makeScenes(kit) with its toolkit and merges the result into its table (event k -> scene).
+// The village-folklore roles have theirs in fx-ws-village.js, built with the same toolkit.
 // Every scene ends on a frame that tells the result by itself: under reduced motion only that frame is shown.
 // Painted art (public/img/fx/manifest.js) replaces a drawing when its id exists: medicine, lens, crown, jester,
 // medal, fang, orb, ballot, gun, bear_sleep. Same format as the other emblems: one object on black, square.
-import { t } from './i18n.js';
+import { t, loc } from './i18n.js';
 import { ROLES } from './ws-roles.js';
+import { villageScenes } from './fx-ws-village.js';
 
 const svg = (body, cls = '', vb = '0 0 100 100') => `<svg class="mx-s ${cls}" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 const ART = {
@@ -68,7 +70,7 @@ const CSS = `
 .mx-tall{height:44vh;display:grid;place-items:end center;position:relative;width:60px}
 .mx-ballot{position:absolute;left:50%;bottom:9vh;width:110px;margin-left:-55px;pointer-events:none}
 .mx-paper{position:absolute;left:50%;top:-34px;width:52px;height:38px;margin-left:-26px;border-radius:4px;background:#fbefe6;box-shadow:0 3px 8px rgba(0,0,0,.5);display:grid;place-items:center;font:800 12px "Baloo 2",sans-serif;color:#141a3a;overflow:hidden;padding:0 4px;white-space:nowrap}
-.mx-box{position:relative;height:100px}
+.mx-box{position:relative;height:100px}.mx-in{inset:0}
 .dead .mx-crack{position:absolute;left:18%;top:20%;width:64%;aspect-ratio:1}
 `;
 
@@ -80,7 +82,7 @@ export function makeScenes(K) {
   const one = (v, i, extra = '') => `<div class="wfx-hold">${card(v, i)}${extra}</div>`;
   // A card showing a given role, whatever the viewer's list says about that player right now.
   const face = (v, i, role) => `<div class="wfx-card"><div class="wfx-por">${icon(role)}</div><b>${nameOf(v, i)}</b></div>`;
-  const row = (v, l, cls = '') => `<div class="mx-row ${l.length > 4 ? 'n5' : l.length > 2 ? 'n3' : ''} ${cls}">${l.map((i) => one(v, i)).join('')}</div>`;
+  const row = (v, l, cls = '') => `<div class="mx-row ${l.length > 6 ? 'n5 n9' : l.length > 4 ? 'n5' : l.length > 2 ? 'n3' : ''} ${cls}">${l.map((i) => one(v, i)).join('')}</div>`;
   const scene = (cls, inner, cap, play, behind = '') => stage('mx ' + cls, `${behind}<div class="wfx-mid">${inner}<p class="wfx-cap">${cap}</p></div>`, play);
   const glow = (el, rgb, ms = 900) => A(el, [{ boxShadow: `0 0 0 0 rgba(${rgb},0)` }, { boxShadow: `0 0 70px 20px rgba(${rgb},.9)`, offset: 0.35 }, { boxShadow: `0 0 36px 8px rgba(${rgb},.7)` }], ms);
   const shake = (el, px = 7, ms = 360) => A(el, [0, -px, px, -px * 0.7, px * 0.6, -px * 0.3, 0].map((x) => ({ transform: `translateX(${x}px)` })), ms);
@@ -103,6 +105,7 @@ export function makeScenes(K) {
     await A(r, [{ transform: 'none' }, { transform: 'translate(16%,6%) rotate(16deg)' }], 420);
   };
 
+  const TURNED = loc({ sleeper: 'Một con sói đã chết: bạn tỉnh giấc ngủ đông và nhập bầy', tempted: 'Hai ngày liền không xử được ai: bạn mất niềm tin và hoá sói' });
   const scenes = {
     /* ----- Secret: what your own role does or learns ----- */
     // Thầy lang: herbs circle the patient and settle into a glow.
@@ -178,7 +181,7 @@ export function makeScenes(K) {
     }),
 
     // Kẻ bị nguyền: claws tear through the card from inside and a wolf looks out.
-    turn: (v, e) => scene('', `<div class="mx-shk">${`<div class="wfx-hold">${face(v, e.i, e.old || 'unknown')}<div class="mx-face">${face(v, e.i, 'wolf')}</div><div class="wfx-cclaw">${pic('claw') || CCLAW}</div></div>`}</div>`, v.me === e.i ? t('Bạn đã hoá sói! Từ đêm sau, đi săn cùng bầy') : t`${b(v, e.i)} đã hoá sói và nhập bầy!`, async (st, q) => {
+    turn: (v, e) => scene('', `<div class="mx-shk">${`<div class="wfx-hold">${face(v, e.i, e.old || 'unknown')}<div class="mx-face">${face(v, e.i, 'wolf')}</div><div class="wfx-cclaw">${pic('claw') || CCLAW}</div></div>`}</div>`, v.me === e.i ? (TURNED[e.old] || t('Bạn đã hoá sói! Từ đêm sau, đi săn cùng bầy')) : t`${b(v, e.i)} đã hoá sói và nhập bầy!`, async (st, q) => {
       A(q('.mx-face'), [{ clipPath: 'circle(0% at 50% 45%)' }, { clipPath: 'circle(0% at 50% 45%)' }], 10);
       await fadeIn(q('.wfx-card'), 300);
       await shake(q('.mx-shk'), 4, 500);
@@ -248,7 +251,7 @@ export function makeScenes(K) {
 
     // Your own vote: a slip drops into the box. Small and quick, it never covers the page.
     ballot: async (v, e) => {
-      const el = h(`<div class="mx-ballot"><div class="mx-paper">${e.i >= 0 ? nameOf(v, e.i) : t('Trắng')}</div><div class="mx-box">${pic('ballot') ? art('ballot') : ART.ballot}</div></div>`);
+      const el = h(`<div class="mx-ballot"><div class="mx-paper">${e.i >= 0 ? nameOf(v, e.i) : t('Trắng')}</div><div class="mx-box">${art('ballot', 'mx-in')}</div></div>`);
       root().append(el);
       await A(el, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 200);
       await A(el.querySelector('.mx-paper'), [{ transform: 'translateY(-26px) rotate(-8deg)', clipPath: 'inset(0 0 0 0)' }, { transform: 'translateY(34px)', clipPath: 'inset(0 0 0 0)', offset: 0.55 }, { transform: 'translateY(72px)', clipPath: 'inset(0 0 100% 0)' }], { duration: 620, easing: 'ease-in' });
@@ -378,5 +381,12 @@ export function makeScenes(K) {
     await hold(1000);
   });
 
-  return { scenes, CSS, bearCalm, heartMark: () => halves('mx-crack'), breakHeart };
+  const village = villageScenes(K, {
+    b, names, one, face, row, scene, glow, shake, pop, slam, fall, uncover, dropRope, ropeAway,
+    hide: (el) => A(el, [{ opacity: 0 }, { opacity: 0 }], 10), // until its own entrance
+    OWN: (v) => card(v, v.me),
+    orb: () => pic('orb') || ART.orb,
+  });
+  Object.assign(scenes, village.scenes);
+  return { scenes, CSS: CSS + village.CSS, bearCalm, heartMark: () => halves('mx-crack'), breakHeart };
 }
