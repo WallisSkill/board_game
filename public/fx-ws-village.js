@@ -64,10 +64,11 @@ const CSS = `
 .mx-dusk+.mx-sink{position:absolute;left:50%;bottom:8%;width:150px;height:150px;margin-left:-75px;border-radius:50%;background:radial-gradient(circle,#ffe29a,#ff8a3a 70%);box-shadow:0 0 90px 30px rgba(255,150,60,.6)}
 .mx-band{position:absolute;left:-8%;width:116%;height:17%;background:repeating-linear-gradient(90deg,#fbefe6 0 10px,#eadccd 10px 13px);box-shadow:0 2px 6px rgba(0,0,0,.4);transform-origin:0 50%}
 .mx-thread{position:absolute;left:30%;top:44%;width:40%;height:5px;border-radius:3px;background:#e5383b;box-shadow:0 0 12px #ff5a5a;transform-origin:0 50%}
-.mx-tails{position:absolute;left:50%;bottom:24%;width:0;height:0}.mx-tails i{position:absolute;left:-26px;bottom:0;width:52px;height:calc(var(--cw)*1.75);transform-origin:50% 100%}
+.mx-tails{position:absolute;left:50%;bottom:24%;width:0;height:0}.mx-tails>i{position:absolute;left:-40px;bottom:0;width:80px;height:calc(var(--cw)*1.75);transform-origin:50% 100%}
 .mx-tails .mx-s{height:100%}
 .mx-knock{position:relative;width:min(46vw,200px);aspect-ratio:1}.mx-knock .mx-mal{position:absolute;right:-34%;top:-34%;width:62%;aspect-ratio:1;transform-origin:60% 100%}
 .mx-wave{position:absolute;left:50%;top:56%;width:130px;height:130px;margin:-65px;border-radius:50%;border:5px solid #ffd166;opacity:0}
+:is(.mx-house,.mx-dish,.mx-knock,.mx-cup,.mx-tails,.mx-count) .wfx-pic{-webkit-mask:none;mask:none;filter:url(#wfx-key)}
 .mx-dish{position:relative;width:min(52vw,220px);aspect-ratio:1}.mx-dish .mx-lidbowl{position:absolute;inset:6% 8% auto;aspect-ratio:1}
 `;
 
@@ -344,7 +345,7 @@ export function villageScenes(K, T) {
     exposed: (v) => scene('', `<div class="wfx-hold"><div class="mx-tails">${Array.from({ length: 9 }, () => `<i>${pic('tail') || ART.tail}</i>`).join('')}</div>${OWN(v)}</div>`, 'Mắt thần soi thấu lốt cáo của bạn', async (st, q, qa) => {
       await fadeIn(q('.wfx-card'), 300);
       A(q('.mx-flash'), [{ opacity: 0 }, { opacity: 0.8, offset: 0.2 }, { opacity: 0.12 }], 900);
-      await Promise.all(qa('.mx-tails i').map((el, k) => A(el, [{ transform: 'rotate(0) scaleY(.2)', opacity: 0 }, { transform: `rotate(${(k - 4) * 21}deg) scaleY(1.08)`, opacity: 1, offset: 0.8 }, { transform: `rotate(${(k - 4) * 21}deg)`, opacity: 1 }], { duration: 800, delay: k * 40 })));
+      await Promise.all(qa('.mx-tails>i').map((el, k) => A(el, [{ transform: 'rotate(0) scaleY(.2)', opacity: 0 }, { transform: `rotate(${(k - 4) * 21}deg) scaleY(1.08)`, opacity: 1, offset: 0.8 }, { transform: `rotate(${(k - 4) * 21}deg)`, opacity: 1 }], { duration: 800, delay: k * 40 })));
       await grey(q('.wfx-card'));
       q('.wfx-cap').classList.add('bad');
       await fadeIn(q('.wfx-cap'), 400);

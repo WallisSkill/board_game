@@ -69,7 +69,7 @@ const CSS = `
 .mx-tall{height:44vh;display:grid;place-items:end center;position:relative;width:60px}
 .mx-ballot{position:absolute;left:50%;bottom:9vh;width:110px;margin-left:-55px;pointer-events:none}
 .mx-paper{position:absolute;left:50%;top:-34px;width:52px;height:38px;margin-left:-26px;border-radius:4px;background:#fbefe6;box-shadow:0 3px 8px rgba(0,0,0,.5);display:grid;place-items:center;font:800 12px "Baloo 2",sans-serif;color:#141a3a;overflow:hidden;padding:0 4px;white-space:nowrap}
-.mx-box{position:relative;height:100px}
+.mx-box{position:relative;height:100px}.mx-in{inset:0}
 .dead .mx-crack{position:absolute;left:18%;top:20%;width:64%;aspect-ratio:1}
 `;
 
@@ -250,7 +250,7 @@ export function makeScenes(K) {
 
     // Your own vote: a slip drops into the box. Small and quick, it never covers the page.
     ballot: async (v, e) => {
-      const el = h(`<div class="mx-ballot"><div class="mx-paper">${e.i >= 0 ? nameOf(v, e.i) : 'Trắng'}</div><div class="mx-box">${pic('ballot') ? art('ballot') : ART.ballot}</div></div>`);
+      const el = h(`<div class="mx-ballot"><div class="mx-paper">${e.i >= 0 ? nameOf(v, e.i) : 'Trắng'}</div><div class="mx-box">${art('ballot', 'mx-in')}</div></div>`);
       root().append(el);
       await A(el, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 200);
       await A(el.querySelector('.mx-paper'), [{ transform: 'translateY(-26px) rotate(-8deg)', clipPath: 'inset(0 0 0 0)' }, { transform: 'translateY(34px)', clipPath: 'inset(0 0 0 0)', offset: 0.55 }, { transform: 'translateY(72px)', clipPath: 'inset(0 0 100% 0)' }], { duration: 620, easing: 'ease-in' });
