@@ -20,7 +20,17 @@
   "silence": "raw/wsfx/silence_1.png",
   "lovers": "raw/wsfx/lovers_1_lift.png",
   "cult": "raw/wsfx/cult_2_lift.png",
-  "bear": "raw/wsfx/bear-growl_1_lift.png"
+  "bear": "raw/wsfx/bear-growl_1_lift.png",
+  "medicine": "raw/wfx2/medicine_cut.png",
+  "lens": "raw/wfx2/lens_cut.png",
+  "crown": "raw/wfx2/crown_cut.png",
+  "jester": "raw/wfx2/jester_cut.png",
+  "medal": "raw/wfx2/medal_cut.png",
+  "fang": "raw/wfx2/fang_cut.png",
+  "orb": "raw/wfx2/orb_cut.png",
+  "ballot": "raw/wfx2/ballot_cut.png",
+  "gun": "raw/wfx2/gun_cut.png",
+  "bear_sleep": "raw/wfx2/bear_sleep_cut.png"
  },
  "xmfx": {
   "burst": "raw/xmfx/burst_2.png",
@@ -90,7 +100,7 @@
   "dust": "raw/mtevent3/dust_10.png"
  },
  "mthome": {
-  "home": "raw/mthome/home_1.png"
+  "home": "raw/mtfix3/home_63.png"
  },
  "mtfx": {
   "boom": "raw/mtfx/boom_2.png",
@@ -134,14 +144,14 @@
   "sabot": "raw/mtcard3/sabot_9.png",
   "saloon": "raw/mtcard3/saloon_8.png",
   "scope": "raw/mtcard3/scope_8.png",
-  "shot": "raw/mtcard3/shot_9.png",
+  "shot": "raw/mtfix2/shot_52.png",
   "shotgun": "raw/mtcard3/shotgun_8.png",
   "steal": "raw/mtcard3/steal_9.png",
   "store": "raw/mtcard3/store_9.png",
   "swap": "raw/mtcard3/swap_8.png",
   "volley": "raw/mtcard3/volley_9.png",
-  "w1": "raw/mtcard3/w1_9.png",
-  "w2": "raw/mtcard3/w2_8.png",
+  "w1": "raw/mtfix2/w1_54.png",
+  "w2": "raw/mtfix2/w2_51.png",
   "w3": "raw/mtcard3/w3_9.png",
   "w4": "raw/mtcard3/w4_9.png",
   "w5": "raw/mtcard3/w5_8.png",
