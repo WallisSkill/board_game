@@ -7,6 +7,7 @@ import { langSwitch } from './lang-switch.js';
 import { cardHTML } from './art.js';
 import { nightCls } from './cm-cards.js';
 import { cardFace, portrait, roleIcon, evIcon, itemIcon } from './mien-tay-art.js';
+import { cardFace as labelFace, ghostCard, catFace, ghostFace, moveIcon } from './meo-min-art.js';
 
 const STYLE = `
 .gd-shade{position:fixed;inset:0;z-index:30;background:rgba(10,3,8,.72);display:grid;place-items:center;padding:12px}
@@ -40,6 +41,9 @@ const STYLE = `
 .gd-pics .gp-role :is(svg,img){display:block;width:56px;height:56px;border-radius:50%;object-fit:cover}
 .gd-pics .gp-event :is(svg,img){display:block;width:72px;height:92px;border-radius:9px;object-fit:cover;border:3px solid #f6ead0;background:#f6ead0}
 .gd-pics .gp-item :is(svg,img){display:block;width:56px;height:56px;border-radius:10px;object-fit:cover;background:#f6ead0}
+.gd-pics .mmc{--cw:78px;box-shadow:inset 0 0 0 3px var(--cc),0 3px 8px rgba(0,0,0,.4)}
+.gd-pics .gp-cat :is(svg,img){display:block;width:58px;height:58px;border-radius:50%;object-fit:cover}
+.gd-pics .gp-move svg{display:block;width:58px;height:58px;padding:6px;border-radius:14px;background:#14505a}
 @media (max-width:420px){.gd-shade{padding:0}.gd{max-height:100%;height:100%;border-radius:0}}
 `;
 
@@ -49,10 +53,12 @@ let open = null;
 // data-pic on a list item or paragraph names what to show beside it, separated by spaces:
 //   r.skip, w.+4, t.flip            an Xếp Màu card: colour and value (night colours get the night face)
 //   card:shot, char:ba-rau, role:…  a Bụi Đỏ card, character, role, event or item
-const MT = { card: (k) => cardFace({ k, r: 2, s: 's' }), char: portrait, role: roleIcon, event: evIcon, item: itemIcon };
+//   label:tin, spook:chill, cat:mun, move:pounce  a Mèo Mìn card, ghost card, cat (cat:ma is a ghost) or duel move
+const KINDS = { card: (k) => cardFace({ k, r: 2, s: 's' }), char: portrait, role: roleIcon, event: evIcon, item: itemIcon,
+  label: (k) => labelFace({ k }), spook: (k) => ghostCard({ k }), cat: (k) => (k === 'ma' ? ghostFace() : catFace(k)), move: moveIcon };
 function picture(id) {
   const [, kind, k] = id.match(/^(\w+):(.+)$/) || [];
-  if (kind) return `<span class="gp-${kind}">${MT[kind](k)}</span>`;
+  if (kind) return `<span class="gp-${kind}">${KINDS[kind](k)}</span>`;
   const c = { c: id[0], v: id.slice(2) };
   return cardHTML(c, '', nightCls(c));
 }

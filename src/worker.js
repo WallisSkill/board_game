@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import * as werewolf from './games/werewolf.js';
 import * as colors from './games/colors.js';
 import * as mienTay from './games/mien-tay.js';
+import * as meoMin from './games/meo-min.js';
 import { m as say } from '../public/i18n.js';
 import * as chat from './chat.js';
 import { serve } from './assets.js';
@@ -10,7 +11,7 @@ import { serve } from './assets.js';
 // Each game module exports: title, minPlayers, maxPlayers, defaults(), cleanOpts(opts),
 // create(opts, players), act(state, playerId, action, isHost), view(state, playerId),
 // and optionally nextTick(state) -> ms | null, tick(state) -> changed? and chat(state, playerId) (see chat.js).
-const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay };
+const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin };
 const ROOM_TTL = 24 * 3600 * 1000;
 
 export default {

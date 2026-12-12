@@ -1,10 +1,10 @@
-/* Front page (home.js): three doors, then one full-width band in each game's own world. */
+/* Front page (home.js): four doors, then one full-width band in each game's own world. */
 .home h1{font-size:clamp(34px,5.2vw,56px);text-wrap:balance}
 .home .wrap{max-width:1180px}
 
 /* First screen */
 .home .doors{position:relative}
-.home .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:clamp(300px,54vh,560px)}
+.home .dgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:clamp(300px,54vh,560px)}
 .home .door{position:relative;overflow:hidden;text-decoration:none;transition:filter .25s}
 .home .door>:is(svg,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s ease-out}
 .home .door::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(29,15,24,.1) 45%,rgba(29,15,24,.92))}
@@ -34,12 +34,13 @@
 /* Game bands */
 .home .hb{position:relative;overflow:hidden;padding-block:clamp(40px,6vw,88px)}
 .home .hb .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px clamp(24px,5vw,72px);align-items:center}
-.home .h-cm .wrap{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.home :is(.h-cm,.h-mm) .wrap{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
 .home .h-ws{background:linear-gradient(90deg,rgba(9,13,38,.94) 20%,rgba(9,13,38,.45)),url(/img/scenes/village_night.webp) center/cover,#0c1230}
 .home .h-cm{background:linear-gradient(270deg,rgba(54,10,28,.95) 25%,rgba(54,10,28,.35)),url(/img/scenes/table.webp) center/cover,#3d0d20}
 .home .h-mt{background:radial-gradient(ellipse at 72% 45%,#a34a2c,#4a1a10 70%)}
+.home .h-mm{background:radial-gradient(ellipse at 28% 38%,#2b7377,#0b2d37 70%)}
 .home .hw h2{font-size:clamp(40px,6vw,68px)}
-.home .h-ws h2{color:var(--moon)}.home .h-mt h2{color:#ffd166}
+.home .h-ws h2{color:var(--moon)}.home .h-mt h2{color:#ffd166}.home .h-mm h2{color:#ffb52e}
 .home .hw h3{font-size:clamp(21px,2.4vw,27px);margin-top:8px;font-weight:700;text-wrap:balance}
 .home .hw p{font-size:17px;max-width:52ch;margin:12px 0 0;color:#f0dfe0}
 .home .ha{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
@@ -77,6 +78,21 @@
 .home .tr{position:absolute;left:50%;top:68%;translate:-50% -50%;display:flex;gap:6px}
 .home .tr :is(svg,img){width:34px;height:34px;border-radius:50%}
 
+/* Mèo Mìn: labels in the paw, tins rolling by, the crew below. */
+.home .shift{display:grid;justify-items:center;gap:0}
+.home .tins{--ov:clamp(16px,2.2vw,30px);display:flex;justify-content:center;padding:30px 0 34px}
+.home .tins>*{transform:translateY(var(--dy)) rotate(var(--a));transform-origin:50% 130%;transition:transform .18s ease}
+.home .tins>*+*{margin-left:calc(-1*var(--ov))}
+.home .tins>:hover{transform:translateY(calc(var(--dy) - 22px)) rotate(var(--a)) scale(1.05);z-index:2}
+.home .tins .mmc{--cw:clamp(78px,9vw,122px)}
+.home .rollers{width:100%;overflow:hidden;border-bottom:14px solid #223f49;box-shadow:0 8px 0 #14303a;mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.home .rollers>div{display:flex;width:max-content;animation:rollers 22s linear infinite}
+.home .rollers span{width:clamp(64px,7vw,92px);margin:0 10px -12px}
+.home .rollers svg{display:block}
+@keyframes rollers{to{transform:translateX(-50%)}}
+.home .crew{display:flex;justify-content:center;gap:clamp(4px,1vw,14px);margin-top:20px}
+.home .crew .mm-ava{--av:clamp(46px,5vw,72px)}
+
 .home .how{background:#f4ecd2;color:#2a0d12}
 .home .how ol{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 40px}
 .home .how li{font-size:17px}
@@ -84,7 +100,7 @@
 .home .how p{margin:24px 0 0;color:#6b4a44}
 
 @media (max-width:820px){
-  .home .hello .wrap,.home .hb .wrap,.home .h-cm .wrap{grid-template-columns:minmax(0,1fr)}
+  .home .hello .wrap,.home .hb .wrap,.home :is(.h-cm,.h-mm) .wrap{grid-template-columns:minmax(0,1fr)}
   .home .hb .hp{order:-1}
   .home .h-ws{background:linear-gradient(rgba(9,13,38,.35),rgba(9,13,38,.94) 46%),url(/img/scenes/village_night.webp) center top/cover,#0c1230}
   .home .h-cm{background:linear-gradient(rgba(54,10,28,.3),rgba(54,10,28,.95) 46%),url(/img/scenes/table.webp) center top/cover,#3d0d20}
@@ -92,7 +108,7 @@
 }
 @media (max-width:520px){
   .home .dgrid{grid-template-columns:minmax(0,1fr);height:auto}
-  .home .door{height:clamp(104px,17dvh,150px)}
+  .home .door{height:clamp(92px,14dvh,130px)}
   .home .door+.door{border-left:0;border-top:4px solid var(--bg)}
   .home .door::after{background:linear-gradient(90deg,rgba(29,15,24,.85),rgba(29,15,24,.05) 70%)}
   .home .door>span{bottom:auto;top:50%;translate:0 -50%;left:20px}
@@ -102,5 +118,6 @@
   .home .town{height:370px}.home .gun{width:66px}.home .gun b{font-size:12px;padding:1px 7px}
   .home .how ol{grid-template-columns:minmax(0,1fr)}
 }
+@media (prefers-reduced-motion:reduce){.home .tins>*{transition:none}.home .rollers>div{animation:none}}
 @media (prefers-reduced-motion:reduce){.home .door>:is(svg,img),.home .cast>*,.home .hand7>*,.home .tcards>*{transition:none}}
 .home .how .ver{margin-top:6px;font-size:13px;opacity:.75}

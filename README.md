@@ -12,6 +12,9 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 
 - **Bụi Đỏ**: đấu súng miền Viễn Tây với vai ẩn (Cảnh sát trưởng, Phó cảnh sát, Kẻ cướp, Kẻ phản bội), 3–8 người, máy ngồi ghế trống. Khoảng cách quanh bàn, tầm súng, trang bị, rút kiểm tra cho Song sắt, Bó thuốc nổ, Thùng nước; 24 nhân vật. Bốn bản mở rộng bật/tắt trong phòng chờ: Gió Cát (sự kiện mỗi vòng), Vàng Ròng (vàng và tiệm), Tay Súng Lạ (8 nhân vật), Hàng Lậu (lá bài mới). Kiểm thử bằng mô phỏng: `node test/mien-tay.sim.mjs`.
 
+- **Mèo Mìn** (tiếng Anh: Fuse Cats): ca đêm ở xưởng cá hộp, rút lá tới khi chỉ còn một con mèo chưa nổ; 2–10 người, máy ngồi ghế trống. Cắt ngòi rồi giấu mìn lại vào chồng, đùn ca cho người khác, đánh đôi/bộ ba/bộ năm để lấy bài, và Xì! để chặn bài trong vài giây do server đếm. Bốn bản mở rộng bật/tắt và kết hợp được: Thùng Đỏ (mìn không cắt ngòi được), Gan Lì (nhốt mìn, trùm bao, dồn mìn), Ngõ Sau (gườm nhau, đai đồ nghề, giăng lưới), Chín Mạng (hồn ma quậy người sống và sống lại). Kiểm thử bằng mô phỏng: `node test/meo-min.sim.mjs`.
+  - Luật ở `src/games/meo-min.js`, bảng lá bài ở `public/meo-min-cards.js` (dùng chung với trình duyệt và hướng dẫn), hình SVG ở `public/meo-min-art.js`, hiệu ứng ở `public/meo-min-fx.js`. Tranh vẽ thêm vào `public/art/meo-min/manifest.js` thì tự thay cho SVG.
+
 `demo/offline.html` là bản cũ chơi trên một máy, không cần server.
 
 ## Chạy trên máy
