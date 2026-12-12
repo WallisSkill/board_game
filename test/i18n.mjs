@@ -33,7 +33,7 @@ for (const f of files) {
 // Data tables register their strings when loaded (the ones that need no browser).
 globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.document ??= { addEventListener() {}, documentElement: { classList: { add() {} }, style: { setProperty() {} } }, createElement: () => ({}), head: { append() {} } };
-for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'src/games/mien-tay.js', 'src/games/meo-min.js', 'src/games/colors.js']) await import(new URL(f, ROOT));
+for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/dungeon.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'src/games/mien-tay.js', 'src/games/meo-min.js', 'src/games/dungeon.js', 'src/games/colors.js']) await import(new URL(f, ROOT));
 const inCode = files.map(source).join('\n');
 for (const k of tableKeys) if (!(k in EN)) fail(`a table string has no English text: ${JSON.stringify(k)}`);
 const holes = (s) => [...new Set([...s.matchAll(/\{(\d+)/g)].map((x) => x[1]))].sort().join();
@@ -70,11 +70,12 @@ for (const f of readdirSync(new URL('public/guides/', ROOT)).filter((x) => x.end
 // Every card, character and so on is pictured in the guide, and both languages show the same pictures.
 {
   const pics = async (f) => (await import(new URL('public/guides/' + f, ROOT))).default.sections.flatMap((s) => [...s.html.matchAll(/data-pic="([^"]+)"/g)].flatMap((x) => x[1].split(' ')));
-  const mt = await import(new URL('public/mien-tay-art.js', ROOT)), cm = await import(new URL('public/cm-cards.js', ROOT)), mm = await import(new URL('public/meo-min-cards.js', ROOT)), ma = await import(new URL('public/meo-min-art.js', ROOT));
+  const mt = await import(new URL('public/mien-tay-art.js', ROOT)), cm = await import(new URL('public/cm-cards.js', ROOT)), mm = await import(new URL('public/meo-min-cards.js', ROOT)), ma = await import(new URL('public/meo-min-art.js', ROOT)), dc = await import(new URL('public/dungeon-cards.js', ROOT));
   const want = {
     'mien-tay.js': Object.entries({ card: mt.CARD, char: mt.CHAR, event: mt.EVENT, item: mt.ITEM, role: mt.ROLE }).flatMap(([k, t]) => Object.keys(t).map((id) => k + ':' + id)),
     'xep-mau.js': [...Object.keys(cm.VN), ...Object.keys(cm.WVN).map((v) => 'w.' + v)],
     'meo-min.js': [...Object.keys(mm.CARDS).map((k) => 'label:' + k), ...Object.keys(mm.GHOSTS).map((k) => 'spook:' + k), ...[...ma.SEATS, 'ma'].map((k) => 'cat:' + k), 'move:pounce', 'move:feint', 'move:dodge'],
+    'ham-nguc.js': dc.CHARS.map((c) => 'hero:' + c.id),
   };
   for (const [f, ids] of Object.entries(want)) {
     const [vi, en] = await Promise.all([pics(f), pics('en/' + f)]);
@@ -193,6 +194,25 @@ for (let n = 0; n < 160 && bad < 40; n++) {
     F.tick(g);
   }
   look(F.view(g, 'h0'), 'Mèo Nổ');
+}
+// Dungeon Mayhem: the same clock, and players who press anything at all.
+const D = await import('../src/games/dungeon.js');
+for (let n = 0; n < 200 && bad < 40; n++) {
+  const g = D.create({ seats: 2 + (n % 5), level: 1 + (n % 3), ghosts: n % 2, zoi: n % 3, bg: 1, mm: 1 }, people(1 + (n % 3)));
+  for (let k = 0; k < 4000 && g.phase !== 'over'; k++) {
+    const id = 'h' + (k % (1 + (n % 3))), v = D.view(g, id);
+    if (k % 3 === 0) look(v, 'Dungeon Mayhem');
+    const any = v.phase === 'pick' ? [{ k: 'pick', c: rnd(v.pool) }, { k: 'pick', c: 'x' }, { k: 'ready' }] : [{ k: 'play', uid: rnd(v.hand)?.uid }, { k: 'play', uid: 0 }, { k: 'end' }, { k: 'choose', v: v.ask ? rnd(v.ask.options) : 0 }, { k: 'choose', v: v.ask ? rnd(v.ask.options) : 'x' }];
+    try {
+      D.act(g, id, rnd(any), true);
+    } catch (e) {
+      refusal(e, 'Dungeon Mayhem');
+    }
+    if (g.phase === 'over') break;
+    clock += D.nextTick(g) || 0;
+    if (Math.random() < 0.6) D.tick(g);
+  }
+  look(D.view(g, 'h0'), 'Dungeon Mayhem');
 }
 Date.now = now;
 // Ma Sói: random roles and random moves, every player looking at every step.

@@ -5,6 +5,7 @@ import { wsFx } from './fx-werewolf.js';
 import { cardFx, cardFxReset } from './fx-cards.js';
 import * as MT from './mien-tay.js';
 import * as MM from './meo-min.js';
+import * as DM from './dungeon.js';
 import { seatVars, handRoom, turnHint } from './seats.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
@@ -29,6 +30,7 @@ const GAMES = {
   'xep-mau': { n: 'UNO', cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' },
   'mien-tay': MT.meta,
   'meo-min': MM.meta,
+  'ham-nguc': DM.meta,
 };
 for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['n', 'sub']); // the other games' meta comes ready from their own files
 
@@ -148,7 +150,7 @@ function needNameView() {
 function lobbyView() {
   const R = S.room, host = isHost(), g = GAMES[R.game];
   const players = `<ul class="plist">${R.players.map((p) => `<li><span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span>${esc(p.name)}</span>${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === R.host ? `<span class="tag">${t`Chủ phòng`}</span>` : ''}${host && p.id !== S.me ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
-  const opts = R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : R.game === 'meo-min' ? MM.opts(R, host) : cmOpts(R, host);
+  const opts = R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : R.game === 'meo-min' ? MM.opts(R, host) : R.game === 'ham-nguc' ? DM.opts(R, host) : cmOpts(R, host);
   return shell(g.cls, `<div class="status"><b>${t`${g.n} · phòng chờ`}</b>${netBadge()}</div>
    <div class="cols" style="margin-top:0">
     <div class="panel"><h3>${t`Mã phòng`}</h3><div class="code-big">${esc(R.code)}</div><p class="hint">${t`Gửi mã này cho bạn bè, hoặc gửi đường link.`}</p>
@@ -271,7 +273,7 @@ function render() {
   else if (!S.name) html = needNameView();
   else if (!S.room) html = shell('ws', `<p class="wait">${t`Đang vào phòng ${esc(S.code)}…`}</p>`);
   else if (!S.view) html = lobbyView();
-  else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : cmView();
+  else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : cmView();
   $app.innerHTML = html;
   document.body.dataset.phase = (S.route === 'room' && S.view?.phase) || '';
   $where.textContent = S.room && S.route === 'room' ? '· ' + GAMES[S.room.game].n : S.game ? '· ' + GAMES[S.game].n : '';
@@ -290,7 +292,7 @@ let guideMod = null; // guide.js, once it has been opened
 function applyLang() {
   document.documentElement.lang = getLang();
   document.title = t`Bàn chơi`;
-  document.querySelector('meta[name="description"]').content = t`Board game online cùng bạn bè: Ma Sói, UNO, BANG!, Mèo Nổ. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
+  document.querySelector('meta[name="description"]').content = t`Board game online cùng bạn bè: Ma Sói, UNO, BANG!, Mèo Nổ, Dungeon Mayhem. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
   document.querySelector('.logo').textContent = t`Bàn chơi`;
   $guide.textContent = t`Hướng dẫn chơi`;
   $langs.innerHTML = langSwitch();
@@ -373,6 +375,7 @@ function onClick(e) {
   const a = b.dataset.a, i = b.dataset.i != null ? +b.dataset.i : null, R = S.room;
   if (a.startsWith('mt-')) return MT.click(a, b);
   if (a.startsWith('mm-')) return MM.click(a, b);
+  if (a.startsWith('dm-')) return DM.click(a, b);
   switch (a) {
     case 'create': if (saveName()) { S.create = S.game; location.hash = 'phong-' + newCode(); } return;
     case 'join': {
@@ -447,6 +450,7 @@ document.addEventListener('keydown', (e) => {
 chat.init({ esc, send });
 MT.init({ S, esc, B, act, toast, render, isHost, netBadge });
 MM.init({ S, esc, B, act, toast, render, isHost, netBadge });
+DM.init({ S, esc, B, act, toast, render, isHost, netBadge });
 addEventListener('hashchange', route);
 addEventListener('resize', () => S.view?.hand && render());
 setLang(store.get('lang', 'vi'));
