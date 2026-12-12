@@ -79,7 +79,7 @@
 .dm-last.in .dmc{animation:dmdrop .5s cubic-bezier(.2,.8,.3,1.1) .22s both}
 @keyframes dmdrop{0%{transform:scale(1.35) rotate(-4deg);opacity:0}100%{transform:none;opacity:1}}
 .dm-last small{padding:1px 12px;border-radius:99px;background:rgba(20,14,27,.8);color:var(--bone);font-weight:600;font-size:13px}
-.dm-empty{color:#ddd0ea;font-weight:600}
+.dm-empty{color:#ddd0ea;font-weight:600;max-width:9em;margin:0 auto;text-align:center;text-wrap:balance}
 
 /* ---------- Seats ---------- */
 .dms{position:absolute;left:calc(50% + var(--ax)*var(--rx,41%));top:calc(56% + var(--ay)*var(--ry,42%));transform:translate(-50%,-50%);width:172px;display:grid;justify-items:center;z-index:2;line-height:1.2}
