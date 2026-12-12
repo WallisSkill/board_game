@@ -68,9 +68,6 @@ def guided(src):  # raw/vg/out_<id>_<seed>_<denoise>.png, painted by paint.py ov
     return {'seed': int(seed), 'ckpt': 'animagine', 'pos': f'img2img over the game\'s SVG drawing (svgguide.mjs, paint.py), denoise {d}: {P[k][0]}{TAIL}'}
 
 
-BASE['raw/vfx/home_dark.png'] = ('raw/vg/out_home_1_0.75.png', 'windows put out')
-
-
 def row(dest, src):
     src, note = BASE.get(src, (src, ''))
     j = jobs.get(os.path.normpath(os.path.join(HERE, src))) or EXTRA.get(src) or guided(src)
