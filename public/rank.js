@@ -257,7 +257,7 @@ export function rankView(game) {
     ${C.B('rk-find', me.user ? t`Tìm trận` : t`Đăng nhập và tìm trận`, { cls: 'btn big', data: `data-g="${game}"` })}${q ? `<p class="hint">${t`Bạn đang tìm trận ${named(q.game)}. Bấm Tìm trận thì chuyển sang đây.`}</p>` : ''}`}</div>
    <div class="panel"><h3>${t`Bảng xếp hạng`}</h3>${!top ? `<p class="hint">${t`Đang tải…`}</p>` : top.length ? `<ol class="rk-top">${top.map((p, i) => `<li><i>${i + 1}</i>${badge(p.elo)}<span>${C.esc(p.name)}</span><small>${t`${p.games} trận, thắng ${p.wins}`}</small><b>${p.elo}</b></li>`).join('')}</ol>` : `<p class="hint">${t`Chưa ai đấu rank trò này. Trận đầu tiên có thể là của bạn.`}</p>`}</div></div>`);
 }
-const SOLO_NOTE = loc({ 'mien-tay': 'Cảnh sát trưởng đấu với Kẻ cướp: hai bên máu như nhau, ai cũng có thể bị Jail, người đi sau được thêm 1 lá.' });
+const SOLO_NOTE = loc({ 'mien-tay': 'Cảnh sát trưởng đấu với Kẻ cướp: hai bên máu như nhau, ai cũng có thể bị Jail, người đi sau được thêm 1 lá.', coup: 'Người đi trước chỉ có 1 xu, người đi sau có 2 xu.' });
 const page = (html) => `<section class="band rk"><div class="wrap">${html}</div></section>`;
 async function loadTop(game) {
   try {
@@ -322,7 +322,7 @@ export function adminView() {
   return page(`<div class="rk-head"><h1>${t`Trang quản trị`}</h1><nav class="rk-tabs">${Object.entries(C.GAMES).map(([k, g]) => `<button data-a="rk-shelf" data-g="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${g.n}${admin.bans[k].length ? `<i>${admin.bans[k].length}</i>` : ''}</button>`).join('')}</nav></div>
    <p>${t`Bấm để cấm hoặc cho dùng lại trong đấu rank. Lưu ngay, áp dụng từ trận sau. Phòng chơi thường không bị ảnh hưởng.`}${shelf === 'ma-soi' ? ' ' + t`Vai bị cấm được thay bằng Dân làng.` : ''}</p>
    ${Object.entries(groups).map(([kind, ids]) => `<h2>${KIND[kind]}</h2>${kind === 'spell' ? `<nav class="rk-tabs small">${groups.hero.map((h) => { const c = h.slice(5), n = ban.filter((x) => x.startsWith(`spell:${c}/`)).length; return `<button data-a="rk-hero" data-c="${c}" ${c === hero ? 'aria-current="page"' : ''}>${heroName(c)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</nav>` : ''}
-    <div class="rk-shelf">${(kind === 'spell' ? ids.filter((x) => x.startsWith(`spell:${hero}/`)) : ids).map(tile).join('')}</div>`).join('')}`);
+    <div class="rk-shelf">${(kind === 'spell' ? ids.filter((x) => x.startsWith(`spell:${hero}/`)) : ids).map(tile).join('')}</div>`).join('') || `<p class="hint">${t`Trò này không có gì để cấm: thiếu một nhân vật là không chơi được.`}</p>`}`);
 }
 let saving = Promise.resolve();
 function toggle(id) {

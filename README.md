@@ -16,6 +16,8 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 - **Dungeon Mayhem**: mỗi người chọn một trong 12 tướng với bộ 28 thẻ riêng rồi đánh nhau tới khi còn một kẻ đứng; 2–6 người, máy ngồi ghế trống (ba mức). Khiên đứng chắn đòn, tia chớp cho chơi thêm thẻ. Bật tắt được: Battle for Baldur's Gate, Monster Madness, Vùng ảnh hưởng, Hồn ma báo hận. Luật nằm ở `public/games/dungeon-engine.js` (máy trạng thái thuần), `dungeon.js` lo chọn tướng, đồng hồ và phần mỗi người được thấy. Kiểm thử: `node test/dungeon-rules.mjs` và `node test/dungeon.sim.mjs`.
   - Luật ở `public/games/meo-min.js`, bảng lá bài ở `public/meo-min-cards.js` (dùng chung với trình duyệt và hướng dẫn), hình SVG ở `public/meo-min-art.js`, hiệu ứng ở `public/meo-min-fx.js`. Tranh vẽ thêm vào `public/art/meo-min/manifest.js` thì tự thay cho SVG.
 
+- **Coup**: mỗi người hai lá úp, nhận mình là ai cũng được miễn đừng bị Challenge; 2–10 người, máy ngồi ghế trống. Hai tùy chọn trong phòng chờ: Reformation (hai phe, Conversion, Embezzle) và Inquisitor thay Ambassador. Luật ở `public/games/coup.js`, bảng nhân vật và hành động ở `public/coup-cards.js`, hình ở `public/coup-art.js` (tranh vẽ trong `public/art/coup/manifest.js` tự thay cho SVG). Nút bấm không bao giờ phụ thuộc vào bài đang cầm, và máy chỉ dùng những gì nó được thấy. Kiểm thử: `node test/coup-rules.mjs` và `node test/coup.sim.mjs`.
+
 ## Phòng chơi
 
 - Chủ phòng bấm **Đóng phòng** là phòng bị xóa ngay. Chủ phòng mất kết nối quá 5 phút thì phòng tự xóa. Phòng không ai đụng tới trong 24 giờ và chủ phòng không còn mở thì cũng xóa.
@@ -28,7 +30,7 @@ Chưa đăng nhập thì chơi với máy ở `#may-<mã game>`: luật trong `p
 
 ## Đấu rank
 
-- Mỗi game có hai kiểu: **Chơi thường** (phòng riêng như trên) và **Đấu rank**. Đấu rank cần đăng nhập Google, vào hàng chờ từng người một, server ghép người gần Elo rồi tự mở phòng. Đủ số người mới bắt đầu: Ma Sói 8–16, UNO 4, BANG! 8, Mèo Nổ 4–8, Dungeon Mayhem 4–6. Bốn game bài còn có **rank solo 1v1** với hàng chờ, Elo và bảng xếp hạng riêng (khóa `solo-<game>` trong database); kiểu đủ bàn gọi là **Party**.
+- Mỗi game có hai kiểu: **Chơi thường** (phòng riêng như trên) và **Đấu rank**. Đấu rank cần đăng nhập Google, vào hàng chờ từng người một, server ghép người gần Elo rồi tự mở phòng. Đủ số người mới bắt đầu: Ma Sói 8–16, UNO 4, BANG! 8, Mèo Nổ 4–8, Dungeon Mayhem 4–6, Coup 4–6. Trừ Ma Sói, game nào cũng có thêm **rank solo 1v1** với hàng chờ, Elo và bảng xếp hạng riêng (khóa `solo-<game>` trong database); kiểu đủ bàn gọi là **Party**.
 - Ai cũng bắt đầu ở 1000 Elo, mỗi loại rank của mỗi game một bảng riêng. Bỏ trận hoặc mất kết nối quá 2 phút là tính thua (khoảng −20). Đã bị loại trong ván thì rời được, điểm tính khi ván xong. Cách ghép và cách tính điểm ở `src/rank.js`, hàng chờ ở `src/lobby.js`, phòng rank nằm trong `Room` của `src/worker.js`.
 - Tài khoản, Elo và kết quả trận lưu ở D1 (SQL), bảng ở `migrations/`. Chỉ lưu mã số tài khoản Google, không lưu email hay tên thật. Đăng nhập Google một lần rồi thì đặt được mật khẩu trong Hồ sơ, để vào bằng Gmail + mật khẩu khi Google bị chặn; Gmail và mật khẩu chỉ gửi đi dưới dạng mã một chiều (`public/login-key.js`). Trang quản trị luôn cần Google.
 - **Trang quản trị** `#quan-tri`: chủ trang cấm lá, tướng, nhân vật, vai trong đấu rank. Chỉ tài khoản Google có email trùng secret `ADMIN_EMAIL` mới vào được.

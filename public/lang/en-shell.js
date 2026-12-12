@@ -7,7 +7,7 @@ export default {
   'Mèo Nổ': 'Exploding Kittens',
   'Dungeon Mayhem': 'Dungeon Mayhem',
   'Ngôn ngữ': 'Language',
-  'Board game online cùng bạn bè: Ma Sói, UNO, BANG!, Mèo Nổ, Dungeon Mayhem. Mỗi người một điện thoại, nhập mã phòng là chơi.': 'Board games online with friends: Werewolf, UNO, BANG!, Exploding Kittens, Dungeon Mayhem. One phone each, one room code, and you are playing.',
+  'Board game online cùng bạn bè: Ma Sói, UNO, BANG!, Mèo Nổ, Dungeon Mayhem, Coup. Mỗi người một điện thoại, nhập mã phòng là chơi.': 'Board games online with friends: Werewolf, UNO, BANG!, Exploding Kittens, Dungeon Mayhem, Coup. One phone each, type the room code and play.',
   'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy': 'Match colours or numbers, pile on draws, turn play around, change the colour · play with friends and bots',
   '4–24 người · mỗi người một điện thoại · server làm quản trò': '4–24 players · hidden roles in a village with werewolves · one phone each, the server runs the game',
   'Chơi': 'Play',

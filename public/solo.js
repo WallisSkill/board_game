@@ -7,6 +7,7 @@ const LOAD = {
   'mien-tay': () => import('./games/mien-tay.js'),
   'meo-min': () => import('./games/meo-min.js'),
   'ham-nguc': () => import('./games/dungeon.js'),
+  coup: () => import('./games/coup.js'),
 };
 export const hasBots = (game) => game in LOAD;
 const ME = 'me';

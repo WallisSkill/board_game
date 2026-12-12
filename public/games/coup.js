@@ -276,7 +276,7 @@ function drop(g, i, c, then) {
   p.lost.push(c.k);
   unsay(g, i, c.k);
   fx(g, { k: 'lose', who: i, card: c.k });
-  say(g, m`${p.name} mất ${rn(c.k)}.`);
+  say(g, m`${p.name} mất lá ${rn(c.k)}.`);
   if (!p.cards.length) {
     out(g, i);
     if (win(g)) return;

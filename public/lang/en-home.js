@@ -1,7 +1,7 @@
 // The front page (home.js).
 export default {
   'Chọn một bàn, gọi bạn bè vào': 'Pick a table, call your friends',
-  'Năm trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.': 'Five games, familiar with a twist, played online. Everyone opens the page on their own phone, types the room code and joins in.',
+  'Sáu trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.': 'Six games, familiar with a twist, played online. Everyone opens the page on their own phone, types the room code and joins in.',
   'Bạn bè gửi mã phòng?': 'Got a room code from a friend?',
   'Ván bạn đang chơi': 'Games you are in',
   'Vào lại': 'Go back in',
@@ -35,7 +35,7 @@ export default {
   'Đăng nhập Google, chọn trò chơi rồi bấm Tạo phòng mới.': 'Sign in with Google, pick a game and press New room.',
   'Gửi mã': 'Send the code',
   'Đưa mã bốn ký tự hoặc đường link cho bạn bè.': 'Give your friends the four-character code or the link.',
-  'Thiếu người thì UNO, BANG!, Mèo Nổ và Dungeon Mayhem có máy ngồi vào chỗ trống.': 'Not enough people? In UNO, BANG!, Exploding Kittens and Dungeon Mayhem, bots take the empty seats.',
+  'Thiếu người thì UNO, BANG!, Mèo Nổ, Dungeon Mayhem và Coup có máy ngồi vào chỗ trống.': 'Short of players? In UNO, BANG!, Exploding Kittens, Dungeon Mayhem and Coup, bots fill the empty seats.',
   'Chưa đăng nhập vẫn chơi được với máy. Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.': 'Without signing in you can still play against bots. All the rules are behind the How to play button of each game.',
   'Phiên bản {0}': 'Version {0}',
   '2–6 người, có máy': '2–6 players, with bots',

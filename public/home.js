@@ -6,6 +6,8 @@ import { cardFace as labelFace, catFace, homeArt, PIECE, SEATS } from './meo-min
 import { CARDS } from './meo-min-cards.js';
 import { CHARS } from './dungeon-cards.js';
 import { cardFace as dungeonCard, medal, runes, homeArt as dungeonArt } from './dungeon-art.js';
+import { cardFace as courtFace, homeArt as coupArt } from './coup-art.js';
+import { ROLES as COURT } from './coup-cards.js';
 import { seatVars } from './seats.js';
 import { VERSION } from './version.js';
 import { t, loc } from './i18n.js';
@@ -13,7 +15,7 @@ import { t, loc } from './i18n.js';
 // All wording on the page, in one place. loc() makes every string here follow the language (see i18n.js).
 const T = loc({
   title: 'Chọn một bàn, gọi bạn bè vào',
-  lead: 'Năm trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.',
+  lead: 'Sáu trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.',
   codeLabel: 'Bạn bè gửi mã phòng?',
   enter: 'Vào phòng',
   resume: 'Ván bạn đang chơi',
@@ -58,12 +60,18 @@ const T = loc({
       text: 'Chọn một tướng rồi lao vào đánh cho tới khi chỉ còn một kẻ đứng. Dựng khiên chắn đòn, nối tia chớp để ra thẻ liên tục, đổi máu với kẻ đang dẫn đầu.',
       facts: (n) => [[String(n), t('tướng, mỗi người một bộ bài')], ['28', t('thẻ mỗi bộ')], ['5–10', t('phút một ván')]],
     },
+    coup: {
+      short: '2–10 người, có máy',
+      head: 'Nói mình là ai cũng được, miễn đừng bị bắt bài',
+      text: 'Mỗi người hai lá úp. Nhận là Duke để thu thuế, là Assassin để trừ khử đối thủ, có lá đó thật hay không thì tùy bạn. Ai nghi thì Challenge, bên sai mất một lá.',
+      facts: (n) => [[String(n), t('nhân vật, kể cả Inquisitor')], ['2', t('lá úp mỗi người')], ['3–5', t('phút một ván')]],
+    },
   },
   how: 'Vào bàn trong một phút',
   steps: [
     ['Tạo phòng', 'Đăng nhập Google, chọn trò chơi rồi bấm Tạo phòng mới.'],
     ['Gửi mã', 'Đưa mã bốn ký tự hoặc đường link cho bạn bè.'],
-    ['Chơi', 'Thiếu người thì UNO, BANG!, Mèo Nổ và Dungeon Mayhem có máy ngồi vào chỗ trống.'],
+    ['Chơi', 'Thiếu người thì UNO, BANG!, Mèo Nổ, Dungeon Mayhem và Coup có máy ngồi vào chỗ trống.'],
   ],
   foot: 'Chưa đăng nhập vẫn chơi được với máy. Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.',
 });
@@ -88,12 +96,12 @@ export function homeView({ names, esc, rooms }) {
   const acts = (k) => `<div class="ha"><a class="btn big" href="#${k}">${T.play} ${names[k]}</a><button class="ghost" data-a="guide" data-g="${k}">${T.guide}</button></div>`;
   const words = (k, extra) => `<div class="hw"><h2>${names[k]}</h2><h3>${G[k].head}</h3><p>${G[k].text}</p>${extra}${acts(k)}</div>`;
   // The doors move on to the right one by one, without end: the row holds them twice, and starts over when the second
-  // five stand where the first five were. Started by the clock, so that redrawing the page does not make them jump.
+  // six stand where the first six were. Started by the clock, so that redrawing the page does not make them jump.
   const door = (k, art, again) => `<a class="door d-${k}" href="#${k}" ${again ? 'tabindex="-1" aria-hidden="true"' : ''}>${art}<span><b>${names[k]}</b><small>${G[k].short}</small></span></a>`;
 
   return `<div class="home">
   <section class="doors">
-    <div class="dgrid"><div class="drow" style="animation-delay:-${Date.now() % 20000}ms">${[0, 1].map((again) => door('ma-soi', wolfArt, again) + door('xep-mau', fanArt, again) + door('mien-tay', evIcon('dusk'), again) + door('meo-min', homeArt(), again) + door('ham-nguc', dungeonArt(), again)).join('')}</div></div>
+    <div class="dgrid"><div class="drow" style="animation-delay:-${Date.now() % 24000}ms">${[0, 1].map((again) => door('ma-soi', wolfArt, again) + door('xep-mau', fanArt, again) + door('mien-tay', evIcon('dusk'), again) + door('meo-min', homeArt(), again) + door('ham-nguc', dungeonArt(), again) + door('coup', coupArt(), again)).join('')}</div></div>
     <div class="band hello"><div class="wrap">
       <div><h1>${T.title}</h1><p>${T.lead}</p></div>
       <div class="joinbox"><label for="code">${T.codeLabel}</label><div><input id="code" class="code" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><button class="btn" data-a="join">${T.enter}</button></div></div>
@@ -135,6 +143,11 @@ export function homeView({ names, esc, rooms }) {
       ${PARTY.map(([c, hp], k) => `<div class="pal" style="${seatVars(k, PARTY.length)}">${medal(c, hp)}</div>`).join('')}
       <div class="spells">${fan(SPELLS, (c, at) => dungeonCard(c, at), 9)}</div>
     </div>
+  </div></section>
+
+  <section class="band hb h-co"><div class="wrap">
+    <div class="hp co court" aria-hidden="true">${fan(Object.keys(COURT).slice(0, 5), (k, at) => courtFace(k, at), 7)}</div>
+    ${words('coup', facts(G.coup.facts(Object.keys(COURT).length)))}
   </div></section>
 
   <section class="band how"><div class="wrap"><h2>${T.how}</h2><ol>${T.steps.map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('')}</ol><p>${T.foot}</p>${VERSION ? `<p class="ver">${t`Phiên bản ${VERSION}`}</p>` : ''}</div></section>

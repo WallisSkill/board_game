@@ -6,6 +6,7 @@ import { cardFx, cardFxReset } from './fx-cards.js';
 import * as MT from './mien-tay.js';
 import * as MM from './meo-min.js';
 import * as DM from './dungeon.js';
+import * as CO from './coup.js';
 import { seatVars, tableVars, layHand } from './seats.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
@@ -33,6 +34,7 @@ const GAMES = {
   'mien-tay': MT.meta,
   'meo-min': MM.meta,
   'ham-nguc': DM.meta,
+  coup: CO.meta,
 };
 for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['n', 'sub']); // the other games' meta comes ready from their own files
 
@@ -245,7 +247,7 @@ function lobbyView() {
      <div class="acts">${host ? B('start', t('Bắt đầu ván'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng bắt đầu…`}</p>`}</div></div>
    </div>`);
 }
-const optsOf = (R, host) => (R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : R.game === 'meo-min' ? MM.opts(R, host) : R.game === 'ham-nguc' ? DM.opts(R, host) : cmOpts(R, host));
+const optsOf = (R, host) => (R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : R.game === 'meo-min' ? MM.opts(R, host) : R.game === 'ham-nguc' ? DM.opts(R, host) : R.game === 'coup' ? CO.opts(R, host) : cmOpts(R, host));
 function wsOpts(R, host) {
   return lobbyHTML(R, host);
 }
@@ -361,12 +363,12 @@ function render() {
   else if (!S.name && !solo) html = needNameView();
   else if (!S.room) html = shell(solo ? GAMES[S.soloGame].cls : 'ws', `<p class="wait">${solo ? t`Đang chia bài…` : t`Đang vào phòng ${esc(S.code)}…`}</p>`);
   else if (!S.view) html = S.room.rank ? rank.waitView(GAMES[S.room.game].cls) : lobbyView();
-  else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : cmView();
+  else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : S.room.game === 'coup' ? CO.view() : cmView();
   if (S.route === 'room') html += rank.early();
   const at = document.querySelector('.more')?.scrollTop || 0;
   $app.innerHTML = html;
   const more = document.querySelector('.more');
-  if (!more || document.querySelector('.mt-ask,.mm-ask,.dm-ask')) document.body.classList.remove('more-open');
+  if (!more || document.querySelector('.mt-ask,.mm-ask,.dm-ask,.co-ask')) document.body.classList.remove('more-open');
   else more.scrollTop = at;
   rank.header();
   rank.seen();
@@ -387,7 +389,7 @@ let guideMod = null; // guide.js, once it has been opened
 function applyLang() {
   document.documentElement.lang = getLang();
   document.title = t`Bàn chơi`;
-  document.querySelector('meta[name="description"]').content = t`Board game online cùng bạn bè: Ma Sói, UNO, BANG!, Mèo Nổ, Dungeon Mayhem. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
+  document.querySelector('meta[name="description"]').content = t`Board game online cùng bạn bè: Ma Sói, UNO, BANG!, Mèo Nổ, Dungeon Mayhem, Coup. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
   document.querySelector('.logo').textContent = t`Bàn chơi`;
   $guide.textContent = t`Hướng dẫn chơi`;
   $langs.innerHTML = langSwitch();
@@ -488,6 +490,7 @@ function onClick(e) {
   if (a.startsWith('mt-')) return MT.click(a, b);
   if (a.startsWith('mm-')) return MM.click(a, b);
   if (a.startsWith('dm-')) return DM.click(a, b);
+  if (a.startsWith('co-')) return CO.click(a, b);
   if (a.startsWith('rk-')) return rank.click(a, b);
   switch (a) {
     case 'more':
@@ -571,7 +574,7 @@ document.addEventListener('keydown', (e) => {
   else if (id === 'name') document.querySelector('[data-a="create"],[data-a="enter"]')?.click();
 });
 chat.init({ esc, send });
-for (const G of [MT, MM, DM]) G.init({ S, esc, B, act, toast, render, isHost, waitHost, netBadge, tableName });
+for (const G of [MT, MM, DM, CO]) G.init({ S, esc, B, act, toast, render, isHost, waitHost, netBadge, tableName });
 rank.init({
   // The account's name, as soon as it is known. A room opened from a link may have been waiting for one.
   named(name) {

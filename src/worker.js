@@ -4,6 +4,7 @@ import * as colors from '../public/games/colors.js';
 import * as mienTay from '../public/games/mien-tay.js';
 import * as meoMin from '../public/games/meo-min.js';
 import * as dungeon from '../public/games/dungeon.js';
+import * as coup from '../public/games/coup.js';
 import { m as say } from '../public/i18n.js';
 import * as chat from './chat.js';
 import { serve } from './assets.js';
@@ -18,7 +19,7 @@ import { makeLobby } from './lobby.js';
 // For ranked matches: ranked { min, max, opts(n) }, create(…, { ban }) for a game with a clock on every wait,
 // cards() and fits(state) (see bans.js),
 // outcome(state) -> ids of the winners, or null while it goes on, isOut(state, playerId) and gone(state, playerId).
-const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin, 'ham-nguc': dungeon };
+const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin, 'ham-nguc': dungeon, coup };
 const ROOM_TTL = 24 * 3600 * 1000;
 const TEAMS = ['ma-soi', 'mien-tay']; // sides win here, not single players
 const RANK_JOIN = 30 * 1000; // a ranked room waits this long for everybody to appear, or the match is called off
