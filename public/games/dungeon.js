@@ -13,7 +13,7 @@ export const allowBots = true;
 
 const BOTS = loc(['Chuột Cống', 'Xương Khô', 'Nấm Độc', 'Dơi Già', 'Nhện Tơ']); // read when a game is dealt, as the page may change its language
 const BOT_DELAY = 1300; // long enough to see what the last card did
-const PICK_TIME = 60000, TURN_TIME = 90000, ASK_TIME = 40000;
+const PICK_TIME = 60000 /* ranked only: friends take as long as they like */, TURN_TIME = 90000, ASK_TIME = 40000;
 
 export function defaults() {
   return { seats: 4, level: 2, bg: true, mm: true, ghosts: false, zoi: true };
@@ -54,7 +54,7 @@ export function create(opts, players, rank) {
   const some = (kind) => (rank?.ban || []).filter((x) => x.startsWith(kind)).map((x) => x.slice(kind.length));
   const ban = some('hero:'), pool = CHARS.filter((c) => (c.set === 'base' || o[c.set]) && !ban.includes(c.id));
   for (const c of CHARS) if (pool.length < ps.length && !pool.includes(c) && !ban.includes(c.id)) pool.push(c); // a full table needs more than four heroes
-  return { o, ...(rank && { ban, cut: some('spell:') }), phase: 'pick', ps: ps.map((p) => ({ ...p, cid: null, set: p.bot })), pool: pool.map((c) => c.id), until: Date.now() + PICK_TIME, at: Date.now(), seq: 0, fx: [], E: null };
+  return { o, ...(rank && { ban, cut: some('spell:') }), phase: 'pick', ps: ps.map((p) => ({ ...p, cid: null, set: p.bot })), pool: pool.map((c) => c.id), until: rank ? Date.now() + PICK_TIME : null, at: Date.now(), seq: 0, fx: [], E: null };
 }
 
 const free = (g) => g.pool.filter((c) => !g.ps.some((p) => p.cid === c));
@@ -111,6 +111,7 @@ export function act(g, pid, a, isHost) {
       if (g.ps.every((p) => p.set)) begin(g);
       return;
     }
+    if (a.k === 'go' && isHost && P.set && !g.until) begin(g); // the host stops waiting for the others
     return;
   }
   if (a.k === 'play') return step(g, pid, { t: 'play', uid: +a.uid });
@@ -147,10 +148,11 @@ export function gone(g, pid) {
 export function nextTick(g) {
   if (g.phase === 'over') return null;
   if (g.phase === 'play' && whoActs(g.E)?.bot) return Math.max(0, g.at + BOT_DELAY - Date.now());
-  return Math.max(0, g.until - Date.now());
+  return g.until && Math.max(0, g.until - Date.now());
 }
 export function tick(g) {
-  if (g.phase === 'over' || nextTick(g) > 50) return false;
+  const ms = nextTick(g);
+  if (ms == null || ms > 50) return false;
   if (g.phase === 'pick') {
     begin(g);
     return true;

@@ -1,6 +1,6 @@
 // Dungeon Mayhem client: lobby options, choosing a hero, the table and its clicks. app.js passes its helpers in init().
 // Pictures live in dungeon-art.js, words about cards in dungeon-text.js, moving effects in dungeon-fx.js.
-import { seatVars, layHand, turnHint } from './seats.js';
+import { seatVars, layHand, moreBtn, moreBox } from './seats.js';
 import { CHARS, CH, defOf } from './dungeon-cards.js';
 import { cardFace, medal, heroPic, runes, sym } from './dungeon-art.js';
 import { explain } from './dungeon-text.js';
@@ -81,7 +81,7 @@ function pickView(v) {
   }).join('');
   const people = v.ps.map((p, i) => `<li class="${p.set ? 'set' : ''}"><span>${esc(p.name)}${i === v.me ? ` (${t`bạn`})` : ''}</span><small>${p.bot ? t('máy, chọn sau cùng') : p.set ? t('đã chốt') : p.cid ? t('đang xem') : t('chưa chọn')}</small></li>`).join('');
   return `<section class="band dm picking"><div class="wrap">
-   <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Chọn tướng, còn ${`<b data-dmt="${v.until}">${Math.ceil(left(v.until) / 1000)}</b>`} giây`}</span>${netBadge()}</div>
+   <div class="status"><b>${C.tableName(meta.n)}</b><span>${v.until ? t`Chọn tướng, còn ${`<b data-dmt="${v.until}">${Math.ceil(left(v.until) / 1000)}</b>`} giây` : t`Chọn tướng: ${v.ps.filter((p) => p.set && !p.bot).length}/${v.ps.filter((p) => !p.bot).length} người đã chốt`}</span>${netBadge()}</div>
    <div class="dm-pick">
     <div class="dm-hall">${hall}</div>
     <div class="dm-sheet" style="--hc:${H.hue}">
@@ -94,7 +94,7 @@ function pickView(v) {
     </div>
    </div>
    <ul class="dm-people">${people}</ul>
-   ${C.isHost() ? `<div class="ctl">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}
+   ${C.isHost() ? `<div class="ctl">${P?.set && !v.until ? B('dm-go', t('Bắt đầu luôn, ai chưa chọn thì máy chọn giùm')) : ''}${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}
   </div>${U.info ? infoBox(U.info) : ''}</section>`;
 }
 
@@ -234,14 +234,14 @@ export function view() {
 
   queueMicrotask(() => after(v));
   return `<section class="band dm playing${lay.attr}><div class="wrap">
-   <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Vòng ${v.round}`}</span><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tướng`}</span>${v.zoi ? `<span class="chip" title="${t`Chỉ đánh được người ngồi sát hai bên`}">${t`Vùng ảnh hưởng`}</span>` : ''}${netBadge()}</div>
+   <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Vòng ${v.round}`}</span><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tướng`}</span>${v.zoi ? `<span class="chip" title="${t`Chỉ đánh được người ngồi sát hai bên`}">${t`Vùng ảnh hưởng`}</span>` : ''}${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <div class="dm-table" data-n="${n}"><div class="dm-floor" aria-hidden="true">${runes}</div><i class="dm-torch l" aria-hidden="true"></i><i class="dm-torch r" aria-hidden="true"></i>
     <div class="dm-stage">${last}</div>${seats}</div>
    <p class="msg dm-msg" aria-live="polite">${esc(v.log[v.log.length - 1] || '')} ${now}</p>
-   ${mineBar}${turnHint()}
+   ${mineBar}
    ${v.phase === 'over' ? overBox(v) : ''}
-   <div class="dm-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
-   ${isHost() && v.phase === 'play' ? `<div class="ctl" style="margin-top:14px">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}
+   ${moreBox(`<div class="dm-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
+   ${isHost() && v.phase === 'play' ? `<div class="ctl" style="margin-top:14px">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}`)}
   </div>
   ${help}${v.ask ? askBox(v) : ''}${U.info ? infoBox(U.info) : ''}
   <div class="dm-hand" aria-label="${t`Bài của bạn`}">${hand}</div>
@@ -272,6 +272,7 @@ export function click(a, b) {
       U.look = b.dataset.c;
       act({ k: 'pick', c: b.dataset.c });
       return act({ k: 'ready' });
+    case 'dm-go': return act({ k: 'go' });
     case 'dm-card': {
       const uid = +b.dataset.u, c = v.hand.find((x) => x.uid === uid), P = v.ps[v.me];
       if (!c) return;

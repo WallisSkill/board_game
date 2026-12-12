@@ -313,7 +313,7 @@ export default {
   'Bỏ món này': 'Throw it away',
   'Chạm lá để bỏ ({0}/{1}).': 'Tap cards to discard ({0}/{1}).',
   'Đổi 1 Beer lấy 1 vàng': 'Turn 1 Beer into 1 nugget',
-  'Đồ nghề': 'Equipment',
+  'Đồ nghề · {0} vàng': 'Equipment · {0} {0?nugget:nuggets}', 'Đồ nghề': 'Equipment',
   'Phá {0} của {1} ({2} vàng)': 'Destroy {0} of {1} ({2} {2?nugget:nuggets})',
   'Hãy chọn một lá trang bị viền xanh dương để bỏ.': 'Choose a blue card to discard.',
   '{0} có Boots nên rút {1} lá.': '{0} has Boots and draws {1} {1?card:cards}.',

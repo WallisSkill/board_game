@@ -4,14 +4,6 @@
 .band.playing.stacked.stacked>:is(.mt-hand,.mm-hand,.dm-hand)>.sel{transform:translateY(-12px);z-index:3}
 @media (hover:hover){.band.playing.stacked.stacked>:is(.hand,.mt-hand,.mm-hand,.dm-hand)>:is(:hover,:focus-visible){transform:translateY(-12px);z-index:3}}
 .stacked .mt-hand .mtc.pic b{min-height:24px;padding-left:25px;font-size:9.5px}.stacked .mt-hand .mtc.pic .cr{min-width:24px;min-height:24px;font-size:12px}
-@media (max-width:760px) and (min-height:561px){
-  .band.playing.stacked{padding-bottom:calc(var(--hh) + 110px)}
-  .stacked .turnhint{display:none}
-  .stacked .dm-table{height:clamp(270px,100dvh - 318px - var(--hh),500px)}
-  .stacked .mt-table:not([data-n="7"],[data-n="8"]){height:clamp(400px,100dvh - 230px - var(--hh),503px)}
-  .stacked :is(.mt-ctl,.mm-ctl){bottom:calc(var(--hh) + 8px)}
-  .stacked :is(.mt-ask,.mm-ask,.dm-ask,.dm-help){bottom:calc(var(--hh) + 10px)}
-}
 /* The names of those you can aim at, as buttons beside "Cancel". */
 .aims{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .aims .btn{flex:1 1 auto;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

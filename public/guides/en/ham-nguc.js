@@ -9,7 +9,7 @@ const heroes = (set) => `<ul>${CHARS.filter((c) => c.set === set).map((c) => `<l
 const sections = [
   ['muc-tieu', 'The goal', () => `<p>One cellar, a handful of troublemakers, and nobody is on your side. Everyone plays a hero with a deck of their own and fights until <b>only one is left standing</b>.</p><p>For 2 to 6 players. Bots take the empty seats.</p>`],
   ['chuan-bi', 'Setting up', () => ul([
-    'Everyone picks a hero within 60 seconds; no two players share one. When time is up, one is picked for you.',
+    'Everyone picks a hero, and no two players share one. Among friends there is no hurry; once the host is ready they can start at once, and heroes are picked for the others. Ranked matches allow 60 seconds.',
     'Every hero has 10 health, which is also the most they can have, and a deck of 28 cards. Shuffle, then draw 3.',
     'The first player is chosen at random.',
   ])],

@@ -80,6 +80,7 @@ async function play(game, code, opts) {
   // Bots and, where there is one, the turn clock.
   a.send({ t: 'start' });
   await c.next(state((m) => m.view));
+  if (game === 'ham-nguc') for (const p of all) p.send({ t: 'act', a: { k: 'ready' } }); // heroes are picked without a clock
   for (let k = -1; k !== a.got.length; await wait(3500)) k = a.got.length; // the bots have done what they had to
   if (game !== 'xep-mau') {
     await get(`/clock/${code}?ms=${SLEEP}`);

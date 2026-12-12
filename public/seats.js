@@ -8,13 +8,15 @@ export function seatVars(k, n) {
   const ring = (90 + (k * 360) / n) * rad; // k = 0 is you
   const m = n - 1, span = m < 2 ? 0 : Math.min(212, 60 + 50 * (m - 1));
   const arc = (k ? 270 - span / 2 + (m < 2 ? 0 : ((k - 1) * span) / (m - 1)) : 90) * rad;
-  return `--x:${f(Math.cos(ring))};--y:${f(Math.sin(ring))};--ax:${f(Math.cos(arc))};--ay:${f(Math.sin(arc))}`;
+  const s = sides(m), [col, row] = k <= s ? [1, s - k + 1] : m % 2 && k === s + 1 ? [2, 1] : [3, k - s - (m % 2)];
+  return `--x:${f(Math.cos(ring))};--y:${f(Math.sin(ring))};--ax:${f(Math.cos(arc))};--ay:${f(Math.sin(arc))};--gc:${col};--gr:${row}`;
 }
 
 // A phone lying on its side keeps the corners beside your hand for messages and buttons.
 const sideGap = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe')) || 0; // beside the notch
 const side = matchMedia('(max-height:560px) and (orientation:landscape)');
-const handRoom = (cw) => (side.matches ? { cw: Math.min(78, innerHeight * 0.25), room: innerWidth - 2 * Math.max(170, sideGap() + 160) } : { cw, room: Math.min(innerWidth, 1100) - 32 });
+const upright = matchMedia('(max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait)'); // as in upright.css
+const handRoom = (cw) => (upright.matches ? { cw: Math.max(68, Math.min(104, innerHeight * 0.12)), room: innerWidth - 24 } : side.matches ? { cw: Math.min(78, innerHeight * 0.25), room: innerWidth - 2 * Math.max(170, sideGap() + 160) } : { cw, room: Math.min(innerWidth, 1100) - 32 });
 
 // How your hand lies. A fan while every card has room; on a phone with too many for that, rows of smaller cards, each with
 // enough of it uncovered to read and to tap (hand.css). wide: a card's width, ratio: height over width, share: how much of
@@ -22,14 +24,15 @@ const handRoom = (cw) => (side.matches ? { cw: Math.min(78, innerHeight * 0.25),
 const phone = matchMedia('(max-width:760px),(max-height:560px) and (orientation:landscape)');
 const STRIP = 30; // the narrowest strip a finger hits
 export function layHand(h, wide, { ratio = 1.4, share = 0.66, tight = 0.5, trim = 0 } = {}) {
-  const { cw, room: all } = handRoom(wide), room = all - trim, mid = (h - 1) / 2;
+  const { cw: most, room: all } = handRoom(wide), room = all - trim, mid = (h - 1) / 2;
+  const cw = upright.matches ? Math.min(most, Math.max(78, room / (1 + tight * (h - 1)))) : most; // smaller cards before rows
   const step = h > 1 ? Math.min(cw * share, (room - cw) / (h - 1)) : cw;
   if (!phone.matches || step >= cw * tight) {
     const spread = Math.min(5, 44 / Math.max(h, 1)), drop = Math.min(14, mid ** 2 * spread * 0.35);
-    return { attr: '"', card: (i) => `--a:${((i - mid) * spread).toFixed(1)}deg;--dy:${(mid ? ((i - mid) / mid) ** 2 * drop : 0).toFixed(1)}px;--ov:${Math.max(0, cw - step).toFixed(1)}px` };
+    return { attr: upright.matches ? `" style="--hw:${cw.toFixed(1)}px"` : '"', card: (i) => `--a:${((i - mid) * spread).toFixed(1)}deg;--dy:${(mid ? ((i - mid) / mid) ** 2 * drop : 0).toFixed(1)}px;--ov:${Math.max(0, cw - step).toFixed(1)}px` };
   }
   const w = side.matches ? Math.min(56, innerHeight * 0.16) : 66, fit = Math.floor((room - w) / STRIP) + 1;
-  const rows = Math.max(2, Math.min(side.matches ? 2 : 3, Math.ceil(h / fit))), per = Math.ceil(h / rows);
+  const rows = Math.max(2, Math.min(side.matches || innerHeight < 620 ? 2 : 3, Math.ceil(h / fit))), per = Math.ceil(h / rows);
   const x = Math.min(w + 4, (room - w) / Math.max(1, per - 1)), up = w * ratio * (side.matches ? 0.46 : rows > 2 ? 0.54 : 0.64);
   return {
     attr: ` stacked" style="--hw:${w.toFixed(1)}px;--hh:${(w * ratio + up * (rows - 1)).toFixed(1)}px"`,
@@ -39,4 +42,14 @@ export function layHand(h, wide, { ratio = 1.4, share = 0.66, tight = 0.5, trim 
     },
   };
 }
-export const turnHint = () => `<p class="turnhint">${t`Quay ngang điện thoại để bàn rộng hơn.`}</p>`;
+// Upright phones have no room for a ring, so upright.css sets the others in a U around the cards: up the left side from
+// you, over the top when their number is odd, down the right. --gc/--gr in seatVars are that column and row.
+const sides = (m) => Math.floor(m / 2);
+export function tableVars(n) {
+  const m = n - 1, s = sides(m), low = m % 2 && s < 2; // one or three others: the cards get a row of their own
+  const rows = low ? 2 : Math.max(1, s);
+  return `--rows:${rows};--mid:${low ? '2/1/3/4' : `${m % 2 ? 2 : 1}/2/${rows + 1}/3`}`;
+}
+// What a wide screen shows below the table: on upright phones a sheet behind a button (body.more-open).
+export const moreBtn = (label, at = '') => `<button class="ghost morebtn" data-a="more" data-v="${at}">${label}</button>`;
+export const moreBox = (inner) => `<div class="moreshade" data-a="more"></div><div class="more"><button class="ghost moreend" data-a="more" aria-label="${t`Đóng`}">×</button>${inner}</div>`;

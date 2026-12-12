@@ -18,6 +18,7 @@ export default {
   // Choosing a hero
   'Sát thương': 'Damage', 'Khiên': 'Shields', 'Hồi máu': 'Healing', 'Thêm lượt': 'Extra plays', 'Rút thẻ': 'Card draw',
   'máy, chọn sau cùng': 'bot, picks last', 'đã chốt': 'ready', 'đang xem': 'looking', 'chưa chọn': 'not picked yet',
+  'Chọn tướng: {0}/{1} người đã chốt': 'Pick a hero: {0}/{1} ready', 'Bắt đầu luôn, ai chưa chọn thì máy chọn giùm': 'Start now; heroes are picked for the others',
   'Chọn tướng, còn {0} giây': 'Pick a hero: {0} seconds left',
   'Các thẻ của {0}': 'Cards of {0}', 'Bạn đã chốt {0}. Chờ mọi người…': 'You play {0}. Waiting for the others…', '{0} đã chọn tướng này.': '{0} has taken this hero.', 'Chơi {0}': 'Play {0}',
   'Bạn đã chốt tướng rồi.': 'Your hero is already set.', 'Không chọn vậy được.': 'You cannot pick that.', 'Tướng đó đã có người chọn.': 'Someone has already taken that hero.',

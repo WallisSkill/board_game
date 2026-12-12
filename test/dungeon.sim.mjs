@@ -66,7 +66,9 @@ for (let n = 0; n < GAMES; n++) {
   const people = Array.from({ length: humans }, (_, i) => ({ id: 'h' + i, name: 'H' + i }));
   let g;
   try {
-    g = D.create(opts, people);
+    const timed = n % 4 === 2; // ranked matches give a minute to pick a hero, rooms of friends do not
+    g = D.create(opts, people, timed ? { ban: [] } : undefined);
+    assert(timed ? D.nextTick(g) === 60000 : D.nextTick(g) === null && !D.tick(g), 'the wrong clock for picking');
     for (let k = 0; g.phase !== 'over'; k++) {
       assert(k < 6000, 'the game does not end');
       stats.steps++;
@@ -80,6 +82,12 @@ for (let n = 0; n < GAMES; n++) {
           assert(JSON.stringify({ ...g, until: 0, at: 0 }) === before, 'a refused action changed the game: ' + e.message);
           stats.refused++;
         }
+      } else if (g.phase === 'pick' && !timed) {
+        D.act(g, 'h0', { k: 'go' }, false);
+        assert(g.phase === 'pick', 'only the host starts early');
+        if (!g.ps.find((p) => p.id === 'h0').set) D.act(g, 'h0', { k: 'ready' }, true);
+        if (g.phase === 'pick') D.act(g, 'h0', { k: 'go' }, true);
+        assert(g.phase === 'play', 'the host could not start');
       } else {
         clock += D.nextTick(g);
         if (who.startsWith('h')) stats.timeouts++;

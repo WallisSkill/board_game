@@ -1,5 +1,5 @@
 // BANG! client: lobby options, the table view and its clicks. app.js passes its helpers in init().
-import { seatVars, layHand, turnHint } from './seats.js';
+import { seatVars, tableVars, layHand, moreBtn, moreBox } from './seats.js';
 import { CARD, CHAR, EVENT, ITEM, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
 
 import { t, loc } from './i18n.js';
@@ -90,7 +90,7 @@ function seat(v, j, k, U, tgs) {
   const hp = Array.from({ length: p.max }, (_, h) => `<i class="${h < p.hp ? 'on' : ''}"></i>`).join('');
   const roleT = p.role ? ROLE[p.role].n : t('Vai ẩn');
   const eq = p.eq.map((c) => eqChip(c, '', c.fresh ? 'fresh' : '')).join('') + p.items.map((it) => `<span class="mteq item" title="${ITEM[it].n}: ${ITEM[it].d}">${itemSvg(it)}<span>${ITEM[it].n}</span></span>`).join('');
-  const info = p.alive ? [t`${p.n} lá`, p.d != null ? t`cách ${p.d}` : '', v.o.gold ? t`${p.gold} vàng` : ''].filter(Boolean).join(' · ') : t`Đã gục · ${ROLE[p.role].n}`;
+  const info = p.alive ? [t`${p.n} lá`, p.d != null ? t`cách ${p.d}` : '', v.o.gold && (p.gold || me) ? t`${p.gold} vàng` : ''].filter(Boolean).join(' · ') : t`Đã gục · ${ROLE[p.role].n}`;
   return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''}>
     <div class="who">${portrait(p.ch)}<span class="nm"><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`máy`}</small>` : ''}${me ? ` <small>${t`bạn`}</small>` : ''}<small class="ch" title="${CHAR[p.as || p.ch].d}">${CHAR[p.ch].n}${p.as ? ` (${t`đang dùng tài của ${CHAR[p.as].n}`})` : ''}</small></span><span class="rb" title="${roleT}">${roleIcon(p.role || 'unknown')}</span></div>
     <div class="hp" role="img" aria-label="${t`${p.hp} trên ${p.max} máu`}">${hp}</div>
@@ -254,14 +254,14 @@ export function view() {
 
   queueMicrotask(after);
   return `<section class="band mt playing${lay.attr}><div class="wrap">
-   <div class="status"><b>${C.tableName(meta.n)}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ` · ${t`đã gục`}`}</span>` : ''}<span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng`}</span>${netBadge()}</div>
-   <div class="mt-table" data-n="${n}"><div class="mt-felt" aria-hidden="true"></div>${mid}${seats}</div>
+   <div class="status"><b>${C.tableName(meta.n)}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ` · ${t`đã gục`}`}</span>` : ''}<span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng`}</span>${netBadge()}${v.o.gold && P ? moreBtn(t`Đồ nghề · ${P.gold} vàng`, '.mt-shop') : ''}${moreBtn(t`Thông tin`)}</div>
+   <div class="mt-table" data-n="${n}" style="${tableVars(n)}"><div class="mt-felt" aria-hidden="true"></div>${mid}${seats}</div>
    <p class="msg mt-msg" aria-live="polite">${esc(last)} ${now}</p>
-   ${ctl ? `<div class="ctl mt-ctl">${ctl}</div>` : ''}${turnHint()}
+   ${ctl ? `<div class="ctl mt-ctl">${ctl}</div>` : ''}
    ${over}
-   <div class="mt-cols">${mine}${log}</div>
+   ${moreBox(`<div class="mt-cols">${mine}${log}</div>
    ${shop}
-   ${isHost() && v.phase === 'play' ? `<div class="ctl" style="margin-top:14px">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}
+   ${isHost() && v.phase === 'play' ? `<div class="ctl" style="margin-top:14px">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}`)}
   </div>
   ${v.ask ? askBox(v) : ''}
   <div class="mt-hand" aria-label="${t`Bài của bạn`}">${hand}</div>

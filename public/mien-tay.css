@@ -157,25 +157,6 @@
   .mt-ask{padding:10px 12px}.mt-ask p{font-size:16px}.mt-ask .ctl{gap:8px}
   .mt-ask .ctl :is(.btn,.ghost){padding:8px 16px;font-size:15px}
 }
-@media (max-width:760px) and (min-height:561px){
-  .mt.playing{padding-inline:8px}
-  .mt-table{height:clamp(470px,62dvh,560px);--rx:calc(50% - var(--sw,104px)/2);--ry:40%}
-  .mt-table[data-n="7"],.mt-table[data-n="8"]{--sw:88px;height:clamp(520px,67dvh,560px);--ry:39%}
-  .mts{top:calc(51% + var(--y)*var(--ry))}
-  .mt.playing .status{margin-bottom:6px;font-size:14px;gap:8px;flex-wrap:nowrap;white-space:nowrap}.mt.playing .status b{font-size:16px}
-  .mt.playing .status>span:not(.me-role,.net){display:none}
-  .mt .mt-msg{font-size:15px;min-height:0}
-  /* Your turn: the buttons float just above your cards, so "Hết lượt" is always in reach. */
-  .mt-ctl{position:fixed;left:8px;right:8px;bottom:78px;z-index:5;margin:0;gap:6px;flex-wrap:wrap}
-  .mt-ctl :is(.btn,.ghost,.chip){min-height:40px;padding:6px 10px;font-size:13px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.45)}
-  .mt-ctl :is(.ghost,.chip,.mt-help){background:#3a140e}.mt-ctl .mt-help{padding:6px 10px;border-radius:12px;font-size:14px}
-  .mt.playing{padding-bottom:200px}
-  .mt-felt{inset:13% 9%;border-width:8px}
-  .mt-mid{top:51%;width:calc(100% - 2*var(--sw,104px) - 20px);gap:6px}
-  .mtev img,.mtev svg{display:none}
-}
-@media (max-width:420px) and (min-height:561px){.mt-table{--sw:92px}.mt-table[data-n="7"],.mt-table[data-n="8"]{--sw:80px}}
-
 /* A phone on its side: the table fills the screen, you sit behind your hand at the bottom. */
 @media (max-height:560px) and (orientation:landscape){
   .mt.playing{padding:4px max(8px,env(safe-area-inset-right)) 120px max(8px,env(safe-area-inset-left))}

@@ -78,7 +78,7 @@ export default {
   'Lượt của {0}…': "{0}'s turn…",
   'Chưa tới lượt bạn.': 'It is not your turn.',
   'Bài của bạn': 'Your hand',
-  'Quay ngang điện thoại để bàn rộng hơn.': 'Turn your phone sideways for a wider table.',
+  'Thông tin': 'Info',
   '{0} lá': '{0} {0?card:cards}',
   'Skip': 'Skip', 'Reverse': 'Reverse',
   'Mất lượt': 'Loses a turn',
