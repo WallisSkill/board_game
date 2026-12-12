@@ -200,7 +200,20 @@ def props():
     out(np.clip(arr(n) - 16, 0, None) * 1.15 * smooth((506 - R) / 50)[..., None], out_dir + 'lens_cut.png')
 
 
+
+def more():
+    """Emblems for the 33 extra roles."""
+    o = 'raw/wfx3/'
+    lit(cut(o + 'stab_2.png', 34), .9, 1.05).save(o + 'stab_cut.png')
+    # the wolf's claw marks, turned orange for the tiger
+    a = arr(Image.open('raw/wfxa/claw_22.png').convert('RGB'))[:, ::-1]
+    v, w = a[..., 0], a[..., 1:].min(axis=2)
+    out(np.dstack([v, w + (v - w) * .48, w + (v - w) * .02]), o + 'tiger_cut.png')
+    g = np.clip(arr(Image.open(o + 'ghoul_2.png').convert('RGB')) - 12, 0, None) / 243
+    out(g / np.maximum(g.max(axis=2, keepdims=True), 1e-3) * g.max(axis=2, keepdims=True) ** .7 * np.clip(g.max(axis=2, keepdims=True) / .04, 0, 1) * 255, o + 'ghoul_cut.png')
+
+
 if __name__ == '__main__':
-    for f in (table_night, night_nomoon, moon, sun, shield, smoke, lift, props):
+    for f in (table_night, night_nomoon, moon, sun, shield, smoke, lift, props, more):
         f()
         print('done', f.__name__)
