@@ -97,7 +97,7 @@ def lift():
 
 
 # ---- Solid props on black (second effect batch). SDXL base draws them on a flat backdrop; cut them out. ----
-def cut(path, tol=26, box=None, seeds=(), erase=(), flip=False, keep=1, size=1024, pad=.07, floor=0, also=(), pockets=0):
+def cut(path, tol=26, box=None, seeds=(), erase=(), flip=False, keep=1, size=1024, pad=.07, floor=0, also=(), pockets=0, dark=0):
     """Object on a flat backdrop -> centred on black. The backdrop is flood-filled from the picture's edges (and extra seed
     points); `erase` drops boxes; `also` = (x, y, tol) floods an inner gap or a floor shadow by that pixel's own colour;
     `pockets` = N also opens every enclosed patch of backdrop colour above N pixels; `keep` is how many of the largest pieces stay."""
@@ -107,7 +107,16 @@ def cut(path, tol=26, box=None, seeds=(), erase=(), flip=False, keep=1, size=102
         im = im.crop(box)
     a = arr(im)
     h, w = a.shape[:2]
-    if floor:  # already on near-black: brightness decides
+    if dark:  # a dark or strongly coloured object on a pale ground, cast shadow included: its weakest channel decides
+        obj = nd.binary_closing(a.min(axis=2) < dark, iterations=4 if dark > 100 else 1)
+        holes = nd.binary_fill_holes(obj) & ~obj
+        hl, _ = nd.label(holes)
+        big = np.bincount(hl.ravel()) > 6000
+        big[0] = False
+        obj |= holes & ~big[hl]
+        keep = 99 if dark < 100 else keep
+        lab = np.zeros((h, w), int)
+    elif floor:  # already on near-black: brightness decides
         obj = a.max(axis=2) > floor
     else:
         bg = np.median(np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3), a[:, :6].reshape(-1, 3), a[:, -6:].reshape(-1, 3)]), axis=0)
@@ -132,7 +141,7 @@ def cut(path, tol=26, box=None, seeds=(), erase=(), flip=False, keep=1, size=102
     if n > keep:
         sizes = nd.sum(obj, lab, range(1, n + 1))
         obj = np.isin(lab, np.argsort(sizes)[::-1][:keep] + 1)
-    if not seeds:
+    if not seeds and not dark:
         obj = nd.binary_fill_holes(obj) & ~gaps
     obj = nd.binary_erosion(obj, iterations=2)
     al = nd.gaussian_filter(obj.astype(np.float32), 1.2)
@@ -145,6 +154,21 @@ def cut(path, tol=26, box=None, seeds=(), erase=(), flip=False, keep=1, size=102
     o = o.resize((round(o.width * s), round(o.height * s)), Image.LANCZOS)
     c = Image.new('RGB', (size, size))
     c.paste(o, ((size - o.width) // 2, (size - o.height) // 2))
+    return c
+
+
+def oval(path, cx, cy, rx, ry, size=1024, pad=.04):
+    """A round thing seen from above: keep the ellipse, fit it to the square."""
+    im = Image.open(path).convert('RGB')
+    a = arr(im)
+    gy, gx = np.mgrid[0:im.height, 0:im.width]
+    a *= np.clip((1 - np.hypot((gx - cx) / rx, (gy - cy) / ry)) * rx / 3, 0, 1)[..., None]
+    k = max(rx, ry)
+    big = Image.new('RGB', (2 * k, 2 * k))
+    big.paste(Image.fromarray(a.astype(np.uint8)), (k - cx, k - cy))
+    s = round(size * (1 - 2 * pad))
+    c = Image.new('RGB', (size, size))
+    c.paste(big.resize((s, s), Image.LANCZOS), ((size - s) // 2,) * 2)
     return c
 
 
@@ -215,7 +239,37 @@ def more():
         out(g / np.maximum(lum, 1e-3) * lum ** gamma * np.clip(lum / .04, 0, 1) * 255, o + k.split('_')[0] + '_cut.png')
 
 
+
+def village():
+    """Props for fx-ws-village.js that SDXL or Animagine drew directly."""
+    v = 'raw/vfx/'
+    b = arr(cut(v + 'beads_4.png', dark=82, pad=.02)) / 255
+    lum = b.max(axis=2, keepdims=True)
+    warm = np.where((b[..., :1] > 2.2 * b[..., 1:2]), b / np.maximum(lum, 1e-3), np.array([1, .66, .36]))  # red tassel stays red, beads turn amber
+    out(warm * np.clip(lum * 2.6, 0, 1) ** .8 * np.clip(lum / .05, 0, 1) * 255, v + 'beads_cut.png')
+    lit(cut(v + 'lantern_3.png', dark=168)).save(v + 'lantern_cut.png')
+    lit(oval(v + 'basket_3.png', 510, 515, 432, 437)).save(v + 'basket_cut.png')
+    lit(cut(v + 'cup_1.png', 16, also=((130, 835, 45), (900, 835, 45), (500, 985, 45)))).save(v + 'cup_cut.png')
+    lit(oval(v + 'plate_2.png', 515, 505, 486, 478), 1, 1).save(v + 'plate_cut.png')
+    # compass: keep the carved rim, clear the star from the middle (the page turns its own needle there)
+    c = oval(v + 'compass_2.png', 505, 504, 482, 484)
+    a, m = arr(c), smooth((335 - R) / 14)[..., None]
+    plain = np.array([236, 216, 176]) * (1.02 - .16 * (R / 335)[..., None]) + np.random.default_rng(1).normal(0, 3, (1024, 1024, 1))
+    out(a * (1 - m) + plain * m, v + 'compass_cut.png')
+    # cloud ring only: drop the sky outside it, centre the ring
+    im = Image.open(v + 'cloud_1.png').convert('RGB')
+    a = np.clip(arr(im) - 14, 0, None) / 241
+    r = np.hypot(xx - CLOUD[0], yy - CLOUD[1])
+    a = a * smooth((CLOUD[2] - r) / 40)[..., None]
+    k = CLOUD[2] + 6
+    out(a * 255 * 1.08, v + 'cloud_cut.png')
+    Image.open(v + 'cloud_cut.png').crop((CLOUD[0] - k, CLOUD[1] - k, CLOUD[0] + k, CLOUD[1] + k)).resize((1024, 1024), Image.LANCZOS).save(v + 'cloud_cut.png')
+
+
+CLOUD = (568, 378, 424)  # centre and radius of the ring in cloud_1.png
+
+
 if __name__ == '__main__':
-    for f in (table_night, night_nomoon, moon, sun, shield, smoke, lift, props, more):
+    for f in (table_night, night_nomoon, moon, sun, shield, smoke, lift, props, more, village):
         f()
         print('done', f.__name__)

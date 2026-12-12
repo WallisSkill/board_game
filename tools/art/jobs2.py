@@ -55,6 +55,9 @@ KINDS = {
            'cleavage, large breasts, revealing clothes, multiple views, nsfw, modern clothes, sci-fi, '),
     'vnbeast': (896, 1152, 'no humans, animal focus, night, full moon, moonlight, old village at the forest edge, bamboo, dark fantasy, painterly, '
                 'soft rim light, deep blue shadows', 'book, human, 1girl, 1boy, deformed, extra legs, clothes, '),
+    'sorange': (1024, 1024, 'fantasy storybook game item illustration, hand painted, bold clean outline, isolated on a plain flat solid orange background, '
+               'simple silhouette, whole object visible with wide margins, centered',
+               'people, hands, landscape, frame, border, ornament, cropped, dark background, '),
     'sevent': (832, 1216, 'wild west, vintage western illustration, painterly, dramatic, highly detailed', ''),
     'wfull': (1344, 768, 'no humans, scenery, old west, wild west frontier town main street at sundown, painterly, storybook '
               'illustration, highly detailed, wide shot', PEOPLE_NEG),
@@ -373,6 +376,32 @@ G['wfx3'] = [  # emblems and win backdrops for those roles -> FX_IMG
     ('win_ghoul', 'sfull', 'eerie old vietnamese village at night drowned in glowing green mist, a pale long haired ghost woman seen from behind standing far away in the middle of the road, dead trees'),
     ('win_tiger', 'sfull', 'a majestic old tiger standing on a rocky cliff above a small thatched village at night, huge orange moon behind it, bamboo forest'),
     ('win_huli', 'sfull', 'a white fox with many tails sitting on a temple roof under a big pink moon, floating blue foxfire flames, cherry petals, night village below'),
+]
+
+G['vfx'] = [  # second batch read by public/fx-ws-village.js
+    ('tiger', 'fxb', 'roaring tiger head, front view, symmetrical, open mouth, big fangs, fierce glowing eyes, orange and black fur, (tiger:1.3), animal focus'),
+    ('ghoul', 'fxb', '(severed flying ghost head:1.3), pale woman head only, no body, very long flowing black hair, glowing green ribbons trailing down from the neck, green spectral light, floating, eerie'),
+    ('cloud', 'fxb', '(ring of fluffy clouds:1.3), pale lavender dream cloud wreath, empty black center, soft glow, tiny stars'),
+    ('eye', 'fxb', '(single giant eye:1.4), one mystic glowing blue eye, golden eyelid ornament, magic iris with runes, centered, all-seeing eye'),
+    ('temple', 'swhite', 'front view of an old vietnamese village communal house, wide sweeping curved red tile roof with upturned corners, wooden pillars, one open doorway in the center, stone steps, symmetrical'),
+    ('home', 'swhite', 'front view of a small vietnamese thatched roof cottage, bamboo walls, dark wooden door in the center, two square windows glowing with warm light, symmetrical'),
+    ('spear', 'swhite', 'one single long spear standing upright, steel leaf shaped blade at the top, red tassel under the blade, straight brown wooden shaft'),
+    ('sticks', 'swhite', 'a red bamboo cup filled with long thin fortune telling sticks fanning out of the top, chinese kau cim container'),
+    ('stick', 'swhite', 'one single long flat bamboo stick standing upright, upper tip painted red, plain, vertical'),
+    ('compass', 'swhite', 'a round flat wooden feng shui compass seen straight from above, rings of small carved marks around the rim, plain empty cream colored center, dark red wood'),
+    ('lantern', 'swhite', 'one round red silk lantern hanging from a short hook, glowing warm light, golden tassel'),
+    ('dagger', 'swhite', 'one dagger pointing straight down, vertical, blade at the bottom, golden crossguard, dark red wrapped handle on top with a red gem'),
+    ('cracker', 'swhite', 'a hanging string of red firecrackers, two columns of red paper tubes tied on one cord, golden fuse on top, vertical'),
+    ('tail', 'swhite', 'one single fluffy orange fox tail standing upright, white tip at the top, isolated tail only, no fox'),
+    ('scroll', 'sorange', 'one rolled up old paper scroll tied with a red ribbon and a big red wax seal, diagonal'),
+    ('plate', 'sorange', 'a round blue and white porcelain plate seen from slightly above with four old bronze coins with square holes on it'),
+    ('bowl', 'sorange', 'one upside down blue and white porcelain bowl, dome shape, foot ring on top, blue flower pattern'),
+    ('beads', 'swhite', 'a closed circle necklace of dark brown wooden buddhist prayer beads seen from above, empty middle, one red tassel at the bottom'),
+    ('block', 'swhite', 'a round hollow wooden temple block, wooden fish percussion instrument, reddish brown, dark slit in the front'),
+    ('mallet', 'swhite', 'one wooden drum mallet standing upright, round padded head at the top, thin straight handle below'),
+    ('basket', 'sorange', 'one empty round woven bamboo steamer basket seen from above at an angle, nothing inside'),
+    ('cup', 'sorange', 'one small blue and white porcelain tea cup full of hot green tea, curls of white steam'),
+    ('fang2', 'fxb', 'two sharp white upper fangs side by side, vampire fangs, pointing down, red drops dripping from the tips, glossy ivory, only teeth'),
 ]
 
 
