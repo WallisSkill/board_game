@@ -48,6 +48,7 @@ BASE = {'raw/wfx3/stab_cut.png': ('raw/wfx3/stab_2.png', 'cut out'),
         'raw/wfx2/gun_cut.png': ('raw/wfx2/gun_54.png', 'lower pistol cut out and mirrored'),
         'raw/wfx2/bear_sleep_cut.png': ('raw/wfx2a/bear_sleep_52.png', 'dark fur lifted'),
         'raw/wfx/smoke_poison_lift.png': ('raw/wfx/smoke_poison_21.png', 'brightened'),
+        'raw/mtn3/snake_4b.png': ('raw/mtn3/snake_4.png', 'garbled corner mark replaced by a small spade'),
         'raw/mmo/back_made.png': ('raw/mmo/back2_1.png', 'set on a teal card with paw prints by mmguide.py cardback')}
 DEST = {'wfx': 'img/fx/{}.webp', 'xmfx': 'img/fx/{}.webp', 'xmcard': 'img/cards/{}.webp', 'xmscene': 'img/scenes/{}.webp',
         'mtchar': 'art/mien-tay/char/{}.webp', 'mtrole': 'art/mien-tay/role/{}.webp', 'mtcard': 'art/mien-tay/card/{}.webp',

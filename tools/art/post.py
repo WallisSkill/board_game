@@ -269,7 +269,23 @@ def village():
 CLOUD = (568, 378, 424)  # centre and radius of the ring in cloud_1.png
 
 
+def curse():
+    """The Curse (BANG!): the garbled letter and pip in the card's corner become one clean small spade."""
+    im = Image.open('raw/mtn3/snake_4.png').convert('RGB')
+    ImageDraw.Draw(im).polygon([(66, 134), (140, 130), (176, 282), (112, 294)], fill=im.getpixel((200, 160)))
+    t = np.linspace(0, 1, 40)[:, None]
+    bez = lambda *p: ((1 - t) ** 3 * p[0] + 3 * t * (1 - t) ** 2 * p[1] + 3 * t * t * (1 - t) * p[2] + t ** 3 * p[3])
+    side = np.vstack([bez(*np.array([(0, -100), (14, -52), (78, -20), (78, 28)])), bez(*np.array([(78, 28), (78, 78), (22, 80), (8, 46)])),
+                      [(26, 104), (0, 104)]])
+    pts = np.vstack([side, side[::-1] * (-1, 1)]) * 1.6 + 200
+    pip = Image.new('L', (400, 400), 0)
+    ImageDraw.Draw(pip).polygon([tuple(q) for q in pts], fill=255)
+    pip = pip.rotate(17, Image.BICUBIC).resize((92, 92), Image.LANCZOS)
+    im.paste((10, 8, 10), (72, 138), pip)
+    im.save('raw/mtn3/snake_4b.png')
+
+
 if __name__ == '__main__':
-    for f in (table_night, night_nomoon, moon, sun, shield, smoke, lift, props, more, village):
+    for f in (table_night, night_nomoon, moon, sun, shield, smoke, lift, props, more, village, curse):
         f()
         print('done', f.__name__)

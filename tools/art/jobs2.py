@@ -519,6 +519,24 @@ KINDS['mmdoor'] = (832, 1024, KINDS['mmhome'][2].replace(', wide shot', ''), KIN
 G['mmo2'] = [  # the front page door is tall and its lower third is covered by the name of the game
     ('home', 'mmdoor', '(three scared cats huddled together around one big round black bomb with a lit sparking fuse:1.3), orange cat, black cat, grey cat, wide eyes, sweatdrop, bomb glowing, dark teal room, warm light, upper body'),
 ]
+G['mtchar3'] = [  # BANG! characters added with the real rules -> char/<key>.webp
+    ('bart', 'wchar', '1boy, solo, male focus, tough middle-aged gunslinger, bushy brown beard, reddish brown cowboy hat, (white bandages wrapped around his chest and head:1.3), bandaged arm, bruises, open leather vest, stubborn grin'),
+    ('gringo', 'wchar', '1boy, solo, male focus, mexican gunslinger, long curled handlebar mustache, huge wide sombrero, red poncho, bandolier, glaring vengeful eyes, frown, holding revolver'),
+    ('jour', 'wchar', '1boy, solo, male focus, big strong river raftsman, broad shoulders, muscular arms, short brown beard, knit cap, striped shirt with rolled up sleeves, suspenders, (standing behind a big wooden barrel, arms resting on the barrel:1.3)'),
+    ('pedro', 'wchar', '1boy, solo, male focus, sly mexican gunslinger, wide straw sombrero, striped serape, thin mustache, smirk, crouching, (picking up one blank playing card from the ground:1.3), holding card'),
+]
+G['mtn3'] = [  # BANG! events whose meaning changed with the real rules
+    ('calm', 'sevent', 'portrait of a kind old frontier doctor with round glasses, grey mustache, black bowler hat and brown suit, holding an open black leather medical bag full of small glass medicine bottles, stethoscope around his neck, wooden town street behind him'),
+    ('snake', 'sevent', 'a skeleton hand rising from desert sand holding up one single big black playing card with one large spade symbol, dark purple stormy sky, ravens, eerie curse'),
+    ('brew', 'sevent', 'a drunk cowboy asleep face down on a saloon table, his hat slipping off, empty whiskey bottles and a tipped glass around him, dim warm light, saloon interior'),
+    ('drought', 'sevent', 'a thirsty exhausted cowboy crawling on cracked dry desert ground holding an upside down empty canteen, one last drop, blazing white sun, no water'),
+    ('bounty', 'sevent', 'gang of four outlaws on galloping horses riding straight towards the viewer, bandanas covering their faces, hats, revolvers in the air, clouds of dust'),
+]
+G['mtn4'] = [  # redos of mtn3
+    ('calm', 'sevent', 'a kind old frontier doctor with round glasses and a grey mustache kneeling beside a wounded cowboy in bed, wrapping a white bandage around his arm, an open black leather doctor bag with medicine bottles on the bedside table, warm lamp light, wooden room'),
+    ('brew', 'sevent', 'close-up of a drunk cowboy passed out, his head lying sideways on the wooden saloon table, eyes closed, mouth open, one hand still holding an empty whiskey bottle, other bottles knocked over, dim warm light'),
+    ('drought', 'sevent', 'a desperate thirsty cowboy in the desert with his head tilted back, holding an empty leather canteen upside down above his open mouth, cracked dry earth, blazing white sun, bleached cow skull'),
+]
 
 
 def make(group, seeds, keys=None):
