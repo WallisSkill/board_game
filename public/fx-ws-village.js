@@ -48,6 +48,7 @@ const CSS = `
 .mx-jailed .wfx-cap{background:rgba(6,8,20,.86);padding:14px 18px;border-radius:16px}
 .mx-venom{position:absolute;inset:9px 9px 34px;border-radius:12px;background:radial-gradient(circle at 50% 30%,rgba(255,30,60,.9),rgba(120,0,40,.55) 45%,transparent 75%);pointer-events:none}
 .mx-drop{position:absolute;top:-16%;width:12px;height:18px;border-radius:50% 50% 50% 50%/70% 70% 40% 40%;background:#ff2d4d}
+.mx-gum i{position:absolute;inset:34% 12%;border-radius:40%;background:linear-gradient(#ff9aa8,#c8506a);box-shadow:0 4px 10px rgba(0,0,0,.5)}
 .mx-green{position:absolute;inset:0;border-radius:18px;background:radial-gradient(circle,rgba(90,255,140,.15),rgba(20,120,60,.6));box-shadow:0 0 46px 12px rgba(90,255,140,.6);pointer-events:none}
 /* scales */
 .mx-scale{position:relative;width:min(86vw,430px);--cw:clamp(92px,27vw,136px);padding:56px 0 30px}
@@ -351,6 +352,37 @@ export function villageScenes(K, T) {
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1900);
     }, '<div class="mx-flash" style="background:#8fd3ff"></div>'),
+    // Tiger and fox: the pack's bite does nothing to them.
+    shrug: (v) => scene('', `<div class="wfx-hold">${OWN(v)}<div class="wfx-jaw up">${TEETH(false)}</div><div class="wfx-jaw dn">${TEETH(true)}</div></div>`, 'Sói cắn bạn đêm qua nhưng chẳng làm gì được bạn', async (st, q) => {
+      await fadeIn(q('.wfx-card'), 300);
+      const bounce = (s) => [{ transform: `translateY(${s * 150}%)`, opacity: 0 }, { transform: `translateY(${s * 14}%)`, opacity: 1, offset: 0.3 }, { transform: `translateY(${s * 60}%) rotate(${s * 8}deg)`, opacity: 1, offset: 0.45 }, { transform: `translateY(${s * 14}%)`, opacity: 1, offset: 0.6 }, { transform: `translate(${s * 60}%,${s * 190}%) rotate(${s * 50}deg)`, opacity: 0 }];
+      A(q('.wfx-jaw.up'), bounce(-1), 1200);
+      A(q('.wfx-jaw.dn'), bounce(1), 1200);
+      await W(720);
+      await A(q('.wfx-card'), [{ transform: 'none' }, { transform: 'rotate(-5deg) scale(1.05)' }, { transform: 'rotate(4deg) scale(1.05)' }, { transform: 'none' }], 500);
+      glow(q('.wfx-card'), '255,160,60');
+      await fadeIn(q('.wfx-cap'), 400);
+      await hold(1800);
+    }),
+    // The last wolf has no teeth: bare gums bump against nothing.
+    gummy: (v) => scene('', `<div class="wfx-hold">${OWN(v)}<div class="wfx-jaw up mx-gum"><i></i></div><div class="wfx-jaw dn mx-gum"><i></i></div></div>`, 'Bạn là con sói cuối cùng, mà với hàm răng này thì không cắn nổi ai', async (st, q) => {
+      await fadeIn(q('.wfx-card'), 300);
+      const chew = (s) => [{ transform: `translateY(${s * 120}%)`, opacity: 0 }, ...[0.2, 0.5, 0.8].flatMap((o) => [{ transform: `translateY(${s * 4}%) scaleY(.86)`, opacity: 1, offset: o }, { transform: `translateY(${s * 46}%)`, opacity: 1, offset: o + 0.13 }]), { transform: `translateY(${s * 52}%)`, opacity: 1 }];
+      A(q('.wfx-jaw.up'), chew(-1), 1700);
+      await A(q('.wfx-jaw.dn'), chew(1), 1700);
+      grey(q('.wfx-card'));
+      await fadeIn(q('.wfx-cap'), 400);
+      await hold(2000);
+    }),
+    // The night after the plague the pack stays in bed.
+    bedrest: (v) => scene('', `<div class="wfx-hold">${OWN(v)}${puffs(7, '150,200,60')}</div><div class="mx-steps"><i class="mx-z">z</i><i class="mx-z">z</i><i class="mx-z">Z</i></div>`, 'Cả bầy đổ bệnh: đêm nay không đi săn được', async (st, q, qa) => {
+      await fadeIn(q('.wfx-card'), 300);
+      drift(qa('.mx-puff'));
+      await A(q('.wfx-card'), [{ transform: 'none' }, { transform: 'rotate(-10deg) translateY(8px)' }], { duration: 900, easing: 'ease-in-out' });
+      await Promise.all(qa('.mx-z').map((el, k) => A(el, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: k * 220 })));
+      await fadeIn(q('.wfx-cap'), 400);
+      await hold(1700);
+    }),
     stab: (v, e) => scene('', one(v, e.i, art('dagger', 'mx-over')), `Nhát dao đã nhắm vào ${b(v, e.i)}`, async (st, q) => {
       await fadeIn(q('.wfx-card'), 300);
       await A(q('.mx-over'), [{ transform: 'translate(54vw,-40vh) rotate(800deg) scale(.7)', opacity: 0 }, { transform: 'translate(36vw,-26vh) rotate(560deg) scale(.7)', opacity: 1, offset: 0.3 }, { transform: 'translate(22%,-34%) rotate(24deg) scale(.8)', opacity: 1 }], { duration: 750, easing: 'ease-in' });
