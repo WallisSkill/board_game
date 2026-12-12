@@ -4,7 +4,14 @@
 
 /* First screen */
 .home .doors{position:relative}
-.home .dgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:clamp(300px,54vh,560px)}
+.home .dgrid{overflow:hidden;height:clamp(300px,54vh,560px)}
+/* Five doors fill the width; the row is ten. Every four seconds it moves one door to the right, and stands still
+   while one is pointed at. 20 s: see home.js. */
+.home .drow{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));width:200%;height:100%;transform:translateX(-50%);animation:doors 20s cubic-bezier(.65,0,.35,1) infinite}
+.home .drow:is(:hover,:focus-within){animation-play-state:paused}
+@keyframes doors{
+  0%,15%{transform:translateX(-50%)}20%,35%{transform:translateX(-40%)}40%,55%{transform:translateX(-30%)}60%,75%{transform:translateX(-20%)}80%,95%{transform:translateX(-10%)}100%{transform:translateX(0)}
+}
 .home .door{position:relative;overflow:hidden;text-decoration:none;transition:filter .25s}
 .home .door>:is(svg,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s ease-out}
 .home .door::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(29,15,24,.1) 45%,rgba(29,15,24,.92))}
@@ -117,7 +124,9 @@
   .home .h-mt{background:radial-gradient(ellipse at 50% 26%,#a34a2c,#4a1a10 60%)}
 }
 @media (max-width:520px){
-  .home .dgrid{grid-template-columns:minmax(0,1fr);height:auto}
+  .home .dgrid{height:auto}
+  .home .drow{grid-template-columns:minmax(0,1fr);width:auto;transform:none;animation:none}
+  .home .door[aria-hidden]{display:none}
   .home .door{height:clamp(92px,14dvh,130px)}
   .home .door+.door{border-left:0;border-top:4px solid var(--bg)}
   .home .door::after{background:linear-gradient(90deg,rgba(29,15,24,.85),rgba(29,15,24,.05) 70%)}
@@ -129,5 +138,6 @@
   .home .how ol{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:reduce){.home .tins>*{transition:none}.home .rollers>div{animation:none}}
+@media (prefers-reduced-motion:reduce){.home .drow{animation:none}}
 @media (prefers-reduced-motion:reduce){.home .door>:is(svg,img),.home .cast>*,.home .hand7>*,.home .tcards>*{transition:none}}
 .home .how .ver{margin-top:6px;font-size:13px;opacity:.75}

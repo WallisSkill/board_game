@@ -39,6 +39,8 @@
 .rk-link{display:inline-flex;align-items:center;text-decoration:none}
 @media (max-width:760px){.setup.two .rk-two{grid-template-columns:minmax(0,1fr)}}
 
+.panel.solo{max-width:760px;margin:0 auto}
+
 /* Ranked, profile and owner's pages */
 .rk{background:linear-gradient(180deg,#2a1522,#1d0f18 60%);min-height:calc(100vh - 66px)}
 .rk h1{font-size:clamp(30px,4.4vw,44px);margin-bottom:16px}.rk-head h1{margin:0}
@@ -99,6 +101,9 @@
 .rk-shade{z-index:30}
 .rk-shade .dlg p{margin:10px 0 0}
 .rk-google{display:grid;place-items:center;min-height:56px;margin-top:16px;color-scheme:light}
+.rk-pass{margin-top:14px;padding-top:2px;border-top:1px solid var(--line);text-align:left}
+.rk-pass .field{margin:8px 0}.rk-pass .btn{width:100%;margin-top:6px}
+.rk-shade{overflow:auto}
 .rk-dev{display:flex;gap:8px;margin-top:10px}.rk-dev input{flex:1;width:0;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ink);font:inherit}
 
 /* The owner's page: everything a ranked match could do without */

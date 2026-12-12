@@ -6,7 +6,7 @@
 // Public events carry a shared seq. Secret ones are stored per recipient with that player's own counter,
 // so the numbering never hints at what others did. A secret event goes only to players whom the rules
 // tell the same thing in their notes or on their screen.
-import { BITERS } from '../../public/ws-roles.js';
+import { BITERS } from '../ws-roles.js';
 
 const KEEP = 60;
 const isBiter = (p) => BITERS.includes(p.role);

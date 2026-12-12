@@ -5,7 +5,7 @@
 // Dodge City characters (eight more) and Dodge City cards (seven new card types).
 // Card, character and event names are those of BANG! wherever this game has a match; the rules are our own variant,
 // and the internal keys (shot, dodge, ba-rau...) are older names that pictures and saved rooms still use.
-import { m, loc, fail } from '../../public/i18n.js';
+import { m, loc, fail } from '../i18n.js';
 
 export const title = 'BANG!';
 export const minPlayers = 1;
@@ -16,7 +16,7 @@ const BOT_DELAY = 950;
 const ASK_TIMEOUT = 45000; // a human who does not answer an attack in time answers like a bot would
 const TURN_TIMEOUT = 150000; // an idle human turn ends on its own
 const RANK_ASK = 25000, RANK_TURN = 75000; // the same in a ranked match
-const BOTS = Object.values(loc(['Cáo Sa Mạc', 'Kền Kền', 'Xương Rồng', 'Bò Tót', 'Rắn Chuông', 'Linh Cẩu', 'Lạc Đà']));
+const BOTS = loc(['Cáo Sa Mạc', 'Kền Kền', 'Xương Rồng', 'Bò Tót', 'Rắn Chuông', 'Linh Cẩu', 'Lạc Đà']); // read when a game is dealt, as the page may change its language
 
 // eq: 'self' is equipment put in front of you, 'other' is put in front of someone else. w: weapon range.
 export const CARDS = loc({

@@ -210,7 +210,7 @@ export function view() {
 
   queueMicrotask(() => after(v));
   return `<section class="band mm playing${v.dark ? ' dark' : ''}"><div class="wrap">
-   <div class="status"><b>${t`Mèo Nổ · phòng ${esc(S.room.code)}`}</b><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} mèo · ${v.bombs} bom trong ${v.deck} lá`}</span>${netBadge()}</div>
+   <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} mèo · ${v.bombs} bom trong ${v.deck} lá`}</span>${netBadge()}</div>
    <p class="msg mm-msg" aria-live="polite">${esc(v.msg)} ${now}</p>
    <div class="mm-table${v.dir < 0 ? ' rev' : ''}" data-n="${n}"><div class="mm-loop" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="98" rx="49" ry="49" pathLength="240"/></svg></div>${middle(v)}${peek}${seats}</div>
    ${ctl.length ? `<div class="ctl mm-ctl${v.react?.can ? ' hot' : ''}">${ctl.join('')}</div>` : ''}${turnHint()}

@@ -2,7 +2,7 @@
 // Asserts: every game ends with one living winner, no card is lost or doubled after any step, refused actions
 // leave the state untouched, and view() never shows the deck order, another hand or who holds a Nope.
 // Time is faked, so the reaction window, bots and timeouts all run.  Run: node test/meo-min.sim.mjs [games]
-import * as M from '../src/games/meo-min.js';
+import * as M from '../public/games/meo-min.js';
 import { isBomb } from '../public/meo-min-cards.js';
 
 const GAMES = +(process.argv[2] || 500);

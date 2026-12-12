@@ -1,4 +1,4 @@
-// Ma Sói texts built by the server (src/games/werewolf.js): news, log, private notes and night screens.
+// Ma Sói texts built by the server (public/games/werewolf.js): news, log, private notes and night screens.
 export default {
   // Lists
   '{0} và {1}': '{0} and {1}',

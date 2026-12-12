@@ -1,5 +1,5 @@
 // Fixed scenarios, one per role rule. Run: node test/ws-rules.mjs
-import * as W from '../src/games/werewolf.js';
+import * as W from '../public/games/werewolf.js';
 
 let failed = 0;
 const check = (c, msg) => {

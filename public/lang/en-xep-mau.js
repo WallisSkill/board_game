@@ -62,7 +62,6 @@ export default {
   'Ôm từ 25 lá là bị loại. Hết bài hoặc là người cuối cùng trụ lại thì thắng.': 'Hold 25 cards or more and you are out. Run out of cards, or be the last one standing, to win.',
 
   // Table
-  'UNO · phòng {0}': 'UNO · room {0}',
   'Mặt Tối': 'Dark Side',
   'Mặt Sáng': 'Light Side',
   '(máy)': '(bot)',

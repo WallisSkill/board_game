@@ -1,4 +1,4 @@
-// Dungeon Mayhem: the twelve heroes and their decks, shared by the server (src/games/dungeon.js) and the browser.
+// Dungeon Mayhem: the twelve heroes and their decks, shared by the server (public/games/dungeon.js) and the browser.
 // Names and numbers follow the printed game; the short texts (d) and the hero notes are our own.
 //   n copies in the 28-card deck, ic symbol, fx what the card does:
 //   dmg / dmgEach / dmgAll / dmgBare n    damage to one, to each opponent, to everyone, to opponents without a shield

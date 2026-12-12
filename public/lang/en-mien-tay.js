@@ -82,7 +82,6 @@ export default {
   'Bị bắn thì đánh Missed!, sắp gục thì uống Beer. Jail, Dynamite, Barrel được quyết bằng rút kiểm tra.': 'Shot at? Missed! Going down? Drink a Beer. Jail, the Dynamite and the Barrel are settled by a draw!',
 
   // Table
-  'BANG! · phòng {0}': 'BANG! · room {0}',
   'Còn {0}/{1} tay súng': '{0}/{1} still standing',
   '{0} {1}##vai': '{0} × {1}', // "2 × Deputy" in the lobby
   'Vai ẩn': 'Hidden role',

@@ -2,7 +2,8 @@
 // ranked room, walking out, and deleting a room from the front page.
 // Run: node test/ranked-room.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { mailId, passKey, plainMail } from '../public/login-key.js';
 import { unstable_startWorker } from 'wrangler';
 
 const worker = await unstable_startWorker({
@@ -68,7 +69,7 @@ const is = (t) => (m) => m.t === t;
 
 try {
   // The database, as deployment would set it up.
-  const sql = readFileSync('migrations/0001_rank.sql', 'utf8');
+  const sql = readdirSync('migrations').sort().map((f) => readFileSync('migrations/' + f, 'utf8')).join('\n');
   assert.equal((await fetch(`${base}/sql`, { method: 'POST', body: sql })).status, 200);
 
   /* Accounts */
@@ -91,6 +92,42 @@ try {
   await a.api('name', { name: 'An' });
   await a.api('name', { name: '  ' });
   assert.equal(a.status, 400);
+
+  /* A password, for where Google is blocked */
+  assert.deepEqual(['Ten.Cua+web@Gmail.com', 'tencua', ' TenCua@googlemail.com ', 'a.b+c@x.vn', ''].map(plainMail), ['tencua@gmail.com', 'tencua@gmail.com', 'tencua@gmail.com', 'a.b+c@x.vn', '']);
+  const id = await mailId('Em@dev.test'), key = await passKey(id, 'mật khẩu dài'), other = await passKey(id, 'khác hẳn');
+  const phone = new Player('Em'), tryPass = async (k, m = id) => (await phone.api('login', { mail: m, key: k }), phone.status);
+  assert.equal(await tryPass(key), 401, 'no password yet');
+  assert.equal(await tryPass(key, await mailId('nobody@gmail.com')), 401, 'an account is only made with Google');
+  assert.deepEqual((({ mail, pass, google }) => [mail, pass, google])((await e.api('me')).user), [id, false, true]);
+  await guest.api('password', { key });
+  assert.equal(guest.status, 401);
+  await e.api('password', { key: 'short' });
+  assert.equal(e.status, 400);
+  await e.api('password', { key });
+  assert.deepEqual([e.status, await tryPass(other), await tryPass(key)], [200, 401, 200]);
+  const there = (await phone.api('me')).user;
+  assert.deepEqual([there.name, there.pass, there.google, there.admin], ['Em', true, false, false]);
+  // Without Google the old password is needed for a new one; a new one ends the other sessions.
+  await phone.api('password', { key: other });
+  assert.equal(phone.status, 403);
+  await phone.api('password', { key: other, old: key });
+  assert.equal(phone.status, 200);
+  assert.equal((await e.api('me')).user, null, 'signed out everywhere else');
+  assert.deepEqual([await tryPass(key), await tryPass(other)], [401, 200]);
+  // Five wrong ones in a row and nothing more is taken for a while, not even the right one. Google still works.
+  for (let k = 0; k < 5; k++) assert.equal(await tryPass(key), 401);
+  assert.equal(await tryPass(other), 429);
+  await e.login();
+  assert.equal((await e.api('me')).user.name, 'Em');
+  // The owner's page wants Google.
+  const own = await new Player('admin').login(), ownId = await mailId('admin@dev.test');
+  await own.api('password', { key: await passKey(ownId, 'dài đủ tám') });
+  const away = new Player('admin');
+  await away.api('login', { mail: ownId, key: await passKey(ownId, 'dài đủ tám') });
+  assert.equal((await away.api('me')).user.admin, false);
+  await away.api('admin/bans');
+  assert.equal(away.status, 403);
 
   /* The owner */
   const boss = await new Player('admin').login();
@@ -198,13 +235,26 @@ try {
   await until(async () => !(await a.api('room/' + a.code)).open, 'the room to close');
 
   /* A friends' room, deleted from the front page by its host and left by a guest */
-  const x = new Player('X'), y = new Player('Y');
+  const x = await new Player('X').login(), y = await new Player('Y').login();
+  // Without an account there are no rooms, neither a new one nor somebody else's.
+  await spy.open('/ws/NEWW?game=xep-mau');
+  spy.send({ t: 'join', name: 'Spy', token: 's'.repeat(20) });
+  assert.equal((await spy.next(is('gone'))).login, true);
+  assert.deepEqual(await spy.api('room/NEWW'), { open: false });
   for (const [p, q] of [[x, '?game=xep-mau'], [y, '']]) {
     await p.open('/ws/DELE' + q);
     p.send({ t: 'join', name: p.name, token: p.name.toLowerCase().repeat(20) });
     await p.next(is('hello'));
   }
   assert.deepEqual(await x.api('room/DELE'), { open: true, at: null, rank: false });
+  await spy.open('/ws/DELE');
+  spy.send({ t: 'join', name: 'Spy', token: 's'.repeat(20) });
+  assert.equal((await spy.next(is('gone'))).login, true);
+  // A seat once taken is kept, also when the session has ended meanwhile.
+  y.cookie = '';
+  await y.open('/ws/DELE');
+  y.send({ t: 'join', token: 'y'.repeat(20) });
+  await y.next(is('hello'));
   y.ws.close();
   await x.state((m) => m.room.players.some((p) => !p.online));
   await y.api('room/DELE', { token: 'y'.repeat(20) });
@@ -220,7 +270,7 @@ try {
   for (const p of [a, b, c, d]) await p.find('xep-mau');
   await Promise.all([a, b, c, d].map((p) => p.enter()));
   await a.state((m) => m.view);
-  const z = new Player('Z');
+  const z = await new Player('Z').login();
   await z.open('/ws/CUTT?game=xep-mau');
   z.send({ t: 'join', name: 'Z', token: 'z'.repeat(20) });
   await z.next(is('hello'));

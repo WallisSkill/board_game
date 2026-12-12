@@ -1,8 +1,8 @@
 /* Dungeon Mayhem rules, brought over with the engine. Run: node test/dungeon-rules.mjs
    Kiểm tra engine: luật cơ bản, nhóm thẻ ép bỏ bài, và 12 bộ thẻ chạy tới khi có người thắng. */
 import { CHARS, CH, CARD_DEF, MAXHP } from "../public/dungeon-cards.js";
-import { createGame, act, botMove, whoActs, flushEvents } from "../src/games/dungeon-engine.js";
-import { view } from "../src/games/dungeon.js";
+import { createGame, act, botMove, whoActs, flushEvents } from "../public/games/dungeon-engine.js";
+import { view } from "../public/games/dungeon.js";
 // What a player sees, through the room's own view.
 function publicView(G, pid) {
   const v = view({ phase: G.over ? "over" : "play", o: {}, until: 0, fx: [], seq: 0, E: G, ps: G.players }, pid);

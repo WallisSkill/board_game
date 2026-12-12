@@ -1,7 +1,7 @@
 // Dungeon Mayhem rules: a pure state machine, no clock and no DOM. Every decision in the middle of a card goes
 // through G.pending, so the caller only ever sends one action at a time. Brought over from the stand-alone Dungeon
 // Mayhem project; log lines became messages (dungeon-log.js) and people are stored as seat numbers.
-import { CH, CARD_DEF, MAXHP, HAND0, EMPTY_DRAW, ROAR_DRAW, GHOST_DMG } from '../../public/dungeon-cards.js';
+import { CH, CARD_DEF, MAXHP, HAND0, EMPTY_DRAW, ROAR_DRAW, GHOST_DMG } from '../dungeon-cards.js';
 import { LOG } from './dungeon-log.js';
 
 /* ---------------- RNG xác định / deterministic RNG ---------------- */

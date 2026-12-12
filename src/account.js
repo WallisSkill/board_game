@@ -4,6 +4,7 @@ import { m as say, isMsg } from '../public/i18n.js';
 import { googleUser } from './google.js';
 import { BASE, FLOOR } from './rank.js';
 import { allBans, setBans } from './bans.js';
+import { mailId } from '../public/login-key.js';
 
 const DAYS = 60, COOKIE = 'bc_session';
 const json = (x, status = 200, headers = {}) => new Response(JSON.stringify(x), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
@@ -32,11 +33,22 @@ const setCookie = (req, v, age) => `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=L
 const adminKey = (env) => hash('admin ' + (env.ADMIN_EMAIL || '').trim().toLowerCase());
 const isAdmin = async (req, env, user) => !!user?.admin && user.admin === (local(req, env) ? 'dev' : env.ADMIN_EMAIL ? await adminKey(env) : null);
 
-// Who is asking: { id, name, admin } or null.
+// Who is asking: { id, name, admin, google, mail, pass } or null. google: they signed in with Google this time.
 export async function whoIs(req, env) {
   const c = cookie(req);
   if (!c || !env.DB) return null;
-  return env.DB.prepare('SELECT u.id, u.name, s.admin FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), Date.now()).first();
+  return env.DB.prepare('SELECT u.id, u.name, u.mail, u.pass, u.salt, s.admin, s.google FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), Date.now()).first();
+}
+// May this visitor sit at a table with other people? That takes an account; against the bots the game runs in their own
+// browser (public/solo.js). When accounts are off, or the database does not answer, nobody is kept out.
+export async function maySit(req, env) {
+  if (!enabled(req, env)) return true;
+  try {
+    return !!(await whoIs(req, env));
+  } catch (e) {
+    console.error(e);
+    return true;
+  }
 }
 export async function eloOf(env, user, game) {
   return (await env.DB.prepare('SELECT elo FROM ratings WHERE user = ? AND game = ?').bind(user, game).first('elo')) ?? BASE;
@@ -56,25 +68,79 @@ export async function saveResult(env, { match, game, at, uid, won, d }) {
   }
 }
 
+// Signs somebody in: a new session, its cookie in the answer.
+async function enter(req, env, user, { admin = null, google }) {
+  const token = random(32), now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO sessions (token, user, until, admin, google) VALUES (?, ?, ?, ?, ?)').bind(await hash(token), user, now + DAYS * 864e5, admin, google ? 1 : 0),
+    env.DB.prepare('DELETE FROM sessions WHERE user = ? AND until < ?').bind(user, now),
+  ]);
+  return json({ ok: true }, 200, { 'Set-Cookie': setCookie(req, token, DAYS * 86400) });
+}
+
+/* ---------- With a password ----------
+ * Only for accounts that exist: they are made by signing in with Google once. What arrives is the id of the address
+ * and the stretched password (public/login-key.js), never the address or the password. The owner's page stays out of
+ * reach this way; it wants Google. */
+const TRIES = 5, REST = 15 * 60e3;
+const KEY = /^[0-9a-f]{64}$/;
+const salted = (salt, key) => hash(salt + ' ' + key);
+function same(a, b) {
+  let d = a.length ^ b.length;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i % b.length);
+  return !d;
+}
+async function passLogin(req, env, { mail, key }) {
+  const wrong = () => no(say('Sai Gmail hoặc mật khẩu. Lần đầu thì phải đăng nhập bằng Google rồi đặt mật khẩu trong Hồ sơ.'), 401);
+  if (!KEY.test(mail) || !KEY.test(key)) return wrong();
+  const u = await env.DB.prepare('SELECT id, pass, salt, fails, locked FROM users WHERE mail = ?').bind(mail).first();
+  if (!u?.pass) return wrong();
+  if (u.locked > Date.now()) return no(say('Thử sai nhiều lần quá. Chờ 15 phút, hoặc đăng nhập bằng Google.'), 429);
+  if (!same(await salted(u.salt, key), u.pass)) {
+    const full = u.fails + 1 >= TRIES;
+    await env.DB.prepare('UPDATE users SET fails = ?, locked = ? WHERE id = ?').bind(full ? 0 : u.fails + 1, full ? Date.now() + REST : 0, u.id).run();
+    return wrong();
+  }
+  if (u.fails) await env.DB.prepare('UPDATE users SET fails = 0 WHERE id = ?').bind(u.id).run();
+  return enter(req, env, u.id, { google: false });
+}
+async function setPass(req, env, user) {
+  const { key, old } = await req.json().catch(() => ({}));
+  if (!user.mail) return no(say('Hãy đăng nhập lại bằng Google một lần rồi đặt mật khẩu.'));
+  if (!KEY.test(key)) return no(say('Có lỗi xảy ra.'));
+  if (user.pass && !user.google && !(KEY.test(old) && same(await salted(user.salt, old), user.pass))) return no(say('Mật khẩu cũ chưa đúng.'), 403);
+  const salt = random(16);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET pass = ?, salt = ?, fails = 0, locked = 0 WHERE id = ?').bind(await salted(salt, key), salt, user.id),
+    // Whoever else was signed in to this account is not any more.
+    env.DB.prepare('DELETE FROM sessions WHERE user = ? AND token <> ?').bind(user.id, await hash(cookie(req))),
+  ]);
+  return json({ ok: true });
+}
+
 async function login(req, env) {
   const body = await req.json().catch(() => ({}));
+  if (body.mail) return passLogin(req, env, body);
   const dev = local(req, env) && cleanName(body.dev);
-  const account = dev ? { sub: 'dev:' + dev } : await googleUser(body.credential, env.GOOGLE_CLIENT_ID), google = account?.sub;
+  const account = dev ? { sub: 'dev:' + dev, email: dev + '@dev.test' } : await googleUser(body.credential, env.GOOGLE_CLIENT_ID), google = account?.sub;
   const admin = dev === 'admin' ? 'dev' : account?.email && env.ADMIN_EMAIL && account.email === env.ADMIN_EMAIL.trim().toLowerCase() ? await adminKey(env) : null;
   if (!google) return no(say('Google không xác nhận được lần đăng nhập này. Hãy thử lại.'), 401);
-  let user = await env.DB.prepare('SELECT id, name FROM users WHERE google = ?').bind(google).first();
+  let user = await env.DB.prepare('SELECT id, name, mail FROM users WHERE google = ?').bind(google).first();
   if (!user) {
     // The name they already use at the tables; the one on their Google account stays private.
     const name = cleanName(body.name) || 'Player ' + random(2);
     await env.DB.prepare('INSERT INTO users (id, google, name, at) VALUES (?, ?, ?, ?) ON CONFLICT (google) DO NOTHING').bind(random(8), google, name, Date.now()).run();
-    user = await env.DB.prepare('SELECT id, name FROM users WHERE google = ?').bind(google).first();
+    user = await env.DB.prepare('SELECT id, name, mail FROM users WHERE google = ?').bind(google).first();
   }
-  const token = random(32), now = Date.now();
-  await env.DB.batch([
-    env.DB.prepare('INSERT INTO sessions (token, user, until, admin) VALUES (?, ?, ?, ?)').bind(await hash(token), user.id, now + DAYS * 864e5, admin),
-    env.DB.prepare('DELETE FROM sessions WHERE user = ? AND until < ?').bind(user.id, now),
-  ]);
-  return json({ ok: true }, 200, { 'Set-Cookie': setCookie(req, token, DAYS * 86400) });
+  // The id their address signs in with. Should it have belonged to another account before, it is theirs now.
+  const mail = account.email && (await mailId(account.email));
+  if (mail && user.mail !== mail) {
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET mail = NULL, pass = NULL WHERE mail = ? AND id <> ?').bind(mail, user.id),
+      env.DB.prepare('UPDATE users SET mail = ? WHERE id = ?').bind(mail, user.id),
+    ]);
+  }
+  return enter(req, env, user.id, { admin, google: true });
 }
 
 async function me(req, env, GAMES) {
@@ -83,7 +149,7 @@ async function me(req, env, GAMES) {
   const out = { on: true, client: env.GOOGLE_CLIENT_ID || null, dev: local(req, env), user: null, bans, size };
   if (!user) return json(out);
   const { results } = await env.DB.prepare('SELECT game, elo, games, wins FROM ratings WHERE user = ?').bind(user.id).all();
-  return json({ ...out, user: { name: user.name, admin: await isAdmin(req, env, user), ratings: Object.fromEntries(results.map(({ game, ...r }) => [game, r])) } });
+  return json({ ...out, user: { name: user.name, admin: await isAdmin(req, env, user), mail: user.mail, pass: !!user.pass, google: !!user.google, ratings: Object.fromEntries(results.map(({ game, ...r }) => [game, r])) } });
 }
 
 // Requests under /api/.
@@ -107,6 +173,7 @@ export async function api(req, env, GAMES) {
       const { results } = await env.DB.prepare('SELECT game, at, won, delta FROM results WHERE user = ? ORDER BY at DESC LIMIT 30').bind(user.id).all();
       return json(results);
     }
+    if (what === 'password' && post) return await setPass(req, env, user);
     if (what === 'name' && post) {
       const name = cleanName((await req.json().catch(() => ({}))).name);
       if (!name) return no(say('Hãy nhập tên của bạn.'));

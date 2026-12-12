@@ -1,7 +1,7 @@
 // Plays Dungeon Mayhem through the room module with bots and sloppy "humans" in every option mix, and checks after each
 // step: cards are conserved, health and shields stay in range, a refused action changes nothing, and nobody's view
 // carries another hand or a deck. Run: node test/dungeon.sim.mjs [games]
-import * as D from '../src/games/dungeon.js';
+import * as D from '../public/games/dungeon.js';
 
 const GAMES = +(process.argv[2] || 300);
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];

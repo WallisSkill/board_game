@@ -16,7 +16,7 @@ const fail = (...a) => (bad++, console.log('  FAIL', ...a));
 
 /* ---------- 1 and 2: the sources ---------- */
 const js = (dir) => readdirSync(new URL(dir, ROOT)).filter((f) => f.endsWith('.js')).map((f) => dir + f);
-const files = [...js('src/'), ...js('src/games/'), ...js('public/')];
+const files = [...js('src/'), ...js('public/games/'), ...js('public/')];
 const used = new Set(), words = (k) => /\p{L}/u.test(k.replace(/\{\d+\}/g, ''));
 const source = (f) => readFileSync(new URL(f, ROOT), 'utf8');
 for (const f of files) {
@@ -33,7 +33,7 @@ for (const f of files) {
 // Data tables register their strings when loaded (the ones that need no browser).
 globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.document ??= { addEventListener() {}, documentElement: { classList: { add() {} }, style: { setProperty() {} } }, createElement: () => ({}), head: { append() {} } };
-for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/dungeon.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'src/games/mien-tay.js', 'src/games/meo-min.js', 'src/games/dungeon.js', 'src/games/colors.js']) await import(new URL(f, ROOT));
+for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/dungeon.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/games/mien-tay.js', 'public/games/meo-min.js', 'public/games/dungeon.js', 'public/games/colors.js']) await import(new URL(f, ROOT));
 const inCode = files.map(source).join('\n');
 for (const k of tableKeys) if (!(k in EN)) fail(`a table string has no English text: ${JSON.stringify(k)}`);
 const holes = (s) => [...new Set([...s.matchAll(/\{(\d+)/g)].map((x) => x[1]))].sort().join();
@@ -134,7 +134,7 @@ function look(v, where) {
 const refusal = (e, where) => (e.msg ? look(e.msg, where + ' refusal') : fail(`${where}: ${e.stack}`));
 
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
-const X = await import('../src/games/colors.js'), B = await import('../src/games/mien-tay.js');
+const X = await import('../public/games/colors.js'), B = await import('../public/games/mien-tay.js');
 const people = (n) => Array.from({ length: n }, (_, i) => ({ id: 'h' + i, name: 'P' + i }));
 for (let n = 0; n < 240 && bad < 40; n++) {
   const g = X.create({ bots: 3, hand: 5 + (n % 4), flip: n % 3 === 1, nomercy: n % 3 === 2, stack: n % 2, challenge: 1, catchCall: n % 5 > 0, noWildLast: n % 4 > 0 }, people(2));
@@ -180,7 +180,7 @@ for (let n = 0; n < 160 && bad < 40; n++) {
   look(B.view(g, 'h0'), 'BANG!');
 }
 // Mèo Nổ: the clock jumps from one event to the next, and one player presses whatever is on offer.
-const F = await import('../src/games/meo-min.js'), now = Date.now;
+const F = await import('../public/games/meo-min.js'), now = Date.now;
 let clock = now();
 Date.now = () => clock;
 for (let n = 0; n < 160 && bad < 40; n++) {
@@ -205,7 +205,7 @@ for (let n = 0; n < 160 && bad < 40; n++) {
   look(F.view(g, 'h0'), 'Mèo Nổ');
 }
 // Dungeon Mayhem: the same clock, and players who press anything at all.
-const D = await import('../src/games/dungeon.js');
+const D = await import('../public/games/dungeon.js');
 for (let n = 0; n < 200 && bad < 40; n++) {
   const g = D.create({ seats: 2 + (n % 5), level: 1 + (n % 3), ghosts: n % 2, zoi: n % 3, bg: 1, mm: 1 }, people(1 + (n % 3)));
   for (let k = 0; k < 4000 && g.phase !== 'over'; k++) {
@@ -225,7 +225,7 @@ for (let n = 0; n < 200 && bad < 40; n++) {
 }
 Date.now = now;
 // Ma Sói: random roles and random moves, every player looking at every step.
-const W = await import('../src/games/werewolf.js'), { PICKABLE, CORE_WOLVES, PACKISH, NIGHT } = await import('../public/ws-roles.js');
+const W = await import('../public/games/werewolf.js'), { PICKABLE, CORE_WOLVES, PACKISH, NIGHT } = await import('../public/ws-roles.js');
 for (let n = 0; n < 260 && bad < 40; n++) {
   const size = 6 + (n % 19), roles = { [rnd(CORE_WOLVES)]: 1 };
   let packish = 1, count = 1;

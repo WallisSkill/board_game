@@ -2,6 +2,7 @@
 // the profile and the owner's page. Nothing here decides anything: the server checks every step again.
 import { t, loc, getLang } from './i18n.js';
 import { banned, banNames, heroName, KIND } from './bans.js';
+import { mailId, passKey, MIN } from './login-key.js';
 
 let C = null; // { S, GAMES, store, esc, B, toast, render, setToken, fmt }
 let me = null; // /api/me: { on, client, dev, user: { name, admin, ratings }, bans, size }; null while loading
@@ -35,6 +36,8 @@ export async function load() {
   if (C.S.route !== 'room') C.render();
 }
 export const on = () => !!me?.on;
+// Playing with other people takes an account; the bots do not.
+export const needLogin = () => on() && !me.user;
 
 /* ---------- Ranks ---------- */
 const RANKS = [[0, 'iron'], [900, 'bronze'], [1000, 'silver'], [1100, 'gold'], [1250, 'plat'], [1400, 'gem']];
@@ -61,12 +64,15 @@ export function topButton() {
   b.setAttribute('aria-label', me?.user ? t`Hồ sơ của ${me.user.name}` : t`Đăng nhập`);
 }
 let then = null; // what to do once signed in
-function login(next) {
+export function login(next) {
   then = next || null;
-  const d = dialog(`<h2>${t`Đăng nhập để đấu rank`}</h2><p>${t`Trang chỉ lưu mã số tài khoản Google để nhận ra bạn. Email và tên thật không được lưu, người khác chỉ thấy tên bạn tự đặt.`}</p>
+  const d = dialog(`<h2>${t`Đăng nhập`}</h2><p>${t`Lần đầu phải đăng nhập bằng Google. Trang không lưu tên thật hay địa chỉ email, chỉ lưu mã nhận ra tài khoản. Người khác chỉ thấy tên bạn tự đặt.`}</p>
    <div id="gbtn" class="rk-google">${me.client ? `<p class="hint">${t`Đang mở nút đăng nhập…`}</p>` : ''}</div>
    ${me.dev ? `<form class="rk-dev"><input name="dev" maxlength="20" placeholder="admin" aria-label="Dev"><button class="btn">${t`Đăng nhập thử trên máy`}</button></form>` : ''}
-   <p class="hint">${t`Đang mở bằng Zalo hay Facebook mà Google không cho đăng nhập? Hãy mở trang này bằng Chrome hoặc Safari.`}</p>
+   <form class="rk-pass"><p class="hint">${t`Google bị chặn, ví dụ khi mở trong Zalo hay Facebook? Đã đặt mật khẩu trong Hồ sơ thì đăng nhập ở đây.`}</p>
+    <label class="field">Gmail<input name="mail" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ten@gmail.com" required></label>
+    <label class="field">${t`Mật khẩu`}<input name="pass" type="password" autocomplete="current-password" required></label>
+    <button class="btn">${t`Đăng nhập bằng mật khẩu`}</button></form>
    <div class="acts">${C.B('rk-close', t`Để sau`, { cls: 'ghost' })}</div>`, t`Đăng nhập`);
   const enter = async (how) => {
     try {
@@ -83,6 +89,14 @@ function login(next) {
     then?.();
     then = null;
   };
+  d.querySelector('.rk-pass').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target, b = f.querySelector('button');
+    b.disabled = true; // stretching the password takes a phone a second
+    const mail = await mailId(f.mail.value);
+    await enter({ mail, key: await passKey(mail, f.pass.value) });
+    b.disabled = false;
+  });
   d.querySelector('.rk-dev')?.addEventListener('submit', (e) => { e.preventDefault(); enter({ dev: e.target.dev.value || 'admin' }); });
   if (me.client) google().then((g) => {
     const box = document.getElementById('gbtn');
@@ -226,6 +240,28 @@ async function loadTop(game) {
   }
   if (C.S.route === 'rank') C.render();
 }
+// A password of one's own, for where Google cannot be reached. The old one is asked for unless they came with Google.
+function passPanel() {
+  const u = me.user, field = (id, label, auto) => `<label class="field">${label}<input id="${id}" type="password" autocomplete="${auto}"></label>`;
+  return `<div class="panel"><h3>${u.pass ? t`Đổi mật khẩu` : t`Đặt mật khẩu`}</h3><p>${t`Dùng Gmail của bạn và mật khẩu này để đăng nhập khi nút Google bị chặn.`}</p>
+   ${u.mail ? `${u.pass && !u.google ? field('rkold', t`Mật khẩu cũ`, 'current-password') : ''}${field('rknew', t`Mật khẩu mới, ít nhất ${MIN} ký tự`, 'new-password')}${field('rkagain', t`Nhập lại mật khẩu mới`, 'new-password')}${C.B('rk-setpass', u.pass ? t`Đổi mật khẩu` : t`Đặt mật khẩu`, { cls: 'btn' })}` : `<p class="hint">${t`Hãy đăng nhập lại bằng Google một lần rồi đặt mật khẩu.`}</p>`}</div>`;
+}
+async function setPass(b) {
+  const val = (id) => document.getElementById(id)?.value || '', next = val('rknew');
+  if (next.length < MIN) return C.toast(t`Mật khẩu cần ít nhất ${MIN} ký tự.`);
+  if (next !== val('rkagain')) return C.toast(t`Hai lần nhập mật khẩu mới chưa giống nhau.`);
+  b.disabled = true;
+  try {
+    const { mail } = me.user, old = val('rkold');
+    await api('password', { key: await passKey(mail, next), ...(old && { old: await passKey(mail, old) }) });
+    for (const id of ['rkold', 'rknew', 'rkagain']) if (document.getElementById(id)) document.getElementById(id).value = '';
+    C.toast(t`Đã lưu mật khẩu.`);
+    await load();
+  } catch (e) {
+    say(e);
+  }
+  b.disabled = false;
+}
 export function profileView() {
   if (!me) return page(`<p class="wait">${t`Đang tải…`}</p>`);
   if (!me.user) return page(`<h1>${t`Hồ sơ`}</h1><p>${t`Đăng nhập để đấu rank và xem thành tích của bạn.`}</p>${on() ? C.B('rk-login', t`Đăng nhập`, { cls: 'btn big' }) : ''}`);
@@ -235,6 +271,7 @@ export function profileView() {
   return page(`<h1>${t`Hồ sơ`}</h1><div class="rk-cols"><div>
     <div class="panel"><label class="field">${t`Tên hiện trên bảng xếp hạng`}<input id="rkname" maxlength="20" autocomplete="nickname" value="${C.esc(me.user.name)}"></label>
      <div class="row">${C.B('rk-name', t`Đổi tên`, { cls: 'btn' })}${C.B('rk-logout', t`Đăng xuất`, { cls: 'ghost' })}${me.user.admin ? `<a class="ghost rk-link" href="#quan-tri">${t`Trang quản trị`}</a>` : ''}</div></div>
+    ${passPanel()}
     <div class="panel"><ul class="rk-games">${Object.entries(C.GAMES).map(([k, g]) => { const r = mine(k); return `<li><a href="#rank-${k}">${badge(r.elo)}<span><b>${g.n}</b><small>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</small></span><strong>${r.elo}</strong></a></li>`; }).join('')}</ul></div></div>
    <div class="panel"><h3>${t`Các trận gần đây`}</h3>${!history ? `<p class="hint">${t`Đang tải…`}</p>` : history.length ? `<ul class="rk-hist">${history.map((x) => `<li><span><b>${C.GAMES[x.game]?.n || ''}</b><small>${when(x.at)}</small></span><em>${how(x)}</em>${lost(x.delta)}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có trận nào.`}</p>`}</div></div>`);
 }
@@ -351,6 +388,7 @@ export async function click(a, b) {
       return dead ? confirm(t`Rời trận?`, t`Bạn đã bị loại nên rời bây giờ không bị trừ thêm. Elo tính theo kết quả khi ván xong.`, t`Rời trận`, C.leave)
         : p && confirm(t`Bỏ trận?`, t`Bỏ trận bị tính là thua và trừ Elo, không quay lại được.`, t`Bỏ trận`, C.leave);
     }
+    case 'rk-setpass': return setPass(b);
     case 'rk-name': {
       const name = document.getElementById('rkname').value.trim();
       try { await api('name', { name }); } catch (e) { return say(e); }

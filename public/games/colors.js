@@ -3,14 +3,14 @@
 // Modes (at most one): "UNO Flip!" (double-sided deck that flips over) and "UNO No Mercy"
 // (harsher deck, stacking always on, 7-0 rule, draw until playable, knocked out at 25 cards).
 import { SIDE_COLS, CHALLENGEABLE, HUNT, isWild, drawN, colName, faceName, valName, buildDeck, classicFaces } from './colors-decks.js';
-import { m, loc, fail } from '../../public/i18n.js';
+import { m, loc, fail } from '../i18n.js';
 
 export const title = 'UNO';
 export const minPlayers = 1;
 export const maxPlayers = 8;
 export const allowBots = true;
 
-const BOTS = Object.values(loc(['Mèo Mun', 'Bác Gấu', 'Cú Đêm', 'Cáo Lửa', 'Rùa Già']));
+const BOTS = loc(['Mèo Mun', 'Bác Gấu', 'Cú Đêm', 'Cáo Lửa', 'Rùa Già']); // read when a game is dealt, as the page may change its language
 const BOT_DELAY = 1100;
 const CATCH_WINDOW = 2200; // ms a forgotten call stays catchable before a bot moves on
 const RANK_TURN = 30000; // in a ranked match an idle player draws and passes

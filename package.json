@@ -10,7 +10,7 @@
     "dev": "wrangler dev --port 8787 --var DEV_LOGIN:1",
     "predeploy": "wrangler d1 migrations apply ban-choi --remote",
     "deploy": "wrangler deploy",
-    "test": "node test/bang-rules.mjs && node test/ws-rules.mjs && node test/ws-fx.mjs && node test/ws-sim.mjs 300 && node test/colors-sim.mjs && node test/meo-min.sim.mjs && node test/dungeon-rules.mjs && node test/dungeon.sim.mjs && node test/rank.mjs && node test/chat.mjs"
+    "test": "node test/bang-rules.mjs && node test/ws-rules.mjs && node test/ws-fx.mjs && node test/ws-sim.mjs 300 && node test/colors-sim.mjs && node test/meo-min.sim.mjs && node test/dungeon-rules.mjs && node test/dungeon.sim.mjs && node test/rank.mjs && node test/solo.mjs && node test/chat.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

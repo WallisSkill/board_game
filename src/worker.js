@@ -1,13 +1,13 @@
 import { DurableObject } from 'cloudflare:workers';
-import * as werewolf from './games/werewolf.js';
-import * as colors from './games/colors.js';
-import * as mienTay from './games/mien-tay.js';
-import * as meoMin from './games/meo-min.js';
-import * as dungeon from './games/dungeon.js';
+import * as werewolf from '../public/games/werewolf.js';
+import * as colors from '../public/games/colors.js';
+import * as mienTay from '../public/games/mien-tay.js';
+import * as meoMin from '../public/games/meo-min.js';
+import * as dungeon from '../public/games/dungeon.js';
 import { m as say } from '../public/i18n.js';
 import * as chat from './chat.js';
 import { serve } from './assets.js';
-import { api, enabled, whoIs, eloOf, saveResult } from './account.js';
+import { api, enabled, whoIs, maySit, eloOf, saveResult } from './account.js';
 import { changes, penalty } from './rank.js';
 import { makeLobby } from './lobby.js';
 
@@ -46,7 +46,9 @@ export default {
     const m = url.pathname.match(/^\/ws\/([A-Z0-9]{4,8})$/);
     if (m) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
-      return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
+      const headers = new Headers(req.headers);
+      headers.set('x-member', (await maySit(req, env)) ? '1' : '');
+      return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(req, { headers }));
     }
     return serve(req, env);
   },
@@ -109,7 +111,7 @@ export class Room extends DurableObject {
   // at: when the room closes by itself, if its host is away.
   info() {
     const S = this.s;
-    return S ? { open: true, at: !S.rank && S.hostOff ? S.hostOff + HOST_AWAY : null, rank: !!S.rank } : { open: false };
+    return S?.players.length ? { open: true, at: !S.rank && S.hostOff ? S.hostOff + HOST_AWAY : null, rank: !!S.rank } : { open: false };
   }
   // Leave without being connected. The host closes the room; a guest frees their seat unless a game is running.
   quit(token) {
@@ -243,7 +245,7 @@ export class Room extends DurableObject {
     } else {
       this.s ||= this.fresh(code, game);
       this.ctx.acceptWebSocket(server);
-      this.attach(server, { code, game: this.s.game });
+      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1' });
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -355,6 +357,8 @@ export class Room extends DurableObject {
     if (m.t === 'join') {
       let p = m.token && S.players.find((x) => x.token === m.token);
       if (S.rank && (!p || p.left || p.free)) return this.dismiss(ws, 4001, 'no seat', { t: 'gone', msg: p ? say('Bạn đã rời trận này.') : say('Đây là phòng đấu rank, chỉ người được ghép mới vào được.'), rank: S.game });
+      // A new face needs an account; whoever has a seat keeps it.
+      if (!p && !ws.deserializeAttachment()?.member) return this.dismiss(ws, 4001, 'sign in', { t: 'gone', login: true, msg: say('Hãy đăng nhập để chơi với người khác. Chưa đăng nhập thì chơi với máy được.') });
       if (S.rank) Object.assign(p, { in: true, off: null });
       else if (!p) {
         if (S.g) return err(say('Ván đang diễn ra, chờ ván sau nhé.'));

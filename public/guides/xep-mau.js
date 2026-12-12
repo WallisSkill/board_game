@@ -1,4 +1,4 @@
-// "Hướng dẫn chơi" for UNO. Every rule here mirrors src/games/colors.js (and colors-decks.js);
+// "Hướng dẫn chơi" for UNO. Every rule here mirrors public/games/colors.js (and colors-decks.js);
 // change both together. Rendered by the shared guide viewer.
 export default {
   title: 'UNO',

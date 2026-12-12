@@ -28,16 +28,44 @@ export default {
   // Signing in
   'Đăng nhập': 'Sign in',
   'Đăng xuất': 'Sign out',
-  'Đăng nhập để đấu rank': 'Sign in to play ranked',
-  'Trang chỉ lưu mã số tài khoản Google để nhận ra bạn. Email và tên thật không được lưu, người khác chỉ thấy tên bạn tự đặt.': 'We only keep the number of your Google account, to recognise you. Your e-mail address and real name are not stored; others see only the name you choose.',
   'Đang mở nút đăng nhập…': 'Loading the sign-in button…',
   'Đăng nhập thử trên máy': 'Test sign-in on this computer',
-  'Đang mở bằng Zalo hay Facebook mà Google không cho đăng nhập? Hãy mở trang này bằng Chrome hoặc Safari.': 'Opened this inside Zalo or Facebook and Google refuses? Open the page in Chrome or Safari instead.',
 
   'Chào {0}!': 'Hello {0}!',
   'Không tải được nút của Google. Kiểm tra mạng hoặc trình chặn quảng cáo rồi thử lại.': 'The Google button could not be loaded. Check your connection or ad blocker and try again.',
   'Google không xác nhận được lần đăng nhập này. Hãy thử lại.': 'Google could not confirm this sign-in. Please try again.',
   'Hãy đăng nhập trước.': 'Please sign in first.',
+
+  // Against the bots, and what an account is for
+  'Chơi với máy': 'Play against bots',
+  '{0} · chơi với máy': '{0} · against bots',
+  '{0} · phòng {1}': '{0} · room {1}',
+  'Vào bàn ngay với máy, không cần đăng nhập.': 'Sit down with the bots right away, no account needed.',
+  'Muốn lập phòng hoặc vào phòng bạn bè thì đăng nhập trước.': 'To open a room or join your friends, sign in first.',
+  'Ma Sói không có máy chơi cùng. Đăng nhập để lập phòng hoặc vào phòng bạn bè.': 'Werewolf has no bots. Sign in to open a room or join your friends.',
+  'Hãy đăng nhập để chơi với người khác. Chưa đăng nhập thì chơi với máy được.': 'Sign in to play with other people. Without an account you can play against bots.',
+  'Đăng nhập và vào phòng': 'Sign in and join',
+  'Đổi luật chơi': 'Change the rules',
+  'Đang chia bài…': 'Dealing…',
+
+  // With a password
+  'Lần đầu phải đăng nhập bằng Google. Trang không lưu tên thật hay địa chỉ email, chỉ lưu mã nhận ra tài khoản. Người khác chỉ thấy tên bạn tự đặt.': 'The first time, you have to sign in with Google. We do not store your real name or e-mail address, only a code that recognises your account. Others see only the name you choose.',
+  'Google bị chặn, ví dụ khi mở trong Zalo hay Facebook? Đã đặt mật khẩu trong Hồ sơ thì đăng nhập ở đây.': 'Is Google blocked, for example inside Zalo or Facebook? If you have set a password in your profile, sign in here.',
+  'Mật khẩu': 'Password',
+  'Đăng nhập bằng mật khẩu': 'Sign in with a password',
+  'Đặt mật khẩu': 'Set a password',
+  'Đổi mật khẩu': 'Change password',
+  'Dùng Gmail của bạn và mật khẩu này để đăng nhập khi nút Google bị chặn.': 'Use your Gmail address and this password to sign in where the Google button is blocked.',
+  'Mật khẩu cũ': 'Old password',
+  'Mật khẩu mới, ít nhất {0} ký tự': 'New password, at least {0} characters',
+  'Nhập lại mật khẩu mới': 'New password again',
+  'Mật khẩu cần ít nhất {0} ký tự.': 'The password needs at least {0} characters.',
+  'Hai lần nhập mật khẩu mới chưa giống nhau.': 'The two new passwords are not the same.',
+  'Đã lưu mật khẩu.': 'Password saved.',
+  'Mật khẩu cũ chưa đúng.': 'The old password is not right.',
+  'Hãy đăng nhập lại bằng Google một lần rồi đặt mật khẩu.': 'Please sign in with Google once more, then set a password.',
+  'Sai Gmail hoặc mật khẩu. Lần đầu thì phải đăng nhập bằng Google rồi đặt mật khẩu trong Hồ sơ.': 'Wrong address or password. The first time, sign in with Google and then set a password in your profile.',
+  'Thử sai nhiều lần quá. Chờ 15 phút, hoặc đăng nhập bằng Google.': 'Too many wrong tries. Wait 15 minutes, or sign in with Google.',
 
   // The queue
   'Đang tìm trận {0}': 'Looking for {0}',
