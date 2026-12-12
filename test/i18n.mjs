@@ -10,8 +10,7 @@ import { tr, localize, setLang, addTexts, missing, tableKeys, isMsg, m, join, t 
 import EN, { PARTS } from '../public/lang/en.js';
 
 const ROOT = new URL('../', import.meta.url);
-const OWN_NAMES = /Ma Sói|Xếp Màu|Bụi Đỏ/g; // the games keep their names
-const vietnamese = (s) => VI.test(String(s).replace(OWN_NAMES, ''));
+const vietnamese = (s) => VI.test(String(s));
 let bad = 0;
 const fail = (...a) => (bad++, console.log('  FAIL', ...a));
 
@@ -22,7 +21,8 @@ const used = new Set(), words = (k) => /\p{L}/u.test(k.replace(/\{\d+\}/g, ''));
 const source = (f) => readFileSync(new URL(f, ROOT), 'utf8');
 for (const f of files) {
   const { keys, bare } = scan(source(f), (x) => x in EN);
-  const gameLine = (b) => f === 'public/app.js' && b.text in EN && source(f).split('\n')[b.line - 1].includes("sub: '"); // GAMES goes through loc() as a whole
+  const gameLine = (b) => f === 'public/app.js' && b.text in EN && source(f).split('\n')[b.line - 1].includes("sub: '") // GAMES goes through loc() as a whole
+    || source(f).split('\n')[b.line - 1].startsWith('export const title'); // a module's own name, never sent to a player
   for (const b of bare) if ((vietnamese(b.text) || b.text in EN) && !gameLine(b) && !(f === 'public/lang-switch.js' && b.text === 'Tiếng Việt')) fail(`${f}:${b.line} is not wrapped for translation: ${b.text.slice(0, 90)}`);
   for (const k of keys) {
     if (!words(k.key) || (!VI.test(k.key) && !(k.key in EN))) continue; // codes such as m(x === 'law' ? …)
@@ -64,7 +64,7 @@ for (const f of readdirSync(new URL('public/guides/', ROOT)).filter((x) => x.end
   setLang('vi');
   a.forEach((s, i) => s !== b[i] && fail(`guide ${f}: section differs (id:${TAGS.join('/')}): ${s} and ${b[i]}`));
   setLang('en'); // sections that show role names are built when read
-  for (const s of en.sections) if (vietnamese(s.h + s.html)) fail(`guide en/${f}#${s.id} still has Vietnamese: ${(s.h + s.html).replace(OWN_NAMES, '').match(/.{0,30}[À-ÖØ-öø-ỹ].{0,30}/)?.[0]}`);
+  for (const s of en.sections) if (vietnamese(s.h + s.html)) fail(`guide en/${f}#${s.id} still has Vietnamese: ${(s.h + s.html).match(/.{0,30}[À-ÖØ-öø-ỹ].{0,30}/)?.[0]}`);
 }
 
 setLang('vi');

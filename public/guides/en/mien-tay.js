@@ -15,12 +15,12 @@ ${seats.map(([d, x, y, n]) => `<circle cx="${x}" cy="${y}" r="9" fill="${n ? '#3
 const ul = (items) => `<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 
 export default {
-  title: 'Bụi Đỏ',
+  title: 'Red Dust',
   sections: [
     {
       id: 'muc-tieu',
       h: 'The aim and the roles',
-      html: `<p>Bụi Đỏ is a gunfight in the old West with hidden roles, for 3 to 8 players. Everyone gets a secret role; only the <b>Marshal</b> is known to all. When a player goes down, their role is turned up.</p>
+      html: `<p>Red Dust is a gunfight in the old West with hidden roles, for 3 to 8 players. Everyone gets a secret role; only the <b>Marshal</b> is known to all. When a player goes down, their role is turned up.</p>
 ${ul([
   '<b>Marshal</b>: known to everyone, has 1 extra health and goes first. Wins with the law when every Bandit and every Turncoat is gone.',
   '<b>Ranger</b>: protects the Marshal and wins with the law (even if the Ranger is already down).',

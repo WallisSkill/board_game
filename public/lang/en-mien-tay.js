@@ -121,7 +121,7 @@ export default {
   'Bị bắn thì Lăn né, sắp gục thì uống Vại bia. Song sắt, Thuốc nổ, Thùng nước được quyết bằng rút kiểm tra.': 'Shot at? Dive Aside. Going down? Drink a Mug of Ale. Iron Bars, the Powder Keg and the Water Barrel are settled by luck checks.',
 
   // Table
-  'Bụi Đỏ · phòng {0}': 'Bụi Đỏ · room {0}',
+  'Bụi Đỏ · phòng {0}': 'Red Dust · room {0}',
   'Còn {0}/{1} tay súng': '{0}/{1} still standing',
   '{0} {1}##vai': '{0} {1}s', // "2 Bandits" in the lobby
   'Vai ẩn': 'Hidden role',

@@ -99,7 +99,7 @@ const roleList = ['villager', ...PICKABLE];
 const bySide = (s) => roleList.filter((r) => ROLES[r].side === s).map(roleEntry).join('');
 
 export default {
-  title: 'Ma Sói',
+  title: 'Werewolf',
   sections: [
     {
       id: 'muc-tieu',

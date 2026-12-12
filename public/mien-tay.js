@@ -19,7 +19,7 @@ export function init(ctx) {
   }
 }
 
-export const meta = loc({ n: 'Bụi Đỏ', cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' }, ['sub']);
+export const meta = loc({ n: 'Bụi Đỏ', cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' }, ['n', 'sub']);
 
 const PACKS = loc([
   { k: 'events', n: 'Gió Cát', d: 'Bộ sự kiện: từ vòng 2, mỗi vòng lật một thẻ đổi luật (bão cát, trăng máu, ngày nghỉ…). Thẻ cuối Hoàng hôn đỏ giữ tới hết ván.' },

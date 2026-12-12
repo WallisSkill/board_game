@@ -1,8 +1,11 @@
 // Header, home, landing, lobby, connection, guide window and the server's room messages.
 export default {
   'Bàn chơi': 'Game Table',
+  'Ma Sói': 'Werewolf',
+  'Xếp Màu': 'Colour Stack',
+  'Bụi Đỏ': 'Red Dust',
   'Ngôn ngữ': 'Language',
-  'Board game online cùng bạn bè: Ma Sói, Xếp Màu, Bụi Đỏ. Mỗi người một điện thoại, nhập mã phòng là chơi.': 'Board games online with friends: Ma Sói, Xếp Màu, Bụi Đỏ. One phone each, one room code, and you are playing.',
+  'Board game online cùng bạn bè: Ma Sói, Xếp Màu, Bụi Đỏ. Mỗi người một điện thoại, nhập mã phòng là chơi.': 'Board games online with friends: Werewolf, Colour Stack, Red Dust. One phone each, one room code, and you are playing.',
   'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy': 'Match colours or numbers, pile on draws, turn play around, change the colour · play with friends and bots',
   '4–24 người · mỗi người một điện thoại · server làm quản trò': '4–24 players · hidden roles in a village with werewolves · one phone each, the server runs the game',
   'Chơi': 'Play',

@@ -28,7 +28,7 @@ const GAMES = {
   'xep-mau': { n: 'Xếp Màu', cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' },
   'mien-tay': MT.meta,
 };
-for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['sub']); // Bụi Đỏ's meta comes ready from its own file
+for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['n', 'sub']); // Bụi Đỏ's meta comes ready from its own file
 
 const S = { route: 'home', game: null, code: null, name: store.get('name', ''), ws: null, net: 'off', retry: 0, room: null, raw: null, view: null, me: null, skew: 0, gone: null, ui: {}, create: null };
 

@@ -1,6 +1,6 @@
 // English guide for Xếp Màu: the same sections as ../xep-mau.js. Change both together (test/i18n.mjs compares them).
 export default {
-  title: 'Xếp Màu',
+  title: 'Colour Stack',
   sections: [
     {
       id: 'muc-tieu',
