@@ -3,7 +3,7 @@
 // never cuts them off. While a card is in flight the rendered page is "held" one step behind (old top
 // card on the pile, old count on a chip, freshly drawn cards hidden) and caught up when the card lands.
 import { cardHTML } from './art.js';
-import { nightCls } from './cm-cards.js';
+import { nightCls, CN } from './cm-cards.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const $app = document.getElementById('app');
@@ -14,7 +14,9 @@ let gen = 0; // bumped on reset so stale timers do nothing
 let latest = null; // the view currently rendered
 let queueEnd = 0;
 let playsPending = 0;
-const hold = { top: null, counts: {}, drawsLeft: {}, hide: new Set(), over: 0 };
+// moves: opponents waiting for a swapped/passed hand; out: players whose knock-out has not been shown yet.
+const noHolds = () => ({ top: null, counts: {}, drawsLeft: {}, hide: new Set(), over: 0, moves: {}, out: new Set() });
+const hold = noHolds();
 
 /* ---------- Public API ---------- */
 export function cardFxReset() {
@@ -27,7 +29,8 @@ function clearHolds() {
   gen++;
   queueEnd = 0;
   playsPending = 0;
-  Object.assign(hold, { top: null, counts: {}, drawsLeft: {}, hide: new Set(), over: 0 });
+  Object.assign(hold, noHolds());
+  document.querySelectorAll('.fx-snap').forEach((el) => el.remove());
   document.body.classList.remove('fx-hold-over');
   layer().replaceChildren();
   glowLayer().replaceChildren();
@@ -43,6 +46,7 @@ export function cardFx(prev, next) {
     lastSeq = 0;
     return null;
   }
+  preload(next);
   const maxSeq = next.fx.reduce((m, e) => Math.max(m, e.seq), 0);
   if (!primed) {
     primed = true;
@@ -61,28 +65,59 @@ export function cardFx(prev, next) {
   const prevHand = new Set((prev?.hand || []).map((c) => c.id));
   const newIds = next.hand.filter((c) => !prevHand.has(c.id)).map((c) => c.id);
   const plan = [];
-  let under = prev?.top || null;
+  const flips = evs.some((e) => e.k === 'flip');
+  // Events that change the whole table keep a copy of the old table on screen until they run.
+  const bigEv = evs.find((e) => e.k === 'flip' || e.k === 'swap' || e.k === 'pass');
+  const snap = bigEv && prev ? snapshot(prev, evs.find((e) => e.k === 'play' && e.who === me)?.card.id) : null;
+  const newHand = evs.some((e) => (e.k === 'swap' && (e.who === me || e.with === me)) || (e.k === 'pass' && !prev?.ps[me]?.out));
+  const cur = (prev?.ps || next.ps).map((p) => p.n); // hand sizes as the events go by
+  let under = prev?.top ? { ...prev.top, side: prev.side } : null;
   for (const e of evs) {
     const x = { ...e };
+    if (e === bigEv) x.snap = snap;
     if (e.k === 'play') {
       if (e.who === me) x.from = handCardRect(prev, e.card.id); // measured now, before the card leaves the hand
+      x.card = { ...e.card, side: flips ? prev?.side : next.side };
       x.under = under;
-      under = e.card;
+      under = x.card;
       x.col = next.color;
+      x.more = evs.some((f) => MODE_EVENTS.includes(f.k));
+      cur[e.who]--;
       if (!playsPending++ && x.under) hold.top = x.under;
     } else if (e.k === 'draw' || e.k === 'deal') {
       const targets = e.k === 'deal' ? next.ps.map((p, i) => [i, p.n]) : [[e.who, e.n]];
       x.mine = [];
       for (const [who, n] of targets) {
         if (who === me) {
-          const ids = e.k === 'deal' ? next.hand.map((c) => c.id) : newIds.splice(0, n);
+          const ids = e.k === 'deal' ? next.hand.map((c) => c.id) : newHand ? [] : newIds.splice(0, n);
           ids.forEach((id) => hold.hide.add(id));
           x.mine = ids;
         } else {
-          if (hold.counts[who] == null) hold.counts[who] = Math.max(0, next.ps[who].n - n);
+          if (hold.counts[who] == null) hold.counts[who] = e.k === 'deal' ? 0 : cur[who];
           hold.drawsLeft[who] = (hold.drawsLeft[who] || 0) + n;
         }
+        if (e.k === 'draw') cur[who] += n;
       }
+    } else if (e.k === 'swap' || e.k === 'pass') {
+      const seats = next.ps.map((p, i) => i).filter((i) => !prev?.ps[i]?.out);
+      x.sizes = [...cur];
+      x.routes = e.k === 'swap' ? [[e.who, e.with], [e.with, e.who]] : seats.map((s, i) => [s, seats[(i + (e.dir < 0 ? -1 : 1) + seats.length) % seats.length]]);
+      x.old = prev && newHand ? prev.hand.map((c) => ({ card: { ...c, side: prev.side }, at: handCardRect(prev, c.id) })).filter((o) => o.at && !evs.some((f) => f.k === 'play' && f.card.id === o.card.id)) : [];
+      x.mine = newHand ? next.hand.map((c) => c.id) : [];
+      x.mine.forEach((id) => hold.hide.add(id));
+      for (const [from, to] of x.routes) {
+        cur[to] = x.sizes[from];
+        if (to === me) continue;
+        hold.counts[to] ??= x.sizes[to];
+        hold.moves[to] = (hold.moves[to] || 0) + 1;
+      }
+    } else if (e.k === 'dump') {
+      if (e.who === me) x.src = e.cards.map((c) => handCardRect(prev, c.id));
+      cur[e.who] -= e.n;
+    } else if (e.k === 'out') {
+      hold.out.add(e.who);
+      if (e.who !== me) hold.counts[e.who] ??= cur[e.who];
+      cur[e.who] = 0;
     } else if (e.k === 'win') {
       hold.over++;
       document.body.classList.add('fx-hold-over');
@@ -93,17 +128,51 @@ export function cardFx(prev, next) {
     applyHolds();
     const now = performance.now();
     let t = Math.max(now, queueEnd);
-    if (t - now > 2500) t = now; // too far behind: catch up rather than lag the table
+    if (t - now > 1600) t = now; // too far behind: catch up rather than lag the table
     for (const x of plan) {
       const step = DUR[x.k]?.(x, next) ?? 0;
-      later(t - now, g, () => RUN[x.k]?.(x, next, g));
+      // Your own dumped cards are picked up at once and wait in place for their turn to fly.
+      const wait = x.src ? t - now : 0;
+      later(t - now - wait, g, () => RUN[x.k]?.(x, next, g, wait));
       t += step;
     }
     queueEnd = t;
   };
 }
 
+/* ---------- Pictures ---------- */
+// Fetch the painted effects when a game starts: they are short, so loading on first use would miss them.
+const asked = new Set();
+function preload(v) {
+  const keys = ['burst', 'puff', 'crack', 'clash', 'ring_r', 'ring_y', 'ring_g', 'ring_b'];
+  if (v.o?.flip) keys.push('flip', 'skipAll', 'roulette-dk');
+  if (v.o?.nomercy) keys.push('swap', 'pass', 'dump', 'skipAll', 'roulette', 'splash', 'out');
+  for (const k of keys) {
+    if (asked.has(k) || reduced.matches) continue;
+    const url = getComputedStyle(document.documentElement).getPropertyValue('--art-fx_' + k).match(/url\(["']?(.+?)["']?\)/)?.[1];
+    if (!url) continue;
+    asked.add(k);
+    new Image().src = url;
+  }
+}
+
 /* ---------- Holding the page one step behind ---------- */
+// A still copy of the table, shown above the freshly rendered one until a flip, swap or pass plays.
+function snapshot(view, playedId) {
+  const sec = $app.querySelector('.cm.playing');
+  if (!sec) return null;
+  const r = sec.getBoundingClientRect(), el = sec.cloneNode(true), wrap = document.createElement('div');
+  el.querySelectorAll('.shade').forEach((d) => d.remove());
+  const i = playedId == null ? -1 : view.hand.findIndex((c) => c.id === playedId);
+  if (i >= 0) el.querySelector(`.hand .card[data-i="${i}"]`)?.style.setProperty('visibility', 'hidden');
+  Object.assign(el.style, { position: 'absolute', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  wrap.className = 'fx-snap';
+  wrap.inert = true;
+  wrap.setAttribute('aria-hidden', 'true');
+  wrap.append(el);
+  document.body.append(wrap);
+  return wrap;
+}
 new MutationObserver(() => applyHolds()).observe($app, { childList: true });
 
 function applyHolds() {
@@ -112,7 +181,7 @@ function applyHolds() {
   if (nowCard) {
     const want = hold.top || (nowCard.dataset.fxId ? latest.top : null);
     if (want && nowCard.dataset.fxId !== String(want.id)) {
-      nowCard.outerHTML = cardHTML(want, `tabindex="-1" aria-disabled="true" data-fx-id="${want.id}"`, 'lg' + nightCls(want, latest.side));
+      nowCard.outerHTML = cardHTML(want, `tabindex="-1" aria-disabled="true" data-fx-id="${want.id}"`, 'lg' + nightCls(want, want.side ?? latest.side));
     }
   }
   latest.ps.forEach((p, i) => setCount(i, hold.counts[i] ?? p.n));
@@ -125,8 +194,9 @@ function applyHolds() {
 function setCount(i, n) {
   const opp = $app.querySelector(`.opp[data-p="${i}"]`);
   if (!opp) return;
-  const cnt = opp.querySelector('.cnt'), fan = opp.querySelector('.fan');
-  if (cnt) cnt.textContent = cnt.textContent.replace(/^\d+/, n);
+  const cnt = opp.querySelector('.cnt'), fan = opp.querySelector('.fan'), falling = hold.out.has(i);
+  opp.classList.toggle('fx-hold-out', falling);
+  if (cnt) cnt.textContent = latest.ps[i].out ? (falling ? `${n} lá` : '') : cnt.textContent.replace(/^\d+/, n);
   if (fan && fan.children.length !== Math.min(n, 9)) fan.innerHTML = '<i></i>'.repeat(Math.min(n, 9));
 }
 
@@ -156,8 +226,18 @@ function seatBox(who) {
     const h = box($app.querySelector('.hand'));
     return h ? { x: h.x, y: h.y + h.h * 0.1, w: 90, h: 135 } : { x: innerWidth / 2, y: innerHeight - 70, w: 90, h: 135 };
   }
-  return box($app.querySelector(`.opp[data-p="${who}"] .fan`)) || box($app.querySelector(`.opp[data-p="${who}"]`)) || { x: innerWidth / 2, y: 120, w: 40, h: 30 };
+  return box($app.querySelector(`.opp[data-p="${who}"] :is(.fan, .backs)`)) || box($app.querySelector(`.opp[data-p="${who}"]`)) || { x: innerWidth / 2, y: 120, w: 40, h: 30 };
 }
+// Where a small card heading for this player ends up.
+function seatSpot(who) {
+  const s = seatBox(who);
+  return who === latest?.me ? s : { x: s.x, y: s.y, w: Math.min(28, Math.max(18, s.h * 0.8)), r: 8 };
+}
+const above = (who) => {
+  const s = seatBox(who);
+  return { x: s.x, y: s.y - (who === latest?.me ? s.h * 0.55 : 26) };
+};
+const nameOf = (v, i) => (i === v.me ? 'Bạn' : v.ps[i]?.name || '');
 const chipBox = (who) => (who === latest?.me ? null : box($app.querySelector(`.opp[data-p="${who}"]`)));
 function handCardRect(view, id) {
   const i = view?.hand?.findIndex((c) => c.id === id);
@@ -197,7 +277,7 @@ function fly(el, from, to, { dur = 520, delay = 0, spin = 0, lift = 60, bounce =
 
 function faceEl(c) {
   const t = document.createElement('template');
-  t.innerHTML = cardHTML(c, 'tabindex="-1"', 'lg fx-card' + nightCls(c, latest?.side));
+  t.innerHTML = cardHTML(c, 'tabindex="-1"', 'lg fx-card' + nightCls(c, c.side ?? latest?.side));
   return t.content.firstElementChild;
 }
 function backEl() {
@@ -229,14 +309,23 @@ function art(key, at, size, dur = 900) {
 }
 
 /* ---------- Events ---------- */
+const MODE_EVENTS = ['flip', 'swap', 'pass', 'dump', 'skipAll', 'roulette', 'out'];
+const drawGap = (x) => Math.min(150, 1000 / Math.max(1, Math.min(x.n || 1, 12)));
 const DUR = {
   deal: (x, v) => dealCount(v) * dealGap(v) + 500,
-  play: () => 470,
-  draw: (x) => Math.min(x.n || 1, 12) * 150 + 280,
+  play: (x) => (x.more ? 620 : 470),
+  draw: (x) => Math.min(x.n || 1, 12) * drawGap(x) + 280,
   call: () => 150,
   caught: () => 650,
   challenge: () => 1500,
   win: () => 0,
+  flip: () => 900,
+  swap: () => 1000,
+  pass: () => 1050,
+  dump: (x) => Math.min(x.n, 10) * 60 + 420,
+  skipAll: () => 600,
+  roulette: () => 1050,
+  out: () => 700,
 };
 const dealCount = (v) => v.ps.reduce((a, p) => a + p.n, 0);
 const dealGap = (v) => Math.min(60, 1600 / Math.max(1, dealCount(v)));
@@ -270,15 +359,20 @@ const RUN = {
       } else hold.top = x.card;
       applyHolds();
       el.remove();
+      document.querySelectorAll('.fx-snap .now .card').forEach((c) => (c.outerHTML = cardHTML(x.card, '', 'lg' + nightCls(x.card, x.card.side))));
       landPuff(P);
+      if (x.card.v === '+6' || x.card.v === '+10') {
+        art('splash', P, Math.min(innerWidth, 460), 1000);
+        pop('fx-bang', x.card.v + '!', P, { dur: 1000 });
+      }
       if (x.card.c === 'w') ring(x.col);
     });
   },
   draw(x, v, g) {
-    const D = deckBox(), n = Math.min(x.n || 1, 12), mine = [...x.mine];
-    for (let k = 0; k < n; k++) sendBack(D, x.who, x.who === v.me ? mine.shift() : null, k * 150, g, 440);
+    const D = deckBox(), n = Math.min(x.n || 1, 12), gap = drawGap(x), mine = [...x.mine];
+    for (let k = 0; k < n; k++) sendBack(D, x.who, x.who === v.me ? mine.shift() : null, k * gap, g, 440);
     // Cards beyond the visual cap still count.
-    for (let k = n; k < (x.n || 0); k++) later(n * 150 + 440, g, () => landOne(x.who, x.who === v.me ? mine.shift() : null));
+    for (let k = n; k < (x.n || 0); k++) later(n * gap + 440, g, () => landOne(x.who, x.who === v.me ? mine.shift() : null));
   },
   call(x) {
     const s = seatBox(x.who);
@@ -321,8 +415,8 @@ const RUN = {
     }, 850);
   },
   win(x, v) {
-    const s = seatBox(x.who);
-    pop('fx-bubble big', x.who === v.me ? 'Bạn hết bài!' : 'Hết bài!', { x: s.x, y: s.y - (x.who === v.me ? s.h * 0.55 : 26) }, { dur: 2200 });
+    const s = seatBox(x.who), what = v.ps[x.who].n ? 'chiến thắng!' : 'hết bài!'; // last one standing still holds cards
+    pop('fx-bubble big', x.who === v.me ? `Bạn ${what}` : what[0].toUpperCase() + what.slice(1), { x: s.x, y: s.y - (x.who === v.me ? s.h * 0.55 : 26) }, { dur: 2200 });
     art('burst', { x: s.x, y: s.y - (x.who === v.me ? s.h * 0.4 : 0) }, Math.min(innerWidth, 520), 2000);
     confetti();
     setTimeout(() => {
@@ -332,18 +426,124 @@ const RUN = {
       }
     }, 1200);
   },
+
+  // "Hai mặt" and "Không khoan nhượng".
+  flip(x) {
+    const P = pileBox(), night = x.side === 'D';
+    // The old side is sucked into the flip card, uncovering the other side.
+    const shut = x.snap?.animate(
+      [{ clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${P.x}px ${P.y}px)` }, { clipPath: `circle(0px at ${P.x}px ${P.y}px)` }],
+      { duration: 750, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' },
+    );
+    if (shut) setTimeout(() => x.snap.remove(), 750);
+    art('flip', P, Math.min(innerWidth, 600), 1300);
+    pop('fx-banner' + (night ? ' night' : ' sun'), night ? 'Mặt Đêm' : 'Mặt Ngày', { x: innerWidth / 2, y: P.y }, { dur: 1500, sub: 'Mọi lá bài lật sang mặt kia' });
+    $app.querySelectorAll('.hand .card, .backs .mini, .deck .dface').forEach((el, k) => {
+      el.animate([{ scale: '0 1' }, { scale: '1 1' }], { duration: 320, delay: 120 + (k % 24) * 22, easing: 'ease-out', fill: 'backwards' });
+    });
+  },
+  swap(x, v, g) {
+    const P = pileBox();
+    x.snap?.remove();
+    art('swap', P, Math.min(innerWidth, 480), 1200);
+    pop('fx-banner', 'Đổi bài!', { x: innerWidth / 2, y: P.y }, { dur: 1350, sub: `${nameOf(v, x.who)} ⇄ ${nameOf(v, x.with)}` });
+    moveHands(x, g);
+  },
+  pass(x, v, g) {
+    const P = pileBox();
+    x.snap?.remove();
+    const el = art('pass', P, Math.min(innerWidth, 520), 1300);
+    if (x.dir < 0) el.style.scale = '-1 1'; // the painted swirl turns the other way
+    pop('fx-banner', 'Chuyền bài!', { x: innerWidth / 2, y: P.y }, { dur: 1400, sub: 'Mỗi người đưa cả tay bài cho người kế tiếp' });
+    moveHands(x, g);
+  },
+  dump(x, v, g, wait = 0) {
+    const n = Math.min(x.n, 10), P = pileBox(), seat = { ...seatBox(x.who), r: -20 };
+    x.cards.slice(0, n).forEach((c, k) => {
+      const el = faceEl(c), at = x.src?.[k];
+      const to = { x: P.x + (Math.random() - 0.5) * 30, y: P.y + (Math.random() - 0.5) * 30, w: P.w, r: (Math.random() - 0.5) * 50 };
+      const t = fly(el, at || seat, to, { dur: 420, delay: wait + k * 60, spin: 40, lift: at ? 60 : 10, bounce: false, fadeEnd: true });
+      later(t, g, () => el.remove());
+    });
+    later(wait, g, () => {
+      pop('fx-bubble', `Xả ${x.n} lá ${CN[x.col] || ''}!`, above(x.who));
+      art('dump', P, Math.min(innerWidth, 420), 1000);
+    });
+  },
+  skipAll(x, v) {
+    const P = pileBox();
+    art('skipAll', P, Math.min(innerWidth, 420), 1100);
+    pop('fx-bang', 'Cấm cả bàn!', P, { dur: 1100 });
+    v.ps.forEach((p, i) => {
+      if (i !== x.who && !p.out) pop('fx-ban', '⊘', chipBox(i) || seatBox(i), { dur: 1000 });
+    });
+  },
+  roulette(x, v) {
+    const P = pileBox(), cols = v.cols || 'rygb', i = Math.max(0, cols.indexOf(x.col)), d = Math.max(P.w, P.h) * 1.15;
+    art(v.side === 'D' ? 'roulette-dk' : 'roulette', P, d * 2.4, 1600);
+    // The wheel stops with the chosen colour under the pointer.
+    const w = document.createElement('div');
+    w.className = 'fx-wheel';
+    w.innerHTML = '<i></i>';
+    Object.assign(w.style, { left: P.x + 'px', top: P.y + 'px', width: d + 'px', height: d + 'px' });
+    w.firstChild.style.background = `conic-gradient(${[...cols].map((c, k) => `var(--${c}) ${k * 25}% ${k * 25 + 25}%`).join(',')})`;
+    layer().append(w);
+    w.firstChild.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${1440 - (i * 90 + 45)}deg)` }], { duration: 1100, easing: 'cubic-bezier(.15,.6,.2,1)', fill: 'both' });
+    setTimeout(() => w.remove(), 1600);
+    setTimeout(() => pop('fx-bubble bad', `Rút tới màu ${CN[x.col] || ''}!`, above(x.who), { dur: 1600 }), 500);
+  },
+  out(x, v, g) {
+    const D = deckBox(), me = x.who === v.me, from = { ...seatSpot(x.who), r: 0 }, c = chipBox(x.who);
+    hold.out.delete(x.who);
+    delete hold.counts[x.who];
+    delete hold.drawsLeft[x.who];
+    applyHolds();
+    art('out', c || { x: innerWidth / 2, y: pileBox().y }, me ? Math.min(innerWidth, 520) : 240, 1300);
+    if (me) {
+      const f = document.createElement('div');
+      f.className = 'fx-vignette';
+      layer().append(f);
+      setTimeout(() => f.remove(), 900);
+      pop('fx-banner', 'Bạn bị loại!', { x: innerWidth / 2, y: pileBox().y }, { dur: 1700, sub: `Ôm tới ${x.n} lá` });
+    } else pop('fx-bubble bad', `Ôm ${x.n} lá, bị loại!`, above(x.who), { dur: 1900 });
+    for (let k = 0; k < Math.min(x.n, 10); k++) {
+      const el = backEl();
+      later(fly(el, from, { x: D.x, y: D.y, w: D.w, r: 0 }, { dur: 460, delay: 250 + k * 45, spin: 30, lift: 20, bounce: false, fadeEnd: true }), g, () => el.remove());
+    }
+  },
 };
+
+// Whole hands change seats (7 and 0 in "Không khoan nhượng"): x.routes is [[from, to], ...].
+function moveHands(x, g) {
+  const me = latest.me;
+  for (const [from, to] of x.routes) {
+    const a = { ...seatSpot(from), r: 0 }, b = seatSpot(to);
+    let end = 0;
+    const go = (el, p, q, k, n, done) => {
+      const t = fly(el, p, q, { dur: 640, delay: 150 + k * Math.min(45, 360 / n), spin: 15, lift: 50, bounce: false, fadeEnd: to !== me });
+      end = Math.max(end, t);
+      later(t, g, () => (el.remove(), done?.()));
+    };
+    if (from === me) x.old.forEach((o, k) => go(faceEl(o.card), o.at, b, k, x.old.length));
+    else if (to === me) x.mine.forEach((id, k) => go(backEl(), a, handSlot(id) || b, k, x.mine.length, () => landOne(me, id)));
+    else for (let k = 0, n = Math.min(x.sizes[from], 7); k < n; k++) go(backEl(), a, b, k, n);
+    if (to !== me)
+      later(end, g, () => {
+        if (--hold.moves[to] > 0) return;
+        delete hold.moves[to];
+        if (!hold.out.has(to)) delete hold.counts[to];
+        applyHolds();
+        bumpCount(to);
+      });
+  }
+}
 
 function sendBack(D, who, id, delay, g, dur) {
   const el = backEl();
   let to;
   const slot = id != null ? handSlot(id) : null;
   if (slot) to = slot;
-  else if (who === latest.me) to = seatBox(who);
-  else {
-    const s = seatBox(who);
-    to = { x: s.x, y: s.y, w: Math.max(18, s.h * 0.8), r: 8 };
-  }
+  else to = seatSpot(who);
   fly(el, { x: D.x, y: D.y, w: D.w, r: 0 }, to, { dur, delay, spin: who === latest.me ? 0 : 20, lift: 20, bounce: false, fadeEnd: who !== latest.me });
   later(dur + delay, g, () => {
     el.remove();
@@ -361,14 +561,17 @@ function landOne(who, id) {
   }
   if (hold.counts[who] != null) {
     hold.counts[who]++;
-    if (--hold.drawsLeft[who] <= 0 || hold.counts[who] >= latest.ps[who].n) {
-      delete hold.counts[who];
+    const waiting = hold.moves[who] || hold.out.has(who); // the count still has to change again
+    if (--hold.drawsLeft[who] <= 0 || (!waiting && hold.counts[who] >= latest.ps[who].n)) {
+      if (!waiting) delete hold.counts[who];
       delete hold.drawsLeft[who];
     }
     applyHolds();
-    $app.querySelector(`.opp[data-p="${who}"] .cnt`)?.animate([{ transform: 'scale(1.35)', color: 'var(--moon)' }, { transform: 'none' }], { duration: 260 });
+    bumpCount(who);
   }
 }
+const bumpCount = (who) =>
+  $app.querySelector(`.opp[data-p="${who}"] .cnt`)?.animate([{ transform: 'scale(1.35)', color: 'var(--moon)' }, { transform: 'none' }], { duration: 260 });
 
 function landPuff(P) {
   const el = document.createElement('div');
