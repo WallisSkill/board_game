@@ -42,12 +42,6 @@
   .rolecard h2{font-size:22px;margin:0 0 4px}.rolecard p{font-size:14.5px;line-height:1.4}
   .rolecard ul{margin:4px 0 0;padding-left:18px;font-size:13.5px}
   details{margin-top:8px}
-
-  /* Front page */
-  .home .dgrid{height:calc(100dvh - 96px);min-height:170px}
-  .home .door b{font-size:28px}
-  .home .hello{padding-block:12px}.home h1{font-size:26px}.home .hello p{font-size:14.5px;margin-top:4px}
-  .home .joinbox label{margin-bottom:4px}.home .joinbox :is(input,.btn){min-height:44px}
 }
 /* Ma Sói's effect scenes are drawn for tall screens: here the cards, moon and words follow the height. */
 @media (max-height:480px) and (orientation:landscape){

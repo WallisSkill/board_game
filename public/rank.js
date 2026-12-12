@@ -14,6 +14,8 @@ const isSolo = (l) => l !== gameOf(l);
 const both = (game) => ['solo-' + game, game].filter((l) => me.size[l]);
 const mode = (l) => (isSolo(l) ? t`Solo 1v1` : t`Party`);
 const named = (l) => C.GAMES[gameOf(l)].n + (me.size['solo-' + gameOf(l)] ? ' · ' + mode(l) : '');
+// The ladder a game's rank button opens on; null when ranked play is off.
+export const firstLadder = (game) => (on() && both(game)[0]) || null;
 export const isLadder = (l) => !!C.GAMES[gameOf(l)] && l !== 'solo-ma-soi';
 let history = null, admin = null;
 
@@ -230,19 +232,6 @@ function draw() {
 /* ---------- Pages ---------- */
 const lost = (d) => `<span class="rk-d ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</span>`;
 const bans = (l, game = gameOf(l)) => (me.bans[game].length ? `<p class="rk-bans"><b>${t`Đang cấm:`}</b> ${C.esc(banNames(game, me.bans[game]))}</p>` : '');
-// The right half of a game's own page.
-export function offer(game) {
-  if (!on()) return '';
-  const list = both(game), row = (l) => {
-    const r = mine(l);
-    return `<li>${list.length > 1 ? `<h4>${mode(l)}</h4>` : ''}<p>${isSolo(l) ? t`Một đấu một.` : t`Đủ ${size(l)} người thì ván bắt đầu.`}</p>
-    ${me.user ? `<p class="rk-me">${eloTag(r.elo)}<span>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</span></p>` : ''}
-    <div class="acts">${C.B('rk-find', me.user ? t`Tìm trận` : t`Đăng nhập và tìm trận`, { cls: 'btn', data: `data-g="${l}"` })}<a class="ghost rk-link" href="#rank-${l}">${t`Bảng xếp hạng`}</a></div></li>`;
-  };
-  return `<div class="panel rk-offer"><h3>${t`Đấu rank`}</h3>
-   <p>${t`Máy chủ ghép bạn với người ngang Elo, từng người một.`}${list.length > 1 ? ' ' + t`Solo và Party tính Elo riêng.` : ''}</p>
-   <ul class="rk-modes">${list.map(row).join('')}</ul>${bans(game)}</div>`;
-}
 export function rankView(game) {
   const g = C.GAMES[gameOf(game)];
   if (!me) return page(`<p class="wait">${t`Đang tải…`}</p>`);
@@ -408,7 +397,7 @@ export async function click(a, b) {
     case 'rk-find': return find(g);
     case 'rk-again': return find(g);
     case 'rk-cancel': cancel(); return C.render();
-    case 'rk-home': location.hash = ''; return;
+    case 'rk-home': location.hash = 'tro-choi'; return;
     case 'rk-leave': {
       const p = room()?.players.find((x) => x.id === C.S.me), v = C.S.view;
       const dead = v && (v.alive === false || v.ps?.[v.me]?.alive === false || v.ps?.[v.me]?.out);
