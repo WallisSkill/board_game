@@ -48,6 +48,8 @@ BASE = {'raw/wfx3/stab_cut.png': ('raw/wfx3/stab_2.png', 'cut out'),
         'raw/wfx2/gun_cut.png': ('raw/wfx2/gun_54.png', 'lower pistol cut out and mirrored'),
         'raw/wfx2/bear_sleep_cut.png': ('raw/wfx2a/bear_sleep_52.png', 'dark fur lifted'),
         'raw/wfx/smoke_poison_lift.png': ('raw/wfx/smoke_poison_21.png', 'brightened'),
+        'raw/mtcard4/bible_1b.png': ('raw/mtcard4/bible_1.png', 'bullet hole added'),
+        'raw/mtcard4/plate_4b.png': ('raw/mtcard4/plate_4.png', 'bullet holes added'),
         'raw/mtn3/snake_4b.png': ('raw/mtn3/snake_4.png', 'garbled corner mark replaced by a small spade'),
         'raw/mmo/back_made.png': ('raw/mmo/back2_1.png', 'set on a teal card with paw prints by mmguide.py cardback')}
 DEST = {'wfx': 'img/fx/{}.webp', 'xmfx': 'img/fx/{}.webp', 'xmcard': 'img/cards/{}.webp', 'xmscene': 'img/scenes/{}.webp',
@@ -77,9 +79,15 @@ def sketched(src):  # raw/mmg2/<key>_<seed>_<denoise>.png, painted over a sketch
     return {'seed': int(seed), 'ckpt': 'animagine', 'pos': f'img2img over a drawn sketch (mmguide.py), denoise {d}: {P[k][1]}, {TAIL}'}
 
 
+def sketched_ww(src):  # raw/wwg/<key>_<seed>_<denoise>.png, painted over a sketch drawn by wwguide.py
+    from wwguide import P, TAIL
+    k, seed, d = os.path.basename(src)[:-4].rsplit('_', 2)
+    return {'seed': int(seed), 'ckpt': 'sdxl', 'pos': f'img2img over a drawn sketch (wwguide.py), denoise {d}: {P[k][1]}, {TAIL}'}
+
+
 def row(dest, src):
     src, note = BASE.get(src, (src, ''))
-    j = jobs.get(src) or EXTRA.get(src) or (sketched if '/mmg2/' in src else guided)(src)
+    j = jobs.get(src) or EXTRA.get(src) or (sketched if '/mmg2/' in src else sketched_ww if '/wwg/' in src else guided)(src)
     model = 'animagine' if 'anim' in j.get('ckpt', '') else 'sdxl-base'
     return f'| `{dest}` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")}{f" (then{'' if 'mmguide' in note else ' in post.py'}: {note})" if note else ""} |'
 

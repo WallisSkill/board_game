@@ -1,5 +1,6 @@
 """Pillow touch-ups on raw pictures before packing (no new generation). Usage: python post.py"""
 from PIL import Image, ImageDraw, ImageFilter
+import math
 import numpy as np
 
 yy, xx = np.mgrid[0:1024, 0:1024]
@@ -285,7 +286,38 @@ def curse():
     im.save('raw/mtn3/snake_4b.png')
 
 
+def bullet_hole(im, x, y, r, seed, rim, deep=(12, 9, 8)):
+    """A round hole with a torn, lit rim and a few cracks."""
+    k, rnd = 4, np.random.default_rng(seed)
+    n = r * 5
+    pad = im.crop((x - n, y - n, x + n, y + n)).resize((2 * n * k, 2 * n * k), Image.LANCZOS)
+    d, c = ImageDraw.Draw(pad), n * k
+    blob = lambda q, j: [(c + q * k * rnd.uniform(1 - j, 1 + j) * math.cos(a), c + q * k * rnd.uniform(1 - j, 1 + j) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 22)[:-1]]
+    for a in rnd.uniform(0, 2 * math.pi, 7):
+        ln, px, py = r * rnd.uniform(1.8, 3.4) * k, c, c
+        for t in (.5, .75, 1):
+            b = a + rnd.uniform(-.2, .2)
+            nx, ny = c + ln * t * math.cos(b), c + ln * t * math.sin(b)
+            d.line((px, py, nx, ny), fill=deep, width=round(k * r * .13 * (1.5 - t)))
+            px, py = nx, ny
+    d.polygon(blob(r * 1.5, .16), fill=tuple(v // 2 for v in rim))
+    d.polygon(blob(r * 1.32, .12), fill=rim)
+    d.polygon(blob(r, .08), fill=deep)
+    im.paste(pad.resize((2 * n, 2 * n), Image.LANCZOS), (x - n, y - n))
+
+
+def shot_at():
+    """Bible and Iron Plate (BANG!): the bullet marks the model leaves out."""
+    im = Image.open('raw/mtcard4/bible_1.png').convert('RGB')
+    bullet_hole(im, 540, 700, 32, 3, (104, 84, 66))
+    im.save('raw/mtcard4/bible_1b.png')
+    im = Image.open('raw/mtcard4/plate_4.png').convert('RGB')
+    for x, y, r, s in ((330, 620, 27, 5), (505, 480, 24, 8), (470, 800, 29, 12)):
+        bullet_hole(im, x, y, r, s, (205, 190, 160))
+    im.save('raw/mtcard4/plate_4b.png')
+
+
 if __name__ == '__main__':
-    for f in (table_night, night_nomoon, moon, sun, shield, smoke, lift, props, more, village, curse):
+    for f in (table_night, night_nomoon, moon, sun, shield, smoke, lift, props, more, village, curse, shot_at):
         f()
         print('done', f.__name__)
