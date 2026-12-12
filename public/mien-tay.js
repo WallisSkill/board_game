@@ -43,7 +43,7 @@ export function opts(R, host) {
   const cnt = {};
   ROLESETS[Math.max(3, n)].forEach((r) => (cnt[r] = (cnt[r] || 0) + 1));
   const roles = Object.entries(cnt)
-    .map(([r, k]) => `<span class="mt-rchip" title="${ROLE[r].d}">${roleIcon(r)}${k > 1 ? k + ' ' : ''}${ROLE[r].n}</span>`)
+    .map(([r, k]) => `<span class="mt-rchip" title="${ROLE[r].d}">${roleIcon(r)}${k > 1 ? t`${k} ${ROLE[r].n}##vai` : ROLE[r].n}</span>`)
     .join('');
   const tg = ({ k: key, n: lab, d: hint }) => `<label class="chk"><input type="checkbox" id="opt-${key}" ${o[key] ? 'checked' : ''} ${dis}><span><b>${lab}</b><small class="hint" style="display:block">${hint}</small></span></label>`;
   return `<p>${t`Số ghế quanh bàn`}</p><div class="seg" role="group" aria-label="${t`Số ghế`}">${[3, 4, 5, 6, 7, 8].map((k) => `<button class="${k === o.seats ? 'on' : ''}" data-a="opt" data-k="seats" data-v="${k}" ${dis}>${k}</button>`).join('')}</div>

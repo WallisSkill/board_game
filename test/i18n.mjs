@@ -16,8 +16,8 @@ let bad = 0;
 const fail = (...a) => (bad++, console.log('  FAIL', ...a));
 
 /* ---------- 1 and 2: the sources ---------- */
-// Ma Sói joins once its new roles are in: its files are listed here until then.
-const LATER = ['public/ws-roles.js', 'public/ws-ui.js', 'public/fx-werewolf.js', 'src/games/werewolf.js'];
+// These files join once other work on them is in (Ma Sói's new roles and effects, the card effects of PR #10).
+const LATER = ['public/fx-cards.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/fx-werewolf.js', 'src/games/werewolf.js'];
 const js = (dir) => readdirSync(new URL(dir, ROOT)).filter((f) => f.endsWith('.js')).map((f) => dir + f);
 const files = [...js('src/'), ...js('src/games/'), ...js('public/')].filter((f) => !LATER.includes(f));
 const used = new Set(), words = (k) => /\p{L}/u.test(k.replace(/\{\d+\}/g, ''));

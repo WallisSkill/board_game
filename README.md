@@ -40,7 +40,21 @@ Trang chạy ở https://board-game.wis237.online. Tên miền khai báo trong `
 - `src/games/*.js`: luật từng game, thuần JavaScript. Mỗi module có `defaults`, `cleanOpts`, `create`, `act`, `view` (mỗi người chỉ thấy phần của mình) và tuỳ chọn `nextTick`/`tick` cho máy chơi và hẹn giờ.
 - `public/`: giao diện (`app.js`, `art.js`, `style.css`). Dữ liệu vai Ma Sói ở `public/ws-roles.js`, dùng chung cho server và trình duyệt.
 - `public/guide.js`: khung "Hướng dẫn chơi" dùng chung; nội dung từng game nằm ở `public/guides/<mã game>.js`.
-- `test/`: `npm test` chạy các kịch bản luật và mô phỏng hàng trăm ván Ma Sói ngẫu nhiên.
+- `public/i18n.js`: hai ngôn ngữ, dùng chung cho server và trình duyệt. Câu tiếng Việt trong code là khoá; bản tiếng Anh nằm ở `public/lang/en-*.js`. Nút VI / EN ở đầu trang, hiệu ứng khói khi đổi ở `public/smoke.js`.
+- `test/`: `npm test` kiểm tra mọi câu đều có đủ hai ngôn ngữ (`test/i18n.mjs`), chạy các kịch bản luật và mô phỏng hàng trăm ván Ma Sói ngẫu nhiên.
+
+### Viết chữ cho người chơi đọc
+
+Mỗi người trong phòng có thể dùng một ngôn ngữ khác nhau, nên server không gửi câu đã ghép sẵn mà gửi câu gốc kèm giá trị, trình duyệt tự dịch:
+
+```js
+import { m, fail } from '../../public/i18n.js';
+g.msg = m`${p.name} rút ${n} lá và bỏ lượt.`;      // trong src/: gửi đi được, lưu lại được
+fail('Chưa tới lượt bạn.');                        // báo lỗi cho một người
+say(g, m`${p.name} trang bị ${m(CARDS[k].n)}.`);   // tên lá lấy từ bảng thì bọc thêm m()
+```
+
+Trong `public/` dùng `t` với cùng cách viết để có chữ ngay; bảng dữ liệu bọc bằng `loc({...})`. Mỗi `m` hoặc `t` là một câu trọn vẹn, chỉ chứa đúng những giá trị câu đó hiện ra. Rồi thêm bản tiếng Anh vào `public/lang/en-*.js`: `'{0} rút {1} lá và bỏ lượt.': '{0} draws {1} {1?card:cards} and passes.'`. Hướng dẫn chơi bản tiếng Anh là file cùng tên trong `public/guides/en/`. Thiếu câu nào thì `npm test` báo lỗi.
 
 Thêm game mới: viết một module trong `src/games/`, đăng ký trong `GAMES` ở `src/worker.js`, thêm màn hình trong `public/app.js`, và viết hướng dẫn chơi ở `public/guides/<mã game>.js` (mã game giống khoá trong `GAMES`, ví dụ `ma-soi`). Nút "Hướng dẫn chơi" tự hiện cho mọi game; chưa có file thì hiện "Chưa có hướng dẫn".
 

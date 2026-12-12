@@ -123,8 +123,9 @@ export default {
   // Table
   'Bụi Đỏ · phòng {0}': 'Bụi Đỏ · room {0}',
   'Còn {0}/{1} tay súng': '{0}/{1} still standing',
+  '{0} {1}##vai': '{0} {1}s', // "2 Bandits" in the lobby
   'Vai ẩn': 'Hidden role',
-  'cách {0}': 'distance {0}',
+  'cách {0}': '{0} away',
   '{0} vàng': '{0} gold',
   'Đã gục · {0}': 'Down · {0}',
   'đã gục': 'down',

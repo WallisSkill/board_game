@@ -61,7 +61,7 @@ ${ul([
   'Your <b>range</b> is 1 without a gun; guns have a range of 1 to 5. You can only play a Gunshot on a player whose distance is no greater than your range.',
   'Knife Throw and Pickpocket only work at distance 1. Face-off, Mischief, Iron Bars, Beast Trap and Barter reach anyone.',
 ])}
-<p>Each seat on the table shows "distance N", counted from you. When you pick a card that needs a target, the seats you can aim at glow orange.</p>`,
+<p>Each seat on the table shows how far it is from you ("2 away"). When you pick a card that needs a target, the seats you can aim at glow orange.</p>`,
     },
     {
       id: 'mot-luot',

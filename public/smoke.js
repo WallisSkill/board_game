@@ -132,20 +132,21 @@ function draw(gone, fresh) {
   const most = W < 700 ? 260 : 520;
   const puffs = [];
   // rise: smoke leaving an old word, going up. Otherwise it drifts in from below and closes on a new word.
-  const puff = (w, rise) => {
+  const puff = (w, rise, wide) => {
     const x = w.x + Math.random() * w.w, y = w.y + w.h * rnd(0.3, 0.8), d = delayAt(w.x, w.y), big = Math.min(2, w.h / 24);
     const k = (Math.random() * 6) | 0, wisp = k % 2;
     puffs.push({
       rise, x, y, at: d + (rise ? rnd(0, 190) : FORM_AT - 140 + rnd(0, 170)), life: rise ? rnd(520, 760) : rnd(340, 470),
       up: rise ? rnd(30, 84) * big : rnd(10, 28) * big, sway: rnd(5, 15) * big * (Math.random() < 0.5 ? -1 : 1), phase: rnd(0, 6.28), curl: rnd(2.5, 5),
-      size: rnd(13, 21) * big, grow: rise ? rnd(1.1, 2.2) : -0.35, tall: wisp ? rnd(1.3, 1.9) : 1,
+      size: rnd(13, 21) * big * wide, grow: rise ? rnd(1.1, 2.2) : -0.35, tall: wisp ? rnd(1.3, 1.9) : 1,
       turn: wisp ? rnd(-0.5, 0.5) : rnd(0, 6.28), spin: wisp ? rnd(-0.7, 0.7) : rnd(-1.6, 1.6), a: rise ? rnd(0.5, 0.95) : rnd(0.4, 0.7), img: wisps[k],
     });
   };
   const wanted = (list, per) => list.reduce((n, w) => n + Math.max(1, w.w / per), 0);
   const spread = (list, per, cap, rise) => {
-    const keep = Math.min(1, cap / Math.max(1, wanted(list, per)));
-    for (const w of list) for (let k = Math.max(1, w.w / per) * keep; k > 0; k--) if (k >= 1 || Math.random() < k) puff(w, rise);
+    // A page full of text gets fewer, bigger puffs.
+    const keep = Math.min(1, cap / Math.max(1, wanted(list, per))), wide = Math.min(1.9, keep ** -0.5);
+    for (const w of list) for (let k = Math.max(1, w.w / per) * keep; k > 0; k--) if (k >= 1 || Math.random() < k) puff(w, rise, wide);
   };
   spread(gone, 13, most * 0.68, true);
   spread(fresh, 24, most * 0.32, false);
@@ -188,4 +189,5 @@ function draw(gone, fresh) {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  setTimeout(() => run === me && stop(), TOTAL + 400); // no frames come while the page is out of sight
 }
