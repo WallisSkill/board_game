@@ -24,6 +24,13 @@ export const makeLobby = (GAMES) => class Lobby extends DurableObject {
     return this.env.ROOMS.get(this.env.ROOMS.idFromName(code));
   }
 
+  // How many are looking for a match on each ladder.
+  counts() {
+    const out = {};
+    for (const { game } of this.queue.values()) out[game] = (out[game] || 0) + 1;
+    return out;
+  }
+
   // Only the worker gets here; it has checked who this is.
   async fetch(req) {
     const h = req.headers, uid = h.get('x-uid'), game = h.get('x-game');

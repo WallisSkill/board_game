@@ -9,6 +9,6 @@
   "d1_databases": [{ "binding": "DB", "database_name": "ban-choi", "database_id": "0e029ab2-272a-4300-8d9e-adf3594afbcc", "migrations_dir": "migrations" }],
   // The OAuth client id of "Sign in with Google". It is public; there is no secret to it.
   "vars": { "GOOGLE_CLIENT_ID": "257659738985-8vnknu7rfe06dngn7ep30np6dmhvnelu.apps.googleusercontent.com" },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "LOBBY", "class_name": "Lobby" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Lobby"] }]
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "LOBBY", "class_name": "Lobby" }, { "name": "FRIENDS", "class_name": "Friends" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Lobby"] }, { "tag": "v3", "new_sqlite_classes": ["Friends"] }]
 }

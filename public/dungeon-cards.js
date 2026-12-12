@@ -232,3 +232,9 @@ export const CHARS = loc([
 export const CH = Object.fromEntries(CHARS.map((c) => [c.id, c]));
 export const CARD_DEF = Object.fromEntries(CHARS.map((c) => [c.id, Object.fromEntries(c.deck.map((d) => [d.id, d]))]));
 export const defOf = (c) => CARD_DEF[c.cid][c.id];
+// The heroes there are to choose from.
+export function heroesFor(o, n, ban = []) {
+  const pool = CHARS.filter((c) => (c.set === 'base' || o[c.set]) && !ban.includes(c.id));
+  for (const c of CHARS) if (pool.length < n && !pool.includes(c) && !ban.includes(c.id)) pool.push(c); // a full table needs more than four
+  return pool;
+}

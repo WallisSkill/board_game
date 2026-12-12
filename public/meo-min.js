@@ -19,6 +19,13 @@ export const meta = loc({ n: 'Mèo Nổ', cls: 'mm', sub: '2–10 người · r�
 const MOVE = loc({ pounce: { n: 'Vồ', d: 'thắng Lừa' }, feint: { n: 'Lừa', d: 'thắng Né' }, dodge: { n: 'Né##gườm', d: 'thắng Vồ' } });
 
 /* ---------- Lobby ---------- */
+// The game in a few sentences; the ranked page shows them as well (rank-rules.js).
+export const rules = () => [
+  t`Tới lượt: đánh bao nhiêu lá tùy thích, rồi rút 1 lá để hết lượt.`,
+  t`Rút phải Exploding Kitten mà không có Defuse thì nổ và bị loại. Người cuối cùng còn lại thắng.`,
+  t`Dùng Defuse xong, bạn giấu Exploding Kitten lại vào chỗ nào trong chồng cũng được.`,
+  t`Hai lá giống nhau: rút trộm 1 lá. Ba lá: đòi đúng lá mình muốn. Năm lá khác nhau: lấy lại 1 lá từ chồng bỏ.`,
+];
 export function opts(R, host) {
   const o = R.opts, dis = host ? '' : 'disabled';
   const seg = (key, vals, lab) => `<div class="seg" role="group" aria-label="${lab}">${vals.map((k) => `<button class="${k === o[key] ? 'on' : ''}" data-a="opt" data-k="${key}" data-v="${k}" ${dis}>${k}</button>`).join('')}</div>`;
@@ -28,7 +35,7 @@ export function opts(R, host) {
    <p class="hint">${bots ? t`Máy sẽ ngồi vào ${bots} ghế trống.` : t('Đủ người, không cần máy.')}</p>
    <p>${t`Số giây để Nope`}</p>${seg('react', [3, 5, 8], t('Số giây để Nope'))}
    <h3 style="margin-top:18px">${t`Bản mở rộng`}</h3>${PACKS.map(tg).join('')}
-   <ol class="rules"><li>${t`Tới lượt: đánh bao nhiêu lá tùy thích, rồi rút 1 lá để hết lượt.`}</li><li>${t`Rút phải Exploding Kitten mà không có Defuse thì nổ và bị loại. Người cuối cùng còn lại thắng.`}</li><li>${t`Dùng Defuse xong, bạn giấu Exploding Kitten lại vào chỗ nào trong chồng cũng được.`}</li><li>${t`Hai lá giống nhau: rút trộm 1 lá. Ba lá: đòi đúng lá mình muốn. Năm lá khác nhau: lấy lại 1 lá từ chồng bỏ.`}</li></ol>`;
+   <ol class="rules">${rules().map((x) => `<li>${x}</li>`).join('')}</ol>`;
 }
 
 /* ---------- Helpers ---------- */

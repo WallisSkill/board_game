@@ -1,0 +1,71 @@
+/* Friends (friends.js): header button, side panel on wide screens, sheet on phones, invitations at the top. */
+#pals{position:relative;flex:none;width:42px;min-height:40px;padding:0;display:grid;place-items:center;border-radius:50%}
+#pals[hidden]{display:none}
+#pals svg{width:23px;height:23px}
+#pals[aria-expanded="true"]{background:var(--moon);color:#2a0d12}
+#pals i,#friends .frname i{min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--acc);color:#2a0d12;font:800 12px/20px "Be Vietnam Pro",sans-serif;text-align:center}
+#pals i{position:absolute;top:-5px;right:-5px}
+body:is([data-route=home],[data-route=cover]) .top #pals:not([aria-expanded="true"]){background:rgba(20,8,16,.6)}
+
+#friends{position:fixed;z-index:12;right:12px;top:72px;bottom:12px;width:min(390px,calc(100vw - 24px));max-height:680px;display:flex;flex-direction:column;background:#24121d;border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.6);overflow:hidden}
+#friends[hidden]{display:none}
+#friends header{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line)}
+#friends header b{flex:1;font:800 20px "Baloo 2",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#friends header:has([data-a=fr-back]){padding-left:8px}
+#friends .frx{flex:none;width:40px;min-height:40px;padding:0;font-size:22px;line-height:1;border-color:transparent}
+#friends :is(header,li) :is(.btn,.ghost):not(.frx){flex:none;min-height:40px;padding:4px 14px;font-size:14px}
+#friends nav{display:flex;border-bottom:1px solid var(--line)}
+#friends nav button{flex:1;min-height:44px;border:0;border-bottom:3px solid transparent;background:none;font-weight:600;color:var(--mut)}
+#friends nav [aria-current]{color:var(--ink);border-color:var(--acc)}
+.frbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 18px}
+.frbody h4{margin:18px 0 6px;font:700 15px "Be Vietnam Pro",sans-serif;color:var(--mut)}
+.frbody ul{list-style:none;margin:0;padding:0}
+.frbody li{display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid var(--line)}
+.frbody li>span{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frbody .frname{flex:1;display:flex;align-items:center;gap:10px;min-height:48px;padding:0;border:0;background:none;text-align:left;font-weight:600}
+.frbody .frname span:not(.dot){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frbody .frname:hover{color:var(--moon)}
+.frform{display:flex;gap:8px}
+.frform input{flex:1;width:0;min-height:44px;font:16px "Be Vietnam Pro",sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink)}
+.frform.say{padding:10px 12px 12px;border-top:1px solid var(--line)}
+.frcode{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:10px 0 0;color:var(--mut);font-size:14.5px}
+.frcode b{color:var(--ink);letter-spacing:1.5px;user-select:all}
+.frcode .ghost{min-height:38px;padding:3px 13px;font-size:14px}
+.frbody .hint{color:var(--mut)}
+.frrank li>span{display:grid;line-height:1.3;white-space:normal!important}.frrank .rk-badge{flex:none}
+.frrank small{color:var(--mut);font-weight:400;font-size:13px}.frrank strong{font:800 20px/1 "Baloo 2",sans-serif}.frrank em{font-style:normal;font-size:14px}
+.frrank strong.up{color:#7be08f}.frrank strong.down{color:#ff9a85;min-width:40px;text-align:right}.frrank strong.up{min-width:40px;text-align:right}
+.frbody .frend{margin-top:22px;width:100%;color:#ffb4a2}
+#friends ol{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;list-style:none;margin:0;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+#friends ol li{max-width:84%;align-self:flex-start}
+#friends ol li.mine{align-self:flex-end}
+#friends ol li span{display:inline-block;padding:7px 12px;border-radius:16px;background:rgba(255,255,255,.1);overflow-wrap:anywhere;line-height:1.4}
+#friends ol li.mine span{background:var(--acc);color:#2a0d12}
+#friends ol .day{align-self:center;margin:8px 0 2px;font-size:12.5px;color:var(--mut)}
+#friends ol .none{max-width:none;align-self:center;margin:auto;color:var(--mut);text-align:center}
+
+/* Come and play */
+#invites{position:fixed;z-index:28;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,calc(100vw - 20px));display:grid;gap:8px;pointer-events:none}
+.frinv{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 12px 12px 18px;border-radius:20px;background:#f4ecd2;color:#2a0d12;box-shadow:0 14px 44px rgba(0,0,0,.6);animation:frinv .3s ease-out}
+.frinv p{flex:1 1 170px;margin:0;line-height:1.35;font-size:16px}.frinv small{display:block;font-size:13px}
+.frinv div{display:flex;gap:8px;flex:0 0 auto;margin-left:auto}.frinv .ghost{border-color:rgba(42,13,18,.35)}
+@keyframes frinv{from{opacity:0;transform:translateY(-24px)}}
+.frgames{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0 4px}
+.frgames .ghost{min-height:52px;padding:6px 12px;line-height:1.2}
+
+/* In a lobby */
+#frlobby:not(:empty){margin-top:20px}
+.plist li .frgo{margin-left:auto;min-height:38px;padding:4px 16px;font-size:14px}
+.plist .frsent{margin-left:auto}
+.frall{margin-top:10px;min-height:40px;padding:5px 16px;font-size:14px}
+
+@media (max-width:560px){
+  #friends{left:0;right:0;top:auto;bottom:0;width:auto;height:min(82dvh,640px);max-height:none;border-radius:22px 22px 0 0;border-width:1px 0 0}
+  .frbody,.frform.say{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+}
+@media (max-width:400px){#pals{width:38px;min-height:38px}}
+@media (max-height:560px) and (orientation:landscape){
+  #pals{width:34px;min-height:34px}
+  #friends{top:42px;bottom:6px;right:max(6px,env(safe-area-inset-right));width:340px;border-radius:16px}
+  #friends header{padding-block:2px}#friends .frx{width:34px;min-height:34px}#friends nav button{min-height:36px}.frbody{padding:8px 12px 12px}.frform.say{padding:6px 10px 8px}
+}
+@media (prefers-reduced-motion:reduce){.frinv{animation:none}}

@@ -47,6 +47,8 @@ export const ranked = {
   min: 4,
   max: 8,
   solo: {}, // one against one is ranked as well (ladder() in src/rank.js)
+  modes: Object.fromEntries(PACKS.map(({ k }) => [k, { opts: { [k]: true } }])), // each a ladder of its own
+  secs: { turn: TURN_TIMEOUT / 1000 }, // shown before anybody queues
   opts: (n) => ({ ...defaults(), seats: n }),
   cards: () => Object.keys(BASE).map((k) => 'card:' + k),
   fits: (g) => g.ps.every((p) => p.hand.length === HAND + 1) && g.deck.length >= 2 * g.ps.length,
@@ -298,10 +300,15 @@ function hideAt(g, at) {
 }
 
 function die(g, i, bomb) {
-  const p = g.ps[i];
+  const p = g.ps[i], rest = alive(g).filter((j) => j !== i);
   g.pend = null;
-  p.alive = false;
   g.gone.push(bomb);
+  // Nobody else is left but people who walked out in this very turn: they go first, and do not win.
+  if (!p.left && rest.length && rest.every((j) => g.ps[j].left)) {
+    for (const j of rest) if (g.phase === 'play') walkOut(g, j);
+    return;
+  }
+  p.alive = false;
   fx(g, { k: 'boom', who: i, drum: bomb.k === 'drum' });
   say(g, bomb.k === 'drum' ? m`Imploding Kitten phát nổ! ${p.name} bị loại.` : m`BÙM! ${p.name} nổ tung và bị loại.`);
   strip(g, i);
@@ -892,10 +899,13 @@ function auto(g, i) {
 }
 
 /* ---------- Ranked matches ---------- */
-// Who won, as player ids; null while the game goes on.
-export const outcome = (g) => (g.phase === 'over' ? [g.ps[g.winner].id] : null);
+// Who won, as player ids; null while the game goes on. Nobody, when only people who walked out were left to the end.
+export const outcome = (g) => (g.phase === 'over' ? [g.ps[g.winner]].filter((p) => !p.left).map((p) => p.id) : null);
 // Is this player out of the game, free to go?
-export const isOut = (g, pid) => g.ps.find((p) => p.id === pid)?.alive === false;
+export const isOut = (g, pid) => {
+  const p = g.ps.find((x) => x.id === pid);
+  return !!p && (!p.alive || (g.phase === 'over' && !!p.left));
+};
 // A player walks out: a bot gives any answer the table still waits for, and then they are out (see settle).
 export function gone(g, pid) {
   const i = g.ps.findIndex((p) => p.id === pid), p = g.ps[i], P = g.pend, now = Date.now();

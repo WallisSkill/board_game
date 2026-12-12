@@ -2,16 +2,22 @@
 // own, so test/rank.mjs can go through every case.
 
 /* ---------- Ladders ---------- */
-// Every game has a ladder of its own, named after it: full tables, "party" on the pages. All but Ma Sói have a second
-// one, 'solo-' + the game, for one against one. Queue, points and places are kept apart; cards are banned for both.
+// Every game has a ladder of its own, named after it: the plain rules at a full table, "party" on the pages. Each
+// expansion adds one, '<game>.<mode>' (ranked.modes), and all but Ma Sói have every one of them a second time for one
+// against one: 'solo-<game>', 'solo-<game>.<mode>'. Queue, points and places are kept apart; cards are banned for all.
+// A mode: { opts: what it switches on, max: fewer at the table, solo: false when it makes no sense for two }.
 export const SOLO = 'solo-';
 export function ladder(GAMES, key) {
-  const solo = !!key?.startsWith(SOLO), game = solo ? key.slice(SOLO.length) : key;
-  if (!Object.hasOwn(GAMES, game || '') || (solo && !GAMES[game].ranked.solo)) return null;
-  const { ranked } = GAMES[game];
-  return { key, game, ranked: solo ? { ...ranked, min: 2, max: 2, ...ranked.solo } : ranked };
+  const solo = !!key?.startsWith(SOLO), [game, mode, more] = (solo ? key.slice(SOLO.length) : key || '').split('.');
+  if (!Object.hasOwn(GAMES, game) || more !== undefined) return null;
+  const { ranked } = GAMES[game], M = mode === undefined ? {} : Object.hasOwn(ranked.modes || {}, mode) ? ranked.modes[mode] : null;
+  if (!M || (solo && (!ranked.solo || M.solo === false))) return null;
+  return {
+    key, game, mode: mode || null,
+    ranked: { ...ranked, max: M.max ?? ranked.max, ...(solo && { min: 2, max: 2, ...ranked.solo }), opts: (n, ban) => ({ ...ranked.opts(n, ban), ...M.opts }) },
+  };
 }
-export const ladders = (GAMES) => Object.keys(GAMES).flatMap((g) => [ladder(GAMES, g), ladder(GAMES, SOLO + g)]).filter(Boolean);
+export const ladders = (GAMES) => Object.keys(GAMES).flatMap((g) => ['', ...Object.keys(GAMES[g].ranked.modes || {}).map((m) => '.' + m)].flatMap((m) => [ladder(GAMES, g + m), ladder(GAMES, SOLO + g + m)])).filter(Boolean);
 
 /* ---------- Finding a match ---------- */
 // People queue one by one; there is no way to queue as a group. Everyone starts out looking for players within

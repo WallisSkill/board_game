@@ -56,6 +56,6 @@ const sections = [
 ];
 
 export default {
-  title: 'Dungeon Mayhem',
+  title: 'Loạn Chiến Hầm Ngục',
   sections: sections.map(([id, h, text]) => ({ id, h, get html() { return text(); } })),
 };

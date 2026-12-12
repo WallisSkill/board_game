@@ -19,10 +19,21 @@ export function init(ctx) {
   setInterval(() => tipKey && mouse && at(), 250); // the card may be gone, or a new one lies under the pointer
 }
 
-export const meta = loc({ n: 'Dungeon Mayhem', cls: 'dm', sub: '2–6 người · mỗi người một tướng, một bộ 28 thẻ, người cuối cùng còn đứng thắng · chơi cùng bạn bè và máy' }, ['n', 'sub']);
+export const meta = loc({ n: 'Loạn Chiến Hầm Ngục', cls: 'dm', sub: '2–6 người · mỗi người một tướng, một bộ 28 thẻ, người cuối cùng còn đứng thắng · chơi cùng bạn bè và máy' }, ['n', 'sub']);
 const LEVEL = loc({ 1: 'Dễ', 2: 'Vừa', 3: 'Khó' });
 
 /* ---------- Lobby ---------- */
+export const PACKS = loc([
+  { k: 'bg', n: 'Battle for Baldur’s Gate', d: 'Thêm Minsc & Boo và Jaheira.' },
+  { k: 'mm', n: 'Monster Madness', d: 'Thêm sáu quái vật: rồng, cú gấu, quái bạch tuộc, khối nhờn, mắt quỷ và rương giả.' },
+], ['d']);
+// The game in a few sentences; the ranked page shows them as well (rank-rules.js).
+export const rules = () => [
+  t`Vào bàn, mỗi người chọn một tướng. Ai cũng có 10 máu và 3 thẻ trên tay.`,
+  t`Tới lượt: rút 1 thẻ rồi chơi 1 thẻ. Mỗi tia chớp trên thẻ cho chơi thêm 1 thẻ nữa.`,
+  t`Thẻ có khiên đứng lại trước mặt và đỡ đòn thay bạn tới khi vỡ.`,
+  t`Hết thẻ trên tay thì rút ngay 2 thẻ. Về 0 máu là bị loại, người cuối cùng còn đứng thắng.`,
+];
 export function opts(R, host) {
   const o = R.opts, dis = host ? '' : 'disabled';
   const seg = (key, vals, lab) => `<div class="seg" role="group" aria-label="${lab}">${vals.map(([k, n]) => `<button class="${k === o[key] ? 'on' : ''}" data-a="opt" data-k="${key}" data-v="${k}" ${dis}>${n}</button>`).join('')}</div>`;
@@ -32,11 +43,10 @@ export function opts(R, host) {
    <p class="hint">${bots ? t`Máy sẽ ngồi vào ${bots} ghế trống.` : t('Đủ người, không cần máy.')}</p>
    ${bots ? `<p>${t`Máy chơi giỏi cỡ nào`}</p>${seg('level', [1, 2, 3].map((k) => [k, LEVEL[k]]), t('Máy chơi giỏi cỡ nào'))}` : ''}
    <h3 style="margin-top:18px">${t`Bản mở rộng`}</h3>
-   ${tg('bg', "Battle for Baldur's Gate", t('Thêm Minsc & Boo và Jaheira.'))}
-   ${tg('mm', 'Monster Madness', t('Thêm sáu quái vật: rồng, cú gấu, quái bạch tuộc, khối nhờn, mắt quỷ và rương giả.'))}
+   ${PACKS.map((x) => tg(x.k, x.n, x.d)).join('')}
    ${tg('zoi', t('Vùng ảnh hưởng'), t('Bàn 5–6 người: chỉ đánh được người ngồi sát hai bên, trừ đòn đánh cả bàn.'))}
    ${tg('ghosts', t('Hồn ma báo hận'), t('Bị loại rồi vẫn gây 1 sát thương mỗi lượt, nhưng không kết liễu được ai.'))}
-   <ol class="rules"><li>${t`Vào bàn, mỗi người chọn một tướng. Ai cũng có 10 máu và 3 thẻ trên tay.`}</li><li>${t`Tới lượt: rút 1 thẻ rồi chơi 1 thẻ. Mỗi tia chớp trên thẻ cho chơi thêm 1 thẻ nữa.`}</li><li>${t`Thẻ có khiên đứng lại trước mặt và đỡ đòn thay bạn tới khi vỡ.`}</li><li>${t`Hết thẻ trên tay thì rút ngay 2 thẻ. Về 0 máu là bị loại, người cuối cùng còn đứng thắng.`}</li></ol>`;
+   <ol class="rules">${rules().map((x) => `<li>${x}</li>`).join('')}</ol>`;
 }
 
 /* ---------- Helpers ---------- */

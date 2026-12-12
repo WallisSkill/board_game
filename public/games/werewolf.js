@@ -17,6 +17,7 @@ export function defaults() {
 // every phase has its time (see pace).
 // A banned role (see src/bans.js) is played by a villager instead.
 export const ranked = {
+  secs: { night: 35, vote: 45 }, // shown before anybody queues; see PACE
   min: 8,
   max: 16,
   opts: (n, ban = []) => {

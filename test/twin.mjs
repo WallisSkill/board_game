@@ -7,7 +7,7 @@ import { registerHooks } from 'node:module';
 registerHooks({
   resolve(spec, ctx, next) {
     const r = next(spec, ctx);
-    return /\/games\/(colors|mien-tay|meo-min|werewolf|dungeon)\.js$/.test(r.url) && /\/test\//.test(ctx.parentURL || '') ? { ...r, url: r.url + '?twin' } : r;
+    return /\/games\/(colors|mien-tay|meo-min|werewolf|dungeon|coup)\.js$/.test(r.url) && /\/test\//.test(ctx.parentURL || '') ? { ...r, url: r.url + '?twin' } : r;
   },
   load(url, ctx, next) {
     if (!url.endsWith('?twin')) return next(url, ctx);

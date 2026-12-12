@@ -8,6 +8,7 @@ import { cardHTML } from './art.js';
 import { nightCls } from './cm-cards.js';
 import { cardFace as dungeonCard, heroPic } from './dungeon-art.js';
 import { cardFace, portrait, roleIcon, evIcon, itemIcon } from './mien-tay-art.js';
+import { cardFace as courtFace, sideSign } from './coup-art.js';
 import { cardFace as labelFace, ghostCard, catFace, ghostFace, moveIcon } from './meo-min-art.js';
 
 const STYLE = `
@@ -47,6 +48,7 @@ const STYLE = `
 .gd-pics .gp-item :is(svg,img){display:block;width:56px;height:56px;border-radius:10px;object-fit:cover;background:#f6ead0}
 .gd-pics .mmc{--cw:78px;box-shadow:inset 0 0 0 3px var(--cc),0 3px 8px rgba(0,0,0,.4)}
 .gd-pics .gp-cat :is(svg,img){display:block;width:58px;height:58px;border-radius:50%;object-fit:cover}
+.gd-pics .coc{--cw:78px;cursor:default}.gd-pics .co-side{width:52px;height:52px}
 .gd-pics .gp-move svg{display:block;width:58px;height:58px;padding:6px;border-radius:14px;background:#14505a}
 @media (max-width:420px){.gd-shade{padding:0}.gd{max-height:100%;height:100%;border-radius:0}}
 `;
@@ -60,8 +62,10 @@ let asked = 0; // counts the presses: while a guide is still loading, only the l
 //   card:shot, char:ba-rau, role:…  a BANG! card, character, role, event or item
 //   hero:barb, spell:wiz/fb        a Dungeon Mayhem hero or card
 //   label:tin, spook:chill, cat:mun, move:pounce  a Mèo Nổ card, ghost card, cat (cat:ma is a ghost) or duel move
+//   court:duke, side:0              a Coup character or a side of Reformation
 const KINDS = { hero: heroPic, spell: (k) => dungeonCard({ cid: k.split('/')[0], id: k.split('/')[1] }, '', 'xs'), card: (k) => cardFace({ k, r: 2, s: 's' }), char: portrait, role: roleIcon, event: evIcon, item: itemIcon,
-  label: (k) => labelFace({ k }), spook: (k) => ghostCard({ k }), cat: (k) => (k === 'ma' ? ghostFace() : catFace(k)), move: moveIcon };
+  label: (k) => labelFace({ k }), spook: (k) => ghostCard({ k }), cat: (k) => (k === 'ma' ? ghostFace() : catFace(k)), move: moveIcon,
+  court: (k) => courtFace(k), side: sideSign };
 function picture(id) {
   const [, kind, k] = id.match(/^(\w+):(.+)$/) || [];
   if (kind) return `<span class="gp-${kind}">${KINDS[kind](k)}</span>`;

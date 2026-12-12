@@ -20,15 +20,15 @@ export function init(ctx) {
   }
 }
 
-export const meta = loc({ n: 'BANG!', cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' }, ['n', 'sub']);
+export const meta = loc({ n: 'Cuộc Chiến Viễn Tây', cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' }, ['n', 'sub']);
 
-const PACKS = loc([
+export const PACKS = loc([
   { k: 'events', n: 'High Noon', d: 'Bộ sự kiện: từ vòng 2, mỗi vòng lật một thẻ đổi luật (Train Arrival, Shootout, The Sermon…). Thẻ cuối High Noon giữ tới hết ván.' },
   { k: 'gold', n: 'Gold Rush', d: 'Làm người khác mất 1 máu thì được 1 vàng, dùng vàng mua đồ nghề. Thêm 24 món đồ và 8 nhân vật.' },
   { k: 'chars2', n: 'Dodge City (nhân vật)', d: '15 nhân vật mới, như Molly Stark, Vera Custer, Doc Holyday, Pat Brennan.' },
   { k: 'cards2', n: 'Dodge City (lá bài)', d: 'Thêm 40 lá, trong đó 14 lá xanh lá đặt trước mặt để dành dùng sau.' },
 ], ['n', 'd']);
-const ROLESETS = {
+export const ROLESETS = {
   3: ['sheriff', 'outlaw', 'traitor'],
   4: ['sheriff', 'traitor', 'outlaw', 'outlaw'],
   5: ['sheriff', 'deputy', 'traitor', 'outlaw', 'outlaw'],
@@ -38,6 +38,13 @@ const ROLESETS = {
 };
 
 /* ---------- Lobby ---------- */
+// The game in a few sentences; the ranked page shows them as well (rank-rules.js).
+export const rules = () => [
+  t`Cảnh sát trưởng lộ mặt và đi trước, các vai khác giữ kín.`,
+  t`Đầu lượt rút 2 lá rồi đánh tùy ý; Bang! mỗi lượt 1 lần. Cuối lượt giữ số lá không quá số máu.`,
+  t`Chỉ bắn được người trong tầm súng. Khoảng cách là số ghế gần nhất tới họ, cộng trừ Mustang và Scope.`,
+  t`Bị bắn thì đánh Missed!, sắp gục thì uống Beer. Jail, Dynamite, Barrel được quyết bằng rút kiểm tra.`,
+];
 export function opts(R, host) {
   const o = R.opts,
     dis = host ? '' : 'disabled';
@@ -53,7 +60,7 @@ export function opts(R, host) {
    <p class="hint">${bots ? t`Máy sẽ ngồi vào ${bots} ghế trống.` : t('Đủ người, không cần máy.')}</p>
    <div class="mt-roles">${roles}</div>
    <h3 style="margin-top:18px">${t`Bản mở rộng`}</h3>${PACKS.map(tg).join('')}
-   <ol class="rules"><li>${t`Cảnh sát trưởng lộ mặt và đi trước, các vai khác giữ kín.`}</li><li>${t`Đầu lượt rút 2 lá rồi đánh tùy ý; Bang! mỗi lượt 1 lần. Cuối lượt giữ số lá không quá số máu.`}</li><li>${t`Chỉ bắn được người trong tầm súng. Khoảng cách là số ghế gần nhất tới họ, cộng trừ Mustang và Scope.`}</li><li>${t`Bị bắn thì đánh Missed!, sắp gục thì uống Beer. Jail, Dynamite, Barrel được quyết bằng rút kiểm tra.`}</li></ol>`;
+   <ol class="rules">${rules().map((x) => `<li>${x}</li>`).join('')}</ol>`;
 }
 
 /* ---------- Game view ---------- */

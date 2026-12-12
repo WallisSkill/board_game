@@ -70,12 +70,13 @@ for (const f of readdirSync(new URL('public/guides/', ROOT)).filter((x) => x.end
 // Every card, character and so on is pictured in the guide, and both languages show the same pictures.
 {
   const pics = async (f) => (await import(new URL('public/guides/' + f, ROOT))).default.sections.flatMap((s) => [...s.html.matchAll(/data-pic="([^"]+)"/g)].flatMap((x) => x[1].split(' ')));
-  const mt = await import(new URL('public/mien-tay-art.js', ROOT)), cm = await import(new URL('public/cm-cards.js', ROOT)), mm = await import(new URL('public/meo-min-cards.js', ROOT)), ma = await import(new URL('public/meo-min-art.js', ROOT)), dc = await import(new URL('public/dungeon-cards.js', ROOT));
+  const mt = await import(new URL('public/mien-tay-art.js', ROOT)), cm = await import(new URL('public/cm-cards.js', ROOT)), mm = await import(new URL('public/meo-min-cards.js', ROOT)), ma = await import(new URL('public/meo-min-art.js', ROOT)), dc = await import(new URL('public/dungeon-cards.js', ROOT)), co = await import(new URL('public/coup-cards.js', ROOT));
   const want = {
     'mien-tay.js': Object.entries({ card: mt.CARD, char: mt.CHAR, event: mt.EVENT, item: mt.ITEM, role: mt.ROLE }).flatMap(([k, t]) => Object.keys(t).map((id) => k + ':' + id)),
     'xep-mau.js': [...Object.keys(cm.VN), ...Object.keys(cm.WVN).map((v) => 'w.' + v)],
     'meo-min.js': [...Object.keys(mm.CARDS).map((k) => 'label:' + k), ...Object.keys(mm.GHOSTS).map((k) => 'spook:' + k), ...[...ma.SEATS, 'ma'].map((k) => 'cat:' + k), 'move:pounce', 'move:feint', 'move:dodge'],
     'ham-nguc.js': dc.CHARS.map((c) => 'hero:' + c.id),
+    'coup.js': [...Object.keys(co.ROLES).map((k) => 'court:' + k), 'side:0', 'side:1'],
   };
   for (const [f, ids] of Object.entries(want)) {
     const [vi, en] = await Promise.all([pics(f), pics('en/' + f)]);
@@ -222,6 +223,27 @@ for (let n = 0; n < 200 && bad < 40; n++) {
     if (Math.random() < 0.6) D.tick(g);
   }
   look(D.view(g, 'h0'), 'Dungeon Mayhem');
+}
+// Coup: one or two players who press anything at all, with bots.
+const K = await import('../public/games/coup.js');
+for (let n = 0; n < 200 && bad < 40; n++) {
+  const g = K.create({ seats: 2 + (n % 9), react: 5, reform: n % 2, inq: n % 3 > 0 }, people(1 + (n % 2)));
+  for (let k = 0; k < 4000 && g.phase === 'play'; k++) {
+    const id = 'h' + (k % (1 + (n % 2))), v = K.view(g, id);
+    if (k % 3 === 0) look(v, 'Coup');
+    const a = rnd(v.acts), any = [{ k: 'do', a, t: rnd(v.can[a]?.length ? v.can[a] : [0, 1]) }, { k: 'do', a, t: rnd([0, 1, 99]) }, { k: 'chal' }, { k: 'pass' }, { k: 'block', as: rnd(v.roles) }, { k: 'lose', id: rnd(v.hand)?.id }, { k: 'show', id: rnd(v.hand)?.id }, { k: 'judge', swap: n % 2 }, { k: 'swap', ids: v.choice?.cards?.slice(0, v.choice.keep).map((c) => c.id) }];
+    try {
+      K.act(g, id, rnd(any), true);
+    } catch (e) {
+      refusal(e, 'Coup');
+    }
+    if (g.phase !== 'play') break;
+    if (Math.random() < 0.5) {
+      clock += K.nextTick(g) || 0;
+      K.tick(g);
+    }
+  }
+  look(K.view(g, 'h0'), 'Coup');
 }
 Date.now = now;
 // Ma Sói: random roles and random moves, every player looking at every step.
