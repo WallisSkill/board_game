@@ -6,7 +6,7 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/", "/index.html"] },
   "version_metadata": { "binding": "VERSION" },
   // Accounts and ratings. Without this, or without the client id below, ranked play is simply not offered.
-  "d1_databases": [{ "binding": "DB", "database_name": "ban-choi", "database_id": "local", "migrations_dir": "migrations" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "ban-choi", "database_id": "0e029ab2-272a-4300-8d9e-adf3594afbcc", "migrations_dir": "migrations" }],
   // The OAuth client id of "Sign in with Google". It is public; there is no secret to it.
   "vars": { "GOOGLE_CLIENT_ID": "" },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "LOBBY", "class_name": "Lobby" }] },
