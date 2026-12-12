@@ -19,7 +19,7 @@ function push(g, e, to) {
 }
 
 const snap = (g) => ({
-  phase: g.phase, hunter: g.hunter, rage: g.rage, silenced: g.silenced, lovers: g.lovers, ballots: g.lastVotes, res: g.res,
+  phase: g.phase, night: g.night, hunter: g.hunter, rage: g.rage, silenced: g.silenced, lovers: g.lovers, ballots: g.lastVotes, res: g.res,
   step: g.phase === 'night' ? g.steps[g.step] : null, ghoulVotes: { ...g.ghoulVotes },
   picks: { ...g.picks }, wolfVotes: { ...g.wolfVotes }, votes: { ...g.votes },
   players: g.players.map((p) => ({ ...p, knows: { ...p.knows } })),
@@ -99,10 +99,18 @@ function derive(g, b, me, a, R) {
   all.filter((i) => P[i].role === 'mayor' && P[i].shown && !B[i].shown).forEach((i) => pub({ k: 'mayor', i }));
   cues(false);
 
+  // Night falls first, then what players learn at its start. With nobody to call, it is over in the same step.
+  const newNight = g.night !== b.night, nightfall = () => {
+    pub({ k: 'night', n: g.night });
+    if (g.night === 1) all.forEach((i) => intro(g, i, tell));
+    for (const i of all) if (P[i].was === 'drunk' && P[i].role !== B[i].role) tell([i], { k: 'sober', i, role: P[i].role });
+  };
+  if (newNight && g.phase !== 'night') nightfall();
+
   /* The scene everybody watches. Lovers who follow into death are listed apart: hb. */
   const dead = all.filter((i) => B[i].alive && !P[i].alive);
   const hb = dead.filter((i) => P[i].heartbreak), rest = dead.filter((i) => !P[i].heartbreak);
-  const isDawn = b.phase === 'night' && g.phase !== 'night', voted = g.lastVotes !== b.ballots;
+  const isDawn = (newNight || b.phase === 'night') && g.phase !== 'night', voted = g.lastVotes !== b.ballots;
   let broken = hb;
   if (isDawn) {
     pub({ k: 'dawn', dead, hb });
@@ -130,6 +138,7 @@ function derive(g, b, me, a, R) {
   if (broken.length) pub({ k: 'broken', dead: broken });
 
   /* What follows from it. */
+  if (newNight && g.phase === 'night') nightfall();
   cues(true);
   if (g.phase !== 'end') {
     if (isDawn) {
@@ -170,11 +179,6 @@ function derive(g, b, me, a, R) {
     if (g.phase === 'hunter' && (b.phase !== 'hunter' || b.hunter !== g.hunter)) pub({ k: 'aim', i: g.hunter });
   }
 
-  if (g.phase === 'night' && b.phase !== 'night') {
-    pub({ k: 'night', n: g.night });
-    if (g.night === 1) all.forEach((i) => intro(g, i, tell));
-    for (const i of all) if (P[i].was === 'drunk' && P[i].role !== B[i].role) tell([i], { k: 'sober', i, role: P[i].role });
-  }
   if (g.phase === 'end' && b.phase !== 'end') pub({ k: 'win', side: g.winner });
 }
 
