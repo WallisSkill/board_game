@@ -48,9 +48,11 @@ function clocks() {
 }
 
 /* ---------- Seats ---------- */
-// Seven others or more do not fit on an arc: two sit on each side and the rest along the top (--bx, --by).
-const CROWD = 8;
+// Four others or more crowd an arc: one or two sit on each side and the rest along the top (--bx, --by). From eight players
+// on (.crowd) they get smaller as well.
+const CROWD = 8, BOX = 5;
 function boxVars(k, n) {
+  if (n === 5) return `;--bx:${[-1, -0.4, 0.4, 1][k - 1]};--by:${k % 3 === 1 ? 0.4 : -1}`;
   const top = n - 5, j = k - 3; // k runs clockwise from your left: up the left side, over the top, down the right
   const [x, y] = k <= 2 ? [-1, k === 1 ? 1 : 0.06] : j < top ? [top > 1 ? -1 + (2 * j) / (top - 1) : 0, -1] : [1, j === top ? 0.06 : 1];
   return `;--bx:${x.toFixed(3)};--by:${y}`;
@@ -65,7 +67,7 @@ function seat(v, j, k, tgs) {
   const p = v.ps[j], target = tgs?.includes(j), r = v.react, on = v.phase === 'play' && v.turn === j;
   const cls = ['cos', p.alive ? '' : 'dead', on ? 'turn' : '', v.ask?.who === j || r?.left.includes(j) ? 'asked' : '', target ? 'tgt' : '', (r ? r.t : v.ask?.t) === j ? 'hit' : '', p.side != null && p.alive ? 's-' + SIDES[p.side].k : ''].filter(Boolean).join(' ');
   const said = marks(v, j);
-  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, v.ps.length)}${v.ps.length >= CROWD ? boxVars(k, v.ps.length) : ''}" ${target ? `data-a="co-tgt" data-i="${j}"` : ''}>
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, v.ps.length)}${v.ps.length >= BOX ? boxVars(k, v.ps.length) : ''}" ${target ? `data-a="co-tgt" data-i="${j}"` : ''}>
     <span class="co-nm">${p.side != null && p.alive ? sideSign(p.side) : ''}<b>${C.esc(p.name)}</b></span>
     <span class="co-row"><span class="co-cards">${minis(p)}</span>${p.alive ? `<span class="co-money" title="${t`${p.coins} xu`}">${coin}<b>${p.coins}</b></span>` : `<small>${t`Bị loại`}</small>`}</span>
     ${said ? `<span class="co-said">${said}</span>` : ''}
@@ -170,7 +172,7 @@ export function view() {
   return `<section class="band co playing"><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} người · Court ${v.deck} lá`}${v.o.reform ? ` · ${t`quỹ ${v.reserve} xu`}` : ''}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <p class="msg co-msg" aria-live="polite">${esc(v.msg)} ${now}</p>
-   <div class="co-table${n >= CROWD ? ' crowd' : ''}" data-n="${n}" style="${tableVars(n)}"><div class="co-felt" aria-hidden="true"></div>${middle(v)}${seats}</div>
+   <div class="co-table${n >= BOX ? ' box' : ''}${n >= CROWD ? ' crowd' : ''}" data-n="${n}" style="${tableVars(n)}"><div class="co-felt" aria-hidden="true"></div>${middle(v)}${seats}</div>
    <div class="co-dock">${mine}<div class="co-ctl">${claim(v)}${ctl}</div></div>
    ${over}
    ${moreBox(`<div class="co-cols"><div class="co-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div><ul class="co-roles">${v.roles.map((k) => `<li>${roleName(k)}<span>${ROLES[k].d}</span><small>${t`đã lật ${gone(k)}/${v.copies}`}</small></li>`).join('')}</ul></div>
