@@ -41,6 +41,15 @@ const PEEKS = { lamp: 3, owl: 5, share: 3, sort: 3, chief: 5 };
 export function defaults() {
   return { seats: 4, react: 5, drum: false, cool: false, alley: false, lives: false };
 }
+// Ranked matches (src/rank.js): how many play, and by which rules.
+// cards: what the site's owner may ban (see src/bans.js). fits: is enough left to play with?
+export const ranked = {
+  min: 4,
+  max: 8,
+  opts: (n) => ({ ...defaults(), seats: n }),
+  cards: () => Object.keys(BASE).map((k) => 'card:' + k),
+  fits: (g) => g.ps.every((p) => p.hand.length === HAND + 1) && g.deck.length >= 2 * g.ps.length,
+};
 export function cleanOpts(o) {
   const b = (v) => !!v && v !== 'false';
   return {
@@ -111,10 +120,10 @@ function shiftPeek(g) {
 }
 const bombsIn = (g) => g.deck.filter((c) => isBomb(c.k)).length;
 const binChoice = (g) => g.discard.slice(-6).reverse().filter((c) => c.k !== 'dive' && c.k !== 'belt');
-const kindsOf = (g) => ['snip', ...Object.keys(BASE), ...PACKS.filter(({ k }) => g.o[k]).flatMap(({ k }) => Object.keys(EXTRA[k]))];
+const kindsOf = (g) => ['snip', ...Object.keys(BASE).filter((k) => !g.ban?.includes(k)), ...PACKS.filter(({ k }) => g.o[k]).flatMap(({ k }) => Object.keys(EXTRA[k]))];
 
 /* ---------- Setup ---------- */
-export function create(opts, players) {
+export function create(opts, players, rank) {
   const o = cleanOpts(opts);
   const humans = players.slice(0, maxPlayers);
   const names = shuffle(BOTS.slice()).slice(0, Math.max(0, o.seats - humans.length));
@@ -125,7 +134,7 @@ export function create(opts, players) {
   let id = 0;
   const make = (k) => ({ id: id++, k });
   const pool = [], box = [];
-  for (const set of [BASE, ...PACKS.filter(({ k }) => o[k]).map(({ k }) => EXTRA[k])]) for (const [k, c] of Object.entries(set)) for (let j = 0; j < c[tier]; j++) pool.push(make(k));
+  for (const set of [BASE, ...PACKS.filter(({ k }) => o[k]).map(({ k }) => EXTRA[k])]) for (const [k, c] of Object.entries(set)) for (let j = 0; j < c[tier] && !rank?.ban.includes('card:' + k); j++) pool.push(make(k));
   shuffle(pool);
   // Packs add variety, not length: cards beyond what this many players need are set aside unseen.
   const snips = tier === 2 ? 3 : 2, want = n * HAND + Math.round(9 + 3.3 * n) - snips;
@@ -144,6 +153,7 @@ export function create(opts, players) {
     o, phase: 'play', seq: 0, fx: [], log: [], msg: '', ps, deck: shuffle(deck), discard: [], box, gone: [], hold: null, total: id,
     turn: rint(n), dir: 1, left: 1, atk: false, dark: false, haunted: false, pend: null, at: Date.now(), wait: 0, gplan: null, winner: null,
     gdeck: [], gdisc: [], gtotal: 0,
+    ...(rank?.ban.length && { ban: rank.ban.map((x) => x.slice(5)) }),
   };
   if (o.lives) {
     for (const [k, c] of Object.entries(GHOST_DECK)) for (let j = 0; j < c; j++) g.gdeck.push({ id: g.gtotal++, k });
@@ -293,6 +303,14 @@ function die(g, i, bomb) {
   g.gone.push(bomb);
   fx(g, { k: 'boom', who: i, drum: bomb.k === 'drum' });
   say(g, bomb.k === 'drum' ? m`Imploding Kitten phát nổ! ${p.name} bị loại.` : m`BÙM! ${p.name} nổ tung và bị loại.`);
+  strip(g, i);
+  if (win(g)) return;
+  drawGhost(g, i);
+  goTo(g, after(g, i)[0]);
+}
+// A cat that is out keeps nothing, and its nets come down.
+function strip(g, i) {
+  const p = g.ps[i];
   for (const c of [...p.hand, ...p.stash]) toss(g, c);
   if (p.worn) toss(g, p.worn);
   if (p.net) toss(g, p.net.card);
@@ -307,9 +325,6 @@ function die(g, i, bomb) {
     toss(g, q.net.card);
     q.net = null;
   }
-  if (win(g)) return;
-  drawGhost(g, i);
-  goTo(g, after(g, i)[0]);
 }
 
 /* ---------- Ghosts ---------- */
@@ -788,6 +803,7 @@ export function act(g, pid, a, isHost) {
 
 // After every change: note the time, and let bots plan what they do next.
 function settle(g) {
+  if (!g.pend) for (const i of alive(g)) if (g.phase === 'play' && g.ps[i].left) walkOut(g, i);
   if (g.phase !== 'play') return;
   const now = Date.now(), P = g.pend;
   g.at = now;
@@ -872,6 +888,32 @@ function auto(g, i) {
   else if (P.k === 'duel') a.v = rnd(MOVES);
   else Object.assign(a, some());
   answer(g, i, a);
+}
+
+/* ---------- Ranked matches ---------- */
+// Who won, as player ids; null while the game goes on.
+export const outcome = (g) => (g.phase === 'over' ? [g.ps[g.winner].id] : null);
+// Is this player out of the game, free to go?
+export const isOut = (g, pid) => g.ps.find((p) => p.id === pid)?.alive === false;
+// A player walks out: a bot gives any answer the table still waits for, and then they are out (see settle).
+export function gone(g, pid) {
+  const i = g.ps.findIndex((p) => p.id === pid), p = g.ps[i], P = g.pend, now = Date.now();
+  if (!p || p.bot) return;
+  p.bot = p.left = true;
+  if (g.phase !== 'play' || !p.alive) return;
+  if (!P) return settle(g);
+  if (P.k === 'react') P.quit[i] ??= now;
+  else if (waiting(g).includes(i)) (P.bots ??= {})[i] = now + 800;
+}
+function walkOut(g, i) {
+  const p = g.ps[i], turn = g.turn === i;
+  p.alive = false;
+  fx(g, { k: 'left', who: i });
+  say(g, m`${p.name} bỏ ván và bị loại.`);
+  strip(g, i);
+  if (win(g)) return;
+  drawGhost(g, i);
+  if (turn) goTo(g, after(g, i)[0]);
 }
 
 /* ---------- Clock ---------- */

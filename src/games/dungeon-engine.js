@@ -69,6 +69,7 @@ export function targetable(G, p) {
 function mkDeck(G, p) {
   const out = [];
   CH[p.cid].deck.forEach(def => {
+    if (G.opts.ban.includes(p.cid + "/" + def.id)) return;
     for (let i = 0; i < def.n; i++) out.push({ uid: G.uid++, id: def.id, cid: p.cid, owner: p.i });
   });
   return shuffle(G, out);
@@ -820,7 +821,7 @@ function beginTurn(G) {
 
   histOpen(G, p);
   ev(G, "turn", p.i, G.round);
-  L(G, "turn", "turn", { n: G.round, p: p.name, kls: CH[p.cid].kls });
+  L(G, "turn", "turn", { n: G.round, p: p.name, hero: CH[p.cid].name });
   const g = draw(G, p, 1);
   if (!g && !p.hand.length) {
     L(G, "turn", "skip", { p: p.name });
@@ -851,6 +852,17 @@ function resolveGhost(G, targetIdx) {
   reap(G);
   if (checkOver(G)) return;
   advance(G);
+}
+
+/** người chơi bỏ trận: gục tại chỗ. Chỉ gọi khi không có lựa chọn nào đang chờ. */
+export function drop(G, pid) {
+  const p = byId(G, pid);
+  if (G.over || G.pending || !p || !p.alive) return;
+  G._justDied = [];
+  G.lastHit = null;
+  p.hp = 0;
+  reap(G);
+  if (!checkOver(G) && G.cur === p.i) advance(G);
 }
 
 /* ---------------- API hành động / action API ---------------- */
@@ -1061,7 +1073,8 @@ export function createGame(seats, opts, seed) {
     opts: {
       ghosts: !!(opts && opts.ghosts),
       zoi: opts && opts.zoi !== undefined ? !!opts.zoi : seats.length >= 5,
-      maxRounds: (opts && opts.maxRounds) || 60
+      maxRounds: (opts && opts.maxRounds) || 60,
+      ban: (opts && opts.ban) || [] // "cid/id" of cards left out of the decks
     },
     players: [], cur: 0, round: 1, log: [], events: [],
     over: false, winner: null, drawGame: false,

@@ -15,6 +15,7 @@ export const allowBots = true;
 const BOT_DELAY = 950;
 const ASK_TIMEOUT = 45000; // a human who does not answer an attack in time answers like a bot would
 const TURN_TIMEOUT = 150000; // an idle human turn ends on its own
+const RANK_ASK = 25000, RANK_TURN = 75000; // the same in a ranked match
 const BOTS = Object.values(loc(['Cáo Sa Mạc', 'Kền Kền', 'Xương Rồng', 'Bò Tót', 'Rắn Chuông', 'Linh Cẩu', 'Lạc Đà']));
 
 // eq: 'self' is equipment put in front of you, 'other' is put in front of someone else. w: weapon range.
@@ -127,6 +128,16 @@ export const rankName = (r) => (r <= 10 ? String(r) : 'JQKA'[r - 11]);
 export function defaults() {
   return { seats: 5, events: false, gold: false, chars2: false, cards2: false };
 }
+// Ranked matches (src/rank.js): how many play, and by which rules.
+// cards: what the site's owner may ban (see src/bans.js). fits: is enough left to play with?
+export const ranked = {
+  min: 8,
+  max: 8,
+  opts: () => ({ ...defaults(), seats: 8 }),
+  cards: () => [...Object.keys(BASE).filter((k) => k !== 'shot').map((k) => 'card:' + k), // a game without Bang! may never end
+    ...Object.keys(CHARS).filter((k) => !CHARS[k].pack).map((k) => 'char:' + k)],
+  fits: (g) => g.deck.length >= 20,
+};
 export function cleanOpts(o) {
   const b = (v) => !!v && v !== 'false';
   return {
@@ -306,20 +317,21 @@ function hurt(g, vi, n, by, src) {
 }
 
 /* ---------- Setup ---------- */
-export function create(opts, players) {
+export function create(opts, players, rank) {
   const o = cleanOpts(opts);
   const humans = players.slice(0, 8);
   const nb = Math.max(0, Math.min(8 - humans.length, o.seats - humans.length, BOTS.length));
   const list = shuffle([...humans.map((p) => ({ id: p.id, name: p.name, bot: false })), ...BOTS.slice(0, nb).map((name, i) => ({ id: 'bot' + i, name: m(name), bot: true }))]);
   if (list.length < 3) fail('Cần ít nhất 3 người chơi: mời bạn bè hoặc thêm máy.');
   const roles = shuffle(ROLESETS[list.length].slice());
-  const pool = shuffle(Object.keys(CHARS).filter((k) => !CHARS[k].pack || o.chars2));
+  const pool = shuffle(Object.keys(CHARS).filter((k) => (!CHARS[k].pack || o.chars2) && !rank?.ban.includes('char:' + k)));
   const g = {
     o, phase: 'play', seq: 0, fx: [], log: [], q: [], store: [],
-    deck: newDeck(o), discard: [], round: 1, turn: 0, st: 'pre', pi: 0,
+    deck: newDeck(o).filter((c) => !rank?.ban.includes('card:' + c.k)), discard: [], round: 1, turn: 0, st: 'pre', pi: 0,
     shots: 0, played: 0, used: {}, silver: false, at: Date.now(),
     ev: null, evDeck: o.events ? [...shuffle(Object.keys(EVENTS).filter((k) => k !== 'dusk')).slice(0, 9), 'dusk'] : [],
     shop: [], shopDeck: [], shopUsed: [], winner: null, winners: [],
+    ...(rank && { rank: true }),
   };
   g.total = g.deck.length;
   g.ps = list.map((p, i) => {
@@ -1149,17 +1161,31 @@ export function botStep(g, idle = false) {
 
 export const waitingOn = (g) => (g.q.length ? g.q[0].who : g.turn);
 
+/* ---------- Ranked matches ---------- */
+// Who won, as player ids; null while the game goes on.
+export const outcome = (g) => (g.phase === 'over' ? g.winners.map((i) => g.ps[i].id) : null);
+// Is this player out of the game, free to go?
+export const isOut = (g, pid) => g.ps.find((p) => p.id === pid)?.alive === false;
+// A player walks out: a bot plays on for them, so their side is not a gun short.
+export function gone(g, pid) {
+  const p = g.ps.find((q) => q.id === pid);
+  if (!p || p.bot) return;
+  p.bot = true;
+  if (g.phase === 'play' && p.alive) say(g, m`${p.name} bỏ ván, máy chơi thay.`);
+}
+
+const patience = (g) => (g.q.length ? (g.rank ? RANK_ASK : ASK_TIMEOUT) : g.rank ? RANK_TURN : TURN_TIMEOUT);
 export function nextTick(g) {
   if (g.phase !== 'play') return null;
   const w = g.ps[waitingOn(g)];
   if (w.bot) return BOT_DELAY;
-  return Math.max(0, g.at + (g.q.length ? ASK_TIMEOUT : TURN_TIMEOUT) - Date.now());
+  return Math.max(0, g.at + patience(g) - Date.now());
 }
 
 export function tick(g) {
   if (g.phase !== 'play') return false;
   const w = g.ps[waitingOn(g)];
-  if (!w.bot && Date.now() < g.at + (g.q.length ? ASK_TIMEOUT : TURN_TIMEOUT) - 50) return false;
+  if (!w.bot && Date.now() < g.at + patience(g) - 50) return false;
   return botStep(g, !w.bot);
 }
 
@@ -1213,6 +1239,7 @@ export function view(g, pid) {
     evLeft: g.evDeck.length,
     shop: g.shop.map((x) => x.k),
     log: g.log.slice(-60),
+    ...(g.rank && { until: over || g.ps[waitingOn(g)].bot ? null : g.at + patience(g) }),
     winner: g.winner,
     winners: g.winners,
     fx: g.fx,

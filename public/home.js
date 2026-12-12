@@ -19,6 +19,8 @@ const T = loc({
   resume: 'Ván bạn đang chơi',
   back: 'Vào lại',
   room: 'phòng',
+  ranked: 'đấu rank',
+  drop: 'Xóa phòng',
   play: 'Chơi',
   guide: 'Hướng dẫn chơi',
   games: {
@@ -95,7 +97,7 @@ export function homeView({ names, esc, rooms }) {
       <div class="joinbox"><label for="code">${T.codeLabel}</label><div><input id="code" class="code" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><button class="btn" data-a="join">${T.enter}</button></div></div>
     </div></div>
   </section>
-  ${rooms.length ? `<section class="band resume"><div class="wrap"><h2>${T.resume}</h2><div>${rooms.map((r) => `<a href="#phong-${esc(r.code)}"><b>${names[r.game]}</b><span>${T.room} ${esc(r.code)}</span><i>${T.back}</i></a>`).join('')}</div></div></section>` : ''}
+  ${rooms.length ? `<section class="band resume"><div class="wrap"><h2>${T.resume}</h2><div>${rooms.map((r) => `<span class="rr"><a href="#phong-${esc(r.code)}"><b>${names[r.game]}</b><span>${r.rank ? T.ranked : `${T.room} ${esc(r.code)}`}</span><i>${T.back}</i></a><button data-a="drop-room" data-code="${esc(r.code)}" aria-label="${t`Xóa phòng ${esc(r.code)}`}" title="${T.drop}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></span>`).join('')}</div></div></section>` : ''}
 
   <section class="band hb h-ws"><div class="wrap">
     ${words('ma-soi', facts(G['ma-soi'].facts(Object.keys(ROLES).length)))}

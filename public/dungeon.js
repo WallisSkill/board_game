@@ -5,7 +5,8 @@ import { CHARS, CH, defOf } from './dungeon-cards.js';
 import { cardFace, medal, heroPic, runes, sym } from './dungeon-art.js';
 import { explain } from './dungeon-text.js';
 import { playFx } from './dungeon-fx.js';
-import { t, loc } from './i18n.js';
+import { t, loc, getLang } from './i18n.js';
+import { CLASS, NAME } from './lang/vi-dungeon.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 
@@ -14,6 +15,8 @@ export function init(ctx) {
   const css = new URL('./dungeon.css', import.meta.url).href; // the same version as this file
   if (!document.querySelector(`link[href="${css}"]`)) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: css }));
   setInterval(clocks, 250);
+  const at = watchTips();
+  setInterval(() => tipKey && mouse && at(), 250); // the card may be gone, or a new one lies under the pointer
 }
 
 export const meta = loc({ n: 'Dungeon Mayhem', cls: 'dm', sub: '2–6 người · mỗi người một tướng, một bộ 28 thẻ, người cuối cùng còn đứng thắng · chơi cùng bạn bè và máy' }, ['n', 'sub']);
@@ -47,6 +50,9 @@ function clocks() {
   }
 }
 const lines = (c) => `<ul class="dm-lines">${explain(defOf(c).fx).map(([ic, cls, text]) => `<li>${sym(ic, cls)}<span>${text}</span></li>`).join('')}</ul>`;
+// Names and classes are printed in English; a page in Vietnamese says what they mean.
+const meaning = (name) => (getLang() === 'vi' && NAME[name] ? `<em class="dm-vn">${NAME[name]}</em>` : '');
+const kls = (H) => (getLang() === 'vi' ? CLASS[H.kls] : H.kls);
 const ui = () => (C.S.ui.dm ||= {});
 
 /* ---------- Choosing a hero ---------- */
@@ -66,11 +72,12 @@ for (const c of CHARS) for (const [k, n] of Object.entries(power(c.id))) MOST[k]
 function pickView(v) {
   const { S, esc, B, netBadge } = C, U = ui(), P = v.ps[v.me];
   const taken = (cid) => v.ps.findIndex((p) => p.cid === cid);
-  const look = CH[U.look] ? U.look : P?.cid || v.pool.find((c) => taken(c) < 0) || v.pool[0];
+  const look = CH[U.look] && [...v.pool, ...v.ban].includes(U.look) ? U.look : P?.cid || v.pool.find((c) => taken(c) < 0) || v.pool[0];
   const H = CH[look], s = power(look), by = taken(look);
-  const hall = v.pool.map((cid) => {
-    const i = taken(cid), mine = i === v.me && i >= 0;
-    return `<button class="dm-hero${cid === look ? ' on' : ''}${mine ? ' mine' : i >= 0 ? ' gone' : ''}" style="--hc:${CH[cid].hue}" data-a="dm-look" data-c="${cid}" aria-pressed="${cid === look}"><span class="dm-hpic">${heroPic(cid)}</span><b>${CH[cid].name}</b><small>${i >= 0 ? esc(v.ps[i].name) : CH[cid].kls}</small></button>`;
+  const banned = v.ban.includes(look);
+  const hall = [...v.pool, ...v.ban].map((cid) => {
+    const i = taken(cid), mine = i === v.me && i >= 0, ban = v.ban.includes(cid);
+    return `<button class="dm-hero${cid === look ? ' on' : ''}${mine ? ' mine' : i >= 0 || ban ? ' gone' : ''}" style="--hc:${CH[cid].hue}" data-a="dm-look" data-c="${cid}" aria-pressed="${cid === look}"><span class="dm-hpic">${heroPic(cid)}</span><b>${CH[cid].name}</b><small>${ban ? t`Cấm trong rank` : i >= 0 ? esc(v.ps[i].name) : kls(CH[cid])}</small></button>`;
   }).join('');
   const people = v.ps.map((p, i) => `<li class="${p.set ? 'set' : ''}"><span>${esc(p.name)}${i === v.me ? ` (${t`bạn`})` : ''}</span><small>${p.bot ? t('máy, chọn sau cùng') : p.set ? t('đã chốt') : p.cid ? t('đang xem') : t('chưa chọn')}</small></li>`).join('');
   return `<section class="band dm picking"><div class="wrap">
@@ -78,11 +85,12 @@ function pickView(v) {
    <div class="dm-pick">
     <div class="dm-hall">${hall}</div>
     <div class="dm-sheet" style="--hc:${H.hue}">
-     <div class="dm-shead"><span class="dm-hpic lg">${heroPic(look)}</span><div><h2>${H.name}</h2><p class="kls">${H.kls}</p></div></div>
+     <div class="dm-shead"><span class="dm-hpic lg">${heroPic(look)}</span><div><h2>${H.name}</h2><p class="kls">${kls(H)}</p></div></div>
      <p>${H.note}</p>
      <dl class="dm-stats">${Object.entries(s).map(([k, n]) => `<div><dt>${sym(...SIGN[k])}${STATS[k]}</dt><dd><i style="width:${Math.round((n / MOST[k]) * 100)}%"></i></dd></div>`).join('')}</dl>
-     <div class="dm-deckrow" tabindex="0" aria-label="${t`Các thẻ của ${H.name}`}">${H.deck.map((d) => `<span>${cardFace({ cid: look, id: d.id }, `data-a="dm-info" data-c="${look}" data-d="${d.id}"`, 'xs')}<small>×${d.n}</small></span>`).join('')}</div>
-     <div class="acts">${!P ? '' : P.set ? `<span class="chip">${t`Bạn đã chốt ${CH[P.cid].name}. Chờ mọi người…`}</span>` : by >= 0 && by !== v.me ? `<span class="chip">${t`${nameOf(v, by)} đã chọn tướng này.`}</span>` : B('dm-take', t`Chơi ${H.name}`, { cls: 'btn big', data: `data-c="${look}"` })}</div>
+     <div class="acts">${!P ? '' : P.set ? `<span class="chip">${t`Bạn đã chốt ${CH[P.cid].name}. Chờ mọi người…`}</span>` : banned ? `<span class="chip">${t`${H.name} bị cấm trong đấu rank.`}</span>` : by >= 0 && by !== v.me ? `<span class="chip">${t`${nameOf(v, by)} đã chọn tướng này.`}</span>` : B('dm-take', t`Chơi ${H.name}`, { cls: 'btn big', data: `data-c="${look}"` })}</div>
+     <p class="dm-tiphint">${sym('deck')}${matchMedia('(hover:hover)').matches ? t`Di chuột vào từng thẻ để xem tác dụng.` : t`Chạm vào từng thẻ để xem tác dụng.`}</p>
+     <div class="dm-deckrow" tabindex="0" aria-label="${t`Các thẻ của ${H.name}`}">${H.deck.map((d) => { const cut = v.cut.includes(`${look}/${d.id}`); return `<span class="${cut ? 'cut' : ''}">${cardFace({ cid: look, id: d.id }, `data-a="dm-info" data-c="${look}" data-d="${d.id}"`, 'xs')}<small>${cut ? t`Cấm` : `×${d.n}`}</small></span>`; }).join('')}</div>
     </div>
    </div>
    <ul class="dm-people">${people}</ul>
@@ -139,7 +147,42 @@ function askBox(v) {
 }
 function infoBox([cid, id]) {
   const d = CH[cid].deck.find((x) => x.id === id);
-  return `<div class="shade" data-a="dm-noinfo"><div class="dlg dm-dlg dm-info" role="dialog" aria-label="${d.name}" data-a="dm-stay">${cardFace({ cid, id }, '', 'xl', 'span')}<div><h2>${d.name}</h2><p class="kls">${CH[cid].name} · ${t`${d.n} thẻ trong bộ 28`}</p>${lines({ cid, id })}<p class="dm-flavour">${d.d}</p><button class="btn" data-a="dm-noinfo">${t`Đóng`}</button></div></div></div>`;
+  return `<div class="shade" data-a="dm-noinfo"><div class="dlg dm-dlg dm-info" role="dialog" aria-label="${d.name}" data-a="dm-stay">${cardFace({ cid, id }, '', 'xl', 'span')}<div><h2>${d.name}</h2>${meaning(d.name)}<p class="kls">${CH[cid].name} · ${t`${d.n} thẻ trong bộ 28`}</p>${lines({ cid, id })}<p class="dm-flavour">${d.d}</p><button class="btn" data-a="dm-noinfo">${t`Đóng`}</button></div></div></div>`;
+}
+
+/* ---------- What a card does, beside the pointer ----------
+ * Any card on screen that names itself with data-c and data-d (the decks while choosing a hero, shields, the last
+ * card played). The box lives outside #app, because every server push redraws that. A tap opens infoBox instead. */
+let tip = null, tipKey = '', mouse = null;
+function showTip(el) {
+  const key = el ? el.dataset.c + '/' + el.dataset.d : '';
+  if (!key) {
+    tipKey = '';
+    return tip?.remove();
+  }
+  el.removeAttribute('title'); // the browser's own little box would cover this one
+  if (key === tipKey && tip.isConnected) return;
+  const [cid, id] = [el.dataset.c, el.dataset.d], d = CH[cid]?.deck.find((x) => x.id === id);
+  if (!d) return;
+  tip ||= Object.assign(document.createElement('div'), { className: 'dm dm-tip' });
+  tip.setAttribute('role', 'tooltip');
+  tip.style.setProperty('--hc', CH[cid].hue);
+  tip.innerHTML = `${cardFace({ cid, id }, '', 'md', 'span')}<div><b>${d.name}</b>${meaning(d.name)}<small>${t`${d.n} thẻ trong bộ 28`}</small>${lines({ cid, id })}</div>`;
+  tipKey = key;
+  document.body.append(tip);
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  tip.style.top = (r.top - h - 10 >= 8 ? r.top - h - 10 : Math.max(8, Math.min(innerHeight - h - 8, r.bottom + 10))) + 'px';
+}
+const tipped = (el) => el?.closest?.('.dm [data-c][data-d]');
+function watchTips() {
+  const at = () => showTip(mouse && !C.S.ui.dm?.info ? tipped(document.elementFromPoint(...mouse)) : null);
+  addEventListener('pointermove', (e) => { mouse = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null; if (mouse || tipKey) at(); });
+  addEventListener('scroll', () => tipKey && at(), true);
+  addEventListener('click', () => tipKey && showTip(null));
+  document.addEventListener('focusin', (e) => tipped(e.target) && e.target.matches(':focus-visible') && showTip(e.target));
+  document.addEventListener('focusout', () => tipKey && showTip(null));
+  return at;
 }
 function overBox(v) {
   const { B, isHost, esc } = C, U = ui(), host = isHost(), w = v.ps[v.winner], won = v.winner === v.me && v.me >= 0;
@@ -150,7 +193,7 @@ function overBox(v) {
   return `<div class="shade"><div class="dlg dm-dlg dm-over" role="dialog" aria-label="${t`Kết thúc ván`}">
     <div class="dm-champ">${w ? medal(w.cid, w.hp, 'xl') : ''}<div><h2>${!w ? t('Cả bàn cùng gục') : won ? t('Bạn thắng!') : t`${esc(w.name)} thắng!`}</h2><p>${w ? t`${CH[w.cid].name} là kẻ cuối cùng còn đứng, sau ${v.round} vòng.` : t('Không ai còn đứng. Ván này hòa.')}</p></div>${kill ? `<figure>${cardFace(f.card, '', 'sm', 'span')}<figcaption>${f.by != null ? t`Đòn cuối của ${nameOf(v, f.by)}` : ''}</figcaption></figure>` : ''}</div>
     <div class="dm-scroll"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([p, i]) => `<tr class="${i === v.winner ? 'win' : ''}"><td>${esc(p.name)} <small>${CH[p.cid].name}</small></td><td>${p.st.dmg}</td><td>${p.st.max}</td><td>${p.st.taken}</td><td>${p.st.heal}</td><td>${p.st.wards}</td></tr>`).join('')}</tbody></table></div>
-    <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`}${B('dm-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
+    <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : C.waitHost()}${B('dm-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
 }
 
 /* ---------- The whole table ---------- */
@@ -184,7 +227,7 @@ export function view() {
       <div class="dm-act">${bolts}${v.myTurn && (P.played || !v.hand.length) ? B('dm-end', t('Hết lượt'), { cls: 'btn' }) : ''}${v.myTurn || v.ask ? `<span class="dm-clock" data-dmt="${v.until}" data-late="20000"></span>` : ''}</div>
      </div>`
     : '';
-  const help = sel ? `<div class="dm-help" style="--hc:${CH[sel.cid].hue}"><b>${defOf(sel).name}</b>${lines(sel)}${B('dm-play', t('Chơi thẻ này'), { cls: 'btn' })}</div>` : '';
+  const help = sel ? `<div class="dm-help" style="--hc:${CH[sel.cid].hue}"><b>${defOf(sel).name}</b>${meaning(defOf(sel).name)}${lines(sel)}${B('dm-play', t('Chơi thẻ này'), { cls: 'btn' })}</div>` : '';
 
   const h = v.hand.length, mid = (h - 1) / 2, { cw, room } = handRoom(Math.max(84, Math.min(118, innerWidth * 0.15)));
   const stepX = h > 1 ? Math.min(cw * 0.78, (room - cw) / (h - 1)) : cw, ov = Math.max(0, cw - stepX), spread = Math.min(5, 40 / Math.max(h, 1));

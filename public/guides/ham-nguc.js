@@ -1,9 +1,10 @@
 // Hướng dẫn chơi Dungeon Mayhem. Every rule here mirrors src/games/dungeon-engine.js; update both together.
 import { CHARS } from '../dungeon-cards.js';
+import { CLASS } from '../lang/vi-dungeon.js';
 
 // An item may start with {hero:barb spell:wiz/fb}: the pictures to show beside it (see guide.js).
 const ul = (items) => `<ul>${items.map((x) => x.replace(/^(?:\{([^}]*)\} )?(.*)$/s, (_, p, y) => (p ? `<li data-pic="${p}">${y}</li>` : `<li>${y}</li>`))).join('')}</ul>`;
-const heroes = (set) => `<ul>${CHARS.filter((c) => c.set === set).map((c) => `<li data-pic="hero:${c.id}"><b>${c.name}</b> (${c.kls}): ${c.note}</li>`).join('')}</ul>`;
+const heroes = (set) => `<ul>${CHARS.filter((c) => c.set === set).map((c) => `<li data-pic="hero:${c.id}"><b>${c.name}</b> (${CLASS[c.kls]}): ${c.note}</li>`).join('')}</ul>`;
 
 // html is built when it is shown, not when the file loads: the hero notes follow the language.
 const sections = [

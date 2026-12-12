@@ -1,0 +1,370 @@
+// Ranked play in the browser: signing in with Google, the queue, what a ranked room adds to the table, the ladder,
+// the profile and the owner's page. Nothing here decides anything: the server checks every step again.
+import { t, loc, getLang } from './i18n.js';
+import { banned, banNames, heroName, KIND } from './bans.js';
+
+let C = null; // { S, GAMES, store, esc, B, toast, render, setToken, fmt }
+let me = null; // /api/me: { on, client, dev, user: { name, admin, ratings }, bans, size }; null while loading
+let q = null; // the queue: { game, n, min, max, at, elo, ws, skew }
+const tops = {}; // game -> the ladder
+let history = null, admin = null;
+
+export function init(ctx) {
+  C = ctx;
+  setInterval(clocks, 500);
+  load();
+}
+const api = async (path, body) => {
+  const res = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const x = await res.json().catch(() => null);
+  if (!res.ok) {
+    const e = new Error(x?.err?.$ || x?.err || 'offline');
+    e.msg = x?.err || t`Đang mất kết nối, thử lại sau giây lát.`;
+    throw e;
+  }
+  return x;
+};
+const say = (e) => C.toast(e.msg || t`Có lỗi xảy ra.`);
+export async function load() {
+  try {
+    me = await api('me');
+  } catch {
+    me ||= { on: false };
+  }
+  topButton();
+  if (C.S.route !== 'room') C.render();
+}
+export const on = () => !!me?.on;
+
+/* ---------- Ranks ---------- */
+const RANKS = [[0, 'iron'], [900, 'bronze'], [1000, 'silver'], [1100, 'gold'], [1250, 'plat'], [1400, 'gem']];
+const RANK = loc({ iron: 'Sắt', bronze: 'Đồng', silver: 'Bạc', gold: 'Vàng##hạng', plat: 'Bạch kim', gem: 'Kim cương' });
+const rankOf = (elo) => RANKS.findLast(([min]) => elo >= min)[1];
+export const badge = (elo, cls = '') => {
+  const r = rankOf(elo);
+  return `<span class="rk-badge ${r} ${cls}" title="${RANK[r]}"><svg viewBox="0 0 40 46" aria-hidden="true"><path class="o" d="M20 1l17 7v15c0 11-7 18-17 22C10 41 3 34 3 23V8z"/><path class="i" d="M20 7l11 5v11c0 8-4 13-11 16C13 36 9 31 9 23V12z"/><path class="s" d="M20 13l3 6 6 1-4.5 4 1 6-5.500-3-5.500 3 1-6-4.500-4 6-1z"/></svg></span>`;
+};
+const eloTag = (elo) => `<b class="rk-elo">${badge(elo)}${elo}</b>`;
+const mine = (game) => me?.user?.ratings[game] || { elo: 1000, games: 0, wins: 0 };
+const size = (game) => { const [a, b] = me.size[game]; return a === b ? String(a) : `${a}–${b}`; };
+
+/* ---------- Signing in ---------- */
+let gsi = null;
+const google = () => (gsi ||= new Promise((ok, no) => {
+  document.head.append(Object.assign(document.createElement('script'), { src: 'https://accounts.google.com/gsi/client?hl=' + getLang(), async: true, onload: () => ok(window.google.accounts.id), onerror: () => { gsi = null; no(); } }));
+}));
+const PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>';
+export function topButton() {
+  const b = document.getElementById('acct');
+  b.hidden = !on() || C.S.route === 'room';
+  b.innerHTML = `${PERSON}<span>${me?.user ? C.esc(me.user.name) : t`Đăng nhập`}</span>`;
+  b.setAttribute('aria-label', me?.user ? t`Hồ sơ của ${me.user.name}` : t`Đăng nhập`);
+}
+let then = null; // what to do once signed in
+function login(next) {
+  then = next || null;
+  const d = dialog(`<h2>${t`Đăng nhập để đấu rank`}</h2><p>${t`Trang chỉ lưu mã số tài khoản Google để nhận ra bạn. Email và tên thật không được lưu, người khác chỉ thấy tên bạn tự đặt.`}</p>
+   <div id="gbtn" class="rk-google">${me.client ? `<p class="hint">${t`Đang mở nút đăng nhập…`}</p>` : ''}</div>
+   ${me.dev ? `<form class="rk-dev"><input name="dev" maxlength="20" placeholder="admin" aria-label="Dev"><button class="btn">${t`Đăng nhập thử trên máy`}</button></form>` : ''}
+   <p class="hint">${t`Đang mở bằng Zalo hay Facebook mà Google không cho đăng nhập? Hãy mở trang này bằng Chrome hoặc Safari.`}</p>
+   <div class="acts">${C.B('rk-close', t`Để sau`, { cls: 'ghost' })}</div>`, t`Đăng nhập`);
+  const enter = async (how) => {
+    try {
+      await api('login', { ...how, name: C.S.name });
+    } catch (e) {
+      return say(e);
+    }
+    closeDialog();
+    await load();
+    if (me.user) {
+      C.S.name ||= me.user.name;
+      C.toast(t`Chào ${me.user.name}!`);
+    }
+    then?.();
+    then = null;
+  };
+  d.querySelector('.rk-dev')?.addEventListener('submit', (e) => { e.preventDefault(); enter({ dev: e.target.dev.value || 'admin' }); });
+  if (me.client) google().then((g) => {
+    const box = document.getElementById('gbtn');
+    if (!box) return;
+    g.initialize({ client_id: me.client, callback: (r) => enter({ credential: r.credential }), use_fedcm_for_button: true });
+    box.textContent = '';
+    g.renderButton(box, { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: getLang() });
+  }, () => { const box = document.getElementById('gbtn'); if (box) box.innerHTML = `<p class="hint">${t`Không tải được nút của Google. Kiểm tra mạng hoặc trình chặn quảng cáo rồi thử lại.`}</p>`; });
+}
+
+/* ---------- Dialogs (outside #app, which every server push redraws) ---------- */
+let box = null, yes = null;
+function dialog(html, label) {
+  closeDialog();
+  box = Object.assign(document.createElement('div'), { className: 'shade rk-shade', innerHTML: `<div class="dlg" role="dialog" aria-modal="true" aria-label="${label}">${html}</div>` });
+  box.addEventListener('click', (e) => e.target === box && closeDialog());
+  document.body.append(box);
+  box.querySelector('button')?.focus({ preventScroll: true });
+  return box;
+}
+export function closeDialog() {
+  box?.remove();
+  box = yes = null;
+}
+addEventListener('keydown', (e) => e.key === 'Escape' && box && closeDialog());
+export function confirm(title, text, ok, run) {
+  dialog(`<h2>${title}</h2><p>${text}</p><div class="acts">${C.B('rk-yes', ok, { cls: 'btn' })}${C.B('rk-close', t`Thôi`, { cls: 'ghost' })}</div>`, title);
+  yes = run;
+}
+
+/* ---------- The queue ---------- */
+const searching = (game) => q && (!game || q.game === game);
+function find(game) {
+  if (!me?.user) return login(() => find(game));
+  cancel();
+  q = { game, at: Date.now(), skew: 0, elo: mine(game).elo };
+  if (location.hash !== '#rank-' + game) location.hash = 'rank-' + game;
+  connect();
+  C.render();
+}
+function connect() {
+  const me_ = q, ws = (q.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/rank?game=${q.game}`));
+  ws.onopen = () => ws.send('go');
+  ws.onmessage = (e) => {
+    if (q !== me_) return;
+    const m = JSON.parse(e.data);
+    if (m.t === 'queue') {
+      const first = !q.max;
+      Object.assign(q, { n: m.n, min: m.min, max: m.max, at: m.at, elo: m.elo, skew: m.now - Date.now() });
+      first || C.S.route !== 'rank' ? C.render() : draw();
+    } else if (m.t === 'match') {
+      const game = q.game;
+      q = null;
+      pill();
+      C.setToken(m.code, m.token);
+      C.S.name ||= me.user.name;
+      if (!m.back) {
+        C.toast(t`Đã tìm được trận!`);
+        if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.([200, 100, 200]); } catch {}
+        if (document.hidden) document.title = t`Đã tìm được trận!`;
+      } else if (m.game !== game) C.toast(t`Bạn còn một trận đang đấu.`);
+      location.hash = 'phong-' + m.code;
+    } else if (m.t === 'err') C.toast(m.msg);
+  };
+  ws.onclose = (e) => {
+    if (q !== me_) return;
+    if (e.code === 4000) { // looking for a match in another tab
+      cancel();
+      C.toast(t`Bạn đang tìm trận ở một tab khác.`);
+      return C.render();
+    }
+    setTimeout(async () => {
+      if (q !== me_) return;
+      if (!q.max) await load(); // never got in: perhaps the session has ended
+      if (q !== me_) return;
+      if (me.user) return connect();
+      cancel();
+      C.render();
+    }, 2000);
+  };
+}
+export function cancel() {
+  const ws = q?.ws;
+  q = null;
+  if (ws) { ws.onclose = null; ws.close(); }
+  pill();
+}
+const waited = () => C.fmt(Math.max(0, Math.round((Date.now() + q.skew - q.at) / 1000)));
+// The search goes on while looking around elsewhere: a small reminder at the edge of the screen.
+function pill() {
+  let el = document.getElementById('rk-pill');
+  const show = q && !['rank', 'room'].includes(C.S.route);
+  if (!show) return el?.remove();
+  if (!el) document.body.append((el = Object.assign(document.createElement('div'), { id: 'rk-pill' })));
+  el.innerHTML = `<a href="#rank-${q.game}"><i class="rk-spin"></i>${t`Đang tìm trận ${C.GAMES[q.game].n}`} <b data-rkwait>${waited()}</b></a>${C.B('rk-cancel', t`Hủy`, { cls: 'ghost' })}`;
+}
+function searchBox(game) {
+  const need = Math.max(0, (q.min || 0) - (q.n || 0)), k = Math.min(q.max || 4, Math.max(q.min || 4, q.n || 1));
+  return `<div class="rk-search" id="rk-search"><div class="rk-seats" aria-hidden="true">${Array.from({ length: k }, (_, i) => `<i class="${i < (q.n || 1) ? 'on' : ''}">${PERSON}</i>`).join('')}</div>
+   <h2>${t`Đang tìm đối thủ ngang sức`}</h2><p class="rk-time" data-rkwait>${waited()}</p>
+   <p>${!q.max ? t`Đang vào hàng chờ…` : need ? t`Có ${q.n} người đang tìm, cần thêm ${need} người nữa.` : t`Đủ người rồi, đang xếp những người có Elo gần nhau.`}</p>
+   <p class="hint">${t`Chờ càng lâu, khoảng Elo được ghép càng rộng. Đủ người là tự vào phòng.`}</p>${C.B('rk-cancel', t`Hủy tìm trận`, { cls: 'ghost big' })}</div>`;
+}
+function draw() {
+  const el = document.getElementById('rk-search');
+  if (el && q) el.outerHTML = searchBox(q.game);
+}
+
+/* ---------- Pages ---------- */
+const lost = (d) => `<span class="rk-d ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</span>`;
+const bans = (game) => (me.bans[game].length ? `<p class="rk-bans"><b>${t`Đang cấm:`}</b> ${C.esc(banNames(game, me.bans[game]))}</p>` : '');
+// The right half of a game's own page.
+export function offer(game) {
+  if (!on()) return '';
+  const r = mine(game);
+  return `<div class="panel rk-offer"><h3>${t`Đấu rank`}</h3>
+   <p>${t`Máy chủ ghép bạn với người ngang Elo, từng người một. Đủ ${size(game)} người thì ván bắt đầu.`}</p>
+   ${me.user ? `<p class="rk-me">${eloTag(r.elo)}<span>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</span></p>` : ''}
+   ${bans(game)}
+   <div class="acts">${C.B('rk-find', me.user ? t`Tìm trận` : t`Đăng nhập và tìm trận`, { cls: 'btn big', data: `data-g="${game}"` })}<a class="ghost rk-link" href="#rank-${game}">${t`Bảng xếp hạng`}</a></div></div>`;
+}
+export function rankView(game) {
+  const g = C.GAMES[game];
+  if (!me) return page(`<p class="wait">${t`Đang tải…`}</p>`);
+  if (!on()) return page(`<h1>${g.n}</h1><p>${t`Đấu rank chưa được bật.`}</p>`);
+  const r = mine(game), top = tops[game];
+  if (!top) loadTop(game);
+  return page(`<div class="rk-head"><h1>${t`Đấu rank ${g.n}`}</h1><nav class="rk-tabs">${Object.entries(C.GAMES).map(([k, x]) => `<a href="#rank-${k}" ${k === game ? 'aria-current="page"' : ''}>${x.n}</a>`).join('')}</nav></div>
+   <div class="rk-cols"><div class="panel">${searching(game) ? searchBox(game) : `
+    ${me.user ? `<div class="rk-big">${badge(r.elo, 'xl')}<div><b>${r.elo}</b><span>${RANK[rankOf(r.elo)]} · ${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</span></div></div>` : ''}
+    <ul class="rk-rules"><li>${t`Cần đủ ${size(game)} người thật, không có máy.`}</li><li>${t`Tìm trận một mình. Không mời bạn vào cùng được.`}</li><li>${t`Đã vào phòng mà thoát thì bị tính thua và trừ Elo. Mất mạng quá 2 phút cũng vậy.`}</li></ul>${bans(game)}
+    ${C.B('rk-find', me.user ? t`Tìm trận` : t`Đăng nhập và tìm trận`, { cls: 'btn big', data: `data-g="${game}"` })}${q ? `<p class="hint">${t`Bạn đang tìm trận ${C.GAMES[q.game].n}. Bấm Tìm trận thì chuyển sang trò này.`}</p>` : ''}`}</div>
+   <div class="panel"><h3>${t`Bảng xếp hạng`}</h3>${!top ? `<p class="hint">${t`Đang tải…`}</p>` : top.length ? `<ol class="rk-top">${top.map((p, i) => `<li><i>${i + 1}</i>${badge(p.elo)}<span>${C.esc(p.name)}</span><small>${t`${p.games} trận, thắng ${p.wins}`}</small><b>${p.elo}</b></li>`).join('')}</ol>` : `<p class="hint">${t`Chưa ai đấu rank trò này. Trận đầu tiên có thể là của bạn.`}</p>`}</div></div>`);
+}
+const page = (html) => `<section class="band rk"><div class="wrap">${html}</div></section>`;
+async function loadTop(game) {
+  try {
+    tops[game] = await api('top?game=' + game);
+  } catch {
+    tops[game] = [];
+  }
+  if (C.S.route === 'rank') C.render();
+}
+export function profileView() {
+  if (!me) return page(`<p class="wait">${t`Đang tải…`}</p>`);
+  if (!me.user) return page(`<h1>${t`Hồ sơ`}</h1><p>${t`Đăng nhập để đấu rank và xem thành tích của bạn.`}</p>${on() ? C.B('rk-login', t`Đăng nhập`, { cls: 'btn big' }) : ''}`);
+  if (!history) api('history').then((x) => { history = x; if (C.S.route === 'profile') C.render(); }, say);
+  const when = (at) => new Date(at).toLocaleString(getLang() === 'vi' ? 'vi-VN' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const how = (x) => (x.won === 1 ? t`Thắng` : x.won === 0 ? t`Thua` : x.won === -1 ? t`Bỏ trận` : t`Không phân thắng bại`);
+  return page(`<h1>${t`Hồ sơ`}</h1><div class="rk-cols"><div>
+    <div class="panel"><label class="field">${t`Tên hiện trên bảng xếp hạng`}<input id="rkname" maxlength="20" autocomplete="nickname" value="${C.esc(me.user.name)}"></label>
+     <div class="row">${C.B('rk-name', t`Đổi tên`, { cls: 'btn' })}${C.B('rk-logout', t`Đăng xuất`, { cls: 'ghost' })}${me.user.admin ? `<a class="ghost rk-link" href="#quan-tri">${t`Trang quản trị`}</a>` : ''}</div></div>
+    <div class="panel"><ul class="rk-games">${Object.entries(C.GAMES).map(([k, g]) => { const r = mine(k); return `<li><a href="#rank-${k}">${badge(r.elo)}<span><b>${g.n}</b><small>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</small></span><strong>${r.elo}</strong></a></li>`; }).join('')}</ul></div></div>
+   <div class="panel"><h3>${t`Các trận gần đây`}</h3>${!history ? `<p class="hint">${t`Đang tải…`}</p>` : history.length ? `<ul class="rk-hist">${history.map((x) => `<li><span><b>${C.GAMES[x.game]?.n || ''}</b><small>${when(x.at)}</small></span><em>${how(x)}</em>${lost(x.delta)}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có trận nào.`}</p>`}</div></div>`);
+}
+
+/* ---------- The owner's page: what ranked matches do without ---------- */
+let shelf = 'ma-soi', hero = null;
+export function adminView() {
+  if (!me) return page(`<p class="wait">${t`Đang tải…`}</p>`);
+  if (!me.user?.admin) return page(`<h1>${t`Trang quản trị`}</h1><p>${t`Chỉ quản trị viên vào được trang này.`}</p>${on() && !me.user ? C.B('rk-login', t`Đăng nhập`, { cls: 'btn big' }) : ''}`);
+  if (!admin) {
+    api('admin/bans').then((x) => { admin = x; if (C.S.route === 'admin') C.render(); }, say);
+    return page(`<p class="wait">${t`Đang tải…`}</p>`);
+  }
+  const ban = admin.bans[shelf], groups = {};
+  for (const id of admin.cards[shelf]) (groups[id.slice(0, id.indexOf(':'))] ||= []).push(id);
+  hero = groups.spell && (groups.hero.includes('hero:' + hero) ? hero : groups.hero[0].slice(5));
+  const tile = (id) => {
+    const b = banned(shelf, id), is = ban.includes(id);
+    return `<div class="rk-ban${is ? ' on' : ''}" role="button" tabindex="0" data-a="rk-ban" data-id="${id}" aria-pressed="${is}" title="${C.esc(b.text)}">${b.pic}<b>${b.name}</b>${b.note ? `<em>${b.note}</em>` : ''}<small>${is ? t`Đang cấm` : t`Được dùng`}</small></div>`;
+  };
+  return page(`<div class="rk-head"><h1>${t`Trang quản trị`}</h1><nav class="rk-tabs">${Object.entries(C.GAMES).map(([k, g]) => `<button data-a="rk-shelf" data-g="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${g.n}${admin.bans[k].length ? `<i>${admin.bans[k].length}</i>` : ''}</button>`).join('')}</nav></div>
+   <p>${t`Bấm để cấm hoặc cho dùng lại trong đấu rank. Lưu ngay, áp dụng từ trận sau. Phòng chơi thường không bị ảnh hưởng.`}${shelf === 'ma-soi' ? ' ' + t`Vai bị cấm được thay bằng Dân làng.` : ''}</p>
+   ${Object.entries(groups).map(([kind, ids]) => `<h2>${KIND[kind]}</h2>${kind === 'spell' ? `<nav class="rk-tabs small">${groups.hero.map((h) => { const c = h.slice(5), n = ban.filter((x) => x.startsWith(`spell:${c}/`)).length; return `<button data-a="rk-hero" data-c="${c}" ${c === hero ? 'aria-current="page"' : ''}>${heroName(c)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</nav>` : ''}
+    <div class="rk-shelf">${(kind === 'spell' ? ids.filter((x) => x.startsWith(`spell:${hero}/`)) : ids).map(tile).join('')}</div>`).join('')}`);
+}
+let saving = Promise.resolve();
+function toggle(id) {
+  const game = shelf, list = admin.bans[game], at = list.indexOf(id);
+  at < 0 ? list.push(id) : list.splice(at, 1);
+  C.render();
+  const want = list.slice();
+  saving = saving.then(() => api('admin/bans', { game, ban: want })).then((x) => { me.bans = x.bans; }, async (e) => {
+    say(e);
+    admin = await api('admin/bans').catch(() => admin);
+    C.render();
+  });
+}
+
+/* ---------- In a ranked room ---------- */
+const room = () => (C.S.room?.rank ? C.S.room : null);
+export const inRank = () => !!room();
+// Before the game: waiting for everybody to arrive.
+export function waitView(cls) {
+  const R = room();
+  return `<section class="band ${cls}"><div class="wrap"><div class="scene rk-wait"><h2>${t`Đã ghép xong trận ${C.GAMES[R.game].n}`}</h2><p class="say">${t`Chờ mọi người vào phòng…`} <b data-rkuntil="${R.rank.until}"></b></p>
+   <ul class="rk-players">${R.players.map((p) => `<li class="${p.online ? 'on' : ''}">${badge(p.elo)}<span>${C.esc(p.name)}${p.id === C.S.me ? ` (${t`bạn`})` : ''}</span><b>${p.elo}</b></li>`).join('')}</ul>
+   <p class="hint">${t`Đủ người là ván bắt đầu ngay. Rời phòng lúc này bị tính là bỏ trận.`}</p></div></div></section>`;
+}
+// Where a room among friends says "waiting for the host to start a new game".
+export function endBox() {
+  const R = room(), p = R.players.find((x) => x.id === C.S.me);
+  if (!R.rank.over || !p) return `<p class="hint">${t`Đang tính điểm…`}</p>`;
+  return `<div class="rk-end"><p>${eloTag(Math.max(100, p.elo + p.d))}${lost(p.d)}</p><div>${C.B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${R.game}"` })}${C.B('rk-home', t`Về trang chủ`, { cls: 'ghost' })}</div></div>`;
+}
+// The match is over because the others walked out: the game itself has no final screen then.
+export const early = () => (room()?.rank.over && C.S.view && !['over', 'end'].includes(C.S.view.phase) ? `<div class="shade rk-shade"><div class="dlg" role="dialog" aria-label="${t`Kết thúc ván`}"><h2>${room().players.find((p) => p.id === C.S.me)?.won ? t`Bạn thắng!` : t`Kết thúc ván`}</h2><p>${t`Những người còn lại đã bỏ trận.`}</p>${endBox()}</div></div>` : '');
+// In the header: the turn clock of games that show none themselves, and the way out.
+export function header() {
+  const R = room(), v = C.S.view, out = document.getElementById('rk-leave'), clock = document.getElementById('rk-clock');
+  const show = R && C.S.route === 'room' && !C.S.gone;
+  out.hidden = !show || R.rank.over;
+  out.textContent = t`Bỏ trận`;
+  const until = show && !R.rank.over && ['ma-soi', 'xep-mau', 'mien-tay'].includes(R.game) && v && v.phase !== 'day' ? v.until : null;
+  clock.hidden = !until;
+  clock.dataset.rkuntil = until || '';
+  clocks();
+  pill();
+  topButton();
+}
+// A room has sent us away. Looks for the next match by itself when the last one never started.
+export function gone(m) {
+  if (!m.rank) return false;
+  load();
+  if (!m.again) return false;
+  C.toast(m.msg);
+  setTimeout(() => find(m.rank));
+  return true;
+}
+let wasOver = null;
+export function seen() {
+  const R = room();
+  if (!R?.rank.over || wasOver === R.code) return;
+  wasOver = R.code;
+  history = null;
+  delete tops[R.game];
+  setTimeout(load, 1500); // the points are in the table a moment later
+}
+function clocks() {
+  if (!C) return;
+  if (q) for (const el of document.querySelectorAll('[data-rkwait]')) el.textContent = waited();
+  for (const el of document.querySelectorAll('[data-rkuntil]')) {
+    const s = Math.max(0, Math.ceil((+el.dataset.rkuntil - (Date.now() + C.S.skew)) / 1000));
+    if (!el.dataset.rkuntil) continue;
+    el.textContent = s;
+    el.classList.toggle('low', s <= 8);
+  }
+}
+
+/* ---------- Clicks ---------- */
+export async function click(a, b) {
+  const g = b.dataset.g;
+  switch (a) {
+    case 'rk-close': return closeDialog();
+    case 'rk-yes': { const run = yes; closeDialog(); return run?.(); }
+    case 'rk-acct': return me?.user ? void (location.hash = 'ho-so') : login();
+    case 'rk-login': return login();
+    case 'rk-find': return find(g);
+    case 'rk-again': return find(g);
+    case 'rk-cancel': cancel(); return C.render();
+    case 'rk-home': location.hash = ''; return;
+    case 'rk-leave': {
+      const p = room()?.players.find((x) => x.id === C.S.me), v = C.S.view;
+      const dead = v && (v.alive === false || v.ps?.[v.me]?.alive === false || v.ps?.[v.me]?.out);
+      return dead ? confirm(t`Rời trận?`, t`Bạn đã bị loại nên rời bây giờ không bị trừ thêm. Elo tính theo kết quả khi ván xong.`, t`Rời trận`, C.leave)
+        : p && confirm(t`Bỏ trận?`, t`Bỏ trận bị tính là thua và trừ Elo, không quay lại được.`, t`Bỏ trận`, C.leave);
+    }
+    case 'rk-name': {
+      const name = document.getElementById('rkname').value.trim();
+      try { await api('name', { name }); } catch (e) { return say(e); }
+      C.toast(t`Đã đổi tên.`);
+      for (const k in tops) delete tops[k];
+      return load();
+    }
+    case 'rk-logout':
+      try { await api('logout', {}); } catch (e) { return say(e); }
+      cancel();
+      history = admin = null;
+      return load();
+    case 'rk-shelf': shelf = g; return C.render();
+    case 'rk-hero': hero = b.dataset.c; return C.render();
+    case 'rk-ban': return toggle(b.dataset.id);
+  }
+}
