@@ -4,6 +4,8 @@ import { ROLES } from './ws-roles.js';
 import { CHAR, ROLE, cardFace, portrait, roleIcon, evIcon } from './mien-tay-art.js';
 import { cardFace as labelFace, catFace, homeArt, PIECE, SEATS } from './meo-min-art.js';
 import { CARDS } from './meo-min-cards.js';
+import { CHARS } from './dungeon-cards.js';
+import { cardFace as dungeonCard, medal, runes, homeArt as dungeonArt } from './dungeon-art.js';
 import { seatVars } from './seats.js';
 import { VERSION } from './version.js';
 import { t, loc } from './i18n.js';
@@ -11,7 +13,7 @@ import { t, loc } from './i18n.js';
 // All wording on the page, in one place. loc() makes every string here follow the language (see i18n.js).
 const T = loc({
   title: 'Chọn một bàn, gọi bạn bè vào',
-  lead: 'Bốn trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.',
+  lead: 'Năm trò chơi quen mà lạ, chơi online. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.',
   codeLabel: 'Bạn bè gửi mã phòng?',
   enter: 'Vào phòng',
   resume: 'Ván bạn đang chơi',
@@ -29,11 +31,11 @@ const T = loc({
     'xep-mau': {
       short: '1–8 người, có máy',
       head: 'Hết bài trước thì thắng',
-      text: 'Đánh theo màu hoặc số, đè +2 lên +2, thách thức lá +4, và nhớ báo khi còn một lá. Rê chuột hoặc chạm vào lá bài để nhấc lên.',
+      text: 'Đánh theo màu hoặc số, đè +2 lên +2, thách thức lá +4, và nhớ hô UNO khi còn một lá. Rê chuột hoặc chạm vào lá bài để nhấc lên.',
       modes: [
-        ['Luật thường', 'Cộng dồn lá rút, thách thức, bắt lỗi quên báo.'],
-        ['Hai mặt', 'Một lá lật là cả bàn đổi sang Mặt Đêm, bài mạnh hơn hẳn.'],
-        ['Không khoan nhượng', 'Rút tới +10, đổi cả tay bài, ôm 25 lá là bị loại.'],
+        ['Luật thường', 'Cộng dồn lá rút, thách thức, bắt lỗi quên hô UNO.'],
+        ['UNO Flip!', 'Một lá lật là cả bàn đổi sang Mặt Tối, bài mạnh hơn hẳn.'],
+        ['UNO No Mercy', 'Rút tới +10, đổi cả tay bài, ôm 25 lá là bị loại.'],
       ],
     },
     'mien-tay': {
@@ -45,15 +47,21 @@ const T = loc({
     'meo-min': {
       short: '2–10 người, có máy',
       head: 'Rút một lá. Mong là cá.',
-      text: 'Ca đêm ở xưởng cá hộp: trong chồng có mấy hộp gài mìn. Soi đèn, đùn ca cho người khác, xì để chặn bài, và cắt ngòi cho kịp nếu rút phải.',
+      text: 'Trong chồng có mấy lá Exploding Kitten. Dùng See the Future để xem trước, Attack để đẩy lượt, Nope để chặn bài, và Defuse cho kịp nếu rút phải.',
       facts: (n) => [[String(n), t('loại lá bài')], ['4', t('gói mở rộng')], ['1', t('con mèo còn lại sau cùng')]],
+    },
+    'ham-nguc': {
+      short: '2–6 người, có máy',
+      head: 'Mười máu, một bộ bài, và ai cũng là kẻ địch',
+      text: 'Chọn một tướng rồi lao vào đánh cho tới khi chỉ còn một kẻ đứng. Dựng khiên chắn đòn, nối tia chớp để ra thẻ liên tục, đổi máu với kẻ đang dẫn đầu.',
+      facts: (n) => [[String(n), t('tướng, mỗi người một bộ bài')], ['28', t('thẻ mỗi bộ')], ['5–10', t('phút một ván')]],
     },
   },
   how: 'Vào bàn trong một phút',
   steps: [
     ['Tạo phòng', 'Chọn trò chơi, nhập tên và bấm Tạo phòng mới.'],
     ['Gửi mã', 'Đưa mã bốn ký tự hoặc đường link cho bạn bè.'],
-    ['Chơi', 'Thiếu người thì Xếp Màu, Bụi Đỏ và Mèo Mìn có máy ngồi vào chỗ trống.'],
+    ['Chơi', 'Thiếu người thì UNO, BANG!, Mèo Nổ và Dungeon Mayhem có máy ngồi vào chỗ trống.'],
   ],
   foot: 'Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.',
 });
@@ -61,6 +69,8 @@ const T = loc({
 const CAST = ['seer', 'witch', 'guard', 'wolf', 'hunter', 'cupid', 'whitewolf'];
 const HAND = [{ c: 'r', v: '7' }, { c: 'y', v: 'skip' }, { c: 'g', v: '+2' }, { c: 'w', v: 'wild' }, { c: 'b', v: 'rev' }, { c: 'r', v: 'flip' }, { c: 'w', v: '+4' }];
 const GUNS = ['ba-rau', 'co-sao', 'bay-tia', 'chi-dao', 'mat-ung', 'be-le', 'thay-dong'];
+const PARTY = [['wiz', 10], ['barb', 6], ['ranger', 9], ['dragon', 3], ['pala', 8], ['rog', 7]]; // heroes round the fire, and the health they have left
+const SPELLS = [{ cid: 'pala', id: 'fluffy' }, { cid: 'wiz', id: 'fb' }, { cid: 'rog', id: 'd2' }];
 const LABELS = ['lamp', 'hiss', 'tin', 'snip', 'shift'];
 const DRAWS = [{ k: 'dodge', r: 6, s: 'h' }, { k: 'shot', r: 12, s: 's' }, { k: 'dyn', r: 2, s: 'h' }];
 
@@ -79,7 +89,7 @@ export function homeView({ names, esc, rooms }) {
 
   return `<div class="home">
   <section class="doors">
-    <div class="dgrid">${door('ma-soi', wolfArt)}${door('xep-mau', fanArt)}${door('mien-tay', evIcon('dusk'))}${door('meo-min', homeArt())}</div>
+    <div class="dgrid">${door('ma-soi', wolfArt)}${door('xep-mau', fanArt)}${door('mien-tay', evIcon('dusk'))}${door('meo-min', homeArt())}${door('ham-nguc', dungeonArt())}</div>
     <div class="band hello"><div class="wrap">
       <div><h1>${T.title}</h1><p>${T.lead}</p></div>
       <div class="joinbox"><label for="code">${T.codeLabel}</label><div><input id="code" class="code" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><button class="btn" data-a="join">${T.enter}</button></div></div>
@@ -113,6 +123,14 @@ export function homeView({ names, esc, rooms }) {
       <div class="crew">${SEATS.slice(0, 6).map((k) => `<span class="mm-ava">${catFace(k)}</span>`).join('')}</div>
     </div>
     ${words('meo-min', facts(G['meo-min'].facts(Object.keys(CARDS).length)))}
+  </div></section>
+
+  <section class="band hb h-dm"><div class="wrap">
+    ${words('ham-nguc', facts(G['ham-nguc'].facts(CHARS.length)))}
+    <div class="hp dm vault" aria-hidden="true"><div class="dm-floor">${runes}</div>
+      ${PARTY.map(([c, hp], k) => `<div class="pal" style="${seatVars(k, PARTY.length)}">${medal(c, hp)}</div>`).join('')}
+      <div class="spells">${fan(SPELLS, (c, at) => dungeonCard(c, at), 9)}</div>
+    </div>
   </div></section>
 
   <section class="band how"><div class="wrap"><h2>${T.how}</h2><ol>${T.steps.map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('')}</ol><p>${T.foot}</p>${VERSION ? `<p class="ver">${t`Phiên bản ${VERSION}`}</p>` : ''}</div></section>

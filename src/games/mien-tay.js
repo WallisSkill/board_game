@@ -1,11 +1,13 @@
-// Bụi Đỏ: a Wild West hidden-role shootout around a table. Server-authoritative; bots fill empty seats.
+// BANG!: a Wild West hidden-role shootout around a table. Server-authoritative; bots fill empty seats.
 // Roles: Cảnh sát trưởng (revealed), Phó cảnh sát, Kẻ cướp, Kẻ phản bội. Seat distance limits who can be shot,
 // equipment sits face up in front of each player, and draw checks ("rút kiểm tra") resolve jail, dynamite and barrels.
-// Four optional packs, each a lobby toggle: Gió Cát (event deck), Vàng Ròng (gold and a shop),
-// Tay Súng Lạ (eight more characters) and Hàng Lậu (seven new card types).
+// Four optional packs, each a lobby toggle: High Noon (event deck), Gold Rush (gold and a shop),
+// Dodge City characters (eight more) and Dodge City cards (seven new card types).
+// Card, character and event names are those of BANG! wherever this game has a match; the rules are our own variant,
+// and the internal keys (shot, dodge, ba-rau...) are older names that pictures and saved rooms still use.
 import { m, loc, fail } from '../../public/i18n.js';
 
-export const title = 'Bụi Đỏ';
+export const title = 'BANG!';
 export const minPlayers = 1;
 export const maxPlayers = 8;
 export const allowBots = true;
@@ -17,95 +19,95 @@ const BOTS = Object.values(loc(['Cáo Sa Mạc', 'Kền Kền', 'Xương Rồng'
 
 // eq: 'self' is equipment put in front of you, 'other' is put in front of someone else. w: weapon range.
 export const CARDS = loc({
-  shot: { n: 'Nổ súng' },
-  dodge: { n: 'Lăn né' },
-  beer: { n: 'Vại bia' },
-  saloon: { n: 'Tiệc quán' },
-  store: { n: 'Chợ phiên' },
-  duel: { n: 'Tay đôi' },
-  volley: { n: 'Mưa đạn' },
-  ambush: { n: 'Phục kích' },
-  steal: { n: 'Móc túi' },
-  sabot: { n: 'Phá bĩnh' },
-  mail: { n: 'Bưu kiện' },
-  coach: { n: 'Xe thư' },
-  jail: { n: 'Song sắt', eq: 'other' },
-  dyn: { n: 'Bó thuốc nổ', eq: 'self' },
-  barrel: { n: 'Thùng nước', eq: 'self' },
-  scope: { n: 'Ống nhòm', eq: 'self' },
-  horse: { n: 'Ngựa ô', eq: 'self' },
-  w1: { n: 'Súng kíp liên thanh', eq: 'self', w: 1, rapid: true },
-  w2: { n: 'Súng lục nòng bạc', eq: 'self', w: 2 },
-  w3: { n: 'Súng trường ngắn', eq: 'self', w: 3 },
-  w4: { n: 'Súng săn', eq: 'self', w: 4 },
-  w5: { n: 'Súng bắn tỉa', eq: 'self', w: 5 },
-  // Hàng Lậu
-  whiskey: { n: 'Rượu mạnh' },
+  shot: { n: 'Bang!' },
+  dodge: { n: 'Missed!' },
+  beer: { n: 'Beer' },
+  saloon: { n: 'Saloon' },
+  store: { n: 'General Store' },
+  duel: { n: 'Duel' },
+  volley: { n: 'Gatling' },
+  ambush: { n: 'Indians!' },
+  steal: { n: 'Panic!' },
+  sabot: { n: 'Cat Balou' },
+  mail: { n: 'Stagecoach' },
+  coach: { n: 'Wells Fargo' },
+  jail: { n: 'Jail', eq: 'other' },
+  dyn: { n: 'Dynamite', eq: 'self' },
+  barrel: { n: 'Barrel', eq: 'self' },
+  scope: { n: 'Scope', eq: 'self' },
+  horse: { n: 'Mustang', eq: 'self' },
+  w1: { n: 'Volcanic', eq: 'self', w: 1, rapid: true },
+  w2: { n: 'Schofield', eq: 'self', w: 2 },
+  w3: { n: 'Remington', eq: 'self', w: 3 },
+  w4: { n: 'Rev. Carabine', eq: 'self', w: 4 },
+  w5: { n: 'Winchester', eq: 'self', w: 5 },
+  // Dodge City (lá bài)
+  whiskey: { n: 'Whisky' },
   trap: { n: 'Bẫy thú', eq: 'other' },
-  hide: { n: 'Ẩn nấp' },
-  knife: { n: 'Phi dao' },
-  shotgun: { n: 'Súng hai nòng', eq: 'self', w: 2, pierce: true },
+  hide: { n: 'Escape' },
+  knife: { n: 'Knife' },
+  shotgun: { n: 'Shotgun', eq: 'self', w: 2, pierce: true },
   swap: { n: 'Đổi chác' },
-  fire: { n: 'Cháy kho' },
+  fire: { n: 'Brawl' },
 }, ['n']);
 const BASE = { shot: 24, dodge: 12, beer: 6, saloon: 1, store: 2, duel: 3, volley: 1, ambush: 2, steal: 4, sabot: 4, mail: 2, coach: 1, jail: 3, dyn: 1, barrel: 2, scope: 1, horse: 2, w1: 2, w2: 3, w3: 1, w4: 1, w5: 1 };
 const EXTRA = { whiskey: 2, trap: 2, hide: 3, knife: 3, shotgun: 1, swap: 2, fire: 1 };
 
 export const CHARS = loc({
-  'ba-rau': { n: 'Ba Râu', hp: 4 },
-  'co-sao': { n: 'Cô Sáo', hp: 4 },
-  'lao-tho': { n: 'Lão Thồ', hp: 4 },
-  'bay-tia': { n: 'Bảy Tỉa', hp: 4 },
-  'sau-bac': { n: 'Sáu Bạc', hp: 4 },
-  'tam-thuoc': { n: 'Tám Thuốc', hp: 3 },
-  'chin-bai': { n: 'Cô Chín Bài', hp: 4 },
-  'mat-ung': { n: 'Mắt Ưng', hp: 4 },
-  'ut-gan': { n: 'Út Gan', hp: 4 },
-  'bon-thep': { n: 'Bốn Thép', hp: 3 },
-  'tu-nhan': { n: 'Ông Tư Nhàn', hp: 4 },
-  'hong-quan': { n: 'Bà Hồng Quán', hp: 4 },
-  'thay-dong': { n: 'Thầy Đồng', hp: 4 },
-  'chi-dao': { n: 'Chị Dao', hp: 4 },
-  'hai-lua': { n: 'Hai Lúa', hp: 4 },
-  'be-le': { n: 'Bé Lẹ', hp: 3 },
-  // Tay Súng Lạ
-  'ong-mo': { n: 'Ông Mỏ', hp: 4, pack: 1 },
-  'co-dan': { n: 'Cô Đàn', hp: 3, pack: 1 },
-  'lao-san': { n: 'Lão Săn', hp: 4, pack: 1 },
-  'chu-tiem': { n: 'Chủ Tiệm', hp: 4, pack: 1 },
-  'ke-la': { n: 'Kẻ Lạ', hp: 4, pack: 1 },
-  'ba-goa': { n: 'Bà Góa Đen', hp: 4, pack: 1 },
-  'cuoi-khay': { n: 'Cười Khẩy', hp: 4, pack: 1 },
-  'so-hien': { n: 'Sơ Hiền', hp: 4, pack: 1 },
+  'ba-rau': { n: 'Kit Carlson', hp: 4 },
+  'co-sao': { n: 'Molly Stark', hp: 4 },
+  'lao-tho': { n: 'Sean Mallory', hp: 4 },
+  'bay-tia': { n: 'Slab the Killer', hp: 4 },
+  'sau-bac': { n: 'Black Jack', hp: 4 },
+  'tam-thuoc': { n: 'Tequila Joe', hp: 3 },
+  'chin-bai': { n: 'Suzy Lafayette', hp: 4 },
+  'mat-ung': { n: 'Rose Doolan', hp: 4 },
+  'ut-gan': { n: 'Calamity Janet', hp: 4 },
+  'bon-thep': { n: 'Paul Regret', hp: 3 },
+  'tu-nhan': { n: 'Sid Ketchum', hp: 4 },
+  'hong-quan': { n: 'Madam Yto', hp: 4 },
+  'thay-dong': { n: 'Lucky Duke', hp: 4 },
+  'chi-dao': { n: 'Jesse Jones', hp: 4 },
+  'hai-lua': { n: 'Vulture Sam', hp: 4 },
+  'be-le': { n: 'Willy the Kid', hp: 3 },
+  // Dodge City (nhân vật)
+  'ong-mo': { n: 'Elena Fuente', hp: 4, pack: 1 },
+  'co-dan': { n: 'Greg Digger', hp: 3, pack: 1 },
+  'lao-san': { n: 'Herb Hunter', hp: 4, pack: 1 },
+  'chu-tiem': { n: 'Pixie Pete', hp: 4, pack: 1 },
+  'ke-la': { n: 'Apache Kid', hp: 4, pack: 1 },
+  'ba-goa': { n: 'Belle Star', hp: 4, pack: 1 },
+  'cuoi-khay': { n: 'Chuck Wengam', hp: 4, pack: 1 },
+  'so-hien': { n: 'Vera Custer', hp: 4, pack: 1 },
 }, ['n']);
 
-// Gió Cát: one event is flipped at the start of every round from round 2; the last one stays for good.
+// High Noon: one event is flipped at the start of every round from round 2; the last one stays for good.
 export const EVENTS = loc({
   calm: { n: 'Trời yên gió lặng' },
-  heat: { n: 'Nắng cháy da' },
-  rain: { n: 'Mưa đầu mùa' },
-  dust: { n: 'Bão cát' },
-  fest: { n: 'Hội chợ' },
-  moon: { n: 'Trăng máu' },
-  sunday: { n: 'Ngày nghỉ' },
-  rail: { n: 'Đường ray mới' },
+  heat: { n: 'The Reverend' },
+  rain: { n: 'Train Arrival' },
+  dust: { n: 'Ambush' },
+  fest: { n: 'Shootout' },
+  moon: { n: 'Blessing' },
+  sunday: { n: 'The Sermon' },
+  rail: { n: 'Lasso' },
   snake: { n: 'Rắn chuông' },
   brew: { n: 'Rượu lậu' },
   drought: { n: 'Hạn hán' },
   bounty: { n: 'Treo thưởng' },
-  dusk: { n: 'Hoàng hôn đỏ' },
+  dusk: { n: 'High Noon' },
 }, ['n']);
 
-// Vàng Ròng: gold buys items from a three-slot shop. perm items stay in front of you.
+// Gold Rush: gold buys items from a three-slot shop. perm items stay in front of you.
 export const ITEMS = loc({
-  whistle: { n: 'Còi tàu', cost: 1 },
-  tonic: { n: 'Thuốc bổ', cost: 2 },
+  whistle: { n: 'Union Pacific', cost: 1 },
+  tonic: { n: 'Rhum', cost: 2 },
   map: { n: 'Bản đồ kho báu', cost: 2 },
   bullet: { n: 'Đạn bạc', cost: 2 },
   spurs: { n: 'Đinh thúc ngựa', cost: 3, perm: true },
-  charm: { n: 'Bùa móng ngựa', cost: 3, perm: true },
-  lens: { n: 'Kính ngắm', cost: 3, perm: true },
-  boots: { n: 'Ủng da rắn', cost: 3, perm: true },
+  charm: { n: 'Horseshoe', cost: 3, perm: true },
+  lens: { n: 'Binocular', cost: 3, perm: true },
+  boots: { n: 'Boots', cost: 3, perm: true },
   vest: { n: 'Áo da bò', cost: 4, perm: true },
 }, ['n']);
 const SHOP = { whistle: 2, tonic: 2, map: 2, bullet: 2, spurs: 1, charm: 1, lens: 1, boots: 1, vest: 1 };
@@ -262,7 +264,7 @@ function check(g, i, why, good) {
   const s = ev(g, 'moon') ? 'h' : c.s;
   const ok = good({ s, r: c.r });
   fx(g, { k: 'check', who: i, card: c, ok });
-  say(g, ev(g, 'moon') ? m`${p.name} rút kiểm tra (${why}): ${cardStr(c)} — Trăng máu, coi như ♥.` : m`${p.name} rút kiểm tra (${why}): ${cardStr(c)}.`);
+  say(g, ev(g, 'moon') ? m`${p.name} rút kiểm tra (${why}): ${cardStr(c)} — Blessing, coi như ♥.` : m`${p.name} rút kiểm tra (${why}): ${cardStr(c)}.`);
   if (p.ch === 'sau-bac' && c.s === 'd') {
     g.discard.pop();
     p.hand.push(c);
@@ -295,7 +297,7 @@ function hurt(g, vi, n, by, src) {
     if (src === 'shot') {
       if (v.ch === 'ba-goa' && B.hand.length) {
         toss(g, randomOut(B.hand));
-        say(g, m`Bà Góa Đen trả đũa: ${B.name} mất 1 lá ngẫu nhiên trên tay.`);
+        say(g, m`Belle Star trả đũa: ${B.name} mất 1 lá ngẫu nhiên trên tay.`);
       }
       if (B.ch === 'cuoi-khay') draw(g, by, 1);
     }
@@ -376,16 +378,16 @@ function preStep(g) {
     case 'dyn': {
       const d = p.eq.find((c) => c.k === 'dyn');
       if (!d) return;
-      if (!check(g, i, m('Bó thuốc nổ'), (c) => p.ch === 'thay-dong' || !(c.s === 's' && c.r >= 2 && c.r <= 9)).ok) {
+      if (!check(g, i, m('Dynamite'), (c) => p.ch === 'thay-dong' || !(c.s === 's' && c.r >= 2 && c.r <= 9)).ok) {
         toss(g, takeFrom(p.eq, d.id));
         fx(g, { k: 'boom', who: i });
-        say(g, m`BÙM! Bó thuốc nổ phát nổ trước mặt ${p.name}: mất 3 máu.`);
+        say(g, m`BÙM! Dynamite phát nổ trước mặt ${p.name}: mất 3 máu.`);
         hurt(g, i, 3, null, 'dyn');
       } else {
         const nx = othersFrom(g, i).find((j) => !has(g.ps[j], 'dyn'));
         if (nx != null) {
           g.ps[nx].eq.push(takeFrom(p.eq, d.id));
-          say(g, m`Bó thuốc nổ chưa nổ, chuyền sang ${N(g, nx)}.`);
+          say(g, m`Dynamite chưa nổ, chuyền sang ${N(g, nx)}.`);
         }
       }
       return;
@@ -404,7 +406,7 @@ function preStep(g) {
     case 'jail': {
       const j = p.eq.find((c) => c.k === 'jail');
       if (!j) return;
-      const { ok } = check(g, i, m('Song sắt'), (c) => c.s === 'h' || (p.ch === 'thay-dong' && c.s === 'd'));
+      const { ok } = check(g, i, m('Jail'), (c) => c.s === 'h' || (p.ch === 'thay-dong' && c.s === 'd'));
       toss(g, takeFrom(p.eq, j.id));
       if (ok) say(g, m`${p.name} vượt ngục thành công và chơi tiếp.`);
       else {
@@ -415,7 +417,7 @@ function preStep(g) {
       return;
     }
     case 'nun':
-      if (p.ch === 'so-hien' && p.hp < p.max && check(g, i, m('Sơ Hiền cầu nguyện'), (c) => c.s === 'h').ok) {
+      if (p.ch === 'so-hien' && p.hp < p.max && check(g, i, m('Vera Custer cầu nguyện'), (c) => c.s === 'h').ok) {
         heal(g, i, 1);
         say(g, m`${p.name} hồi 1 máu.`);
       }
@@ -534,7 +536,7 @@ function autoResolve(g, a) {
       p.items = p.items.filter((x) => x !== charm);
       g.shopUsed.push(charm);
       p.hp = 1;
-      say(g, m`Bùa móng ngựa vỡ tan: ${p.name} thoát chết với 1 máu.`);
+      say(g, m`Horseshoe vỡ tan: ${p.name} thoát chết với 1 máu.`);
       g.q.shift();
       return true;
     }
@@ -549,9 +551,9 @@ function autoResolve(g, a) {
     a.chk = true;
     const B = g.ps[a.by];
     const pierce = a.src === 'shot' && (B.ch === 'bay-tia' || (weapon(B) && CARDS[weapon(B).k].pierce));
-    if (has(p, 'barrel') && !pierce && check(g, a.who, m('Thùng nước'), (c) => c.s === 'h').ok) {
+    if (has(p, 'barrel') && !pierce && check(g, a.who, m('Barrel'), (c) => c.s === 'h').ok) {
       a.need--;
-      say(g, m`Thùng nước che cho ${p.name}.`);
+      say(g, m`Barrel che cho ${p.name}.`);
       if (a.need <= 0) {
         g.q.shift();
         dodged(g, a, true);
@@ -613,11 +615,11 @@ function respond(g, use, id) {
         dodged(g, a);
       } else if (use === 'hide') {
         useCard(g, p, (c) => c.k === 'hide', id);
-        say(g, m`${p.name} ẩn nấp, thoát Mưa đạn.`);
+        say(g, m`${p.name} đánh Escape, thoát Gatling.`);
       } else {
         const B = g.ps[a.by];
         const n = a.src === 'shot' && B.ch === 'chi-dao' && !p.hand.length ? 2 : 1;
-        say(g, n > 1 ? m`${p.name} trúng đạn (Chị Dao: 2 máu).` : m`${p.name} trúng đạn.`);
+        say(g, n > 1 ? m`${p.name} trúng đạn (Jesse Jones: 2 máu).` : m`${p.name} trúng đạn.`);
         hurt(g, i, n, a.by, a.src);
       }
       return;
@@ -625,19 +627,19 @@ function respond(g, use, id) {
       g.q.shift();
       if (use === 'shot') {
         const c = useCard(g, p, (c) => c.k === 'shot' || (p.ch === 'ut-gan' && c.k === 'dodge'), id);
-        say(g, m`${p.name} bỏ ${cn(c)}, thoát Phục kích.`);
+        say(g, m`${p.name} bỏ ${cn(c)}, thoát Indians!`);
       } else if (use === 'hide') {
         useCard(g, p, (c) => c.k === 'hide', id);
-        say(g, m`${p.name} ẩn nấp, thoát Phục kích.`);
+        say(g, m`${p.name} đánh Escape, thoát Indians!`);
       } else {
-        say(g, m`${p.name} dính Phục kích.`);
+        say(g, m`${p.name} trúng Indians!`);
         hurt(g, i, 1, a.by, 'ambush');
       }
       return;
     case 'duel':
       if (use === 'shot') {
         const c = useCard(g, p, (c) => c.k === 'shot' || (p.ch === 'ut-gan' && c.k === 'dodge'), id);
-        say(g, m`${p.name} bắn trả trong Tay đôi (${cn(c)}).`);
+        say(g, m`${p.name} bắn trả trong Duel (${cn(c)}).`);
         fx(g, { k: 'duelshot', who: i });
         // The other duellist answers next.
         a.who = a.other;
@@ -645,10 +647,10 @@ function respond(g, use, id) {
       } else if (use === 'hide') {
         g.q.shift();
         useCard(g, p, (c) => c.k === 'hide', id);
-        say(g, m`${p.name} ẩn nấp, Tay đôi kết thúc không ai bị thương.`);
+        say(g, m`${p.name} đánh Escape, Duel kết thúc không ai bị thương.`);
       } else {
         g.q.shift();
-        say(g, m`${p.name} thua Tay đôi.`);
+        say(g, m`${p.name} thua Duel.`);
         hurt(g, i, 1, a.other, 'duel');
       }
       return;
@@ -656,7 +658,7 @@ function respond(g, use, id) {
       if (use === 'beer') {
         const c = useCard(g, p, (c) => saveCards(g, p).includes(c), id);
         const h = heal(g, i, beerHeal(g, p, c.k));
-        say(g, c.k === 'dodge' ? m`${p.name} dùng Lăn né như Vại bia lúc nguy kịch (+${h} máu).` : m`${p.name} uống ${cn(c)} lúc nguy kịch (+${h} máu).`);
+        say(g, c.k === 'dodge' ? m`${p.name} dùng Missed! như Beer lúc nguy kịch (+${h} máu).` : m`${p.name} uống ${cn(c)} lúc nguy kịch (+${h} máu).`);
         if (c.k !== 'dodge') beerDrunk(g);
         if (p.hp > 0) g.q.shift();
       } else {
@@ -666,10 +668,10 @@ function respond(g, use, id) {
       return;
     case 'store': {
       const c = takeFrom(g.store, id ?? g.store[0].id);
-      if (!c) fail('Lá đó không còn trong Chợ phiên.');
+      if (!c) fail('Lá đó không còn trong General Store.');
       p.hand.push(c);
       g.q.shift();
-      say(g, m`${p.name} lấy ${cn(c)} ở Chợ phiên.`);
+      say(g, m`${p.name} lấy ${cn(c)} ở General Store.`);
       return;
     }
   }
@@ -730,7 +732,7 @@ function checkWin(g) {
   g.q = [];
   g.discard.push(...g.store);
   g.store = [];
-  say(g, w === 'law' ? m('Thị trấn bình yên: Cảnh sát trưởng và phe luật pháp thắng!') : w === 'outlaw' ? m('Cảnh sát trưởng đã gục: Kẻ cướp thắng!') : m('Kẻ phản bội đứng một mình giữa bụi đỏ và thắng!'));
+  say(g, w === 'law' ? m('Thị trấn bình yên: Cảnh sát trưởng và phe luật pháp thắng!') : w === 'outlaw' ? m('Cảnh sát trưởng đã gục: Kẻ cướp thắng!') : m('Kẻ phản bội đứng một mình giữa thị trấn và thắng!'));
   fx(g, { k: 'win', w });
   return true;
 }
@@ -818,24 +820,24 @@ function playCard(g, i, id, t, pick) {
   switch (k) {
     case 'shot':
       g.shots++;
-      say(g, m`${p.name} nổ súng vào ${T.name}!`);
+      say(g, m`${p.name} đánh Bang! vào ${T.name}!`);
       g.q.push({ kind: 'shot', who: t, by: i, src: 'shot', need: 1 + (g.silver ? 1 : 0) + (ev(g, 'dusk') ? 1 : 0) });
       break;
     case 'knife':
-      say(g, m`${p.name} phi dao vào ${T.name}!`);
+      say(g, m`${p.name} đánh Knife vào ${T.name}!`);
       g.q.push({ kind: 'shot', who: t, by: i, src: 'knife', need: 1 });
       break;
     case 'dodge':
     case 'beer':
     case 'whiskey': {
       const h = heal(g, i, beerHeal(g, p, k));
-      say(g, k === 'dodge' ? m`${p.name} dùng Lăn né như Vại bia (+${h} máu).` : m`${p.name} uống ${cn(c)} (+${h} máu).`);
+      say(g, k === 'dodge' ? m`${p.name} dùng Missed! như Beer (+${h} máu).` : m`${p.name} uống ${cn(c)} (+${h} máu).`);
       if (k !== 'dodge') beerDrunk(g);
       break;
     }
     case 'saloon':
       g.ps.forEach((q, j) => q.alive && heal(g, j, 1));
-      say(g, m`${p.name} mở Tiệc quán: mọi người hồi 1 máu.`);
+      say(g, m`${p.name} đánh Saloon: mọi người hồi 1 máu.`);
       break;
     case 'store': {
       const al = [i, ...others];
@@ -843,20 +845,20 @@ function playCard(g, i, id, t, pick) {
         const x = drawCard(g);
         if (x) g.store.push(x);
       }
-      say(g, m`${p.name} mở Chợ phiên: lật ${g.store.length} lá, mỗi người chọn 1.`);
+      say(g, m`${p.name} đánh General Store: lật ${g.store.length} lá, mỗi người chọn 1.`);
       al.forEach((j) => g.q.push({ kind: 'store', who: j, by: i }));
       break;
     }
     case 'volley':
-      say(g, m`${p.name} xả Mưa đạn vào cả bàn!`);
+      say(g, m`${p.name} đánh Gatling vào cả bàn!`);
       others.forEach((j) => g.q.push({ kind: 'shot', who: j, by: i, src: 'volley', need: 1 }));
       break;
     case 'ambush':
-      say(g, m`${p.name} giăng Phục kích: ai không bỏ được Nổ súng sẽ mất 1 máu.`);
+      say(g, m`${p.name} đánh Indians!: ai không bỏ được Bang! sẽ mất 1 máu.`);
       others.forEach((j) => g.q.push({ kind: 'ambush', who: j, by: i }));
       break;
     case 'duel':
-      say(g, m`${p.name} thách ${T.name} đấu Tay đôi!`);
+      say(g, m`${p.name} thách ${T.name} đấu Duel!`);
       g.q.push({ kind: 'duel', who: t, other: i, by: i });
       break;
     case 'steal':
@@ -864,21 +866,21 @@ function playCard(g, i, id, t, pick) {
       const x = pick === 'hand' ? randomOut(T.hand) : takeFrom(T.eq, pick);
       if (k === 'steal') {
         p.hand.push(x);
-        say(g, pick === 'hand' ? m`${p.name} móc túi ${T.name}: lấy 1 lá trên tay.` : m`${p.name} móc túi ${T.name}: lấy ${cn(x)}.`);
+        say(g, pick === 'hand' ? m`${p.name} đánh Panic! lên ${T.name}: lấy 1 lá trên tay.` : m`${p.name} đánh Panic! lên ${T.name}: lấy ${cn(x)}.`);
       } else {
         toss(g, x);
-        say(g, pick === 'hand' ? m`${p.name} phá bĩnh ${T.name}: ${T.name} mất ${cn(x)} trên tay.` : m`${p.name} phá bĩnh ${T.name}: ${T.name} mất ${cn(x)}.`);
+        say(g, pick === 'hand' ? m`${p.name} đánh Cat Balou lên ${T.name}: ${T.name} mất ${cn(x)} trên tay.` : m`${p.name} đánh Cat Balou lên ${T.name}: ${T.name} mất ${cn(x)}.`);
       }
       fx(g, { k: k, who: i, from: t });
       break;
     }
     case 'mail':
       draw(g, i, 2);
-      say(g, m`${p.name} nhận Bưu kiện: rút 2 lá.`);
+      say(g, m`${p.name} đánh Stagecoach: rút 2 lá.`);
       break;
     case 'coach':
       draw(g, i, 3);
-      say(g, m`${p.name} đón Xe thư: rút 3 lá.`);
+      say(g, m`${p.name} đánh Wells Fargo: rút 3 lá.`);
       break;
     case 'swap': {
       const x = randomOut(T.hand);
@@ -889,7 +891,7 @@ function playCard(g, i, id, t, pick) {
       break;
     }
     case 'fire':
-      say(g, m`${p.name} châm lửa Cháy kho: mọi người khác mất 1 lá ngẫu nhiên trên tay.`);
+      say(g, m`${p.name} đánh Brawl: mọi người khác mất 1 lá ngẫu nhiên trên tay.`);
       others.forEach((j) => g.ps[j].hand.length && toss(g, randomOut(g.ps[j].hand)));
       break;
   }
@@ -902,8 +904,8 @@ function whyNot(g, i, c) {
   if (g.st !== 'main') return m('Chưa đánh bài được lúc này.');
   switch (c.k) {
     case 'shot':
-      if (ev(g, 'sunday')) return m('Ngày nghỉ: không ai được nổ súng.');
-      return g.shots >= shotLimit(g, p) ? m`Mỗi lượt chỉ được Nổ súng ${shotLimit(g, p)} lần.` : m('Không ai trong tầm bắn.');
+      if (ev(g, 'sunday')) return m('The Sermon: không ai được đánh Bang!');
+      return g.shots >= shotLimit(g, p) ? m`Mỗi lượt chỉ được đánh Bang! ${shotLimit(g, p)} lần.` : m('Không ai trong tầm bắn.');
     case 'dodge':
     case 'hide':
       return m('Lá này chỉ dùng khi bị tấn công.');
@@ -913,7 +915,7 @@ function whyNot(g, i, c) {
     case 'saloon':
       return m('Ai cũng đầy máu.');
     case 'duel':
-      return m('Ngày nghỉ: không ai được đấu Tay đôi.');
+      return m('The Sermon: không ai được đấu Duel.');
   }
   return CARDS[c.k].eq === 'self' ? m('Bạn đã có món này trước mặt.') : m('Không dùng được lá này lúc này.');
 }

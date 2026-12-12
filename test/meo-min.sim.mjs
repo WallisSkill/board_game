@@ -1,6 +1,6 @@
-// Plays hundreds of Mèo Mìn games with bots and random "human" agents, across random expansion mixes.
+// Plays hundreds of Mèo Nổ games with bots and random "human" agents, across random expansion mixes.
 // Asserts: every game ends with one living winner, no card is lost or doubled after any step, refused actions
-// leave the state untouched, and view() never shows the deck order, another hand or who holds a Xì!.
+// leave the state untouched, and view() never shows the deck order, another hand or who holds a Nope.
 // Time is faked, so the reaction window, bots and timeouts all run.  Run: node test/meo-min.sim.mjs [games]
 import * as M from '../src/games/meo-min.js';
 import { isBomb } from '../public/meo-min-cards.js';
@@ -72,10 +72,10 @@ function checkView(g, pid) {
   if (v.choice?.k === 'order') assert(P.who === i, 'deck order leaked', g);
   assert(v.up === !!g.deck[0]?.up, 'face-up drum', g);
   if (v.ask) assert(!('card' in v.ask) && !('moves' in v.ask) && !('n' in v.ask), 'question shows its card', g);
-  // The window looks the same to everyone except for your own Xì!.
+  // The window looks the same to everyone except for your own Nope.
   if (P?.k === 'react') {
     const holds = [...p.hand, ...p.stash].some((c) => c.k === 'hiss');
-    assert(!v.react.can || holds, 'offered a Xì! you do not have', g);
+    assert(!v.react.can || holds, 'offered a Nope you do not have', g);
     assert(same(Object.keys(v.react).sort(), ['by', 'c', 'can', 'lv', 't', 'total', 'until', 'want', 'who']), 'reaction window leaks', g);
   }
   for (const f of v.fx) {
@@ -184,7 +184,7 @@ function playOne(n) {
   }
 }
 
-// The window itself: who holds a Xì! decides nothing a player can read off the view.
+// The window itself: who holds a Nope decides nothing a player can read off the view.
 function windows() {
   const g = M.create({ seats: 3, react: 5 }, [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }]);
   const at = (id) => g.ps.find((p) => p.id === id), strip = (p) => (g.box.push(...p.hand.filter((c) => c.k === 'hiss')), (p.hand = p.hand.filter((c) => c.k !== 'hiss')));
@@ -193,11 +193,11 @@ function windows() {
   me.hand.push(card, h2);
   M.act(g, me.id, { k: 'play', id: 900 });
   const bare = M.nextTick(g);
-  assert(bare >= 1100 && bare < 2300, `with no Xì! the window closes after a moment, not ${bare}`, g);
+  assert(bare >= 1100 && bare < 2300, `with no Nope the window closes after a moment, not ${bare}`, g);
   const seen = JSON.stringify(M.view(g, y.id).react);
   x.hand.push(h1);
-  assert(M.nextTick(g) === 5000, 'someone holds a Xì!: the whole window', g);
-  assert(JSON.stringify(M.view(g, y.id).react) === seen, 'the window looks different to the others when someone holds a Xì!', g);
+  assert(M.nextTick(g) === 5000, 'someone holds a Nope: the whole window', g);
+  assert(JSON.stringify(M.view(g, y.id).react) === seen, 'the window looks different to the others when someone holds a Nope', g);
   assert(M.view(g, x.id).react.can && !M.view(g, me.id).react.can, 'who may answer', g);
   M.act(g, x.id, { k: 'hiss' });
   assert(g.pend.lv === 1 && M.view(g, me.id).react.can && !M.view(g, x.id).react.can, 'the answer can be answered', g);
@@ -226,5 +226,5 @@ run('windows', windows);
 for (let n = 0; n < GAMES && failures < 6; n++) run(`Game ${n}`, () => playOne(n));
 const avg = (a) => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1);
 if (process.argv.includes('-v')) console.log(stats.fx, stats.played, Object.fromEntries(Object.entries(stats.minutes).map(([k, a]) => [k, avg(a)])));
-console.log(`${failures ? 'FAIL' : 'PASS'}: Mèo Mìn, ${GAMES} games in ${((realNow() - t0) / 1000).toFixed(1)}s · avg ${(stats.steps / GAMES).toFixed(0)} steps (longest ${stats.longest}), ${(stats.secs / GAMES / 60).toFixed(1)} minutes of play · ${stats.rejected} refused actions, ${stats.timeouts} timeouts`);
+console.log(`${failures ? 'FAIL' : 'PASS'}: Mèo Nổ, ${GAMES} games in ${((realNow() - t0) / 1000).toFixed(1)}s · avg ${(stats.steps / GAMES).toFixed(0)} steps (longest ${stats.longest}), ${(stats.secs / GAMES / 60).toFixed(1)} minutes of play · ${stats.rejected} refused actions, ${stats.timeouts} timeouts`);
 process.exit(failures ? 1 : 0);

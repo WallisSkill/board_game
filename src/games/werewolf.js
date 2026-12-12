@@ -42,7 +42,7 @@ export function create(opts, players) {
   for (const [r, c] of Object.entries(opts.roles || {})) for (let k = 0; k < c; k++) roles.push(r);
   if (roles.length > n) fail('Số vai đã chọn nhiều hơn số người trong phòng.');
   if (!roles.some((r) => CORE_WOLVES.includes(r))) fail('Cần ít nhất một con sói thật sự (không tính Sói trắng, Sói móm, Sói ngủ đông).');
-  if (roles.filter((r) => PACKISH.includes(r)).length * 2 >= n) fail('Quá nhiều sói và Ma lai so với số người.');
+  if (roles.filter((r) => PACKISH.includes(r)).length * 2 >= n) fail('Quá nhiều sói và Ma cà rồng so với số người.');
   while (roles.length < n) roles.push('villager');
   shuffle(roles);
   const g = {
@@ -95,13 +95,13 @@ function brief(g, i) {
     if (o != null) {
       p.knows[o] = { role: 'twin' };
       P[o].knows[i] = { role: 'twin' };
-      note(g, i, m`Anh em song sinh của bạn là ${P[o].name}.`);
+      note(g, i, m`Chị em của bạn là ${P[o].name}.`);
     }
   }
   if (p.role === 'cult') p.cult = true;
   if (p.role === 'ghoul') {
     const kin = rest.filter((j) => P[j].role === 'ghoul');
-    note(g, i, kin.length ? m`Ma lai cùng hội với bạn: ${names(g, kin)}.` : m('Bạn là Ma lai duy nhất.'));
+    note(g, i, kin.length ? m`Ma cà rồng cùng hội với bạn: ${names(g, kin)}.` : m('Bạn là Ma cà rồng duy nhất.'));
   }
   if (p.role === 'gossip' && pack.length) {
     const w = pickOne(pack);
@@ -256,7 +256,7 @@ const STEPS = {
   tiger: pickStep('tiger', others, m('Đêm nay bạn rời rừng vào làng. Chọn một người để vồ.'), m('Vồ người này'), m('Tha đêm nay'), { when: (g) => g.night >= 3 && g.night % 2 === 1 }),
   ghoul: {
     ready: (g) => notGhoul(g).length > 0,
-    ask: (g) => ({ say: m('Ma lai phải chọn cùng một người. Nạn nhân sẽ gục vào cuối ngày mai.'), pick: { n: 1, ok: notGhoul(g) }, live: true, tags: voteTags(g, g.ghoulVotes) }),
+    ask: (g) => ({ say: m('Ma cà rồng phải chọn cùng một người. Nạn nhân sẽ gục vào cuối ngày mai.'), pick: { n: 1, ok: notGhoul(g) }, live: true, tags: voteTags(g, g.ghoulVotes) }),
     act: (g, me, a) => groupPick(g, me, 'ghoul', g.ghoulVotes, pickN(a, 1, notGhoul(g))),
   },
   warlock: checkStep(1, m('Chọn một người để dò xem họ có mắt thần không.'), m('Dò người này'), (g, me, t) => {
@@ -299,7 +299,7 @@ const STEPS = {
       g.lovers = [x, y];
       const mixed = mixedLovers(g);
       for (const [i, j] of [[x, y], [y, x]]) {
-        note(g, i, m`Ông Tơ đã se duyên bạn với ${nm(g, j)} (${roleName(g.players[j].role)}). Một người chết thì người kia chết theo.`);
+        note(g, i, m`Thần tình yêu đã se duyên bạn với ${nm(g, j)} (${roleName(g.players[j].role)}). Một người chết thì người kia chết theo.`);
         if (mixed) note(g, i, m('Hai bạn khác phe: từ giờ chỉ thắng khi hai bạn là hai người cuối cùng còn sống.'));
       }
       note(g, me, m`Bạn đã se duyên ${nm(g, x)} và ${nm(g, y)}.`);
@@ -346,7 +346,7 @@ const STEPS = {
       if (caught) {
         for (const i of pack) {
           g.players[i].knows[me] = { role: 'girl' };
-          note(g, i, m`Bắt quả tang ${nm(g, me)} là Bé tò mò đang nhìn trộm.`);
+          note(g, i, m`Bắt quả tang ${nm(g, me)} là Cô bé đang nhìn trộm.`);
         }
       }
       return false;
@@ -551,7 +551,7 @@ function inherit(g, h, from) {
   if (p.debts) note(g, h, m`Hai con nợ của bạn: ${names(g, p.debts)}.`);
   const tell = (f, text) => alive(g).forEach((j) => j !== h && f(g.players[j]) && note(g, j, text));
   if (isBiter(p)) tell(isBiter, m`${nm(g, h)} đã nhập bầy.`);
-  if (p.role === 'ghoul') tell((q) => q.role === 'ghoul', m`${nm(g, h)} đã thành Ma lai.`);
+  if (p.role === 'ghoul') tell((q) => q.role === 'ghoul', m`${nm(g, h)} đã thành Ma cà rồng.`);
 }
 
 // The single place where players die: lovers follow each other, a dead cub enrages the pack, an heir or
@@ -650,7 +650,7 @@ function dawn(g) {
   for (const t of pk.ghoul || []) {
     if (safe(t)) continue;
     P[t].dusk = true;
-    note(g, t, m('Bạn tỉnh dậy thấy ruột gan cồn cào: Ma lai đã ghé. Bạn sẽ gục khi trời tối.'));
+    note(g, t, m('Bạn tỉnh dậy thấy ruột gan cồn cào: Ma cà rồng đã ghé. Bạn sẽ gục khi trời tối.'));
   }
   if (burned != null) kill.add(burned);
   const dead = die(g, [...kill]);
@@ -663,7 +663,7 @@ function dawn(g) {
   const lines = [dead.length ? m`Trời sáng. Đêm qua ${deathList(g, dead)} đã chết.` : m('Trời sáng. Đêm qua không ai chết.')];
   P.forEach((p, i) => {
     if (!p.alive) return;
-    if (p.role === 'bear') lines.push(neighbours(g, i).some((j) => isBiter(P[j])) ? m('Con gấu của Người dắt gấu gầm gừ dữ dội!') : m('Con gấu của Người dắt gấu nằm im.'));
+    if (p.role === 'bear') lines.push(neighbours(g, i).some((j) => isBiter(P[j])) ? m('Con gấu của Người thuần gấu gầm gừ dữ dội!') : m('Con gấu của Người thuần gấu nằm im.'));
     if (p.role === 'watchman' && pk.watch != null && i !== pk.watch) note(g, i, g.woke.includes(pk.watch) ? m`Nhà ${nm(g, pk.watch)} đêm qua có sáng đèn.` : m`Nhà ${nm(g, pk.watch)} đêm qua tối om, không ai thức.`);
     if (p.role === 'insomniac') {
       const nb = neighbours(g, i), woke = nb.filter((j) => g.woke.includes(j));
@@ -768,7 +768,7 @@ function resolveVote(g) {
   }
   const friend = alive(g).find((i) => i !== k && P[i].role === 'martyr' && P[i].pledge === k);
   if (friend != null) {
-    news = m`Làng định treo cổ ${nm(g, k)} với ${max} phiếu, nhưng Nghĩa sĩ ${nm(g, friend)} bước lên chết thay.`;
+    news = m`Làng định treo cổ ${nm(g, k)} với ${max} phiếu, nhưng Người tử vì đạo ${nm(g, friend)} bước lên chết thay.`;
     cue(g, { k: 'martyr', i: friend, j: k });
     k = friend;
   }
@@ -776,17 +776,17 @@ function resolveVote(g) {
   if (p.role === 'tanner') {
     p.alive = false;
     g.hanged = k;
-    g.news = m`Làng đã treo cổ ${nm(g, k)} với ${max} phiếu. Hắn là Gã chán đời và cười lớn: đó chính là điều hắn muốn!`;
-    g.log.push(m`Ngày ${g.night}: treo cổ ${nm(g, k)} (Gã chán đời)`);
+    g.news = m`Làng đã treo cổ ${nm(g, k)} với ${max} phiếu. Hắn là Kẻ chán đời và cười lớn: đó chính là điều hắn muốn!`;
+    g.log.push(m`Ngày ${g.night}: treo cổ ${nm(g, k)} (Kẻ chán đời)`);
     return end(g, 'tanner', [k]);
   }
   if (p.role === 'prince' && !p.spared) {
     p.shown = p.spared = true;
-    return spare(m`Làng định treo cổ ${nm(g, k)}, nhưng cậu lộ ra là Cậu ấm và được tha lần này.`, m`${nm(g, k)} lộ vai Cậu ấm, thoát chết`);
+    return spare(m`Làng định treo cổ ${nm(g, k)}, nhưng cậu lộ ra là Hoàng tử và được tha lần này.`, m`${nm(g, k)} lộ vai Hoàng tử, thoát chết`);
   }
   if (p.role === 'idiot') {
     p.shown = p.mute = true;
-    return spare(m`Làng định treo cổ ${nm(g, k)}, nhưng hắn là Thằng khờ nên được tha. Từ nay hắn mất quyền bỏ phiếu.`, m`${nm(g, k)} lộ vai Thằng khờ, thoát chết`);
+    return spare(m`Làng định treo cổ ${nm(g, k)}, nhưng hắn là Kẻ ngốc nên được tha. Từ nay hắn mất quyền bỏ phiếu.`, m`${nm(g, k)} lộ vai Kẻ ngốc, thoát chết`);
   }
   g.hanged = k;
   g.hung = true;
@@ -832,8 +832,8 @@ const DAY = {
       const dead = die(g, hit ? [x] : [x, me]);
       const list = deathList(g, dead);
       g.news = hit
-        ? m`Xạ thủ liều ${nm(g, me)} rút súng bắn ${label(g, x)}. Trúng sói, cả làng reo hò! Chết: ${list}.`
-        : m`Xạ thủ liều ${nm(g, me)} rút súng bắn ${label(g, x)}. Bắn nhầm người lành, dân làng nổi giận xử luôn xạ thủ. Chết: ${list}.`;
+        ? m`Xạ thủ ${nm(g, me)} rút súng bắn ${label(g, x)}. Trúng sói, cả làng reo hò! Chết: ${list}.`
+        : m`Xạ thủ ${nm(g, me)} rút súng bắn ${label(g, x)}. Bắn nhầm người lành, dân làng nổi giận xử luôn xạ thủ. Chết: ${list}.`;
       g.log.push(m`Ngày ${g.night}: xạ thủ ${nm(g, me)} bắn ${label(g, x)}`);
       afterDeaths(g, dead, 'dayResume');
     },
@@ -853,7 +853,7 @@ const DAY = {
     act(g, me, a) {
       if (a.b !== 'ok') fail('Hãy bấm Gõ mõ.');
       g.players[me].used = g.players[me].shown = g.extra = true;
-      g.news = m`${g.news} Cốc! Cốc! Cốc! Thằng mõ ${nm(g, me)} gõ mõ: hôm nay làng bỏ phiếu hai lượt.`;
+      g.news = m`${g.news} Cốc! Cốc! Cốc! Kẻ gây rối ${nm(g, me)} gõ mõ: hôm nay làng bỏ phiếu hai lượt.`;
       g.log.push(m`Ngày ${g.night}: ${nm(g, me)} gõ mõ, bỏ phiếu hai lượt`);
     },
   },

@@ -7,7 +7,7 @@ picks2 = json.load(open(f'{HERE}/picks2.json', encoding='utf-8')) if os.path.exi
 jobs = {}
 for f in sorted(glob.glob(f'{HERE}/jobs*.json'), key=os.path.getmtime):
     for j in json.load(open(f, encoding='utf-8')):
-        jobs[os.path.normpath(j['out'])] = j  # later files win (redos)
+        jobs['raw/' + j['out'].replace('\\', '/').split('/raw/')[1]] = j  # later files win (redos)
 EXTRA = {
     'raw/a_dawn_w_2.png': {'seed': 2, 'ckpt': 'animagine', 'pos': 'img2img from village_night (warm-tinted first), denoise 0.68: '
         'no humans, scenery, dawn, sunrise, early morning, pink and golden sky, warm sunlight, medieval village, thatched cottages, '
@@ -47,15 +47,17 @@ BASE = {'raw/wfx3/stab_cut.png': ('raw/wfx3/stab_2.png', 'cut out'),
         'raw/wfx2/ballot_cut.png': ('raw/wfx2b/ballot_62.png', 'paper slip painted out, cut out'),
         'raw/wfx2/gun_cut.png': ('raw/wfx2/gun_54.png', 'lower pistol cut out and mirrored'),
         'raw/wfx2/bear_sleep_cut.png': ('raw/wfx2a/bear_sleep_52.png', 'dark fur lifted'),
-        'raw/wfx/smoke_poison_lift.png': ('raw/wfx/smoke_poison_21.png', 'brightened')}
+        'raw/wfx/smoke_poison_lift.png': ('raw/wfx/smoke_poison_21.png', 'brightened'),
+        'raw/mmo/back_made.png': ('raw/mmo/back2_1.png', 'set on a teal card with paw prints by mmguide.py cardback')}
 DEST = {'wfx': 'img/fx/{}.webp', 'xmfx': 'img/fx/{}.webp', 'xmcard': 'img/cards/{}.webp', 'xmscene': 'img/scenes/{}.webp',
         'mtchar': 'art/mien-tay/char/{}.webp', 'mtrole': 'art/mien-tay/role/{}.webp', 'mtcard': 'art/mien-tay/card/{}.webp',
         'mtevent': 'art/mien-tay/event/{}.webp', 'mtitem': 'art/mien-tay/item/{}.webp', 'mthome': 'art/mien-tay/{}.webp',
-        'mtfx': 'art/mien-tay/fx/{}.webp'}
-TITLE = {'roles': 'Ma Sói portraits', 'scenes': 'Scenes', 'wfx': 'Ma Sói effects', 'xmfx': 'Xếp Màu effects',
-         'xmcard': 'Xếp Màu card emblems', 'xmscene': 'Xếp Màu night side', 'mtchar': 'Bụi Đỏ characters', 'mtrole': 'Bụi Đỏ roles',
-         'mtcard': 'Bụi Đỏ cards', 'mtevent': 'Bụi Đỏ events', 'mtitem': 'Bụi Đỏ shop items', 'mthome': 'Bụi Đỏ home picture',
-         'mtfx': 'Bụi Đỏ effects'}
+        'mtfx': 'art/mien-tay/fx/{}.webp', 'mmcard': 'art/meo-min/card/{}.webp', 'mmghost': 'art/meo-min/ghost/{}.webp',
+        'mmone': 'art/meo-min/{}.webp'}
+TITLE = {'roles': 'Ma Sói portraits', 'scenes': 'Scenes', 'wfx': 'Ma Sói effects', 'xmfx': 'UNO effects',
+         'xmcard': 'UNO card emblems', 'xmscene': 'UNO night side', 'mtchar': 'BANG! characters', 'mtrole': 'BANG! roles',
+         'mtcard': 'BANG! cards', 'mtevent': 'BANG! events', 'mtitem': 'BANG! shop items', 'mthome': 'BANG! home picture',
+         'mtfx': 'BANG! effects', 'mmcard': 'Mèo Nổ cards', 'mmghost': 'Mèo Nổ ghost cards', 'mmone': 'Mèo Nổ card back and home picture'}
 
 for _k in ('beads_4', 'lantern_3', 'basket_3', 'cup_1', 'plate_2', 'compass_2', 'cloud_1'):
     _n = _k.split('_')[0]
@@ -68,11 +70,17 @@ def guided(src):  # raw/vg/out_<id>_<seed>_<denoise>.png, painted by paint.py ov
     return {'seed': int(seed), 'ckpt': 'animagine', 'pos': f'img2img over the game\'s SVG drawing (svgguide.mjs, paint.py), denoise {d}: {P[k][0]}{TAIL}'}
 
 
+def sketched(src):  # raw/mmg2/<key>_<seed>_<denoise>.png, painted over a sketch drawn by mmguide.py
+    from mmguide import P, TAIL
+    k, seed, d = os.path.basename(src)[:-4].rsplit('_', 2)
+    return {'seed': int(seed), 'ckpt': 'animagine', 'pos': f'img2img over a drawn sketch (mmguide.py), denoise {d}: {P[k][1]}, {TAIL}'}
+
+
 def row(dest, src):
     src, note = BASE.get(src, (src, ''))
-    j = jobs.get(os.path.normpath(os.path.join(HERE, src))) or EXTRA.get(src) or guided(src)
+    j = jobs.get(src) or EXTRA.get(src) or (sketched if '/mmg2/' in src else guided)(src)
     model = 'animagine' if 'anim' in j.get('ckpt', '') else 'sdxl-base'
-    return f'| `{dest}` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")}{f" (then in post.py: {note})" if note else ""} |'
+    return f'| `{dest}` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")}{f" (then{'' if 'mmguide' in note else ' in post.py'}: {note})" if note else ""} |'
 
 
 lines = ['# Art prompts', '', 'All pictures were generated locally with ComfyUI (RTX 5070) by the scripts in tools/art/. '
@@ -85,7 +93,7 @@ for name, dest, items in sections:
     lines += [f'## {TITLE[name]}', '', '| File | Model | Seed | Prompt |', '|---|---|---|---|']
     for k, src in items.items():
         lines.append(row(dest.format(k), src))
-        j = jobs.get(os.path.normpath(os.path.join(HERE, src)))
+        j = jobs.get(src)
         if j:
             used_neg.add(j['neg'])
     lines.append('')

@@ -1,4 +1,4 @@
-// Hướng dẫn chơi Mèo Mìn. Every rule here mirrors src/games/meo-min.js; update both together.
+// Hướng dẫn chơi Mèo Nổ. Every rule here mirrors src/games/meo-min.js; update both together.
 // Card texts come from the same table the game uses, so they cannot drift apart.
 import { CARDS, GHOSTS, CATS } from '../meo-min-cards.js';
 import { SEATS } from '../meo-min-art.js';
@@ -16,16 +16,16 @@ const sections = [
   {
     id: 'muc-tieu',
     h: 'Mục tiêu',
-    html: () => `<p>Ca đêm ở xưởng cá hộp. Cả nhóm mèo lần lượt lấy hộp trên băng chuyền, mà trong đó có vài hộp gài mìn. Rút phải mìn mà không cắt được ngòi thì <b>nổ và bị loại</b>. Con mèo cuối cùng còn lại thắng.</p>
+    html: () => `<p>Cả nhóm lần lượt rút bài, mà trong chồng có vài lá Exploding Kitten. Rút phải mà không có Defuse thì <b>nổ và bị loại</b>. Con mèo cuối cùng còn lại thắng.</p>
 <p data-pic="${CREW}">Chơi được 2 đến 10 người. Ghế trống có máy ngồi vào.</p>`,
   },
   {
     id: 'chuan-bi',
     h: 'Chuẩn bị',
     html: () => ul([
-      'Mỗi người nhận 6 lá ngẫu nhiên và 1 lá Cắt ngòi.',
-      'Số mìn trong chồng ít hơn số người chơi 1 quả, nên cuối ván luôn còn đúng một con mèo.',
-      'Trong chồng còn thêm 2 lá Cắt ngòi (3 lá nếu từ 7 người).',
+      'Mỗi người nhận 6 lá ngẫu nhiên và 1 lá Defuse.',
+      'Số bom trong chồng ít hơn số người chơi 1 quả, nên cuối ván luôn còn đúng một con mèo.',
+      'Trong chồng còn thêm 2 lá Defuse (3 lá nếu từ 7 người).',
       'Bộ bài lớn dần theo số người. Bật nhiều bản mở rộng thì bài đa dạng hơn chứ ván không dài ra: máy cất bớt ngẫu nhiên một số lá.',
     ]),
   },
@@ -34,61 +34,61 @@ const sections = [
     h: 'Một lượt',
     html: () => `<ol>
 <li>Đánh bao nhiêu lá tùy thích, hoặc không đánh lá nào. Chạm một lá để đọc nó làm gì, rồi bấm Đánh hoặc chạm vào người bạn nhắm tới.</li>
-<li>Rút 1 lá trên cùng của chồng. Không phải mìn thì giữ lấy và hết lượt.</li>
+<li>Rút 1 lá trên cùng của chồng. Không phải bom thì giữ lấy và hết lượt.</li>
 </ol>
-<p>Ô nhỏ giữa bàn cho biết còn mấy quả mìn và khả năng lá kế tiếp là mìn. Để quá 75 giây, máy rút giùm bạn.</p>`,
+<p>Ô nhỏ giữa bàn cho biết còn mấy quả bom và khả năng lá kế tiếp là bom. Để quá 75 giây, máy rút giùm bạn.</p>`,
   },
   {
     id: 'rut-phai-min',
-    h: 'Rút phải mìn',
-    html: () => `<p data-pic="label:tin label:snip">Ngòi cháy trong 12 giây. Có lá Cắt ngòi (hoặc lá cứu khác của bản mở rộng) thì bấm dùng, rồi <b>giấu hộp mìn lại vào chỗ bạn chọn</b>: trên cùng để hại người kế tiếp, hay dưới đáy cho xa. Chỉ bạn biết nó ở đâu.</p>
-<p>Quên bấm thì máy cắt ngòi giùm. Không có lá nào để cứu thì nổ ngay, mọi lá trên tay vào chồng bỏ.</p>`,
+    h: 'Rút phải bom',
+    html: () => `<p data-pic="label:tin label:snip">Ngòi cháy trong 12 giây. Có lá Defuse (hoặc lá cứu khác của bản mở rộng) thì bấm dùng, rồi <b>giấu Exploding Kitten lại vào chỗ bạn chọn</b>: trên cùng để hại người kế tiếp, hay dưới đáy cho xa. Chỉ bạn biết nó ở đâu.</p>
+<p>Quên bấm thì máy dùng Defuse giùm. Không có lá nào để cứu thì nổ ngay, mọi lá trên tay vào chồng bỏ.</p>`,
   },
   {
     id: 'xi',
-    h: 'Xì! để chặn',
-    html: () => `<p>Mỗi khi có người đánh bài, cả bàn có vài giây (3, 5 hoặc 8 giây, chủ phòng chọn) để đánh <b>Xì!</b> và chặn nó. Xì! lại bị Xì! được: số lá Xì! lẻ thì bài bị chặn, chẵn thì bài vẫn có tác dụng.</p>
+    h: 'Nope để chặn',
+    html: () => `<p>Mỗi khi có người đánh bài, cả bàn có vài giây (3, 5 hoặc 8 giây, chủ phòng chọn) để đánh <b>Nope</b> và chặn nó. Nope lại bị Nope được: số lá Nope lẻ thì bài bị chặn, chẵn thì bài vẫn có tác dụng.</p>
 ${ul([
-'Đồng hồ kết thúc sớm khi không ai chặn được nữa, hoặc khi ai có thể chặn cũng đã bấm Cho qua. Bàn không bao giờ nói ai đang giữ Xì!.',
+'Đồng hồ kết thúc sớm khi không ai chặn được nữa, hoặc khi ai có thể chặn cũng đã bấm Cho qua. Bàn không bao giờ nói ai đang giữ Nope.',
 'Lá bị chặn vẫn mất, không quay lại tay.',
-'Không chặn được: mìn, các lá cứu khi ngòi đang cháy, việc rút bài, đeo Đai đồ nghề và bài ma.',
+'Không chặn được: bom, các lá cứu khi ngòi đang cháy, việc rút bài, đội Tower of Power và bài ma.',
 ])}`,
   },
   {
     id: 'doi-va-bo',
     h: 'Đôi, bộ ba, bộ năm',
-    html: () => `<p>Năm con mèo trong ca không có tác dụng khi đánh lẻ, nhưng lá nào cũng ghép bộ được, không riêng gì mèo.</p>
+    html: () => `<p>Năm lá mèo không có tác dụng khi đánh lẻ, nhưng lá nào cũng ghép bộ được, không riêng gì mèo.</p>
 ${ul([
 '{label:mun label:mun} <b>Hai lá giống nhau</b>: chọn một người, rút trộm 1 lá ngẫu nhiên trên tay họ.',
 '{label:lamp label:lamp label:lamp} <b>Ba lá giống nhau</b>: chọn một người và gọi tên một lá. Họ có thì phải đưa, không có thì bạn mất công.',
 '{label:muop label:mun label:tamthe label:xiem label:vang} <b>Năm lá khác nhau</b>: lấy lại 1 lá bất kỳ từ chồng bỏ.',
 ])}`,
   },
-  { id: 'la-co-ban', h: 'Lá cơ bản', html: () => `${list(undefined)}<p>Ca đôi cộng dồn: đang phải chơi 2 lượt do bị đùn mà đùn tiếp ngay thì người sau phải chơi 4 lượt.</p>` },
+  { id: 'la-co-ban', h: 'Lá cơ bản', html: () => `${list(undefined)}<p>Attack cộng dồn: đang phải chơi 2 lượt do bị Attack mà Attack tiếp ngay thì người sau phải chơi 4 lượt.</p>` },
   {
     id: 'thung-do',
-    h: 'Mở rộng: Thùng Đỏ',
-    html: () => `${list('drum')}<p>Từ 4 người, Thùng đỏ thay cho một Hộp mìn; ít người hơn thì nó được thêm vào. Khi Thùng đỏ ngửa lên tới đầu chồng, cả bàn đều thấy.</p>`,
+    h: 'Mở rộng: Imploding Kittens',
+    html: () => `${list('drum')}<p>Từ 4 người, Imploding Kitten thay cho một Exploding Kitten; ít người hơn thì nó được thêm vào. Khi Imploding Kitten ngửa lên tới đầu chồng, cả bàn đều thấy.</p>`,
   },
   {
     id: 'gan-li',
-    h: 'Mở rộng: Gan Lì',
-    html: () => `${list('cool')}<p>Thùng cát đặt ngay trước mặt nên ai cũng thấy. Nếu chồng cạn bài, mọi hộp mìn đang bị nhốt sẽ được đổ trả lại.</p>`,
+    h: 'Mở rộng: Streaking Kittens',
+    html: () => `${list('cool')}<p>Streaking Kitten đặt ngay trước mặt nên ai cũng thấy. Nếu chồng cạn bài, mọi Exploding Kitten đang được giữ sẽ phải trả lại.</p>`,
   },
   {
     id: 'ngo-sau',
-    h: 'Mở rộng: Ngõ Sau',
-    html: () => `${list('alley')}<h4>Gườm nhau</h4><p data-pic="move:pounce move:feint move:dodge">Hai bên cùng chọn kín một đòn: <b>Vồ</b> thắng Lừa, <b>Lừa</b> thắng Né, <b>Né</b> thắng Vồ. Giống nhau thì ra đòn lại, quá hai lần thì hên xui. Kẻ thua phải chịu ca đôi.</p>`,
+    h: 'Mở rộng: Barking Kittens',
+    html: () => `${list('alley')}<h4>Gườm nhau</h4><p data-pic="move:pounce move:feint move:dodge">Hai bên cùng chọn kín một đòn: <b>Vồ</b> thắng Lừa, <b>Lừa</b> thắng Né, <b>Né</b> thắng Vồ. Giống nhau thì ra đòn lại, quá hai lần thì hên xui. Kẻ thua phải chơi 2 lượt.</p>`,
   },
   {
     id: 'chin-mang',
-    h: 'Mở rộng: Chín Mạng',
+    h: 'Mở rộng: Zombie Kittens',
     html: () => `${list('lives')}<h4>Hồn ma</h4><p data-pic="cat:ma">Nổ rồi, bạn ở lại bàn và nhận 1 lá ma. Mỗi lần lượt chơi đi ngang ghế bạn, bạn nhận thêm 1 lá, giữ tối đa 3. Đánh được khi bàn rảnh tay, mỗi lượt của người sống chỉ một hồn ma được quậy.</p>
-${ghosts()}<p>Người được gọi về nhặt 3 lá ngẫu nhiên từ chồng bỏ, và một quả mìn đã nổ quay lại chồng.</p>`,
+${ghosts()}<p>Người được gọi về nhặt 3 lá ngẫu nhiên từ chồng bỏ, và một quả bom đã nổ quay lại chồng.</p>`,
   },
 ];
 
 export default {
-  title: 'Mèo Mìn',
+  title: 'Mèo Nổ',
   sections: sections.map(({ id, h, html }) => ({ id, h, get html() { return html(); } })),
 };

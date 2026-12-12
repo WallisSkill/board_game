@@ -5,6 +5,7 @@ import { wsFx } from './fx-werewolf.js';
 import { cardFx, cardFxReset } from './fx-cards.js';
 import * as MT from './mien-tay.js';
 import * as MM from './meo-min.js';
+import * as DM from './dungeon.js';
 import { seatVars, handRoom, turnHint } from './seats.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
@@ -26,9 +27,10 @@ const store = {
 };
 const GAMES = {
   'ma-soi': { n: 'Ma Sói', cls: 'ws', sub: '4–24 người · mỗi người một điện thoại · server làm quản trò' },
-  'xep-mau': { n: 'Xếp Màu', cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' },
+  'xep-mau': { n: 'UNO', cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' },
   'mien-tay': MT.meta,
   'meo-min': MM.meta,
+  'ham-nguc': DM.meta,
 };
 for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['n', 'sub']); // the other games' meta comes ready from their own files
 
@@ -69,7 +71,7 @@ function connect(code, game) {
       if (S.room?.code !== m.room.code) keepRoom(m.room.code, m.room.game);
       const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
       const view = localize(m.view); // messages from the server become text here, so the screens below only see strings
-      const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? view : null); // card animations read Xếp Màu views only
+      const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? view : null); // card animations read UNO views only
       if (S.view?.phase !== m.view?.phase || S.view?.step !== m.view?.step) S.ui = {};
       Object.assign(S, { raw: m, room: localize(m.room), view, me: m.me, skew: m.now - Date.now() });
       if (!wasTurn && (m.view?.myTurn || isMyColorTurn(m.view)) && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(150); } catch {}
@@ -148,7 +150,7 @@ function needNameView() {
 function lobbyView() {
   const R = S.room, host = isHost(), g = GAMES[R.game];
   const players = `<ul class="plist">${R.players.map((p) => `<li><span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span>${esc(p.name)}</span>${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === R.host ? `<span class="tag">${t`Chủ phòng`}</span>` : ''}${host && p.id !== S.me ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
-  const opts = R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : R.game === 'meo-min' ? MM.opts(R, host) : cmOpts(R, host);
+  const opts = R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : R.game === 'meo-min' ? MM.opts(R, host) : R.game === 'ham-nguc' ? DM.opts(R, host) : cmOpts(R, host);
   return shell(g.cls, `<div class="status"><b>${t`${g.n} · phòng chờ`}</b>${netBadge()}</div>
    <div class="cols" style="margin-top:0">
     <div class="panel"><h3>${t`Mã phòng`}</h3><div class="code-big">${esc(R.code)}</div><p class="hint">${t`Gửi mã này cho bạn bè, hoặc gửi đường link.`}</p>
@@ -175,10 +177,10 @@ function cmOpts(R, host) {
    ${tg('flip', MODE_NAME.flip, MODE_HINT.flip)}
    ${tg('nomercy', MODE_NAME.nomercy, MODE_HINT.nomercy)}
    <p>${t`Luật thêm`}${mode ? ` <small class="hint">${t`(với chế độ ${MODE_NAME[mode]})`}</small>` : ''}</p>
-   ${tg('stack', t('Cộng dồn lá rút'), t('Bị Rút 2 thì đè Rút 2 hoặc Rút 4, bị Rút 4 thì đè Rút 4. Người cuối cùng rút hết.'))}
-   ${tg('challenge', t('Thách thức lá Rút 4'), t('Nghi người đánh Rút 4 còn bài cùng màu: thắng thì họ rút 4, thua thì bạn rút thêm 2.'))}
-   ${tg('noWildLast', t('Cấm kết thúc bằng lá Đổi màu'), t('Lá cuối cùng không được là Đổi màu hay Đổi màu rút 4: còn mỗi lá đó thì phải rút thêm.'))}
-   ${tg('catchCall', t('Bắt lỗi quên báo'), t('Quên hô Báo 1 lá thì người khác được bấm bắt lỗi, phạt rút 2. Tắt thì tự phạt.'))}
+   ${tg('stack', t('Cộng dồn lá rút'), t('Bị Draw Two thì đè Draw Two hoặc Wild Draw Four, bị Wild Draw Four thì đè Wild Draw Four. Người cuối cùng rút hết.'))}
+   ${tg('challenge', t('Thách thức Wild Draw Four'), t('Nghi người đánh Wild Draw Four còn bài cùng màu: thắng thì họ rút 4, thua thì bạn rút thêm 2.'))}
+   ${tg('noWildLast', t('Cấm kết thúc bằng lá Wild'), t('Lá cuối cùng không được là Wild hay Wild Draw Four: còn mỗi lá đó thì phải rút thêm.'))}
+   ${tg('catchCall', t('Bắt lỗi quên hô UNO'), t('Quên hô UNO thì người khác được bấm bắt lỗi, phạt rút 2. Tắt thì tự phạt.'))}
    <ol class="rules">${modeRules(o).map((r) => `<li>${r}</li>`).join('')}</ol>`;
 }
 const netBadge = () => `<span class="net">${S.net === 'on' ? t('Đã kết nối') : S.net === 'connecting' ? t('Đang kết nối…') : t('Mất kết nối, đang thử lại…')}</span>`;
@@ -227,13 +229,13 @@ function wsView() {
   return shell('ws', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>${t`Còn ${P.filter((p) => p.alive).length}/${P.length} người`}</span>${netBadge()}</div>${body}${v.phase === 'reveal' ? '' : notesHTML(v)}`);
 }
 
-/* ---------- Xếp Màu ---------- */
+/* ---------- UNO ---------- */
 const AVA = ['#f2b705', '#ff7a59', '#8fb3ff', '#5ad19a', '#e78fd1', '#ffd166', '#c9cfee', '#ff9a7a', '#9fe0ff', '#d0b3ff'];
 function cmView() {
   const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null && S.ui.swap == null, n = v.ps.length;
   const order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
   const dark = v.side === 'D', dk = dark ? ' dk' : '';
-  const opps = order.map((i, k) => { const p = v.ps[i]; return `<div style="${seatVars(k + 1, n)}" class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`(máy)`}</small>` : ''}${p.out ? `<span class="ko">${t`Bị loại`}</span>` : ''}<br>${p.back ? `<span class="backs" aria-label="${t`Mặt sau bài của ${esc(p.name)}`}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : v.limit ? t`${p.n}/${v.limit} lá` : t`${p.n} lá`}${v.vuln === i ? ` · ${t`quên báo!`}` : p.n === 1 ? ` · ${t`báo!`}` : ''}</span></div>`; }).join('');
+  const opps = order.map((i, k) => { const p = v.ps[i]; return `<div style="${seatVars(k + 1, n)}" class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`(máy)`}</small>` : ''}${p.out ? `<span class="ko">${t`Bị loại`}</span>` : ''}<br>${p.back ? `<span class="backs" aria-label="${t`Mặt sau bài của ${esc(p.name)}`}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : v.limit ? t`${p.n}/${v.limit} lá` : t`${p.n} lá`}${v.vuln === i ? ` · ${t`quên hô UNO!`}` : p.n === 1 ? ` · ${t`UNO!`}` : ''}</span></div>`; }).join('');
   const h = v.hand.length, mid = (h - 1) / 2, { cw, room } = handRoom(Math.max(76, Math.min(104, innerWidth * 0.14)));
   const stepX = h > 1 ? Math.min(cw * 0.62, (room - cw) / (h - 1)) : cw, ov = Math.max(0, cw - stepX), spread = Math.min(5, 44 / Math.max(h, 1));
   const hand = v.hand.map((c, i) => { const d = i - mid; return cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="--a:${(d * spread).toFixed(1)}deg;--dy:${(Math.abs(d) ** 2 * spread * 0.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk); }).join('');
@@ -243,7 +245,7 @@ function cmView() {
   const nextName = v.ps[nx]?.name;
   const host = isHost();
   return `<section class="band cm playing${dark ? ' night' : ''}"><div class="wrap">
-   <div class="status"><b>${t`Xếp Màu · phòng ${esc(S.room.code)}`}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Đêm') : t('Mặt Ngày')}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span>` : ''}${netBadge()}</div>
+   <div class="status"><b>${t`UNO · phòng ${esc(S.room.code)}`}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span>` : ''}${netBadge()}</div>
    <div class="cm-table" data-n="${n}"><div class="cm-felt" aria-hidden="true"></div><div class="opps">${opps}</div>
    <div class="center">
     <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : `<span class="back"><span>${t`Rút`}</span></span>`}${t`${v.deck} lá`}${v.deckBack ? `<span class="peek">${t`Rút · thấy mặt sau`}</span>` : ''}</button>
@@ -252,7 +254,7 @@ function cmView() {
    <p class="msg" aria-live="polite">${esc(v.msg)} ${v.phase !== 'play' ? '' : v.turn === me ? `<span class="mehint">${t`Đến lượt bạn.`}</span>` : t`Lượt của ${esc(v.ps[v.turn].name)}…`}</p>
    ${meOut && v.phase === 'play' ? `<div class="outme">${t`Bạn ôm từ ${v.limit} lá nên đã bị loại. Ở lại xem ván kết thúc nhé.`}</div>` : ''}
    ${myTurn && v.pending ? `<div class="pending"><b>${t`Bạn bị phạt rút ${v.pending.n} lá.`}</b> ${v.rules?.stack ?? v.o.stack ? t('Đè bằng lá rút đang sáng, hoặc:') : ''}<div class="ctl">${B('take', t`Rút ${v.pending.n} lá`, { cls: 'btn' })}${v.pending.canChallenge ? B('challenge', t`Thách thức ${esc(v.ps[v.pending.by].name)}`, { cls: 'btn say1' }) : ''}</div></div>` : ''}
-   <div class="ctl">${v.vuln === me ? B('say', t('Báo 1 lá!'), { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', t`Bắt lỗi ${esc(v.ps[v.vuln].name)} quên báo!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', t('Báo 1 lá'), { cls: 'btn say1' }) : ''}${v.said && myTurn ? `<span class="chip">${t`Đã báo`}</span>` : ''}${myTurn && v.drawn != null ? B('pass', t('Bỏ lượt'), { cls: 'ghost' }) : ''}${host ? B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : ''}</div>${turnHint()}
+   <div class="ctl">${v.vuln === me ? B('say', t('UNO!'), { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', t`Bắt lỗi ${esc(v.ps[v.vuln].name)} quên hô UNO!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', t('Hô UNO'), { cls: 'btn say1' }) : ''}${v.said && myTurn ? `<span class="chip">${t`Đã hô UNO`}</span>` : ''}${myTurn && v.drawn != null ? B('pass', t('Bỏ lượt'), { cls: 'ghost' }) : ''}${host ? B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : ''}</div>${turnHint()}
   </div>
   <div class="hand" aria-label="${t`Bài của bạn`}">${hand}</div>
   ${S.ui.pick != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn màu`}"><h2>${t`Chọn màu mới`}</h2><div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="col" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
@@ -271,7 +273,7 @@ function render() {
   else if (!S.name) html = needNameView();
   else if (!S.room) html = shell('ws', `<p class="wait">${t`Đang vào phòng ${esc(S.code)}…`}</p>`);
   else if (!S.view) html = lobbyView();
-  else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : cmView();
+  else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : cmView();
   $app.innerHTML = html;
   document.body.dataset.phase = (S.route === 'room' && S.view?.phase) || '';
   $where.textContent = S.room && S.route === 'room' ? '· ' + GAMES[S.room.game].n : S.game ? '· ' + GAMES[S.game].n : '';
@@ -290,7 +292,7 @@ let guideMod = null; // guide.js, once it has been opened
 function applyLang() {
   document.documentElement.lang = getLang();
   document.title = t`Bàn chơi`;
-  document.querySelector('meta[name="description"]').content = t`Board game online cùng bạn bè: Ma Sói, Xếp Màu, Bụi Đỏ, Mèo Mìn. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
+  document.querySelector('meta[name="description"]').content = t`Board game online cùng bạn bè: Ma Sói, UNO, BANG!, Mèo Nổ, Dungeon Mayhem. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
   document.querySelector('.logo').textContent = t`Bàn chơi`;
   $guide.textContent = t`Hướng dẫn chơi`;
   $langs.innerHTML = langSwitch();
@@ -331,7 +333,7 @@ function keepPlace(redraw) {
     scrollTo(scrollX, y);
   };
   back();
-  queueMicrotask(back); // Bụi Đỏ scrolls its log to the end right after a redraw
+  queueMicrotask(back); // BANG! scrolls its log to the end right after a redraw
 }
 function route() {
   const h = location.hash.slice(1);
@@ -373,6 +375,7 @@ function onClick(e) {
   const a = b.dataset.a, i = b.dataset.i != null ? +b.dataset.i : null, R = S.room;
   if (a.startsWith('mt-')) return MT.click(a, b);
   if (a.startsWith('mm-')) return MM.click(a, b);
+  if (a.startsWith('dm-')) return DM.click(a, b);
   switch (a) {
     case 'create': if (saveName()) { S.create = S.game; location.hash = 'phong-' + newCode(); } return;
     case 'join': {
@@ -408,10 +411,10 @@ function onClick(e) {
     case 'force': return act({ k: 'force' });
     case 'time': return act({ k: 'time', d: +b.dataset.d });
     case 'vote': case 'shoot': return act({ k: a, i: b.dataset.skip ? -1 : S.ui.sel });
-    // Xếp Màu
+    // UNO
     case 'play': {
       const c = S.view.hand[i];
-      if (!S.view.ok[i] && c.c === 'w' && S.view.hand.length === 1 && S.view.o.noWildLast) return toast('Không được kết thúc bằng lá Đổi màu. Hãy rút bài.');
+      if (!S.view.ok[i] && c.c === 'w' && S.view.hand.length === 1 && S.view.o.noWildLast) return toast('Không được kết thúc bằng lá Wild. Hãy rút bài.');
       if (!S.view.ok[i]) {
         const v = S.view;
         if (v.drawn != null) return toast('Chỉ được đánh lá vừa rút, hoặc bỏ lượt.');
@@ -419,7 +422,7 @@ function onClick(e) {
         return toast(v.top.c === 'w' ? t`Lá này không khớp. Cần màu ${CN[v.color]}.` : t`Lá này không khớp. Cần màu ${CN[v.color]} hoặc ${valName(v.top)}.`);
       }
       if (c.c === 'w') { S.ui.pick = i; return render(); }
-      // Lá 7 in "Không khoan nhượng": pick who to swap hands with (unless it is the last card or only one opponent is left).
+      // Lá 7 in "UNO No Mercy": pick who to swap hands with (unless it is the last card or only one opponent is left).
       if (S.view.rules?.sevenZero && c.v === '7' && S.view.hand.length > 1 && S.view.ps.filter((p, j) => j !== S.view.me && !p.out).length > 1) { S.ui.swap = i; return render(); }
       return act({ k: 'play', i });
     }
@@ -447,6 +450,7 @@ document.addEventListener('keydown', (e) => {
 chat.init({ esc, send });
 MT.init({ S, esc, B, act, toast, render, isHost, netBadge });
 MM.init({ S, esc, B, act, toast, render, isHost, netBadge });
+DM.init({ S, esc, B, act, toast, render, isHost, netBadge });
 addEventListener('hashchange', route);
 addEventListener('resize', () => S.view?.hand && render());
 setLang(store.get('lang', 'vi'));

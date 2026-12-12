@@ -1,9 +1,9 @@
-// Mèo Mìn: the night shift of a fish cannery. Cats take tins off the belt (the deck); some are rigged with a fuse.
+// Mèo Nổ: the night shift of a fish cannery. Cats take tins off the belt (the deck); some are rigged with a fuse.
 // Draw one you cannot handle and you are out; the last cat standing wins. Server-authoritative; bots fill seats.
-// Four packs, each a lobby toggle: Thùng Đỏ (drum), Gan Lì (cool), Ngõ Sau (alley), Chín Mạng (lives).
+// Four packs, each a lobby toggle: Imploding Kittens (drum), Streaking Kittens (cool), Barking Kittens (alley), Zombie Kittens (lives).
 //
 // The game is either idle (g.pend is null: the player whose turn it is may act) or waits for something:
-//   react   a card was played; anyone living may answer with Xì! until the window closes
+//   react   a card was played; anyone living may answer with Nope until the window closes
 //   tin     a fuse is burning in front of who          spot    who hides g.pend.card in the deck
 //   give    who hands a card to to                      order   who rearranges the top n cards
 //   swipe   who picks a card from t                     revive  who calls a ghost back
@@ -13,13 +13,13 @@
 import { m, loc, fail } from '../../public/i18n.js';
 import { CARDS, GHOSTS, PACKS, isBomb, comboOf } from '../../public/meo-min-cards.js';
 
-export const title = 'Mèo Mìn';
+export const title = 'Mèo Nổ';
 export const minPlayers = 1;
 export const maxPlayers = 10;
 export const allowBots = true;
 
 const BOTS = Object.values(loc(['Mực', 'Bông', 'Vừng', 'Mốc', 'Nếp', 'Tiêu', 'Khoai', 'Mắm', 'Xoài']));
-const HAND = 6; // plus one Cắt ngòi each
+const HAND = 6; // plus one Defuse each
 const STASH = 4; // cards inside a tool belt
 const GHOST_MAX = 3;
 export const TURN_TIMEOUT = 75000; // an idle human draws
@@ -150,7 +150,7 @@ export function create(opts, players) {
     shuffle(g.gdeck);
   }
   fx(g, { k: 'deal' });
-  say(g, m`Vào ca: ${n} con mèo, ${bombsIn(g)} quả mìn trong chồng. ${N(g, g.turn)} đi trước.`);
+  say(g, m`Bắt đầu: ${n} con mèo, ${bombsIn(g)} quả bom trong chồng. ${N(g, g.turn)} đi trước.`);
   settle(g);
   return g;
 }
@@ -203,19 +203,19 @@ function draw(g, i, bottom = false) {
     if (p.net) {
       toss(g, p.net.card);
       p.net = null;
-      say(g, m`Lưới trước mặt ${p.name} rách toạc!`);
+      say(g, m`I’ll Take That trước mặt ${p.name} mất tác dụng!`);
     }
   }
   if (c.k === 'drum') {
     fx(g, { k: 'drum', who: i, up: !!c.up });
     if (c.up) return die(g, i, c);
     c.up = true;
-    say(g, m`${p.name} rút phải Thùng đỏ! Giấu nó lại, mặt ngửa.`);
+    say(g, m`${p.name} rút phải Imploding Kitten! Giấu nó lại, mặt ngửa.`);
     return ask(g, { k: 'spot', who: i, why: 'drum', card: c });
   }
   if (c.k === 'tin') {
     fx(g, { k: 'fuse', who: i });
-    say(g, m`${p.name} rút phải Hộp mìn! Ngòi đang cháy…`);
+    say(g, m`${p.name} rút phải Exploding Kitten! Ngòi đang cháy…`);
     if (!savers(g, i).length) return die(g, i, c);
     return ask(g, { k: 'tin', who: i, card: c });
   }
@@ -225,7 +225,7 @@ function draw(g, i, bottom = false) {
     toss(g, card);
     g.ps[by].hand.push(c);
     fx(g, { k: 'netted', who: i, t: by, ...(!g.ps[by].sacked && { card: c.k, to: [by] }) });
-    say(g, m`Lá ${p.name} vừa rút mắc lưới, thuộc về ${N(g, by)}.`);
+    say(g, m`Lá ${p.name} vừa rút bị I’ll Take That lấy mất, thuộc về ${N(g, by)}.`);
   } else {
     p.hand.push(c);
     fx(g, { k: 'draw', who: i, bottom, ...(!p.sacked && { card: c.k, to: [i] }) });
@@ -244,7 +244,7 @@ function refill(g) {
   shuffle(g.deck);
   forget(g);
   fx(g, { k: 'shuffle' });
-  say(g, m('Chồng đã cạn: mọi hộp mìn nhốt trong Thùng cát bị đổ trả lại.'));
+  say(g, m('Chồng đã cạn: mọi Exploding Kitten đang được giữ phải trả lại.'));
 }
 
 function savers(g, i) {
@@ -257,16 +257,16 @@ function useSaver(g, i, use) {
   fx(g, { k: 'snip', who: i, use });
   if (use === 'sand') {
     p.bucket = { card: c, tin: bomb };
-    say(g, m`${p.name} nhốt hộp mìn vào Thùng cát.`);
+    say(g, m`${p.name} giữ Exploding Kitten bằng Streaking Kitten.`);
     return endOne(g);
   }
   if (use === 'ninth') {
     g.gone.push(c);
-    say(g, m`${p.name} dùng Mạng thứ chín cắt ngòi.`);
+    say(g, m`${p.name} dùng Zombie Kitten gỡ bom.`);
     if (ghosts(g).length) return ask(g, { k: 'revive', who: i, card: bomb });
   } else {
     toss(g, c);
-    say(g, m`${p.name} cắt ngòi kịp lúc!`);
+    say(g, m`${p.name} dùng Defuse kịp lúc!`);
   }
   ask(g, { k: 'spot', who: i, why: 'tin', card: bomb });
 }
@@ -282,7 +282,7 @@ function hideAt(g, at) {
   g.deck.splice(at, 0, card);
   forget(g);
   fx(g, { k: 'hide', who, why });
-  say(g, why === 'bury' ? m`${N(g, who)} chôn lá trên cùng vào đâu đó trong chồng.` : why === 'drum' ? m`${N(g, who)} đã giấu Thùng đỏ, mặt ngửa.` : m`${N(g, who)} đã giấu hộp mìn vào chồng.`);
+  say(g, why === 'bury' ? m`${N(g, who)} chôn lá trên cùng vào đâu đó trong chồng.` : why === 'drum' ? m`${N(g, who)} đã giấu Imploding Kitten, mặt ngửa.` : m`${N(g, who)} đã giấu Exploding Kitten vào chồng.`);
   if (why !== 'tip') endOne(g);
 }
 
@@ -292,7 +292,7 @@ function die(g, i, bomb) {
   p.alive = false;
   g.gone.push(bomb);
   fx(g, { k: 'boom', who: i, drum: bomb.k === 'drum' });
-  say(g, bomb.k === 'drum' ? m`Thùng đỏ phát nổ! ${p.name} bị loại.` : m`BÙM! ${p.name} nổ tung và bị loại.`);
+  say(g, bomb.k === 'drum' ? m`Imploding Kitten phát nổ! ${p.name} bị loại.` : m`BÙM! ${p.name} nổ tung và bị loại.`);
   for (const c of [...p.hand, ...p.stash]) toss(g, c);
   if (p.worn) toss(g, p.worn);
   if (p.net) toss(g, p.net.card);
@@ -389,12 +389,12 @@ function reach(g, i, k) {
   return null;
 }
 function whyNot(g, i, k) {
-  if (g.ps[i].sacked) return m('Bạn đang bị trùm bao: chạm một lá úp để đánh mò, hoặc rút.');
-  if (k === 'hiss') return m('Xì! chỉ dùng khi có người vừa đánh bài.');
-  if (k === 'snip' || k === 'sand' || k === 'ninth') return m`${cn(k)} để dành cho lúc rút phải Hộp mìn.`;
-  if (CARDS[k].c === 'cat') return m('Mèo trong ca phải đánh theo đôi, bộ ba hoặc bộ năm lá khác nhau.');
+  if (g.ps[i].sacked) return m('Bạn đang bị Curse of the Cat Butt: chạm một lá úp để đánh mò, hoặc rút.');
+  if (k === 'hiss') return m('Nope chỉ dùng khi có người vừa đánh bài.');
+  if (k === 'snip' || k === 'sand' || k === 'ninth') return m`${cn(k)} để dành cho lúc rút phải Exploding Kitten.`;
+  if (CARDS[k].c === 'cat') return m('Lá mèo phải đánh theo đôi, bộ ba hoặc bộ năm lá khác nhau.');
   if (PEEKS[k]) return m('Đèn đang tắt, không thấy gì trong chồng.');
-  if (k === 'belt') return m('Bạn đang đeo một đai rồi.');
+  if (k === 'belt') return m('Bạn đang đội một Tower of Power rồi.');
   if (k === 'dive') return m('Thùng rác chưa có gì lấy được.');
   return m('Không có ai để dùng lá này.');
 }
@@ -416,7 +416,7 @@ function put(g, i, c, t) {
     p.stash = c.in || [];
     delete c.in;
     p.worn = c;
-    return say(g, m`${p.name} đeo Đai đồ nghề, bên trong có ${p.stash.length} lá.`);
+    return say(g, m`${p.name} đội Tower of Power, bên trong có ${p.stash.length} lá.`);
   }
   if (c.k === 'net') g.hold = c; // stays on the table if nobody stops it
   else toss(g, c);
@@ -458,12 +458,12 @@ function playBlind(g, i, at) {
   say(g, m`${p.name} đánh mò trúng ${cn(c.k)}: phí mất một lá.`);
 }
 
-/* ---------- The Xì! window ---------- */
+/* ---------- The Nope window ---------- */
 const canHiss = (g, i) => g.ps[i].alive && !g.ps[i].sacked && i !== g.pend.by;
 const holdsHiss = (g, i) => mine(g.ps[i]).some((c) => c.k === 'hiss');
 
 // The window closes early when nobody can answer, or when everyone who could has let it go. Nobody is told which:
-// with no Xì! around it still stays open for a random moment, about as long as a quick pass takes.
+// with no Nope around it still stays open for a random moment, about as long as a quick pass takes.
 function react(g, by, job, lv = 0) {
   const now = Date.now(), total = g.o.react * 1000;
   g.pend = { k: 'react', job, by, lv, total, until: now + total, quiet: now + 1100 + rint(1200), quit: {}, plan: {} };
@@ -483,7 +483,7 @@ function hiss(g, i) {
   const p = g.ps[i], P = g.pend;
   toss(g, takeKind(p, 'hiss'));
   fx(g, { k: 'hiss', who: i, t: P.by, lv: P.lv + 1 });
-  say(g, P.lv ? m`${p.name} xì lại ${N(g, P.by)}!` : m`${p.name} xì ${N(g, P.by)}!`);
+  say(g, P.lv ? m`${p.name} Nope lại ${N(g, P.by)}!` : m`${p.name} Nope ${N(g, P.by)}!`);
   react(g, i, P.job, P.lv + 1);
 }
 function closeReact(g) {
@@ -510,7 +510,7 @@ function perform(g, { c, who: i, t, want }, net) {
       return endOne(g);
     case 'gone':
       fx(g, { k: 'skip', who: i, all: true });
-      say(g, m`${p.name} chuồn hẳn, hết mọi lượt đang nợ.`);
+      say(g, m`${p.name} đánh Super Skip, hết mọi lượt đang nợ.`);
       return endAll(g);
     case 'shift':
     case 'point': {
@@ -550,7 +550,7 @@ function perform(g, { c, who: i, t, want }, net) {
       g.deck = [...shuffle(g.deck.filter((x) => isBomb(x.k))), ...g.deck.filter((x) => !isBomb(x.k))];
       forget(g);
       fx(g, { k: 'rig', who: i });
-      return say(g, m('Mọi quả mìn trong chồng đã nằm trên cùng!'));
+      return say(g, m('Mọi quả bom trong chồng đã nằm trên cùng!'));
     case 'beg':
       if (!T.hand.length) return;
       fx(g, { k: 'beg', who: i, t });
@@ -568,7 +568,7 @@ function perform(g, { c, who: i, t, want }, net) {
       const x = rnd(free);
       x.dab = true;
       fx(g, { k: 'dab', who: i, t, card: x.k });
-      return say(g, m`Sơn dính lên ${cn(x.k)} của ${T.name}: cả bàn đều thấy.`);
+      return say(g, m`${cn(x.k)} của ${T.name} bị Mark: cả bàn đều thấy.`);
     }
     case 'net':
       T.net = { by: i, card: net };
@@ -587,13 +587,13 @@ function perform(g, { c, who: i, t, want }, net) {
     case 'growl': {
       const j = after(g, i).find((x) => mine(g.ps[x]).some((y) => y.k === 'growl'));
       if (j == null) {
-        say(g, m('Không ai gầm lại. Cả kho im phăng phắc.'));
+        say(g, m('Không ai có Barking Kitten còn lại. Cả bàn im phăng phắc.'));
         fx(g, { k: 'skip', who: i });
         return endOne(g);
       }
       toss(g, takeKind(g.ps[j], 'growl'));
       fx(g, { k: 'duel', who: i, t: j });
-      say(g, m`${N(g, j)} gầm lại! ${p.name} và ${N(g, j)} gườm nhau.`);
+      say(g, m`${N(g, j)} sủa lại! ${p.name} và ${N(g, j)} gườm nhau.`);
       return ask(g, { k: 'duel', left: [i, j], pair: [i, j], moves: {}, tie: 0 });
     }
     case 'dive':
@@ -613,7 +613,7 @@ function perform(g, { c, who: i, t, want }, net) {
       return say(g, m`${p.name} lấy được ${cn(want)} của ${T.name}.`);
     }
     case 'five':
-      // Always there: a Xì! only adds to the bin.
+      // Always there: a Nope only adds to the bin.
       p.hand.push(...g.discard.splice(g.discard.findIndex((y) => y.k === want), 1));
       fx(g, { k: 'dive', who: i, card: want });
       return say(g, m`${p.name} lấy lại ${cn(want)} từ chồng bỏ.`);
@@ -644,7 +644,7 @@ function duelMove(g, i, mv) {
     return ask(g, { k: 'duel', left: [a, b], pair: [a, b], moves: {}, tie: P.tie + 1 });
   }
   g.pend = null;
-  say(g, m`${N(g, loser)} chớp mắt trước và phải chịu ca đôi.`);
+  say(g, m`${N(g, loser)} chớp mắt trước và phải chơi 2 lượt.`);
   if (loser === b) return endAll(g, b, owed(g), true);
   g.left += 1;
   g.atk = true;
@@ -659,7 +659,7 @@ function giveBack(g, i, c) {
   shuffle(g.deck);
   forget(g);
   fx(g, { k: 'shuffle' });
-  say(g, m('Mọi người đã trả kho, cả chồng được xáo lại.'));
+  say(g, m('Mọi người đã trả 1 lá, cả chồng được xáo lại.'));
 }
 
 const whole = (x) => (Number.isInteger(x) ? x : -1);
@@ -750,8 +750,8 @@ export function act(g, pid, a, isHost) {
     return;
   }
   if (P?.k === 'react') {
-    if (a.k !== 'hiss') fail('Đang chờ xem có ai Xì! không.');
-    if (!canHiss(g, i) || !holdsHiss(g, i)) fail('Bạn không Xì! được lúc này.');
+    if (a.k !== 'hiss') fail('Đang chờ xem có ai Nope không.');
+    if (!canHiss(g, i) || !holdsHiss(g, i)) fail('Bạn không Nope được lúc này.');
     hiss(g, i);
     return settle(g);
   }
@@ -777,7 +777,7 @@ export function act(g, pid, a, isHost) {
       playCombo(g, i, Array.isArray(a.ids) ? a.ids : [], a.t ?? null, a.want);
       break;
     case 'tip':
-      if (!p.bucket) fail('Bạn không có Thùng cát nào.');
+      if (!p.bucket) fail('Bạn không giữ Exploding Kitten nào.');
       ask(g, { k: 'spot', who: i, why: 'tip', card: p.bucket.tin });
       break;
     default:
@@ -917,7 +917,7 @@ export function tick(g) {
 }
 
 /* ---------- View ---------- */
-// What one player may see. Deck order, other hands and who holds a Xì! never leave the server.
+// What one player may see. Deck order, other hands and who holds a Nope never leave the server.
 export function view(g, pid) {
   const me = g.ps.findIndex((p) => p.id === pid), p = g.ps[me];
   const over = g.phase !== 'play', P = g.pend, myTurn = !over && !P && g.turn === me;

@@ -1,18 +1,18 @@
-// Xếp Màu: names, symbols and lobby text for every card, including the "Hai mặt" and
-// "Không khoan nhượng" modes. Card faces are drawn by cardHTML in art.js with these symbols.
+// UNO: names, symbols and lobby text for every card, including the "UNO Flip!" and
+// "UNO No Mercy" modes. Card faces are drawn by cardHTML in art.js with these symbols.
 import { CARD_IMG } from './img/manifest.js';
 import { t, loc } from './i18n.js';
 
-export const CN = loc({ r: 'Đỏ', y: 'Vàng', g: 'Lá', b: 'Dương', v: 'Tím', o: 'Cam', t: 'Ngọc', p: 'Hồng' });
-export const VN = loc({ skip: 'Mất lượt', rev: 'Đảo chiều', '+1': 'Rút 1', '+2': 'Rút 2', '+4': 'Rút 4', '+5': 'Rút 5', skipAll: 'Cấm cả bàn', flip: 'Lật mặt', dump: 'Xả màu' });
-export const WVN = loc({ wild: 'Đổi màu', '+4': 'Đổi màu rút 4', 'w+2': 'Đổi màu rút 2', wcol: 'Săn màu', 'r+4': 'Ngược rút 4', '+6': 'Đổi màu rút 6', '+10': 'Đổi màu rút 10', roul: 'Vòng quay màu' });
+export const CN = loc({ r: 'Đỏ', y: 'Vàng', g: 'Xanh lá', b: 'Xanh dương', v: 'Tím', o: 'Cam', t: 'Xanh ngọc', p: 'Hồng' });
+export const VN = loc({ skip: 'Skip', rev: 'Reverse', '+1': 'Draw One', '+2': 'Draw Two', '+4': 'Draw Four', '+5': 'Draw Five', skipAll: 'Skip Everyone', flip: 'Flip', dump: 'Discard All' });
+export const WVN = loc({ wild: 'Wild', '+4': 'Wild Draw Four', 'w+2': 'Wild Draw Two', wcol: 'Wild Draw Color', 'r+4': 'Wild Reverse Draw 4', '+6': 'Wild Draw 6', '+10': 'Wild Draw 10', roul: 'Wild Color Roulette' });
 export const NIGHT = 'votp';
 
-// Extra class for cardHTML: night faces of "Hai mặt" (night colours, or a wild while the night side is up).
+// Extra class for cardHTML: night faces of "UNO Flip!" (night colours, or a wild while the night side is up).
 export const nightCls = (c, side) => (c && (NIGHT.includes(c.c) || (c.c === 'w' && (c.v === 'wcol' || side === 'D'))) ? ' dk' : '');
 
 export const cardLabel = (c) => (c.c === 'w' ? WVN[c.v] || c.v : t`${VN[c.v] || c.v} ${CN[c.c] || ''}##lá`);
-// What a card matches by, for hints: "số 7", "Rút 2"...
+// What a card matches by, for hints: "số 7", "Draw Two"...
 export const valName = (c) => (c.c === 'w' ? WVN[c.v] : VN[c.v] || t`số ${c.v}`);
 
 const svg = (inner, extra = '') => `<svg viewBox="0 0 24 24" ${extra}>${inner}</svg>`;
@@ -44,30 +44,30 @@ const short = (f) => SHORT[f.v] || f.v;
 
 // A small face, for the turned-down side of opponents' cards (no button: not playable).
 export const miniHTML = (f, dark) => `<span class="mini ${f.c}${dark ? ' dk' : ''}" title="${cardLabel(f)}">${short(f)}</span>`;
-// The top of the draw pile in "Hai mặt" shows its other face.
+// The top of the draw pile in "UNO Flip!" shows its other face.
 export const deckFaceHTML = (f, dark) => `<span class="dface card ${f.c}${dark ? ' dk' : ''}" aria-label="${t`Mặt sau lá trên cùng: ${cardLabel(f)}`}"><b>${emblem(f, dark) || XSYM[f.v] || (f.c === 'w' ? '✦' : short(f))}</b></span>`;
 
-export const MODE_NAME = loc({ flip: 'Hai mặt', nomercy: 'Không khoan nhượng' });
+export const MODE_NAME = loc({ flip: 'UNO Flip!', nomercy: 'UNO No Mercy' });
 export const modeOf = (o) => (o.flip ? 'flip' : o.nomercy ? 'nomercy' : null);
 
 // Lobby: the two mode toggles and which classic toggles still apply.
 export const MODE_HINT = loc({
-  flip: 'Bộ 232 mặt in trên 116 lá. Mặt Ngày gần bài thường, có Rút 1 và Lật mặt; Mặt Đêm có Rút 5, Cấm cả bàn, Săn màu và bốn màu Tím, Cam, Ngọc, Hồng. Đánh Lật mặt là cả ván lật sang mặt kia. Bạn nhìn thấy mặt sau bài của người khác.',
-  nomercy: 'Bộ 142 lá: Rút 4, Xả màu, Cấm cả bàn, Ngược rút 4, Đổi màu rút 6 và rút 10, Vòng quay màu. Luôn cộng dồn. Không đánh được thì rút tới khi đánh được. Lá 7 đổi bài với một người, lá 0 chuyền bài cả bàn. Ôm từ 25 lá là bị loại.',
+  flip: 'Bộ 232 mặt in trên 116 lá. Mặt Sáng gần bài thường, có Draw One và Flip; Mặt Tối có Draw Five, Skip Everyone, Wild Draw Color và bốn màu Tím, Cam, Xanh ngọc, Hồng. Đánh Flip là cả ván lật sang mặt kia. Bạn nhìn thấy mặt sau bài của người khác.',
+  nomercy: 'Bộ 142 lá: Draw Four, Discard All, Skip Everyone, Wild Reverse Draw 4, Wild Draw 6, Wild Draw 10, Wild Color Roulette. Luôn cộng dồn. Không đánh được thì rút tới khi đánh được. Lá 7 đổi bài với một người, lá 0 chuyền bài cả bàn. Ôm từ 25 lá là bị loại.',
 });
 // For each classic toggle: null = applies as usual, otherwise { forced: value, note }.
 export function toggleNote(key, o) {
-  if (o.nomercy && key === 'stack') return { forced: true, note: t('Luôn bật trong Không khoan nhượng: đè lá rút bằng lá rút bằng hoặc lớn hơn.') };
-  if (o.nomercy && key === 'challenge') return { forced: false, note: t('Không áp dụng trong Không khoan nhượng.') };
-  if (o.flip && key === 'stack') return { note: t('Hai mặt: Rút 1 đè Rút 1, Đổi màu rút 2 đè cả hai; Mặt Đêm Rút 5 đè Rút 5.') };
-  if (o.flip && key === 'challenge') return { note: t('Hai mặt: áp dụng cho lá Đổi màu rút 2 ở Mặt Ngày.') };
-  if ((o.flip || o.nomercy) && key === 'noWildLast') return { note: o.flip ? t('Áp dụng cho mọi lá đổi màu của chế độ này (Đổi màu rút 2, Săn màu).') : t('Áp dụng cho mọi lá đổi màu của chế độ này (Ngược rút 4, Đổi màu rút 6/10, Vòng quay màu).') };
+  if (o.nomercy && key === 'stack') return { forced: true, note: t('Luôn bật trong UNO No Mercy: đè lá rút bằng lá rút bằng hoặc lớn hơn.') };
+  if (o.nomercy && key === 'challenge') return { forced: false, note: t('Không áp dụng trong UNO No Mercy.') };
+  if (o.flip && key === 'stack') return { note: t('UNO Flip!: Draw One đè Draw One, Wild Draw Two đè cả hai; Mặt Tối Draw Five đè Draw Five.') };
+  if (o.flip && key === 'challenge') return { note: t('UNO Flip!: áp dụng cho lá Wild Draw Two ở Mặt Sáng.') };
+  if ((o.flip || o.nomercy) && key === 'noWildLast') return { note: o.flip ? t('Áp dụng cho mọi lá đổi màu của chế độ này (Wild Draw Two, Wild Draw Color).') : t('Áp dụng cho mọi lá đổi màu của chế độ này (Wild Reverse Draw 4, Wild Draw 6/10, Wild Color Roulette).') };
   return null;
 }
 export function modeRules(o) {
   if (o.flip)
-    return [t('Đánh lá cùng màu hoặc cùng số/ký hiệu. Không đánh được thì rút 1 lá.'), t('Mặt Ngày: Rút 1, Đảo chiều, Mất lượt, Lật mặt, Đổi màu, Đổi màu rút 2.'), t('Mặt Đêm: Rút 5, Đảo chiều, Cấm cả bàn (bạn đánh tiếp), Lật mặt, Đổi màu, Săn màu (người sau rút tới khi gặp màu bạn chọn).'), t('Lật mặt: mọi lá trên bàn, trong nọc và trên tay đều lật sang mặt kia.'), t('Còn 2 lá thì bấm Báo trước khi đánh lá áp chót.')];
+    return [t('Đánh lá cùng màu hoặc cùng số/ký hiệu. Không đánh được thì rút 1 lá.'), t('Mặt Sáng: Draw One, Reverse, Skip, Flip, Wild, Wild Draw Two.'), t('Mặt Tối: Draw Five, Reverse, Skip Everyone (bạn đánh tiếp), Flip, Wild, Wild Draw Color (người sau rút tới khi gặp màu bạn chọn).'), t('Flip: mọi lá trên bàn, trong nọc và trên tay đều lật sang mặt kia.'), t('Còn 2 lá thì bấm Hô UNO trước khi đánh lá áp chót.')];
   if (o.nomercy)
-    return [t('Đánh lá cùng màu hoặc cùng số/ký hiệu. Không đánh được thì rút tới khi đánh được.'), t('Lá rút luôn cộng dồn: đè bằng lá rút bằng hoặc lớn hơn, người cuối cùng rút hết.'), t('Xả màu: bỏ luôn mọi lá cùng màu trên tay. Cấm cả bàn: bạn đánh tiếp. Vòng quay màu: người sau rút tới khi gặp màu bạn chọn.'), t('Lá 7: đổi cả tay bài với một người. Lá 0: mọi người chuyền bài cho người kế tiếp.'), t('Ôm từ 25 lá là bị loại. Hết bài hoặc là người cuối cùng trụ lại thì thắng.')];
-  return [t('Đánh lá cùng màu hoặc cùng số/ký hiệu với lá trên cùng.'), t('Không đánh được thì rút 1 lá; đánh được thì đánh luôn, không thì qua lượt.'), t('Mất lượt, Đảo chiều, Rút 2, Đổi màu, Đổi màu rút 4.'), t('Còn 2 lá thì bấm Báo trước khi đánh lá áp chót.')];
+    return [t('Đánh lá cùng màu hoặc cùng số/ký hiệu. Không đánh được thì rút tới khi đánh được.'), t('Lá rút luôn cộng dồn: đè bằng lá rút bằng hoặc lớn hơn, người cuối cùng rút hết.'), t('Discard All: bỏ luôn mọi lá cùng màu trên tay. Skip Everyone: bạn đánh tiếp. Wild Color Roulette: người sau rút tới khi gặp màu bạn chọn.'), t('Lá 7: đổi cả tay bài với một người. Lá 0: mọi người chuyền bài cho người kế tiếp.'), t('Ôm từ 25 lá là bị loại. Hết bài hoặc là người cuối cùng trụ lại thì thắng.')];
+  return [t('Đánh lá cùng màu hoặc cùng số/ký hiệu với lá trên cùng.'), t('Không đánh được thì rút 1 lá; đánh được thì đánh luôn, không thì qua lượt.'), t('Skip, Reverse, Draw Two, Wild, Wild Draw Four.'), t('Còn 2 lá thì bấm Hô UNO trước khi đánh lá áp chót.')];
 }

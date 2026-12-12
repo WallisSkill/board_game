@@ -7,7 +7,7 @@
     "posttest": "node test/room.mjs",
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",
-    "test": "node test/ws-rules.mjs && node test/ws-fx.mjs && node test/ws-sim.mjs 300 && node test/colors-sim.mjs && node test/meo-min.sim.mjs && node test/chat.mjs"
+    "test": "node test/ws-rules.mjs && node test/ws-fx.mjs && node test/ws-sim.mjs 300 && node test/colors-sim.mjs && node test/meo-min.sim.mjs && node test/dungeon-rules.mjs && node test/dungeon.sim.mjs && node test/chat.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

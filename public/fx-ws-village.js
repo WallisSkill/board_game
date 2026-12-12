@@ -293,7 +293,7 @@ export function villageScenes(K, T) {
       await hold(1600);
     }),
     // The head that flies at night with its entrails trailing.
-    ghoul: (v, e) => scene('', one(v, e.i, `<div class="mx-green"></div>${extra('ghoul', 'mx-grab')}${art('ghoul_head', 'mx-float')}`), t`Ma lai rút ruột ${b(v, e.i)}: cuối ngày mai sẽ gục`, async (st, q) => {
+    ghoul: (v, e) => scene('', one(v, e.i, `<div class="mx-green"></div>${extra('ghoul', 'mx-grab')}${art('ghoul_head', 'mx-float')}`), t`Ma cà rồng hút máu ${b(v, e.i)}: cuối ngày mai sẽ gục`, async (st, q) => {
       hide(q('.mx-green'));
       if (q('.mx-grab')) hide(q('.mx-grab'));
       fadeIn(q('.wfx-card'), 300);
@@ -304,14 +304,14 @@ export function villageScenes(K, T) {
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1600);
     }),
-    kin: (v, e) => scene('mx-mates', row(v, e.list, 'mx-top'), t`Ma lai cùng hội với bạn: ${names(v, e.list)}`, async (st, q, qa) => {
+    kin: (v, e) => scene('mx-mates', row(v, e.list, 'mx-top'), t`Ma cà rồng cùng hội với bạn: ${names(v, e.list)}`, async (st, q, qa) => {
       await Promise.all(qa('.wfx-hold').map((el, k) => A(el, [{ transform: `translate(${k % 2 ? 40 : -40}vw,-24vh) rotate(${k % 2 ? 24 : -24}deg)`, opacity: 0 }, { transform: 'translateY(-12px)', opacity: 1, offset: 0.8 }, { transform: 'none', opacity: 1 }], { duration: 1000, delay: k * 160, easing: 'ease-in-out' })));
       qa('.wfx-card').forEach((el) => glow(el, '90,255,140'));
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1800);
     }),
     // The victim of the ghouls and the mauled wrestler learn how long they have left.
-    gutted: (v) => scene('', `<div class="wfx-hold">${OWN(v)}<div class="mx-green"></div>${art('ghoul_head', 'mx-float')}</div>`, t('Ma lai đã ghé nhà bạn: trời tối là bạn gục'), async (st, q) => {
+    gutted: (v) => scene('', `<div class="wfx-hold">${OWN(v)}<div class="mx-green"></div>${art('ghoul_head', 'mx-float')}</div>`, t('Ma cà rồng đã ghé nhà bạn: trời tối là bạn gục'), async (st, q) => {
       await fadeIn(q('.wfx-card'), 300);
       A(q('.mx-green'), [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.6, offset: 0.7 }, { opacity: 1 }], 1400);
       await A(q('.mx-float'), [{ transform: 'none', opacity: 1 }, { transform: 'translate(14px,-18px) rotate(10deg)', opacity: 1, offset: 0.4 }, { transform: 'translate(0,-10vh) scale(.9)', opacity: 0.35 }], 1400);
@@ -477,7 +477,7 @@ export function villageScenes(K, T) {
       await fadeIn(q('.wfx-cap'), 400);
       await hold(1700);
     }),
-    martyr: (v, e) => scene('', `<div class="wfx-pair">${one(v, e.i)}${one(v, e.j, ROPE)}</div>`, t`Nghĩa sĩ ${b(v, e.i)} bước lên chết thay ${b(v, e.j)}`, async (st, q, qa) => {
+    martyr: (v, e) => scene('', `<div class="wfx-pair">${one(v, e.i)}${one(v, e.j, ROPE)}</div>`, t`Người tử vì đạo ${b(v, e.i)} bước lên chết thay ${b(v, e.j)}`, async (st, q, qa) => {
       const [hero, other] = qa('.wfx-pair>.wfx-hold');
       hide(hero);
       fadeIn(other, 300);

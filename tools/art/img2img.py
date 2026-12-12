@@ -22,7 +22,7 @@ wf = {
     '6': {'class_type': 'VAEDecode', 'inputs': {'samples': ['5', 0], 'vae': ['1', 2]}},
     '7': {'class_type': 'SaveImage', 'inputs': {'images': ['6', 0], 'filename_prefix': 'bg_art'}},
 }
-pid = json.load(urllib.request.urlopen(urllib.request.Request(HOST + '/prompt', json.dumps({'prompt': wf}).encode(), {'Content-Type': 'application/json'})))['prompt_id']
+pid = json.load(urllib.request.urlopen(urllib.request.Request(HOST + '/prompt', json.dumps({'prompt': wf, 'front': True}).encode(), {'Content-Type': 'application/json'})))['prompt_id']
 while True:
     h = json.load(urllib.request.urlopen(f'{HOST}/history/{pid}'))
     if pid in h:
