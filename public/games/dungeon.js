@@ -6,7 +6,7 @@ import { createGame, act as engineAct, botMove, whoActs, flushEvents, drop } fro
 import { ASK, ERR } from './dungeon-log.js';
 import { m, loc, fail } from '../i18n.js';
 
-export const title = 'Dungeon Mayhem';
+export const title = 'Loạn Chiến Hầm Ngục';
 export const minPlayers = 1;
 export const maxPlayers = 6;
 export const allowBots = true;

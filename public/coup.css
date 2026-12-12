@@ -41,7 +41,7 @@
 .co-table.box{height:clamp(316px,calc(100dvh - 470px),460px)}
 .co-table.box .cos{left:calc(50% + var(--bx)*(50% - var(--sw,168px)/2));top:calc(50% + var(--by)*(50% - var(--sh,48px)))}
 .co-table.box .co-mid{top:68%}
-.crowd .cos .co-said{position:absolute;top:-9px;right:4px}.crowd .cos .co-said i{background:#3a2c15;border:1px solid #a87a26}
+.box .cos .co-said{position:absolute;top:-9px;right:4px}.box .cos .co-said i{background:#3a2c15;border:1px solid #a87a26}
 .co-table[data-n="2"] .cos{--ay:-1!important}
 .cos.s-loyal,.co-me.s-loyal{border-color:#a33a2c}.cos.s-reform,.co-me.s-reform{border-color:#2c5f9e}
 .co-nm{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;font-size:14px;line-height:1.2}.co-nm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

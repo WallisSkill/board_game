@@ -11,7 +11,7 @@
 import { m, loc, fail } from '../i18n.js';
 import { ROLES, ACTS, SIDES } from '../coup-cards.js';
 
-export const title = 'Coup';
+export const title = 'Cuộc Chiến Vương Quyền';
 export const minPlayers = 1;
 export const maxPlayers = 10;
 export const allowBots = true;

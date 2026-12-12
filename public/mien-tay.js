@@ -20,7 +20,7 @@ export function init(ctx) {
   }
 }
 
-export const meta = loc({ n: 'BANG!', cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' }, ['n', 'sub']);
+export const meta = loc({ n: 'Cuộc Chiến Viễn Tây', cls: 'mt', sub: '3–8 người · vai ẩn, đấu súng miền Viễn Tây: tầm bắn, thuốc nổ, nhà giam · chơi cùng bạn bè và máy' }, ['n', 'sub']);
 
 const PACKS = loc([
   { k: 'events', n: 'High Noon', d: 'Bộ sự kiện: từ vòng 2, mỗi vòng lật một thẻ đổi luật (Train Arrival, Shootout, The Sermon…). Thẻ cuối High Noon giữ tới hết ván.' },

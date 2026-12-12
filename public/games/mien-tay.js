@@ -7,7 +7,7 @@
 // ba-rau...) are older names that pictures and saved rooms still use.
 import { m, loc, fail, join } from '../i18n.js';
 
-export const title = 'BANG!';
+export const title = 'Cuộc Chiến Viễn Tây';
 export const minPlayers = 1;
 export const maxPlayers = 8;
 export const allowBots = true;

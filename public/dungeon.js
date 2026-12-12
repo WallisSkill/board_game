@@ -19,7 +19,7 @@ export function init(ctx) {
   setInterval(() => tipKey && mouse && at(), 250); // the card may be gone, or a new one lies under the pointer
 }
 
-export const meta = loc({ n: 'Dungeon Mayhem', cls: 'dm', sub: '2–6 người · mỗi người một tướng, một bộ 28 thẻ, người cuối cùng còn đứng thắng · chơi cùng bạn bè và máy' }, ['n', 'sub']);
+export const meta = loc({ n: 'Loạn Chiến Hầm Ngục', cls: 'dm', sub: '2–6 người · mỗi người một tướng, một bộ 28 thẻ, người cuối cùng còn đứng thắng · chơi cùng bạn bè và máy' }, ['n', 'sub']);
 const LEVEL = loc({ 1: 'Dễ', 2: 'Vừa', 3: 'Khó' });
 
 /* ---------- Lobby ---------- */

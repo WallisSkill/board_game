@@ -16,7 +16,7 @@ export function init(ctx) {
   setInterval(clocks, 250);
 }
 
-export const meta = loc({ n: 'Coup', cls: 'co', sub: '2–10 người · nói dối về lá bài của mình, và bắt bài người khác · chơi cùng bạn bè và máy' }, ['sub']);
+export const meta = loc({ n: 'Cuộc Chiến Vương Quyền', cls: 'co', sub: '2–10 người · nói dối về lá bài của mình, và bắt bài người khác · chơi cùng bạn bè và máy' }, ['n', 'sub']);
 
 /* ---------- Lobby ---------- */
 export function opts(R, host) {

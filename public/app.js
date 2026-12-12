@@ -387,7 +387,7 @@ let guideMod = null; // guide.js, once it has been opened
 function applyLang() {
   document.documentElement.lang = getLang();
   document.title = BRAND;
-  document.querySelector('meta[name="description"]').content = t`WiS BoardGame, board game online cùng bạn bè: Ma Sói, UNO, BANG!, Mèo Nổ, Dungeon Mayhem, Coup. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
+  document.querySelector('meta[name="description"]').content = t`WiS BoardGame, board game online cùng bạn bè: Ma Sói, UNO, Cuộc Chiến Viễn Tây, Mèo Nổ, Loạn Chiến Hầm Ngục, Cuộc Chiến Vương Quyền. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
   $logo.innerHTML = brand;
   const typed = document.getElementById('code')?.value || '';
   $join.innerHTML = joinBox();

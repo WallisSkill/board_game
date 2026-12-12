@@ -97,6 +97,6 @@ act('emb') + ' Ai cũng Challenge được. Bạn không có Duke thì người 
 ];
 
 export default {
-  title: 'Coup',
+  title: 'Cuộc Chiến Vương Quyền',
   sections: sections.map(({ id, h, html }) => ({ id, h, get html() { return html(); } })),
 };

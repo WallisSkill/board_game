@@ -10,6 +10,7 @@ import * as chat from './chat.js';
 import { serve } from './assets.js';
 import { api, enabled, whoIs, maySit, eloOf, saveResult } from './account.js';
 import { changes, penalty, ladder } from './rank.js';
+import { Friends, codeOf } from './friends.js';
 import { makeLobby } from './lobby.js';
 
 // Text for players travels as messages (public/i18n.js): each browser turns them into its own language.
@@ -35,12 +36,14 @@ const HOST_AWAY = 5 * 60 * 1000; // a room closes with its host; a locked phone 
 const SHORT = 3000;
 
 export const Lobby = makeLobby(GAMES);
+export { Friends };
 export { GAMES }; // for the tests
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/ws/rank') return queue(req, env, url.searchParams.get('game'));
+    if (url.pathname === '/ws/friends') return here(req, env);
     const r = url.pathname.match(/^\/api\/room\/([A-Z0-9]{4,8})$/);
     if (r) return roomInfo(req, env.ROOMS.get(env.ROOMS.idFromName(r[1])));
     if (url.pathname.startsWith('/api/')) return api(req, env, GAMES);
@@ -51,6 +54,8 @@ export default {
       const who = await maySit(req, env);
       headers.set('x-member', who ? '1' : '');
       headers.set('x-name', encodeURIComponent(who?.name || ''));
+      headers.set('x-uid', who?.id || '');
+      headers.set('x-code', who?.id ? await codeOf(env, who) : '');
       return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(req, { headers }));
     }
     return serve(req, env);
@@ -68,6 +73,17 @@ async function queue(req, env, game) {
   headers.set('x-elo', await eloOf(env, user.id, game));
   headers.set('x-game', game);
   return env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch(new Request(req, { headers }));
+}
+
+// An open page of somebody signed in: their friends see them, and invitations and messages arrive here.
+async function here(req, env) {
+  if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
+  const user = enabled(req, env) && (await whoIs(req, env));
+  if (!user) return new Response('Sign in first', { status: 401 });
+  const headers = new Headers(req.headers);
+  headers.set('x-uid', user.id);
+  headers.set('x-code', await codeOf(env, user));
+  return env.FRIENDS.get(env.FRIENDS.idFromName('friends')).fetch(new Request(req, { headers }));
 }
 
 // The front page asks whether a room it remembers still exists (GET), or leaves it (POST { token }).
@@ -116,6 +132,12 @@ export class Room extends DurableObject {
   info() {
     const S = this.s;
     return S?.players.length ? { open: true, at: !S.rank && S.hostOff ? S.hostOff + HOST_AWAY : null, rank: !!S.rank } : { open: false };
+  }
+  // May this person bring a friend (src/friends.js)? Only somebody who sits here themselves.
+  guestPass(uid) {
+    const S = this.s;
+    if (!S || S.rank || !S.players.some((p) => p.uid === uid)) return null;
+    return { game: S.game, playing: !!S.g, full: S.players.length >= this.E.maxPlayers };
   }
   // Leave without being connected. The host closes the room; a guest frees their seat unless a game is running.
   quit(token) {
@@ -252,7 +274,7 @@ export class Room extends DurableObject {
     } else {
       this.s ||= this.fresh(code, game);
       this.ctx.acceptWebSocket(server);
-      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1', name: decodeURIComponent(req.headers.get('x-name') || '') });
+      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1', name: decodeURIComponent(req.headers.get('x-name') || ''), uid: req.headers.get('x-uid') || null, k: req.headers.get('x-code') || null });
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -377,6 +399,7 @@ export class Room extends DurableObject {
         p = { id: rid(), token, name: cleanName(name) };
         S.players.push(p);
       } else if (!S.g && name) p.name = cleanName(name);
+      if (!S.rank && who.uid) Object.assign(p, { uid: who.uid, k: who.k }); // k: for asking them to be friends
       if (!S.rank && (!S.host || !S.players.some((x) => x.id === S.host))) S.host = p.id;
       // A player opening a second tab replaces the old connection.
       for (const [w, id] of this.socks) if (id === p.id && w !== ws) this.dismiss(w, 4000, 'replaced');
@@ -505,7 +528,7 @@ export class Room extends DurableObject {
       game: S.game,
       host: S.host,
       opts: S.opts,
-      players: S.players.map((p) => ({ id: p.id, name: p.name, online: online.has(p.id), ...(S.rank && { elo: p.elo, left: !!p.left, ...(S.rank.over && { won: !!p.won, d: p.d }) }) })),
+      players: S.players.map((p) => ({ id: p.id, name: p.name, online: online.has(p.id), ...(!S.rank && p.k && { k: p.k }), ...(S.rank && { elo: p.elo, left: !!p.left, ...(S.rank.over && { won: !!p.won, d: p.d }) }) })),
       ...(S.rank && { rank: { ladder: this.ladder, over: S.rank.over, until: S.g ? null : S.rank.at + RANK_JOIN } }),
     };
     for (const [ws, pid] of this.socks) {
