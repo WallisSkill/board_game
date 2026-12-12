@@ -53,14 +53,20 @@ const canShootDay = (g, i) => g.phase === 'day' && g.players[i].alive && g.playe
 const FORBIDDEN_KEYS = ['"picks"', '"wolfVotes"', '"steps"', '"later"', '"knows"', '"lovers"', '"woke"', '"cult"', '"potions"', '"heartbreak"', '"hurt"'];
 
 // Visual effect events: a secret one may only reach a player it involves.
+const role = (...rs) => (g, V) => rs.includes(V.role);
 const FX_OK = {
-  claw: (g, V) => isBiter(V), bite: (g, V) => isBiter(V), white: (g, V) => V.role === 'whitewolf',
-  guard: (g, V) => V.role === 'guard' || V.role === 'doctor', seer: (g, V) => V.role === 'seer',
-  heal: (g, V) => V.role === 'witch', poison: (g, V) => V.role === 'witch',
-  water: (g, V) => V.role === 'priest', silence: (g, V) => V.role === 'silencer',
+  claw: (g, V) => isBiter(V), bite: (g, V) => isBiter(V), white: role('whitewolf'), guard: role('guard'), doctor: role('doctor'),
+  seer: role('seer'), look: role('wolfseer'), peek: role('girl'), caught: (g, V) => isBiter(V),
+  heal: role('witch'), poison: role('witch'), water: role('priest'), silence: role('silencer'),
   lovers: (g, V, me) => V.role === 'cupid' || g.lovers.includes(me), cult: (g, V, me, e) => V.role === 'cult' || e.i === me,
+  ballot: (g, V, me, e) => g.votes[me] === e.i,
+  awake: role('insomniac'), tough: (g, V, me, e) => V.role === 'elder' && e.i === me,
+  turn: (g, V, me, e) => e.i === me || isBiter(V) || V.role === 'minion', gift: (g, V, me, e) => e.i === me && V.was === 'apprentice',
+  sober: (g, V, me, e) => e.i === me && V.was === 'drunk' && e.role === V.role, rage: (g, V) => isBiter(V),
+  twins: (g, V, me, e) => V.role === 'twin' && g.players[e.i].role === 'twin', minion: role('minion'),
+  pack: (g, V, me, e) => isBiter(V) && e.list.every((i) => isBiter(g.players[i])),
 };
-const FX_PUBLIC = ['night', 'dawn', 'bear', 'hang', 'shot', 'die', 'win'];
+const FX_PUBLIC = ['night', 'dawn', 'bear', 'muted', 'mayor', 'spared', 'fool', 'hang', 'nohang', 'duel', 'shot', 'aim', 'nofire', 'broken', 'die', 'win'];
 const fxSeen = {};
 let fxLast; // per game: viewer -> last seq of each list
 function checkFx(g, V, me, v) {
@@ -256,5 +262,5 @@ console.log(`OK: ${stats.games} games (seed ${startSeed}), avg ${(stats.nights /
 console.log('winners:', stats.winners);
 console.log('events:', stats.events);
 console.log('roles dealt:', Object.keys(stats.roles).length, 'distinct');
-for (const k of [...Object.keys(FX_OK), ...FX_PUBLIC]) if (GAMES >= 300 && !fxSeen[k]) throw new Error(`fx ${k} never happened`);
+for (const k of [...Object.keys(FX_OK), ...FX_PUBLIC]) if (GAMES >= 300 && !['die', 'gift'].includes(k) /* a fallback, and one too rare to count on: see ws-fx.mjs */ && !fxSeen[k]) throw new Error(`fx ${k} never happened`);
 console.log('fx events seen', fxSeen);
