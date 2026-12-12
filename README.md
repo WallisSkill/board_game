@@ -16,6 +16,12 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 - **Dungeon Mayhem**: mỗi người chọn một trong 12 tướng với bộ 28 thẻ riêng rồi đánh nhau tới khi còn một kẻ đứng; 2–6 người, máy ngồi ghế trống (ba mức). Khiên đứng chắn đòn, tia chớp cho chơi thêm thẻ. Bật tắt được: Battle for Baldur's Gate, Monster Madness, Vùng ảnh hưởng, Hồn ma báo hận. Luật nằm ở `src/games/dungeon-engine.js` (máy trạng thái thuần), `dungeon.js` lo chọn tướng, đồng hồ và phần mỗi người được thấy. Kiểm thử: `node test/dungeon-rules.mjs` và `node test/dungeon.sim.mjs`.
   - Luật ở `src/games/meo-min.js`, bảng lá bài ở `public/meo-min-cards.js` (dùng chung với trình duyệt và hướng dẫn), hình SVG ở `public/meo-min-art.js`, hiệu ứng ở `public/meo-min-fx.js`. Tranh vẽ thêm vào `public/art/meo-min/manifest.js` thì tự thay cho SVG.
 
+## Phòng chơi
+
+- Chủ phòng bấm **Đóng phòng** là phòng bị xóa ngay. Chủ phòng mất kết nối quá 5 phút thì phòng tự xóa. Phòng không ai đụng tới trong 24 giờ và chủ phòng không còn mở thì cũng xóa.
+- Cloudflare tính tiền theo thời gian phòng thức, không theo số người. Phòng im lặng 10 giây là ngủ, mọi người vẫn giữ kết nối; có thao tác, tin nhắn hoặc hết giờ thì phòng dậy và đọc lại ván từ bộ nhớ lưu. Vì vậy trạng thái ván chỉ được nằm trong `g`, không để trong biến của module.
+- Kiểm thử: `node test/room.mjs` (phòng thật trên máy: ngủ, dậy, vào lại, đóng) và `node --import ./test/twin.mjs test/<game>.sim.mjs` (ván đọc lại từ bộ nhớ lưu phải chạy y như cũ).
+
 `demo/offline.html` là bản cũ chơi trên một máy, không cần server.
 
 ## Chạy trên máy

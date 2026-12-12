@@ -444,7 +444,8 @@ function doAct(g, pid, a) {
 
 export function nextTick(g) {
   if (g.phase !== 'play') return null;
-  const humanVuln = g.vuln != null && !g.ps[g.vuln].bot;
+  // Only a bot has to act on a forgotten call; without one this would tick for nothing and keep the room awake.
+  const humanVuln = g.vuln != null && !g.ps[g.vuln].bot && g.ps.some((p) => p.bot && !p.out);
   const botVuln = g.vuln != null && g.ps[g.vuln].bot;
   if (g.ps[g.turn].bot || humanVuln) return Math.max(BOT_DELAY, botVuln ? g.vulnAt + CATCH_WINDOW - Date.now() : 0);
   return null;

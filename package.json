@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "pretest": "node test/i18n.mjs",
+    "posttest": "node --import ./test/twin.mjs test/ws-rules.mjs && node --import ./test/twin.mjs test/mien-tay.sim.mjs 40 && node --import ./test/twin.mjs test/meo-min.sim.mjs 40 && node --import ./test/twin.mjs test/dungeon.sim.mjs 40 && node --import ./test/twin.mjs test/colors-sim.mjs 40 && node test/room.mjs",
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",
     "test": "node test/ws-rules.mjs && node test/ws-fx.mjs && node test/ws-sim.mjs 300 && node test/colors-sim.mjs && node test/meo-min.sim.mjs && node test/dungeon-rules.mjs && node test/dungeon.sim.mjs && node test/chat.mjs"

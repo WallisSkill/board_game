@@ -187,7 +187,7 @@ export default {
         <dt>Why did nobody die last night?</dt><dd>The Defender, the Doctor or the Witch may have saved someone, the Jailer may have locked them up, the Elder may have survived a first bite, a Tough Guy may be holding out, the prey may have turned into a wolf, or the wolves may have bitten the Fox or the Old Tiger.</dd>
         <dt>Can wolves bite each other?</dt><dd>No. The pack can only pick players who are not wolves. Only the White Werewolf secretly kills a wolf on even nights.</dd>
         <dt>What if the wolves pick different players?</dt><dd>Their turn does not end until every living wolf has tapped the same player (or the same two players when the Wolf Cub has just died). The pack can see who is picking whom.</dd>
-        <dt>I left the page or lost my connection.</dt><dd>Open the room link again in the same browser and you are back in your place. Until then the host can skip your turn.</dd>
+        <dt>I left the page or lost my connection.</dt><dd>Open the room link again in the same browser and you are back in your place. Until then the host can skip your turn. The host has 5 minutes to come back; after that the room closes.</dd>
         <dt>Does the Hunter get a shot after dying of a broken heart?</dt><dd>Yes. The Hunter gets a shot whatever the cause of death.</dd>
         <dt>Can a silenced player speak?</dt><dd>A phone cannot stop anyone from talking, so the table has to keep the rule: a silenced player says nothing all day. The phone does stop them from voting and shooting.</dd>
         <dt>What if "Show the roles of the dead" is off?</dt><dd>The dead keep their role secret until the end of the game, unless the role shows itself (Mayor, Prince, Village Idiot, Gunner, Troublemaker).</dd>

@@ -14,6 +14,14 @@ import { serve } from './assets.js';
 // and optionally nextTick(state) -> ms | null, tick(state) -> changed? and chat(state, playerId) (see chat.js).
 const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin, 'ham-nguc': dungeon };
 const ROOM_TTL = 24 * 3600 * 1000;
+const HOST_AWAY = 5 * 60 * 1000; // a room closes with its host; a locked phone or a reload gets this long to come back
+// What costs money here is the time a room is awake, not how many phones are connected. The sockets are therefore
+// hibernatable: between events the room may be thrown out of memory while everybody stays connected, and the next
+// event builds it again from storage ('s') and from what is attached to each socket ({ code, game, id, chat }).
+// Anything else kept in memory must be fine to lose.
+// A pending setTimeout keeps the room awake and an alarm does not, but an alarm costs a request and a written row.
+// For waits of about this long both cost the same, so shorter ones (a bot thinking) use the timer.
+const SHORT = 3000;
 
 export default {
   async fetch(req, env) {
@@ -41,9 +49,16 @@ export class Room extends DurableObject {
     this.socks = new Map(); // WebSocket -> player id
     this.timer = null;
     this.chatSent = new WeakMap(); // WebSocket -> what chat.update() last sent there
-    this.chatTimes = new Map(); // player id -> recent send times
+    this.chatTimes = new Map(); // player id -> recent send times; only the last seconds matter, so never stored
+    for (const ws of ctx.getWebSockets()) {
+      const { id, chat } = ws.deserializeAttachment() || {};
+      if (id) this.socks.set(ws, id);
+      if (chat) this.chatSent.set(ws, chat);
+    }
     ctx.blockConcurrencyWhile(async () => {
-      this.s = (await ctx.storage.get('s')) || null;
+      [this.s = null, this.alarmAt] = await Promise.all([ctx.storage.get('s'), ctx.storage.getAlarm()]);
+      // Rooms from before they closed with their host (they have no time of last use) are closed, not taken over.
+      if (this.s && !this.s.at) await this.forget();
     });
   }
 
@@ -56,22 +71,80 @@ export class Room extends DurableObject {
     const code = url.pathname.split('/').pop();
     const game = url.searchParams.get('game');
     const [client, server] = Object.values(new WebSocketPair());
-    server.accept();
-    if (!this.s) {
-      if (!GAMES[game]) {
-        server.send(JSON.stringify({ t: 'gone', msg: say`Không tìm thấy phòng ${code}.` }));
-        server.close(4004, 'no room');
-        return new Response(null, { status: 101, webSocket: client });
-      }
-      this.s = { code, game, host: null, players: [], opts: GAMES[game].defaults(), g: null };
+    if (!this.s && !GAMES[game]) {
+      server.accept(); // not hibernatable: such a socket, closed before it is handed over, would only close when the room sleeps
+      server.send(JSON.stringify({ t: 'gone', msg: say`Không tìm thấy phòng ${code}.` }));
+      server.close(4004, 'no room');
+    } else {
+      this.s ||= this.fresh(code, game);
+      this.ctx.acceptWebSocket(server);
+      this.attach(server, { code, game: this.s.game });
     }
-    server.addEventListener('message', (e) => this.onMsg(server, e.data));
-    const drop = () => {
-      if (this.socks.delete(server)) this.broadcast();
-    };
-    server.addEventListener('close', drop);
-    server.addEventListener('error', drop);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  fresh(code, game) {
+    return { code, game, host: null, players: [], opts: GAMES[game].defaults(), g: null };
+  }
+
+  attach(ws, more) {
+    ws.serializeAttachment({ ...ws.deserializeAttachment(), ...more });
+  }
+
+  // Send a connection away. It may take a moment to close, and must not come back as a player if the room sleeps first.
+  dismiss(ws, code, reason, msg) {
+    this.socks.delete(ws);
+    try {
+      ws.serializeAttachment(null);
+      if (msg) ws.send(JSON.stringify(msg));
+      ws.close(code, reason);
+    } catch {}
+  }
+
+  webSocketMessage(ws, raw) {
+    if (!this.s) {
+      // Nobody has joined this new room yet, so it was never stored.
+      const { code, game } = ws.deserializeAttachment() || {};
+      if (!game) return;
+      this.s = this.fresh(code, game);
+    }
+    this.onMsg(ws, raw);
+  }
+
+  webSocketClose(ws) {
+    try { ws.close(); } catch {} // answers the other side's close
+    this.webSocketError(ws);
+  }
+
+  webSocketError(ws) {
+    if (!this.socks.delete(ws)) return;
+    this.broadcast();
+    if (!this.watchHost()) return;
+    this.ctx.storage.put('s', this.s);
+    this.wakeBy(this.expires());
+  }
+
+  hostHere() {
+    return [...this.socks.values()].includes(this.s.host);
+  }
+
+  // Note since when the host has been away, if they are. Returns whether that changed.
+  watchHost() {
+    const S = this.s, was = S.hostOff;
+    S.hostOff = this.hostHere() ? null : was || Date.now();
+    return S.hostOff !== was;
+  }
+
+  // The end of the room, for everybody in it.
+  close(msg) {
+    for (const ws of this.ctx.getWebSockets()) this.dismiss(ws, 4001, 'closed', { t: 'gone', msg });
+    return this.forget();
+  }
+
+  async forget() {
+    clearTimeout(this.timer);
+    this.timer = this.s = this.alarmAt = null;
+    await Promise.all([this.ctx.storage.deleteAll(), this.ctx.storage.deleteAlarm()]);
   }
 
   get E() {
@@ -101,8 +174,9 @@ export class Room extends DurableObject {
       } else if (!S.g && m.name) p.name = cleanName(m.name);
       if (!S.host || !S.players.some((x) => x.id === S.host)) S.host = p.id;
       // A player opening a second tab replaces the old connection.
-      for (const [w, id] of this.socks) if (id === p.id && w !== ws) { this.socks.delete(w); try { w.close(4000, 'replaced'); } catch {} }
+      for (const [w, id] of this.socks) if (id === p.id && w !== ws) this.dismiss(w, 4000, 'replaced');
       this.socks.set(ws, p.id);
+      this.attach(ws, { id: p.id });
       ws.send(JSON.stringify({ t: 'hello', id: p.id, token: p.token, code: S.code, ver: this.env.VERSION?.id }));
       return this.commit();
     }
@@ -141,10 +215,10 @@ export class Room extends DurableObject {
         case 'leave': {
           const who = m.t === 'leave' ? pid : m.id;
           if (m.t === 'kick' && (!isHost || who === pid)) return;
+          if (who === S.host) return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
           if (S.g) return err(say('Chỉ rời hoặc mời ra được khi đang ở phòng chờ.'));
           S.players = S.players.filter((p) => p.id !== who);
-          for (const [w, id] of this.socks) if (id === who) { this.socks.delete(w); try { w.send(JSON.stringify({ t: 'gone', msg: m.t === 'kick' ? say('Chủ phòng đã mời bạn ra.') : say('Bạn đã rời phòng.') })); w.close(4001, 'left'); } catch {} }
-          if (S.host === who) S.host = S.players[0]?.id || null;
+          for (const [w, id] of this.socks) if (id === who) this.dismiss(w, 4001, 'left', { t: 'gone', msg: m.t === 'kick' ? say('Chủ phòng đã mời bạn ra.') : say('Bạn đã rời phòng.') });
           break;
         }
         case 'host':
@@ -161,22 +235,52 @@ export class Room extends DurableObject {
   }
 
   commit() {
+    this.s.at = Date.now();
+    this.watchHost();
     this.ctx.storage.put('s', this.s);
-    this.ctx.storage.setAlarm(Date.now() + ROOM_TTL);
     this.broadcast();
     this.schedule();
   }
 
+  // Milliseconds until the game wants a tick, or null.
+  wait() {
+    return (this.s.g && this.E.nextTick?.(this.s.g)) ?? null;
+  }
+
   schedule() {
     clearTimeout(this.timer);
-    const E = this.E;
-    if (!this.s.g || !E.nextTick) return;
-    const ms = E.nextTick(this.s.g);
-    if (ms == null) return;
-    this.timer = setTimeout(() => {
-      if (this.s.g && E.tick(this.s.g)) this.commit();
-      else this.schedule();
-    }, Math.max(50, ms));
+    this.timer = null;
+    const ms = this.wait();
+    if (ms != null && ms <= SHORT) this.timer = setTimeout(() => this.tick(), Math.max(50, ms));
+    this.wakeBy(Math.min(ms > SHORT ? Date.now() + ms : Infinity, this.expires()));
+  }
+
+  // Every setAlarm is billed, so an alarm that comes too early is left alone: alarm() then sets the next one. With
+  // turn clocks that is one alarm per clock length instead of one per move.
+  wakeBy(at) {
+    if (this.alarmAt != null && this.alarmAt <= at) return;
+    this.alarmAt = at;
+    this.ctx.storage.setAlarm(at);
+  }
+
+  // When the room closes by itself: its host stays away, or nobody has used it for a day.
+  expires() {
+    const { at, hostOff } = this.s;
+    return hostOff ? hostOff + HOST_AWAY : at + ROOM_TTL;
+  }
+
+  tick() {
+    this.timer = null;
+    let moved;
+    try {
+      moved = this.s?.g && this.E.tick(this.s.g);
+    } catch (e) {
+      // Not again by itself: the next move of a player sets the clock.
+      console.error(e);
+      return this.wakeBy(this.expires());
+    }
+    if (moved) this.commit();
+    else if (this.s) this.schedule();
   }
 
   broadcast() {
@@ -191,7 +295,7 @@ export class Room extends DurableObject {
     };
     for (const [ws, pid] of this.socks) {
       try {
-        ws.send(JSON.stringify({ t: 'state', me: pid, now: Date.now(), room, view: S.g ? this.E.view(S.g, pid) : null }));
+        ws.send(JSON.stringify({ t: 'state', me: pid, now: Date.now(), ver: this.env.VERSION?.id, room, view: S.g ? this.E.view(S.g, pid) : null }));
       } catch {}
     }
     this.syncChat();
@@ -200,14 +304,25 @@ export class Room extends DurableObject {
   syncChat() {
     for (const [ws, pid] of this.socks) {
       const { now, msg } = chat.update(this.s, this.E, pid, this.chatSent.get(ws));
+      if (!msg) continue;
       this.chatSent.set(ws, now);
-      if (msg) try { ws.send(JSON.stringify(msg)); } catch {}
+      try {
+        this.attach(ws, { chat: now });
+        ws.send(JSON.stringify(msg));
+      } catch {}
     }
   }
 
+  // Either the game's clock or the end of the room.
   async alarm() {
-    if (this.socks.size) return this.ctx.storage.setAlarm(Date.now() + ROOM_TTL);
-    await this.ctx.storage.deleteAll();
-    this.s = null;
+    this.alarmAt = null;
+    if (!this.s) return this.forget();
+    if (this.expires() > Date.now()) {
+      if (this.timer) return this.wakeBy(this.expires()); // a short wait is already running
+      const ms = this.wait();
+      return ms != null && ms <= 50 ? this.tick() : this.schedule();
+    }
+    if (this.hostHere()) return this.wakeBy(Date.now() + ROOM_TTL); // quiet for a day, but still open on the host's phone
+    return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
   }
 }
