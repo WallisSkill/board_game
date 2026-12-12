@@ -54,7 +54,8 @@ function checkView(g, pid) {
   const me = g.ps.findIndex((p) => p.id === pid);
   const json = JSON.stringify(v);
   assert(!json.includes('"rep"'), 'bot reputation leaked', g);
-  const allowed = new Set([...(g.ps[me]?.hand || []), ...g.ps.flatMap((p) => p.eq), ...g.store, ...g.discard].map((c) => c.id));
+  const kit = g.q[0]?.kind === 'kit' && g.q[0].who === me ? g.q[0].ids.map((id) => ({ id })) : []; // Kit Carlson sees three cards
+  const allowed = new Set([...kit, ...(g.ps[me]?.hand || []), ...g.ps.flatMap((p) => p.eq), ...g.store, ...g.discard].map((c) => c.id));
   const seen = [];
   (function walk(o) {
     if (Array.isArray(o)) return o.forEach(walk);
@@ -87,6 +88,10 @@ function humanAction(g, v) {
   }
   if (v.ask) {
     if (v.ask.kind === 'store') return { k: 'resp', use: 'pick', id: rnd(v.store).id };
+    if (v.ask.kind === 'kit') return { k: 'resp', use: 'pick', id: rnd(v.ask.cards).id };
+    if (v.ask.kind === 'copy') return { k: 'resp', use: 'pick', id: rnd(v.ask.list) };
+    if (v.ask.kind === 'jesse') return { k: 'resp', use: rnd(['deck', 'hand']), id: rnd(v.ask.list) };
+    if (v.ask.ids && Math.random() < 0.5) return { k: 'resp', use: v.ask.use, id: rnd(v.ask.ids) };
     const o = [...v.ask.opts, ...(Math.random() < 0.2 ? ['take'] : [])];
     return { k: 'resp', use: o.length ? rnd(o) : 'take' };
   }
@@ -99,10 +104,10 @@ function humanAction(g, v) {
   const r = Math.random();
   if (v.o.gold && r < 0.08 && v.shop.length) return { k: 'buy', i: Math.floor(Math.random() * v.shop.length) };
   if (v.o.gold && r < 0.11 && v.hand.length && !v.used.sell) return { k: 'sell', id: rnd(v.hand).id };
-  if (r < 0.14 && v.hand.length && v.ps[v.me].ch === 'chin-bai' && !v.used.skill) return { k: 'skill', id: rnd(v.hand).id };
+  if (r < 0.16 && v.skill) return { k: 'skill', ids: v.hand.slice(0, 2).map((c) => c.id) };
   if (playable.length && Math.random() < 0.85) {
     const o = rnd(playable);
-    const a = { k: 'play', id: o.c.id };
+    const a = { k: 'play', id: o.c.id, plus: rnd(v.hand).id };
     if (o.t.length) {
       a.t = rnd(o.t);
       if (o.c.k === 'steal' || o.c.k === 'sabot') {
