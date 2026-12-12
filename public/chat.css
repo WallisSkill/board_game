@@ -1,0 +1,51 @@
+/* Room chat (chat.js): header button, side panel on wide screens, sheet on phones. */
+#chatb{position:relative;flex:none;width:42px;min-height:40px;padding:0;display:grid;place-items:center;border-radius:50%}
+#chatb[hidden]{display:none}
+#chatb svg{width:22px;height:22px}
+#chatb[aria-expanded="true"]{background:var(--moon);color:#2a0d12}
+#chatb i{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--acc);color:#2a0d12;font:800 12px/20px "Be Vietnam Pro",sans-serif;text-align:center}
+
+#chat{position:fixed;z-index:11;right:12px;bottom:12px;width:min(340px,calc(100vw - 24px));height:min(520px,calc(100dvh - 90px));display:flex;flex-direction:column;background:#24121d;border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.6);overflow:hidden}
+#chat[hidden]{display:none}
+#chat header{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line)}
+#chat header b{font:800 20px "Baloo 2",sans-serif}
+#chat header button{width:40px;min-height:40px;padding:0;font-size:22px;line-height:1;border-color:transparent}
+#chat ol{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;list-style:none;margin:0;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+#chat li{max-width:84%;align-self:flex-start;margin-top:8px}
+#chat li.same{margin-top:1px}
+#chat li.mine{align-self:flex-end;text-align:right}
+#chat small{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:0 4px 2px}
+#chat em{font-style:normal;margin-left:6px;padding:0 7px;border-radius:999px;font-size:11.5px}
+#chat em.wolf{background:#c43c3c;color:#fff}#chat em.dead{background:#5b6488;color:#fff}
+#chat li span{display:inline-block;text-align:left;padding:7px 12px;border-radius:16px;background:rgba(255,255,255,.1);overflow-wrap:anywhere;line-height:1.4}
+#chat li.mine span{background:var(--acc);color:#2a0d12}
+#chat li.wolf span{background:#5c1c22;color:#ffe3dc}#chat li.dead span{background:#2b3152;color:#d9def7}
+#chat li.emo span{background:none;padding:0 4px;font-size:32px;line-height:1.2}
+#chat li.none{max-width:none;align-self:center;margin:auto;color:var(--mut);text-align:center}
+.chatform{padding:8px 12px 12px;border-top:1px solid var(--line)}
+.chatform.wolf{background:#3a1217}.chatform.dead{background:#1c2140}
+.chatform p{margin:6px 0;text-align:center;color:var(--mut)}
+.chatform .quick{display:flex;justify-content:space-between;margin-bottom:6px}
+.chatform .quick button{width:44px;height:40px;border:0;border-radius:12px;background:transparent;font-size:22px;line-height:1}
+.chatform .quick button:active{background:rgba(255,255,255,.14)}
+.chatform .say{display:flex;gap:8px}
+.chatform .say input{flex:1;width:0;min-height:44px;font:16px "Be Vietnam Pro",sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink)}
+
+.chatpeek{position:fixed;z-index:11;top:66px;right:max(12px,env(safe-area-inset-right));max-width:min(320px,calc(100vw - 24px));padding:8px 16px;border:1px solid var(--line);border-radius:18px 4px 18px 18px;background:#34192a;color:var(--ink);text-align:left;font-size:14.5px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.5);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;animation:chatpeek .25s ease-out}
+.chatpeek.wolf{background:#5c1c22}.chatpeek.dead{background:#2b3152}
+@keyframes chatpeek{from{opacity:0;transform:translateY(-8px)}}
+
+@media (max-width:560px){
+  #chat{left:0;right:0;bottom:0;width:auto;height:min(62dvh,480px);border-radius:22px 22px 0 0;border-width:1px 0 0}
+  .chatform{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media (max-width:400px){#chatb{width:38px;min-height:38px}}
+@media (max-height:560px) and (orientation:landscape){
+  #chat{top:42px;bottom:6px;height:auto;width:300px;right:max(6px,env(safe-area-inset-right));border-radius:16px}
+  #chat header{padding:2px 4px 2px 14px}#chat header b{font-size:17px}#chat header button{width:34px;min-height:34px}
+  #chat ol{padding-block:6px}
+  .chatform{padding:4px 8px 8px}.chatform .quick{margin-bottom:2px}.chatform .quick button{height:34px;font-size:19px}.chatform .say :is(input,.btn){min-height:40px}
+  .chatpeek{top:44px}
+  body:has(.playing) #chatb{width:34px;min-height:34px}
+}
+@media (prefers-reduced-motion:reduce){.chatpeek{animation:none}}

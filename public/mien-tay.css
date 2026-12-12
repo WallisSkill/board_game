@@ -26,7 +26,7 @@
 .mt-store small{color:#ffd166;font-weight:700;width:100%;text-align:center}
 
 /* Seats */
-.mts{position:absolute;transform:translate(-50%,-50%);width:clamp(140px,17vw,204px);background:rgba(36,12,8,.88);border:2px solid rgba(255,255,255,.14);border-radius:16px;padding:6px 8px 7px;font-size:13px;line-height:1.3;z-index:2;transition:border-color .2s,box-shadow .2s}
+.mts{position:absolute;left:calc(50% + var(--x)*var(--rx,41%));top:calc(49% + var(--y)*var(--ry,39%));transform:translate(-50%,-50%);width:clamp(140px,17vw,204px);background:rgba(36,12,8,.88);border:2px solid rgba(255,255,255,.14);border-radius:16px;padding:6px 8px 7px;font-size:13px;line-height:1.3;z-index:2;transition:border-color .2s,box-shadow .2s}
 .mts.turn{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.25),0 0 22px rgba(255,209,102,.35)}
 .mts.wait{border-color:#8fd3ff;border-style:dashed}
 .mts.tgt{border-color:#ff7a59;cursor:pointer;animation:mtpulse 1s ease-in-out infinite}
@@ -125,18 +125,88 @@
 .mts.shake{animation:mtshake .45s}
 @keyframes mtshake{20%,60%{transform:translate(calc(-50% - 5px),-50%)}40%,80%{transform:translate(calc(-50% + 5px),-50%)}}
 
-@media (max-width:760px){
-  .mt-table{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .mt-felt{display:none}
-  .mts{position:relative;left:auto!important;top:auto!important;transform:none;width:auto}
-  .mts.shake{animation:none}
-  .mt-mid{position:static;transform:none;grid-column:1/-1;max-width:none;order:-1;padding:8px;border-radius:16px;background:rgba(0,0,0,.2)}
-  .mt-reveal{grid-template-columns:1fr}
+@media (max-width:760px){.mt-reveal{grid-template-columns:1fr}}
+
+/* Small screens keep the round table and shrink the seats: face on top, gear as icons. */
+@media (max-width:760px),(max-height:560px){
+  .mts{width:var(--sw,104px);padding:5px 5px 6px;border-radius:14px;text-align:center;font-size:12px}
+  .mts .who{display:block;position:relative}
+  .mts .who>:is(svg,img){width:44px;height:44px;margin:0 auto 2px}
+  .mts .who .rb{position:absolute;top:0;right:0}
+  .mts .who .rb :is(svg,img){width:22px;height:22px}
+  .mts .nm{display:block}
+  .mts .nm b{font-size:13px;line-height:1.2}
+  .mts .nm small{display:none}
+  .mts .nm .ch{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mts .hp{justify-content:center;margin:3px 0 1px;gap:2px}
+  .mts .hp i{width:8px;height:12px}
+  .mts .meta{font-size:11px;line-height:1.25}
+  .eqs{justify-content:center}
+  .mteq{padding:1px;border-left-width:2px}.mteq span{display:none}
+  .tgtbtn{position:absolute;inset:0;margin:0;min-height:0;border-radius:12px;background:none;font-size:0}
+  .mts.tgt{border-width:3px;box-shadow:0 0 18px #ff7a59}
+  .mt-mid{gap:8px;max-width:none}
+  .mtback,.mtslot,.mt-mid .mtc.sm{width:46px;--cw:46px}
+  .mt-mid .mtc.sm b{font-size:8px;padding:2px 1px}
+  .mtev{width:132px;padding:4px 6px}.mtev img{height:48px}.mtev b{font-size:13px}.mtev small{font-size:10px;line-height:1.2}
+  .mt-store{gap:3px}.mt-store .mtc.xs{--cw:34px}
+  .mt-ask{padding:10px 12px}.mt-ask p{font-size:16px}.mt-ask .ctl{gap:8px}
+  .mt-ask .ctl :is(.btn,.ghost){padding:8px 16px;font-size:15px}
+}
+@media (max-width:760px) and (min-height:561px){
+  .mt.playing{padding-inline:8px}
+  .mt-table{height:clamp(470px,62dvh,560px);--rx:calc(50% - var(--sw,104px)/2);--ry:40%}
+  .mt-table[data-n="7"],.mt-table[data-n="8"]{--sw:88px;height:clamp(520px,67dvh,560px);--ry:39%}
+  .mts{top:calc(51% + var(--y)*var(--ry))}
+  .mt.playing .status{margin-bottom:6px;font-size:14px;gap:8px;flex-wrap:nowrap;white-space:nowrap}.mt.playing .status b{font-size:16px}
+  .mt.playing .status>span:not(.me-role,.net){display:none}
+  .mt .mt-msg{font-size:15px;min-height:0}
+  /* Your turn: the buttons float just above your cards, so "Hết lượt" is always in reach. */
+  .mt-ctl{position:fixed;left:8px;right:8px;bottom:78px;z-index:5;margin:0;gap:6px;flex-wrap:wrap}
+  .mt-ctl :is(.btn,.ghost,.chip){min-height:40px;padding:6px 10px;font-size:13px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+  .mt-ctl :is(.ghost,.chip,.mt-help){background:#3a140e}.mt-ctl .mt-help{padding:6px 10px;border-radius:12px;font-size:14px}
+  .mt.playing{padding-bottom:200px}
+  .mt-felt{inset:13% 9%;border-width:8px}
+  .mt-mid{top:51%;width:calc(100% - 2*var(--sw,104px) - 20px);gap:6px}
+  .mtev img,.mtev svg{display:none}
+}
+@media (max-width:420px) and (min-height:561px){.mt-table{--sw:92px}.mt-table[data-n="7"],.mt-table[data-n="8"]{--sw:80px}}
+
+/* A phone on its side: the table fills the screen, you sit behind your hand at the bottom. */
+@media (max-height:560px) and (orientation:landscape){
+  .mt.playing{padding:4px max(8px,env(safe-area-inset-right)) 120px max(8px,env(safe-area-inset-left))}
+  .mt .wrap{max-width:none}
+  .mt-table{height:calc(100dvh - 46px);margin:0;--sw:146px}
+  .mt-table[data-n="7"],.mt-table[data-n="8"]{--sw:118px}
+  .mts{text-align:left;padding:4px 6px}
+  .mts .who{display:grid;grid-template-columns:32px 1fr;gap:6px}
+  .mts .who>:is(svg,img){width:32px;height:32px;margin:0}
+  .mts .who .rb{top:17px;right:auto;left:19px}.mts .who .rb :is(svg,img){width:17px;height:17px}
+  .mts .nm b{font-size:12px}.mts .nm .ch{display:block;font-size:10px;line-height:1.2}
+  .mts .hp,.eqs{justify-content:flex-start}.mts .hp{margin:2px 0 0}.mts .hp i{width:7px;height:10px}
+  .mts .meta{font-size:10.5px}
+  .mt-felt{inset:12% 8% 16%;border-width:8px}
+  .mts{left:calc(50% + var(--ax)*(50% - var(--sw)/2 - 2px));top:calc(51% + var(--ay)*38%)}
+  .mts.me{left:calc(var(--sw)/2 + 2px);top:auto;bottom:2px;transform:translate(-50%,0)}
+  .mts.me.shake{animation:none}
+  .mt-mid{top:54%;flex-wrap:nowrap}
+  .mtev{width:118px}.mtev img{height:34px}
+  .mt-round{width:auto}
+  .mt-store{width:146px}.mt-store small{display:none}
+  .mt-mid:has(.mt-store) .mtev{display:none}
+  .mt-hand{height:min(108px,30dvh);padding-top:0;left:0;right:0;background:none}
+  .mt-hand .mtc{--cw:min(84px,25dvh)}
+  .mt-ctl{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));z-index:5;width:150px;flex-direction:column;align-items:stretch;margin:0;gap:4px;text-align:center}
+  .mt-ctl :is(.btn,.ghost){min-height:33px;padding:2px 10px;font-size:13px}
+  .mt-ctl .ghost{background:#3a140e}
+  .mt.playing .status b{display:none}.mt .me-role img{flex:none}
+  .mt-ctl .chip{justify-content:center;padding:4px 8px;font-size:12px}
+  .mt-ctl .mt-help{font-size:12px;line-height:1.3;padding:4px 8px;border-radius:10px;background:rgba(36,12,8,.9)}
+  .mt-ask{bottom:min(96px,29dvh);padding:8px 12px;width:min(480px,calc(100% - 24px))}.mt-ask p{font-size:15px;margin-bottom:6px}
 }
 @media (prefers-reduced-motion:reduce){.mts.tgt,.mt-winart{animation:none}.mtfx-layer{display:none}}
 
 /* Painted art (art/mien-tay): photos need cropping and a readable corner where the SVGs did not. */
-.game .mtart{display:block;width:100%;height:clamp(200px,32vw,300px);object-fit:cover;object-position:50% 60%}
 .mt img{object-fit:cover}
 .mt .me-role img{width:28px;height:28px}
 :is(.mt-rchip,.me-role,.rb,.mt-reveal) img,.mts .who>img,.mt-me img{border-radius:50%}
@@ -151,3 +221,26 @@
 /* In the fan only the top of a card shows, so the name goes up there beside the rank. */
 .mt-hand .mtc.pic b{position:absolute;grid-row:auto;inset:0 0 auto;width:auto;min-height:30px;padding:3px 4px 3px 34px;border-radius:0;display:flex;align-items:center;text-align:left;line-height:1.1}
 .mt-hand .mtc.pic .cr{min-width:30px;min-height:30px;display:flex;align-items:center;justify-content:center}
+
+/* Sideways in a browser that keeps its bars: about 280px of height is left (an iPhone in Safari). */
+@media (max-height:345px) and (orientation:landscape){
+  .mt-table{--sw:132px}.mt-table[data-n="7"],.mt-table[data-n="8"]{--sw:112px}
+  .mts{padding:3px 5px;border-radius:10px;display:flex;flex-wrap:wrap;align-items:center;gap:1px 6px}
+  .mts .who{width:100%;grid-template-columns:24px 1fr;gap:5px}
+  .mts .who>:is(svg,img){width:24px;height:24px}
+  .mts .who .rb{top:12px;left:13px}.mts .who .rb :is(svg,img){width:14px;height:14px}
+  .mts .nm b{font-size:11.5px}.mts .nm .ch{font-size:9px;line-height:1.1}
+  .mts .hp{margin:0;gap:1px}.mts .hp i{width:5px;height:9px}
+  .mts .meta{font-size:9.5px;line-height:1.1}
+  .eqs{margin:0;gap:1px}.mteq svg{width:13px;height:13px}
+  .mts{top:calc(47% + var(--ay)*37%)}
+  .mt-felt{border-width:5px}
+  .mt-mid{top:47%;gap:6px}.mt-mid .pile small,.mt-round{font-size:11px}
+  .mtback,.mtslot,.mt-mid .mtc.sm{width:38px;--cw:38px}.mt-mid .mtc.sm b{display:none}
+  .mtev{width:128px;padding:3px 5px;border-width:2px}.mtev img,.mtev svg{display:none}
+  .mt-store .mtc.xs{--cw:28px}.mt-store{width:124px}
+  .mt-hand .mtc.pic b{min-height:24px;padding-left:26px;font-size:10px}.mt-hand .mtc.pic .cr{min-width:24px;min-height:24px;font-size:12px}
+  .mt-ctl .chip{display:none}
+  .mt-ask{padding:6px 10px}.mt-ask p{font-size:14px;margin-bottom:4px}.mt-ask .ctl :is(.btn,.ghost){min-height:36px;padding:4px 14px;font-size:14px}
+  .mt-storepick .mtc{--cw:min(62px,21dvh)}
+}

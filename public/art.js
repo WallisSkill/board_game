@@ -14,22 +14,13 @@ if (typeof document !== 'undefined') {
     root.style.setProperty(`--art-${k}`, `url(${src})`);
     root.classList.add(`art-${k}`);
   }
-  const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/img/art.css' });
+  const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./img/art.css', import.meta.url).href });
   document.head.append(css);
 }
-export const ROLES = {
-  wolf: { n: 'Ma sói', d: 'Mỗi đêm cùng bầy chọn một người để cắn. Phe sói thắng khi số sói bằng số người còn lại.' },
-  seer: { n: 'Tiên tri', d: 'Mỗi đêm chọn một người để biết họ có phải sói hay không.' },
-  guard: { n: 'Bảo vệ', d: 'Mỗi đêm che chở một người khỏi nanh sói. Không được chọn cùng một người hai đêm liền.' },
-  witch: { n: 'Phù thủy', d: 'Có một bình cứu người bị cắn và một bình độc giết một người. Mỗi bình chỉ dùng một lần.' },
-  hunter: { n: 'Thợ săn', d: 'Khi chết được bắn chết theo một người bất kỳ.' },
-  villager: { n: 'Dân làng', d: 'Không có năng lực ban đêm. Ban ngày thảo luận và bỏ phiếu để tìm ra sói.' },
-};
 export const SPECIAL = ['wolf', 'seer', 'guard', 'witch', 'hunter'];
 // The full Ma Sói role pool (names, descriptions) lives in ws-roles.js and its icons in ws-icons.js.
-import { ROLES as WS_ROLES } from './ws-roles.js';
+export { ROLES } from './ws-roles.js';
 import { WS_ICONS } from './ws-icons.js';
-Object.assign(ROLES, WS_ROLES);
 
 const ICON = {
   ...WS_ICONS,

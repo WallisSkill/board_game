@@ -2,10 +2,14 @@ import { DurableObject } from 'cloudflare:workers';
 import * as werewolf from './games/werewolf.js';
 import * as colors from './games/colors.js';
 import * as mienTay from './games/mien-tay.js';
+import { m as say } from '../public/i18n.js';
+import * as chat from './chat.js';
+import { serve } from './assets.js';
 
+// Text for players travels as messages (public/i18n.js): each browser turns them into its own language.
 // Each game module exports: title, minPlayers, maxPlayers, defaults(), cleanOpts(opts),
 // create(opts, players), act(state, playerId, action, isHost), view(state, playerId),
-// and optionally nextTick(state) -> ms | null and tick(state) -> changed?
+// and optionally nextTick(state) -> ms | null, tick(state) -> changed? and chat(state, playerId) (see chat.js).
 const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay };
 const ROOM_TTL = 24 * 3600 * 1000;
 
@@ -17,7 +21,7 @@ export default {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
       return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
     }
-    return env.ASSETS.fetch(req);
+    return serve(req, env);
   },
 };
 
@@ -27,13 +31,15 @@ const rid = (n = 8) => {
   for (const b of crypto.getRandomValues(new Uint8Array(n))) s += a[b % a.length];
   return s;
 };
-const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) || 'Người chơi';
+const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) || say('Người chơi');
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.socks = new Map(); // WebSocket -> player id
     this.timer = null;
+    this.chatSent = new WeakMap(); // WebSocket -> what chat.update() last sent there
+    this.chatTimes = new Map(); // player id -> recent send times
     ctx.blockConcurrencyWhile(async () => {
       this.s = (await ctx.storage.get('s')) || null;
     });
@@ -51,7 +57,7 @@ export class Room extends DurableObject {
     server.accept();
     if (!this.s) {
       if (!GAMES[game]) {
-        server.send(JSON.stringify({ t: 'gone', msg: 'Không tìm thấy phòng ' + code + '.' }));
+        server.send(JSON.stringify({ t: 'gone', msg: say`Không tìm thấy phòng ${code}.` }));
         server.close(4004, 'no room');
         return new Response(null, { status: 101, webSocket: client });
       }
@@ -83,21 +89,24 @@ export class Room extends DurableObject {
     if (m.t === 'join') {
       let p = m.token && S.players.find((x) => x.token === m.token);
       if (!p) {
-        if (S.g) return err('Ván đang diễn ra, chờ ván sau nhé.');
-        if (S.players.length >= this.E.maxPlayers) return err('Phòng đã đủ người.');
-        p = { id: rid(), token: rid(16), name: cleanName(m.name) };
+        if (S.g) return err(say('Ván đang diễn ra, chờ ván sau nhé.'));
+        if (S.players.length >= this.E.maxPlayers) return err(say('Phòng đã đủ người.'));
+        // The browser picks its token before it first connects. A second join from the same phone (a double tap, or
+        // a line that dropped before the answer came) then brings back the same player instead of adding another.
+        const token = /^[a-z0-9]{16,40}$/.test(m.token) ? m.token : rid(16);
+        p = { id: rid(), token, name: cleanName(m.name) };
         S.players.push(p);
       } else if (!S.g && m.name) p.name = cleanName(m.name);
       if (!S.host || !S.players.some((x) => x.id === S.host)) S.host = p.id;
       // A player opening a second tab replaces the old connection.
       for (const [w, id] of this.socks) if (id === p.id && w !== ws) { this.socks.delete(w); try { w.close(4000, 'replaced'); } catch {} }
       this.socks.set(ws, p.id);
-      ws.send(JSON.stringify({ t: 'hello', id: p.id, token: p.token, code: S.code }));
+      ws.send(JSON.stringify({ t: 'hello', id: p.id, token: p.token, code: S.code, ver: this.env.VERSION?.id }));
       return this.commit();
     }
 
     const pid = this.socks.get(ws);
-    if (!pid) return err('Bạn chưa vào phòng.');
+    if (!pid) return err(say('Bạn chưa vào phòng.'));
     const isHost = pid === S.host;
     try {
       switch (m.t) {
@@ -107,13 +116,21 @@ export class Room extends DurableObject {
           break;
         case 'start':
           if (!isHost || S.g) return;
-          if (S.players.length < this.E.minPlayers && !this.E.allowBots) return err(`Cần ít nhất ${this.E.minPlayers} người.`);
+          if (S.players.length < this.E.minPlayers && !this.E.allowBots) return err(say`Cần ít nhất ${this.E.minPlayers} người.`);
           S.g = this.E.create(S.opts, S.players.map((p) => ({ id: p.id, name: p.name })));
+          chat.openAll(S);
           break;
         case 'act':
           if (!S.g) return;
           this.E.act(S.g, pid, m.a || {}, isHost);
           break;
+        case 'chat': {
+          // Only the chat moves: no state is sent and a bot's thinking time is left alone.
+          if (!this.chatTimes.has(pid)) this.chatTimes.set(pid, []);
+          if (!chat.post(S, this.E, S.players.find((p) => p.id === pid), m.text, this.chatTimes.get(pid))) return;
+          this.ctx.storage.put('s', S);
+          return this.syncChat();
+        }
         case 'lobby':
           if (!isHost) return;
           S.g = null;
@@ -122,9 +139,9 @@ export class Room extends DurableObject {
         case 'leave': {
           const who = m.t === 'leave' ? pid : m.id;
           if (m.t === 'kick' && (!isHost || who === pid)) return;
-          if (S.g) return err('Chỉ rời hoặc mời ra được khi đang ở phòng chờ.');
+          if (S.g) return err(say('Chỉ rời hoặc mời ra được khi đang ở phòng chờ.'));
           S.players = S.players.filter((p) => p.id !== who);
-          for (const [w, id] of this.socks) if (id === who) { this.socks.delete(w); try { w.send(JSON.stringify({ t: 'gone', msg: m.t === 'kick' ? 'Chủ phòng đã mời bạn ra.' : 'Bạn đã rời phòng.' })); w.close(4001, 'left'); } catch {} }
+          for (const [w, id] of this.socks) if (id === who) { this.socks.delete(w); try { w.send(JSON.stringify({ t: 'gone', msg: m.t === 'kick' ? say('Chủ phòng đã mời bạn ra.') : say('Bạn đã rời phòng.') })); w.close(4001, 'left'); } catch {} }
           if (S.host === who) S.host = S.players[0]?.id || null;
           break;
         }
@@ -136,7 +153,7 @@ export class Room extends DurableObject {
           return;
       }
     } catch (e) {
-      return err(e.message || 'Có lỗi xảy ra.');
+      return err(e.msg || e.message || say('Có lỗi xảy ra.'));
     }
     this.commit();
   }
@@ -174,6 +191,15 @@ export class Room extends DurableObject {
       try {
         ws.send(JSON.stringify({ t: 'state', me: pid, now: Date.now(), room, view: S.g ? this.E.view(S.g, pid) : null }));
       } catch {}
+    }
+    this.syncChat();
+  }
+
+  syncChat() {
+    for (const [ws, pid] of this.socks) {
+      const { now, msg } = chat.update(this.s, this.E, pid, this.chatSent.get(ws));
+      this.chatSent.set(ws, now);
+      if (msg) try { ws.send(JSON.stringify(msg)); } catch {}
     }
   }
 

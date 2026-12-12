@@ -1,26 +1,50 @@
-import { ROLES, SPECIAL, icon, CN, cardHTML, wolfArt, fanArt } from './art.js';
+import { ROLES, SPECIAL, icon, CN, cardHTML } from './art.js';
+import { homeView as homePage } from './home.js';
 import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf } from './cm-cards.js';
 import { wsFx } from './fx-werewolf.js';
 import { cardFx, cardFxReset } from './fx-cards.js';
 import * as MT from './mien-tay.js';
+import { seatVars, handRoom, turnHint } from './seats.js';
+import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
+import EN from './lang/en.js';
+import { langSwitch } from './lang-switch.js';
+import * as chat from './chat.js';
+import { checkVersion } from './version.js';
+import { smokeSwap, smokeAgain } from './smoke.js';
+
+addTexts('en', EN);
 
 const $app = document.getElementById('app');
 const $where = document.getElementById('where');
 const $guide = document.getElementById('guide');
+const $langs = document.getElementById('langs');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('bc-' + k)); return v ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('bc-' + k, JSON.stringify(v)); } catch {} },
 };
 const GAMES = {
-  'ma-soi': { n: 'Ma Sói', art: wolfArt, cls: 'ws', sub: '4–18 người · mỗi người một điện thoại · server làm quản trò' },
-  'xep-mau': { n: 'Xếp Màu', art: fanArt, cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' },
+  'ma-soi': { n: 'Ma Sói', cls: 'ws', sub: '4–24 người · mỗi người một điện thoại · server làm quản trò' },
+  'xep-mau': { n: 'Xếp Màu', cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' },
   'mien-tay': MT.meta,
 };
+for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['sub']); // Bụi Đỏ's meta comes ready from its own file
 
-const S = { route: 'home', game: null, code: null, name: store.get('name', ''), ws: null, net: 'off', retry: 0, room: null, view: null, me: null, skew: 0, gone: null, ui: {}, create: null };
+const S = { route: 'home', game: null, code: null, name: store.get('name', ''), ws: null, net: 'off', retry: 0, room: null, raw: null, view: null, me: null, skew: 0, gone: null, ui: {}, create: null };
 
 /* ---------- Connection ---------- */
+// Who you are in a room. Made before the first connection, so joining twice can never make two players.
+const tokens = {}; // also kept here for browsers that refuse localStorage
+function tokenFor(code) {
+  const k = (tokens[code] ||= store.get('tok-' + code, null) || Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join(''));
+  store.set('tok-' + code, k);
+  return k;
+}
+function setToken(code, k) {
+  if (k) tokens[code] = k;
+  else delete tokens[code];
+  store.set('tok-' + code, k);
+}
 function connect(code, game) {
   if (S.ws) { S.ws.onclose = null; try { S.ws.close(); } catch {} }
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}${game ? '?game=' + game : ''}`);
@@ -30,16 +54,22 @@ function connect(code, game) {
     S.net = 'on';
     S.retry = 0;
     cardFxReset();
-    ws.send(JSON.stringify({ t: 'join', name: S.name, token: store.get('tok-' + code, null) }));
+    ws.send(JSON.stringify({ t: 'join', name: S.name, token: tokenFor(code) }));
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.t === 'hello') store.set('tok-' + code, m.token);
+    if (m.t === 'hello') {
+      setToken(code, m.token);
+      checkVersion(m.ver); // a deploy drops every connection, so this is where open tables find out
+    }
+    else if (m.t === 'chat') chat.receive(m, S.me);
     else if (m.t === 'state') {
+      if (S.room?.code !== m.room.code) keepRoom(m.room.code, m.room.game);
       const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
-      const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? m.view : null); // card animations read Xếp Màu views only
+      const view = localize(m.view); // messages from the server become text here, so the screens below only see strings
+      const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? view : null); // card animations read Xếp Màu views only
       if (S.view?.phase !== m.view?.phase || S.view?.step !== m.view?.step) S.ui = {};
-      Object.assign(S, { room: m.room, view: m.view, me: m.me, skew: m.now - Date.now() });
+      Object.assign(S, { raw: m, room: localize(m.room), view, me: m.me, skew: m.now - Date.now() });
       if (!wasTurn && (m.view?.myTurn || isMyColorTurn(m.view)) && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(150); } catch {}
       render();
       runFx?.();
@@ -48,12 +78,19 @@ function connect(code, game) {
       S.gone = m.msg;
       S.ws = null;
       ws.onclose = null;
-      store.set('tok-' + code, null);
+      setToken(code, null);
+      keepRoom(code, null);
       render();
     }
   };
-  ws.onclose = () => {
+  ws.onclose = (e) => {
     if (S.ws !== ws) return;
+    if (e.code === 4000) {
+      // The same player opened the room in another tab. Reconnecting here would only push that one out again.
+      S.ws = null;
+      S.gone = m('Phòng này đang mở ở một tab khác. Tải lại trang nếu muốn chơi ở đây.');
+      return render();
+    }
     S.net = 'off';
     render();
     setTimeout(() => S.ws === ws && S.route === 'room' && connect(code), Math.min(8000, 800 * 2 ** S.retry++));
@@ -64,10 +101,11 @@ const act = (a) => send({ t: 'act', a });
 const isMyColorTurn = (v) => v && v.hand && v.phase === 'play' && v.turn === v.me;
 
 let toastTimer;
+// msg: a message from the server, a Vietnamese sentence, or text already translated by t.
 function toast(msg) {
   let el = document.querySelector('.toast');
   if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.append(el); }
-  el.textContent = msg;
+  el.textContent = tr(m(msg));
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.remove(), 3200);
 }
@@ -80,41 +118,42 @@ const scene = (t, say, body = '', acts = '') => `<div class="scene"><h2>${t}</h2
 const shell = (cls, inner) => `<section class="band ${cls}">${cls === 'ws' ? '<div class="deco" aria-hidden="true"></div>' : ''}<div class="wrap">${inner}</div></section>`;
 
 /* ---------- Home and landing ---------- */
-function homeView() {
-  return `<section class="band hero"><div class="wrap"><h1>Bàn chơi</h1><p>Board game chơi online cùng bạn bè. Mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi.</p></div></section>
-  <section class="band" style="padding-top:0"><div class="wrap"><div class="games">
-  ${Object.entries(GAMES).map(([k, g]) => `<a class="game" href="#${k}">${g.art}<div><span style="flex:1 1 220px"><h2>${g.n}</h2><p>${g.sub}</p></span><span class="go">Chơi</span></div></a>`).join('')}
-  </div><p class="more">Thêm game mới sẽ xuất hiện ở đây.</p></div></section>`;
+// Rooms this device was in lately, newest first, so a game can be picked up again from the front page.
+const lastRooms = () => store.get('rooms', []).filter((r) => GAMES[r.game] && Date.now() - r.at < 12 * 3600e3);
+function keepRoom(code, game) {
+  const rest = lastRooms().filter((r) => r.code !== code);
+  store.set('rooms', game ? [{ code, game, at: Date.now() }, ...rest].slice(0, 4) : rest);
 }
+const homeView = () => homePage({ names: Object.fromEntries(Object.entries(GAMES).map(([k, g]) => [k, g.n])), esc, rooms: lastRooms() });
 function landingView(k) {
   const g = GAMES[k];
   return shell(g.cls, `<div class="setup"><h1>${g.n}</h1><p class="lead" style="margin:10px auto 0">${g.sub}</p>
    <div class="panel" style="margin-top:22px;text-align:left">
-    <label class="field">Tên của bạn<input id="name" maxlength="20" autocomplete="nickname" value="${esc(S.name)}" placeholder="Ví dụ: Minh"></label>
-    <div class="acts" style="justify-content:flex-start">${B('create', 'Tạo phòng mới', { cls: 'btn big' })}${B('guide', 'Hướng dẫn chơi', { cls: 'ghost', data: `data-g="${k}"` })}</div>
+    <label class="field">${t`Tên của bạn`}<input id="name" maxlength="20" autocomplete="nickname" value="${esc(S.name)}" placeholder="${t`Ví dụ: Minh`}"></label>
+    <div class="acts" style="justify-content:flex-start">${B('create', t('Tạo phòng mới'), { cls: 'btn big' })}${B('guide', t('Hướng dẫn chơi'), { cls: 'ghost', data: `data-g="${k}"` })}</div>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
-    <label class="field">Hoặc nhập mã phòng bạn bè gửi<input id="code" class="code" maxlength="6" autocomplete="off" placeholder="ABCD"></label>
-    <div class="acts" style="justify-content:flex-start">${B('join', 'Vào phòng', { cls: 'ghost' })}</div>
+    <label class="field">${t`Hoặc nhập mã phòng bạn bè gửi`}<input id="code" class="code" maxlength="6" autocomplete="off" placeholder="ABCD"></label>
+    <div class="acts" style="justify-content:flex-start">${B('join', t('Vào phòng'), { cls: 'ghost' })}</div>
    </div></div>`);
 }
 function needNameView() {
-  return shell('ws', `<div class="setup"><h1>Vào phòng ${esc(S.code)}</h1><div class="panel" style="margin-top:20px;text-align:left">
-   <label class="field">Tên của bạn<input id="name" maxlength="20" autocomplete="nickname" placeholder="Ví dụ: Minh"></label>
-   <div class="acts" style="justify-content:flex-start">${B('enter', 'Vào phòng', { cls: 'btn big' })}</div></div></div>`);
+  return shell('ws', `<div class="setup"><h1>${t`Vào phòng ${esc(S.code)}`}</h1><div class="panel" style="margin-top:20px;text-align:left">
+   <label class="field">${t`Tên của bạn`}<input id="name" maxlength="20" autocomplete="nickname" placeholder="${t`Ví dụ: Minh`}"></label>
+   <div class="acts" style="justify-content:flex-start">${B('enter', t('Vào phòng'), { cls: 'btn big' })}</div></div></div>`);
 }
 
 /* ---------- Lobby ---------- */
 function lobbyView() {
   const R = S.room, host = isHost(), g = GAMES[R.game];
-  const players = `<ul class="plist">${R.players.map((p) => `<li><span class="dot${p.online ? '' : ' off'}" title="${p.online ? 'Đang kết nối' : 'Mất kết nối'}"></span><span>${esc(p.name)}</span>${p.id === S.me ? '<span class="tag">Bạn</span>' : ''}${p.id === R.host ? '<span class="tag">Chủ phòng</span>' : ''}${host && p.id !== S.me ? B('kick', 'Mời ra', { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
+  const players = `<ul class="plist">${R.players.map((p) => `<li><span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span>${esc(p.name)}</span>${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === R.host ? `<span class="tag">${t`Chủ phòng`}</span>` : ''}${host && p.id !== S.me ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
   const opts = R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : cmOpts(R, host);
-  return shell(g.cls, `<div class="status"><b>${g.n} · phòng chờ</b>${netBadge()}</div>
+  return shell(g.cls, `<div class="status"><b>${t`${g.n} · phòng chờ`}</b>${netBadge()}</div>
    <div class="cols" style="margin-top:0">
-    <div class="panel"><h3>Mã phòng</h3><div class="code-big">${esc(R.code)}</div><p class="hint">Gửi mã này cho bạn bè, hoặc gửi đường link.</p>
-     <div class="row">${B('copy', 'Chép link mời', { cls: 'ghost' })}${B('leave', 'Rời phòng', { cls: 'ghost' })}</div>
-     <h3 style="margin-top:20px">Người chơi · ${R.players.length}</h3>${players}</div>
-    <div class="panel"><h3>Luật chơi</h3>${opts}
-     <div class="acts">${host ? B('start', 'Bắt đầu ván', { cls: 'btn big' }) : '<p class="hint">Chờ chủ phòng bắt đầu…</p>'}</div></div>
+    <div class="panel"><h3>${t`Mã phòng`}</h3><div class="code-big">${esc(R.code)}</div><p class="hint">${t`Gửi mã này cho bạn bè, hoặc gửi đường link.`}</p>
+     <div class="row">${B('copy', t('Chép link mời'), { cls: 'ghost' })}${B('leave', t('Rời phòng'), { cls: 'ghost' })}</div>
+     <h3 style="margin-top:20px">${t`Người chơi · ${R.players.length}`}</h3>${players}</div>
+    <div class="panel"><h3>${t`Luật chơi`}</h3>${opts}
+     <div class="acts">${host ? B('start', t('Bắt đầu ván'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng bắt đầu…`}</p>`}</div></div>
    </div>`);
 }
 function wsOpts(R, host) {
@@ -129,61 +168,61 @@ function cmOpts(R, host) {
     return `<label class="chk"><input type="checkbox" id="opt-${key}" ${on ? 'checked' : ''} ${host && m?.forced == null ? '' : 'disabled'}><span>${lab}<small class="hint" style="display:block">${hint}</small>${m ? `<small class="mode-note">${m.note}</small>` : ''}</span></label>`;
   };
   const mode = modeOf(o);
-  return `<p>Số máy chơi cùng</p>${seg('bots', [0, 1, 2, 3, 4, 5], 'Số máy')}<p>Số lá chia mỗi người</p>${seg('hand', [5, 6, 7, 8, 9, 10], 'Số lá')}
-   <p>Chế độ chơi <small class="hint">(bật tối đa một chế độ)</small></p>
+  return `<p>${t`Số máy chơi cùng`}</p>${seg('bots', [0, 1, 2, 3, 4, 5], t('Số máy'))}<p>${t`Số lá chia mỗi người`}</p>${seg('hand', [5, 6, 7, 8, 9, 10], t('Số lá'))}
+   <p>${t`Chế độ chơi`} <small class="hint">${t`(bật tối đa một chế độ)`}</small></p>
    ${tg('flip', MODE_NAME.flip, MODE_HINT.flip)}
    ${tg('nomercy', MODE_NAME.nomercy, MODE_HINT.nomercy)}
-   <p>Luật thêm${mode ? ` <small class="hint">(với chế độ ${MODE_NAME[mode]})</small>` : ''}</p>
-   ${tg('stack', 'Cộng dồn lá rút', 'Bị Rút 2 thì đè Rút 2 hoặc Rút 4, bị Rút 4 thì đè Rút 4. Người cuối cùng rút hết.')}
-   ${tg('challenge', 'Thách thức lá Rút 4', 'Nghi người đánh Rút 4 còn bài cùng màu: thắng thì họ rút 4, thua thì bạn rút thêm 2.')}
-   ${tg('noWildLast', 'Cấm kết thúc bằng lá Đổi màu', 'Lá cuối cùng không được là Đổi màu hay Đổi màu rút 4: còn mỗi lá đó thì phải rút thêm.')}
-   ${tg('catchCall', 'Bắt lỗi quên báo', 'Quên hô Báo 1 lá thì người khác được bấm bắt lỗi, phạt rút 2. Tắt thì tự phạt.')}
+   <p>${t`Luật thêm`}${mode ? ` <small class="hint">${t`(với chế độ ${MODE_NAME[mode]})`}</small>` : ''}</p>
+   ${tg('stack', t('Cộng dồn lá rút'), t('Bị Rút 2 thì đè Rút 2 hoặc Rút 4, bị Rút 4 thì đè Rút 4. Người cuối cùng rút hết.'))}
+   ${tg('challenge', t('Thách thức lá Rút 4'), t('Nghi người đánh Rút 4 còn bài cùng màu: thắng thì họ rút 4, thua thì bạn rút thêm 2.'))}
+   ${tg('noWildLast', t('Cấm kết thúc bằng lá Đổi màu'), t('Lá cuối cùng không được là Đổi màu hay Đổi màu rút 4: còn mỗi lá đó thì phải rút thêm.'))}
+   ${tg('catchCall', t('Bắt lỗi quên báo'), t('Quên hô Báo 1 lá thì người khác được bấm bắt lỗi, phạt rút 2. Tắt thì tự phạt.'))}
    <ol class="rules">${modeRules(o).map((r) => `<li>${r}</li>`).join('')}</ol>`;
 }
-const netBadge = () => `<span class="net">${S.net === 'on' ? 'Đã kết nối' : S.net === 'connecting' ? 'Đang kết nối…' : 'Mất kết nối, đang thử lại…'}</span>`;
+const netBadge = () => `<span class="net">${S.net === 'on' ? t('Đã kết nối') : S.net === 'connecting' ? t('Đang kết nối…') : t('Mất kết nối, đang thử lại…')}</span>`;
 
 /* ---------- Ma Sói ---------- */
 import { lobbyHTML, nightScene, dayAskPanel, notesHTML, revealNotes, endTitle, wsClick } from './ws-ui.js';
-const PH = { reveal: 'Nhận vai', night: 'Ban đêm', day: 'Ban ngày', vote: 'Bỏ phiếu', verdict: 'Kết quả', hunter: 'Thợ săn', end: 'Kết thúc' };
+const PH = loc({ reveal: 'Nhận vai', night: 'Ban đêm', day: 'Ban ngày', vote: 'Bỏ phiếu', verdict: 'Kết quả', hunter: 'Thợ săn', end: 'Kết thúc' });
 function wsView() {
   const v = S.view, P = v.players, me = v.me;
   const nm = (i) => `<b>${esc(P[i].name)}</b>`;
   const sel = S.ui.sel;
   const picks = (show, off = () => false, extra = () => '') => `<div class="picks">${P.map((p, i) => (!p.alive || !show(p, i) ? '' : `<button class="pick${sel === i ? ' on' : ''}" data-a="sel" data-i="${i}" ${off(p, i) ? 'disabled' : ''}>${esc(p.name)}${extra(i)}</button>`)).join('')}</div>`;
-  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}">${icon(p.role || 'unknown')}<span>${esc(p.name)}${i === me ? ' (bạn)' : ''}<small>${p.role ? ROLES[p.role].n : 'Chưa rõ'}${p.mark ? ' · ' + esc(p.mark) : ''}${p.alive ? '' : ' · đã chết'}</small></span></div>`).join('')}</div>`;
-  const log = v.log.length ? `<details><summary>Nhật ký ván (${v.log.length})</summary><ol class="log">${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
+  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}">${icon(p.role || 'unknown')}<span>${esc(p.name)}${i === me ? ` (${t`bạn`})` : ''}<small>${p.role ? ROLES[p.role].n : t('Chưa rõ')}${p.mark ? ' · ' + esc(p.mark) : ''}${p.alive ? '' : ` · ${t`đã chết`}`}</small></span></div>`).join('')}</div>`;
+  const log = v.log.length ? `<details><summary>${t`Nhật ký ván (${v.log.length})`}</summary><ol class="log">${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
   const host = isHost();
   const force = (label) => (host ? B('force', label, { cls: 'ghost' }) : '');
   let body = '';
 
   if (v.phase === 'reveal') {
     const ready = P.filter((p) => p.ready).length;
-    body = scene('Vai của bạn', 'Xem kín, đừng để ai nhìn màn hình của bạn.',
-      `<div class="rolecard ${ROLES[v.role].side}">${icon(v.role)}<h2>${ROLES[v.role].n}</h2><p>${ROLES[v.role].d}</p>${revealNotes(v)}</div><p class="hint">${ready}/${P.length} người đã sẵn sàng</p>`,
-      (P[me].ready ? '<span class="chip">Đã sẵn sàng</span>' : B('ready', 'Tôi đã nhớ vai', { cls: 'btn big' })) + force('Bắt đầu đêm luôn'));
+    body = scene(t('Vai của bạn'), t('Xem kín, đừng để ai nhìn màn hình của bạn.'),
+      `<div class="rolecard ${ROLES[v.role].side}">${icon(v.role)}<h2>${ROLES[v.role].n}</h2><p>${ROLES[v.role].d}</p>${revealNotes(v)}</div><p class="hint">${t`${ready}/${P.length} người đã sẵn sàng`}</p>`,
+      (P[me].ready ? `<span class="chip">${t`Đã sẵn sàng`}</span>` : B('ready', t('Tôi đã nhớ vai'), { cls: 'btn big' })) + force(t('Bắt đầu đêm luôn')));
   } else if (v.phase === 'night') {
-    if (!v.alive) body = scene(`Đêm thứ ${v.night}`, 'Bạn đã chết. Hãy im lặng theo dõi ván chơi.', roster, force('Bỏ qua bước đang chờ'));
-    else if (!v.step) body = `<div class="scene wait"><div class="moon" aria-hidden="true"></div><h2>Đêm thứ ${v.night}</h2><p class="say">Trời tối rồi. Úp điện thoại xuống, nhắm mắt chờ. Máy sẽ rung khi tới lượt bạn.</p><div class="acts">${force('Bỏ qua bước đang chờ')}</div></div>`;
+    if (!v.alive && !v.step) body = scene(t`Đêm thứ ${v.night}`, t('Bạn đã chết. Hãy im lặng theo dõi ván chơi.'), roster, force(t('Bỏ qua bước đang chờ')));
+    else if (!v.step) body = `<div class="scene wait"><div class="moon" aria-hidden="true"></div><h2>${t`Đêm thứ ${v.night}`}</h2><p class="say">${t`Trời tối rồi. Úp điện thoại xuống, nhắm mắt chờ. Máy sẽ rung khi tới lượt bạn.`}</p><div class="acts">${force(t('Bỏ qua bước đang chờ'))}</div></div>`;
     else body = nightScene(v, S.ui);
   } else if (v.phase === 'day') {
-    body = scene(`Ngày thứ ${v.night}`, esc(v.news), `<div class="timer" id="tm"></div>${host ? `<div class="acts" style="margin-top:4px">${B('time', '−30 giây', { cls: 'ghost', data: 'data-d="-1"' })}${B('time', '+30 giây', { cls: 'ghost', data: 'data-d="1"' })}</div>` : ''}<p class="hint">Hết giờ sẽ tự chuyển sang bỏ phiếu.</p>${dayAskPanel(v, S.ui)}${roster}${log}`, force('Bỏ phiếu ngay'));
+    body = scene(t`Ngày thứ ${v.night}`, esc(v.news), `<div class="timer" id="tm"></div>${host ? `<div class="acts" style="margin-top:4px">${B('time', t('−30 giây'), { cls: 'ghost', data: 'data-d="-1"' })}${B('time', t('+30 giây'), { cls: 'ghost', data: 'data-d="1"' })}</div>` : ''}<p class="hint">${t`Hết giờ sẽ tự chuyển sang bỏ phiếu.`}</p>${dayAskPanel(v, S.ui)}${roster}${log}`, force(t('Bỏ phiếu ngay')));
   } else if (v.phase === 'vote') {
     const mine = v.myVote;
     body = v.canVote && mine === undefined
-      ? scene('Bỏ phiếu', 'Chọn người bạn nghi là sói. Ai nhiều phiếu nhất sẽ bị treo cổ; hoà thì không ai.', picks((p, i) => i !== me), B('vote', 'Bỏ phiếu', { dis: sel == null }) + B('vote', 'Bỏ qua', { cls: 'ghost', data: 'data-skip="1"' }))
-      : scene('Bỏ phiếu', !v.alive ? 'Người chết không bỏ phiếu.' : !v.canVote ? 'Hôm nay bạn không được bỏ phiếu.' : `Bạn đã bỏ phiếu ${mine === -1 ? 'trắng' : 'cho ' + nm(mine)}. Chờ mọi người…`, `<p class="hint">${v.voted}/${v.voters} người đã bỏ phiếu</p>`, force('Chốt phiếu'));
+      ? scene(t('Bỏ phiếu'), t('Chọn người bạn nghi là sói. Ai nhiều phiếu nhất sẽ bị treo cổ; hoà thì không ai.'), picks((p, i) => i !== me, (p, i) => i === v.refuge), B('vote', t('Bỏ phiếu'), { dis: sel == null }) + B('vote', t('Bỏ qua'), { cls: 'ghost', data: 'data-skip="1"' }))
+      : scene(t('Bỏ phiếu'), !v.alive ? t('Người chết không bỏ phiếu.') : !v.canVote ? t('Hôm nay bạn không được bỏ phiếu.') : mine === -1 ? t`Bạn đã bỏ phiếu trắng. Chờ mọi người…` : t`Bạn đã bỏ phiếu cho ${nm(mine)}. Chờ mọi người…`, `<p class="hint">${t`${v.voted}/${v.voters} người đã bỏ phiếu`}</p>`, force(t('Chốt phiếu')));
   } else if (v.phase === 'hunter') {
     body = v.myTurn
-      ? scene('Thợ săn', 'Bạn đã chết. Chọn một người để bắn theo.', picks((p, i) => i !== me), B('shoot', 'Bắn', { dis: sel == null }) + B('shoot', 'Không bắn', { cls: 'ghost', data: 'data-skip="1"' }))
-      : scene('Thợ săn', `${nm(v.hunter)} là Thợ săn và đang ngắm bắn…`, '', force('Bỏ qua'));
+      ? scene(t('Thợ săn'), t('Bạn đã chết. Chọn một người để bắn theo.'), picks((p, i) => i !== me), B('shoot', t('Bắn'), { dis: sel == null }) + B('shoot', t('Không bắn'), { cls: 'ghost', data: 'data-skip="1"' }))
+      : scene(t('Thợ săn'), t`${nm(v.hunter)} là Thợ săn và đang ngắm bắn…`, '', force(t('Bỏ qua')));
   } else if (v.phase === 'verdict') {
-    const vl = (v.lastVotes || []).map(([a, b, w]) => `<li>${esc(P[a].name)}${w > 1 ? ` (×${w})` : ''} → ${b === -1 ? 'bỏ trắng' : esc(P[b].name)}</li>`).join('');
-    body = scene('Kết quả', esc(v.news), (vl ? `<ul class="vlist">${vl}</ul>` : '') + log, host ? B('force', 'Đi ngủ', { cls: 'btn big' }) : '<p class="hint">Chờ chủ phòng cho cả làng đi ngủ…</p>');
+    const vl = (v.lastVotes || []).map(([a, b, w]) => `<li>${esc(P[a].name)}${w > 1 ? ` (×${w})` : ''} → ${b === -1 ? t('bỏ trắng') : esc(P[b].name)}</li>`).join('');
+    body = scene(t('Kết quả'), esc(v.news), (vl ? `<ul class="vlist">${vl}</ul>` : '') + log, host ? B('force', v.second ? t('Bỏ phiếu lượt hai') : t('Đi ngủ'), { cls: 'btn big' }) : `<p class="hint">${v.second ? t('Chờ chủ phòng mở lượt bỏ phiếu thứ hai…') : t('Chờ chủ phòng cho cả làng đi ngủ…')}</p>`);
   } else if (v.phase === 'end') {
-    body = scene(...endTitle(v), roster + log, host ? B('lobby', 'Về phòng chờ, chơi ván mới', { cls: 'btn big' }) : '<p class="hint">Chờ chủ phòng mở ván mới…</p>');
+    body = scene(...endTitle(v), roster + log, host ? B('lobby', t('Về phòng chờ, chơi ván mới'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`);
   }
-  const myRole = v.role ? `<span class="me-role">${icon(v.role)}${ROLES[v.role].n}${v.alive ? '' : ' · đã chết'}</span>` : '';
-  return shell('ws', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>Còn ${P.filter((p) => p.alive).length}/${P.length} người</span>${netBadge()}</div>${body}${v.phase === 'reveal' ? '' : notesHTML(v)}`);
+  const myRole = v.role ? `<span class="me-role">${icon(v.role)}${ROLES[v.role].n}${v.alive ? '' : ` · ${t`đã chết`}`}</span>` : '';
+  return shell('ws', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>${t`Còn ${P.filter((p) => p.alive).length}/${P.length} người`}</span>${netBadge()}</div>${body}${v.phase === 'reveal' ? '' : notesHTML(v)}`);
 }
 
 /* ---------- Xếp Màu ---------- */
@@ -192,8 +231,8 @@ function cmView() {
   const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null && S.ui.swap == null, n = v.ps.length;
   const order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
   const dark = v.side === 'D', dk = dark ? ' dk' : '';
-  const opps = order.map((i) => { const p = v.ps[i]; return `<div class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ' <small>(máy)</small>' : ''}${p.out ? '<span class="ko">Bị loại</span>' : ''}<br>${p.back ? `<span class="backs" aria-label="Mặt sau bài của ${esc(p.name)}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : `${p.n}${v.limit ? '/' + v.limit : ''} lá`}${v.vuln === i ? ' · quên báo!' : p.n === 1 ? ' · báo!' : ''}</span></div>`; }).join('');
-  const h = v.hand.length, mid = (h - 1) / 2, cw = Math.max(76, Math.min(104, innerWidth * 0.14)), room = Math.min(innerWidth, 1100) - 32;
+  const opps = order.map((i, k) => { const p = v.ps[i]; return `<div style="${seatVars(k + 1, n)}" class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`(máy)`}</small>` : ''}${p.out ? `<span class="ko">${t`Bị loại`}</span>` : ''}<br>${p.back ? `<span class="backs" aria-label="${t`Mặt sau bài của ${esc(p.name)}`}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : v.limit ? t`${p.n}/${v.limit} lá` : t`${p.n} lá`}${v.vuln === i ? ` · ${t`quên báo!`}` : p.n === 1 ? ` · ${t`báo!`}` : ''}</span></div>`; }).join('');
+  const h = v.hand.length, mid = (h - 1) / 2, { cw, room } = handRoom(Math.max(76, Math.min(104, innerWidth * 0.14)));
   const stepX = h > 1 ? Math.min(cw * 0.62, (room - cw) / (h - 1)) : cw, ov = Math.max(0, cw - stepX), spread = Math.min(5, 44 / Math.max(h, 1));
   const hand = v.hand.map((c, i) => { const d = i - mid; return cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="--a:${(d * spread).toFixed(1)}deg;--dy:${(Math.abs(d) ** 2 * spread * 0.35).toFixed(1)}px;--ov:${ov.toFixed(1)}px"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk); }).join('');
   const mode = modeOf(v.o), meOut = v.ps[me]?.out;
@@ -202,21 +241,21 @@ function cmView() {
   const nextName = v.ps[nx]?.name;
   const host = isHost();
   return `<section class="band cm playing${dark ? ' night' : ''}"><div class="wrap">
-   <div class="status"><b>Xếp Màu · phòng ${esc(S.room.code)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? 'Mặt Đêm' : 'Mặt Ngày'}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">Bạn ${v.hand.length}/${v.limit} lá</span>` : ''}${netBadge()}</div>
-   <div class="opps">${opps}</div>
+   <div class="status"><b>${t`Xếp Màu · phòng ${esc(S.room.code)}`}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Đêm') : t('Mặt Ngày')}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span>` : ''}${netBadge()}</div>
+   <div class="cm-table" data-n="${n}"><div class="cm-felt" aria-hidden="true"></div><div class="opps">${opps}</div>
    <div class="center">
-    <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : '<span class="back"><span>Rút</span></span>'}${v.deck} lá${v.deckBack ? '<span class="peek">Rút · thấy mặt sau</span>' : ''}</button>
-    <div class="now">${cardHTML(v.top, 'tabindex="-1" aria-disabled="true"', 'lg' + dk)}<span class="chip"><i style="background:var(--${v.color})"></i>Màu ${CN[v.color]}</span>${n > 2 ? `<span>Sau bạn: ${esc(nextName)}</span>` : ''}</div>
-   </div>
-   <p class="msg" aria-live="polite">${esc(v.msg)} ${v.phase === 'play' ? (v.turn === me ? '<span class="mehint">Đến lượt bạn.</span>' : `Lượt của ${esc(v.ps[v.turn].name)}…`) : ''}</p>
-   ${meOut && v.phase === 'play' ? `<div class="outme">Bạn ôm từ ${v.limit} lá nên đã bị loại. Ở lại xem ván kết thúc nhé.</div>` : ''}
-   ${myTurn && v.pending ? `<div class="pending"><b>Bạn bị phạt rút ${v.pending.n} lá.</b> ${v.rules?.stack ?? v.o.stack ? 'Đè bằng lá rút đang sáng, hoặc:' : ''}<div class="ctl">${B('take', `Rút ${v.pending.n} lá`, { cls: 'btn' })}${v.pending.canChallenge ? B('challenge', `Thách thức ${esc(v.ps[v.pending.by].name)}`, { cls: 'btn say1' }) : ''}</div></div>` : ''}
-   <div class="ctl">${v.vuln === me ? B('say', 'Báo 1 lá!', { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', `Bắt lỗi ${esc(v.ps[v.vuln].name)} quên báo!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', 'Báo 1 lá', { cls: 'btn say1' }) : ''}${v.said && myTurn ? '<span class="chip">Đã báo</span>' : ''}${myTurn && v.drawn != null ? B('pass', 'Bỏ lượt', { cls: 'ghost' }) : ''}${host ? B('lobby', 'Về phòng chờ', { cls: 'ghost' }) : ''}</div>
+    <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : `<span class="back"><span>${t`Rút`}</span></span>`}${t`${v.deck} lá`}${v.deckBack ? `<span class="peek">${t`Rút · thấy mặt sau`}</span>` : ''}</button>
+    <div class="now">${cardHTML(v.top, 'tabindex="-1" aria-disabled="true"', 'lg' + dk)}<span class="chip"><i style="background:var(--${v.color})"></i>${t`Màu ${CN[v.color]}`}</span>${n > 2 ? `<span class="nx">${t`Sau bạn: ${esc(nextName)}`}</span>` : ''}</div>
+   </div></div>
+   <p class="msg" aria-live="polite">${esc(v.msg)} ${v.phase !== 'play' ? '' : v.turn === me ? `<span class="mehint">${t`Đến lượt bạn.`}</span>` : t`Lượt của ${esc(v.ps[v.turn].name)}…`}</p>
+   ${meOut && v.phase === 'play' ? `<div class="outme">${t`Bạn ôm từ ${v.limit} lá nên đã bị loại. Ở lại xem ván kết thúc nhé.`}</div>` : ''}
+   ${myTurn && v.pending ? `<div class="pending"><b>${t`Bạn bị phạt rút ${v.pending.n} lá.`}</b> ${v.rules?.stack ?? v.o.stack ? t('Đè bằng lá rút đang sáng, hoặc:') : ''}<div class="ctl">${B('take', t`Rút ${v.pending.n} lá`, { cls: 'btn' })}${v.pending.canChallenge ? B('challenge', t`Thách thức ${esc(v.ps[v.pending.by].name)}`, { cls: 'btn say1' }) : ''}</div></div>` : ''}
+   <div class="ctl">${v.vuln === me ? B('say', t('Báo 1 lá!'), { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', t`Bắt lỗi ${esc(v.ps[v.vuln].name)} quên báo!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', t('Báo 1 lá'), { cls: 'btn say1' }) : ''}${v.said && myTurn ? `<span class="chip">${t`Đã báo`}</span>` : ''}${myTurn && v.drawn != null ? B('pass', t('Bỏ lượt'), { cls: 'ghost' }) : ''}${host ? B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : ''}</div>${turnHint()}
   </div>
-  <div class="hand" aria-label="Bài của bạn">${hand}</div>
-  ${S.ui.pick != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="Chọn màu"><h2>Chọn màu mới</h2><div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="col" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">Đánh lá khác</button></div></div>` : ''}
-  ${S.ui.swap != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="Chọn người đổi bài"><h2>Đổi bài với ai?</h2><p class="hint">Lá 7: bạn đổi cả tay bài với người được chọn.</p><div class="targets">${v.ps.map((p, i) => (i === me || p.out ? '' : `<button data-a="tgt" data-i="${i}"><span>${esc(p.name)}</span><span>${p.n} lá</span></button>`)).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">Đánh lá khác</button></div></div>` : ''}
-  ${v.phase === 'over' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="Kết thúc ván"><h2>${v.winner === me ? 'Bạn thắng!' : esc(v.ps[v.winner].name) + ' thắng ván này'}</h2><p>${esc(v.msg)}</p><div class="acts">${host ? B('again', 'Ván mới', { cls: 'btn big' }) + B('lobby', 'Về phòng chờ', { cls: 'ghost' }) : '<p class="hint">Chờ chủ phòng mở ván mới…</p>'}</div></div></div>` : ''}
+  <div class="hand" aria-label="${t`Bài của bạn`}">${hand}</div>
+  ${S.ui.pick != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn màu`}"><h2>${t`Chọn màu mới`}</h2><div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="col" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
+  ${S.ui.swap != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn người đổi bài`}"><h2>${t`Đổi bài với ai?`}</h2><p class="hint">${t`Lá 7: bạn đổi cả tay bài với người được chọn.`}</p><div class="targets">${v.ps.map((p, i) => (i === me || p.out ? '' : `<button data-a="tgt" data-i="${i}"><span>${esc(p.name)}</span><span>${t`${p.n} lá`}</span></button>`)).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
+  ${v.phase === 'over' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Kết thúc ván`}"><h2>${v.winner === me ? t('Bạn thắng!') : t`${esc(v.ps[v.winner].name)} thắng ván này`}</h2><p>${esc(v.msg)}</p><div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`}</div></div></div>` : ''}
   </section>`;
 }
 
@@ -226,9 +265,9 @@ function render() {
   let html;
   if (S.route === 'home') html = homeView();
   else if (S.route === 'landing') html = landingView(S.game);
-  else if (S.gone) html = shell('ws', scene('Không vào được phòng', esc(S.gone), '', '<a class="btn" href="#" style="text-decoration:none">Về trang chủ</a>'));
+  else if (S.gone) html = shell('ws', scene(t('Không vào được phòng'), esc(tr(S.gone)), '', `<a class="btn" href="#" style="text-decoration:none">${t`Về trang chủ`}</a>`));
   else if (!S.name) html = needNameView();
-  else if (!S.room) html = shell('ws', `<p class="wait">Đang vào phòng ${esc(S.code)}…</p>`);
+  else if (!S.room) html = shell('ws', `<p class="wait">${t`Đang vào phòng ${esc(S.code)}…`}</p>`);
   else if (!S.view) html = lobbyView();
   else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : cmView();
   $app.innerHTML = html;
@@ -238,8 +277,59 @@ function render() {
   $guide.hidden = !gid;
   $guide.dataset.g = gid || '';
   if (fid) document.getElementById(fid)?.focus?.();
+  chat.show(S.route === 'room' && S.room && !S.gone ? S.code : null);
   tickTimer();
   if (S.route === 'room' && S.room?.game === 'ma-soi') wsFx(S.view, S.room.code);
+  smokeAgain();
+}
+
+/* ---------- Language ---------- */
+let guideMod = null; // guide.js, once it has been opened
+function applyLang() {
+  document.documentElement.lang = getLang();
+  document.title = t`Bàn chơi`;
+  document.querySelector('meta[name="description"]').content = t`Board game online cùng bạn bè: Ma Sói, Xếp Màu, Bụi Đỏ. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
+  document.querySelector('.logo').textContent = t`Bàn chơi`;
+  $guide.textContent = t`Hướng dẫn chơi`;
+  $langs.innerHTML = langSwitch();
+  chat.redraw();
+}
+function switchLang(l) {
+  if (l === getLang()) return;
+  store.set('lang', l);
+  smokeSwap(() => {
+    setLang(l);
+    applyLang();
+    document.querySelector('.toast')?.remove();
+    if (S.raw && S.room) Object.assign(S, { room: localize(S.raw.room), view: localize(S.raw.view) });
+    keepPlace(render);
+    guideMod?.redrawGuide();
+  });
+}
+// Redraw #app without losing typed text, open details or scroll positions. Both languages draw the same
+// elements in the same order, so the n-th element before is the n-th after.
+function keepPlace(redraw) {
+  const all = () => [...$app.querySelectorAll('*')];
+  const was = all().map((el) => ({
+    tag: el.tagName,
+    ...(/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && { value: el.value }),
+    ...(el.tagName === 'DETAILS' && { open: el.open }),
+    ...((el.scrollTop || el.scrollLeft) && { at: [el.scrollLeft, el.scrollTop] }),
+  }));
+  const y = scrollY;
+  redraw();
+  const back = () => {
+    all().forEach((el, i) => {
+      const w = was[i];
+      if (w?.tag !== el.tagName) return;
+      if (w.value != null && el.value !== w.value) el.value = w.value;
+      if (w.open != null && el.open !== w.open) el.open = w.open;
+      if (w.at) el.scrollTo(...w.at);
+    });
+    scrollTo(scrollX, y);
+  };
+  back();
+  queueMicrotask(back); // Bụi Đỏ scrolls its log to the end right after a redraw
 }
 function route() {
   const h = location.hash.slice(1);
@@ -285,7 +375,7 @@ function onClick(e) {
     case 'join': {
       const c = document.getElementById('code').value.trim().toUpperCase();
       if (!/^[A-Z0-9]{4,8}$/.test(c)) return toast('Mã phòng gồm 4 ký tự.');
-      if (saveName()) location.hash = 'phong-' + c;
+      if (S.route === 'home' || saveName()) location.hash = 'phong-' + c; // from the front page the room asks for the name
       return;
     }
     case 'enter': if (saveName()) { connect(S.code); render(); } return;
@@ -294,8 +384,17 @@ function onClick(e) {
       navigator.clipboard?.writeText(url).then(() => toast('Đã chép link mời.'), () => toast(url));
       return;
     }
-    case 'guide': import('./guide.js').then((m) => m.openGuide(b.dataset.g)); return;
-    case 'leave': send({ t: 'leave' }); location.hash = ''; return;
+    case 'lang': {
+      const top = $langs.contains(b);
+      switchLang(b.dataset.l);
+      if (top) $langs.querySelector(`[data-l="${getLang()}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    case 'chat': return chat.toggle();
+    case 'chat-send': return chat.submit();
+    case 'chat-quick': return send({ t: 'chat', text: b.dataset.x });
+    case 'guide': import('./guide.js').then((g) => (guideMod = g).openGuide(b.dataset.g)); return;
+    case 'leave': keepRoom(R.code, null); send({ t: 'leave' }); location.hash = ''; return;
     case 'kick': return send({ t: 'kick', id: b.dataset.id });
     case 'start': return send({ t: 'start' });
     case 'lobby': return send({ t: 'lobby' });
@@ -310,7 +409,12 @@ function onClick(e) {
     case 'play': {
       const c = S.view.hand[i];
       if (!S.view.ok[i] && c.c === 'w' && S.view.hand.length === 1 && S.view.o.noWildLast) return toast('Không được kết thúc bằng lá Đổi màu. Hãy rút bài.');
-      if (!S.view.ok[i]) return toast(S.view.drawn != null ? 'Chỉ được đánh lá vừa rút, hoặc bỏ lượt.' : S.view.pending ? `Bạn phải rút ${S.view.pending.n} lá hoặc đè bằng lá rút.` : `Lá này không khớp. Cần màu ${CN[S.view.color]}${S.view.top.c === 'w' ? '' : ' hoặc ' + valName(S.view.top)}.`);
+      if (!S.view.ok[i]) {
+        const v = S.view;
+        if (v.drawn != null) return toast('Chỉ được đánh lá vừa rút, hoặc bỏ lượt.');
+        if (v.pending) return toast(t`Bạn phải rút ${v.pending.n} lá hoặc đè bằng lá rút.`);
+        return toast(v.top.c === 'w' ? t`Lá này không khớp. Cần màu ${CN[v.color]}.` : t`Lá này không khớp. Cần màu ${CN[v.color]} hoặc ${valName(v.top)}.`);
+      }
       if (c.c === 'w') { S.ui.pick = i; return render(); }
       // Lá 7 in "Không khoan nhượng": pick who to swap hands with (unless it is the last card or only one opponent is left).
       if (S.view.rules?.sevenZero && c.v === '7' && S.view.hand.length > 1 && S.view.ps.filter((p, j) => j !== S.view.me && !p.out).length > 1) { S.ui.swap = i; return render(); }
@@ -337,7 +441,10 @@ document.addEventListener('keydown', (e) => {
   if (id === 'code') document.querySelector('[data-a="join"]')?.click();
   else if (id === 'name') document.querySelector('[data-a="create"],[data-a="enter"]')?.click();
 });
+chat.init({ esc, send });
 MT.init({ S, esc, B, act, toast, render, isHost, netBadge });
 addEventListener('hashchange', route);
 addEventListener('resize', () => S.view?.hand && render());
+setLang(store.get('lang', 'vi'));
+applyLang();
 route();

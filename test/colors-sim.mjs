@@ -197,7 +197,7 @@ try {
   g.turn = 0;
   for (let k = 0; k < 4 && g.phase === 'play'; k++) G.act(g, g.ps[g.turn].id, { k: 'draw' }, false);
   assert(g.phase === 'over' && g.winner === 0, 'stalemate did not end the game');
-  console.log('ok stalemate:', g.msg, `(${all.length} cards in the original deal)`);
+  console.log('ok stalemate:', String(g.msg), `(${all.length} cards in the original deal)`);
 } catch (e) {
   failed = true;
   console.error('FAIL stalemate:', e.message);

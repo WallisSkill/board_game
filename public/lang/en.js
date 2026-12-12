@@ -1,0 +1,12 @@
+// All English texts. Keys are the Vietnamese sentences in the code; see public/i18n.js for the rules.
+import shell from './en-shell.js';
+import home from './en-home.js';
+import chat from './en-chat.js';
+import xepMau from './en-xep-mau.js';
+import mienTay from './en-mien-tay.js';
+import maSoiRoles from './en-ma-soi-roles.js';
+import maSoi from './en-ma-soi.js';
+import maSoiServer from './en-ma-soi-server.js';
+
+export const PARTS = { shell, home, chat, xepMau, mienTay, maSoiRoles, maSoi, maSoiServer };
+export default Object.assign({}, ...Object.values(PARTS));

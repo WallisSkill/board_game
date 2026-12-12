@@ -1,6 +1,7 @@
 // Bụi Đỏ: card texts, card faces, character portraits and role badges.
 // Pictures come from art/mien-tay/manifest.js; a key with no picture falls back to the flat SVG drawn here.
 import { MT_IMG } from './art/mien-tay/manifest.js';
+import { loc } from './i18n.js';
 
 // decoding=sync: the page is redrawn on every server push, and async decoding would make pictures blink.
 const pic = (kind, k) => (MT_IMG[kind]?.[k] ? `<img src="${MT_IMG[kind][k]}" alt="" decoding="sync" draggable="false">` : '');
@@ -8,7 +9,7 @@ export const fxImg = (k) => MT_IMG.fx?.[k] || '';
 export const allImgs = () => ['card', 'fx', 'event', 'item'].flatMap((kind) => Object.values(MT_IMG[kind] || {}));
 
 // c: card colour family (atk attack, def defence, heal, act action, eq equipment, gun weapon)
-export const CARD = {
+export const CARD = loc({
   shot: { n: 'Nổ súng', c: 'atk', d: 'Bắn một người trong tầm súng. Họ phải Lăn né, không thì mất 1 máu. Mỗi lượt được 1 lần.' },
   dodge: { n: 'Lăn né', c: 'def', d: 'Chỉ dùng khi bị tấn công: né một phát Nổ súng, Phi dao hoặc Mưa đạn.' },
   beer: { n: 'Vại bia', c: 'heal', d: 'Hồi 1 máu. Uống được cả lúc sắp gục để sống lại. Vô dụng khi chỉ còn 2 người.' },
@@ -38,9 +39,9 @@ export const CARD = {
   shotgun: { n: 'Súng hai nòng', c: 'gun', d: 'Tầm 2. Phát Nổ súng của bạn không bị Thùng nước chặn.' },
   swap: { n: 'Đổi chác', c: 'act', d: 'Lấy 1 lá ngẫu nhiên trên tay một người, rồi trả họ 1 lá ngẫu nhiên của bạn.' },
   fire: { n: 'Cháy kho', c: 'act', d: 'Mọi người khác bỏ 1 lá ngẫu nhiên trên tay.' },
-};
+}, ['n', 'd']);
 
-export const CHAR = {
+export const CHAR = loc({
   'ba-rau': { n: 'Ba Râu', d: 'Thợ rèn: đầu lượt, nếu chưa có súng thì rút thêm 1 lá.' },
   'co-sao': { n: 'Cô Sáo', d: 'Mỗi lần né được đòn (Lăn né hoặc Thùng nước), rút 1 lá.' },
   'lao-tho': { n: 'Lão Thồ', d: 'Cuối lượt được giữ số lá bằng máu tối đa, không phải máu hiện tại.' },
@@ -65,9 +66,9 @@ export const CHAR = {
   'ba-goa': { n: 'Bà Góa Đen', d: 'Ai Nổ súng trúng bạn phải bỏ 1 lá ngẫu nhiên trên tay.', pack: 1 },
   'cuoi-khay': { n: 'Cười Khẩy', d: 'Mỗi khi Nổ súng của bạn trúng đích, rút 1 lá.', pack: 1 },
   'so-hien': { n: 'Sơ Hiền', d: 'Đầu lượt, nếu đang mất máu, rút kiểm tra: ♥ thì hồi 1 máu.', pack: 1 },
-};
+}, ['n', 'd']);
 
-export const EVENT = {
+export const EVENT = loc({
   calm: { n: 'Trời yên gió lặng', d: 'Không có gì đặc biệt.' },
   heat: { n: 'Nắng cháy da', d: 'Vại bia và Rượu mạnh không có tác dụng.' },
   rain: { n: 'Mưa đầu mùa', d: 'Đầu lượt mỗi người rút thêm 1 lá.' },
@@ -81,9 +82,9 @@ export const EVENT = {
   drought: { n: 'Hạn hán', d: 'Cuối lượt chỉ được giữ tối đa 3 lá.' },
   bounty: { n: 'Treo thưởng', d: 'Ai loại được người khác rút thêm 2 lá.' },
   dusk: { n: 'Hoàng hôn đỏ', d: 'Thẻ cuối, giữ tới hết ván: cần 2 Lăn né để né một phát Nổ súng.' },
-};
+}, ['n', 'd']);
 
-export const ITEM = {
+export const ITEM = loc({
   whistle: { n: 'Còi tàu', d: 'Rút 1 lá.' },
   tonic: { n: 'Thuốc bổ', d: 'Hồi 1 máu.' },
   map: { n: 'Bản đồ kho báu', d: 'Rút 2 lá.' },
@@ -93,15 +94,15 @@ export const ITEM = {
   lens: { n: 'Kính ngắm', d: 'Giữ trước mặt: nhìn mọi người gần hơn 1.' },
   boots: { n: 'Ủng da rắn', d: 'Giữ trước mặt: mọi người nhìn bạn xa hơn 1.' },
   vest: { n: 'Áo da bò', d: 'Giữ trước mặt: +1 máu tối đa và hồi 1 máu.' },
-};
+}, ['n', 'd']);
 export const COST = { whistle: 1, tonic: 2, map: 2, bullet: 2, spurs: 3, charm: 3, lens: 3, boots: 3, vest: 4 };
 
-export const ROLE = {
+export const ROLE = loc({
   sheriff: { n: 'Cảnh sát trưởng', d: 'Lộ mặt và có thêm 1 máu. Thắng khi mọi Kẻ cướp và Kẻ phản bội bị loại.' },
   deputy: { n: 'Phó cảnh sát', d: 'Bảo vệ Cảnh sát trưởng, thắng cùng phe luật pháp. Cẩn thận: Cảnh sát trưởng bắn nhầm bạn sẽ mất sạch bài.' },
   outlaw: { n: 'Kẻ cướp', d: 'Hạ Cảnh sát trưởng là thắng. Ai hạ được một Kẻ cướp được thưởng 3 lá.' },
   traitor: { n: 'Kẻ phản bội', d: 'Phải là người cuối cùng còn sống: dọn sạch mọi người, Cảnh sát trưởng sau cùng.' },
-};
+}, ['n', 'd']);
 
 const INK = '#3a2418';
 const ICON = {
@@ -240,15 +241,3 @@ const ROLE_ICON = {
   unknown: `<circle cx="32" cy="32" r="24" fill="#5a4636"/><text x="32" y="42" text-anchor="middle" font-size="30" font-weight="800" fill="#f6ead0" font-family="Baloo 2,sans-serif">?</text>`,
 };
 export const roleIcon = (r) => pic('role', r) || `<svg viewBox="0 0 64 64" aria-hidden="true">${ROLE_ICON[r] || ROLE_ICON.unknown}</svg>`;
-
-// Home page picture: red dust at sundown over a frontier street.
-const homeSvg = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="mtsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1a2e"/><stop offset=".55" stop-color="#c8442f"/><stop offset="1" stop-color="#ffb35c"/></linearGradient></defs>
-<rect width="400" height="240" fill="url(#mtsky)"/><circle cx="270" cy="150" r="54" fill="#ffd166" opacity=".9"/><circle cx="270" cy="150" r="80" fill="#ffd166" opacity=".15"/>
-<path d="M0 160l40-30h50l20 30h40l16-22h60l18 22H400v80H0z" fill="#8a3a2a"/>
-<path d="M0 186c60-10 130-8 200 0s150 6 200-4v58H0z" fill="#5a2418"/>
-<g fill="#2a0f12"><path d="M40 196v-46h70v46z"/><path d="M34 150h82v-8H34z"/><path d="M52 132h46v10H52z"/><rect x="62" y="166" width="26" height="30" fill="#ffd166" opacity=".85"/><path d="M62 166h26v30H62z" fill="none" stroke="#2a0f12" stroke-width="3"/><path d="M75 166v30" stroke="#2a0f12" stroke-width="3"/>
-<path d="M330 200v-46c0-8 12-8 12 0v20h8v-28c0-8 12-8 12 0v28c0 8-4 12-12 12h-8v14z"/><path d="M150 202v-24c0-6 8-6 8 0v10h6v-16c0-6 8-6 8 0v16c0 6-3 8-8 8h-6v6z"/></g>
-<path d="M0 214c80-6 160-4 240 2s120 4 160-2v26H0z" fill="#2a0f12"/>
-<g transform="translate(206 166)"><path d="M0 -40l9 15h17l-9 15 9 15H9L0 20l-9-15h-17l9-15-9-15h17z" fill="#e2a83a" stroke="#7a4a10" stroke-width="2"/><circle cx="0" cy="-10" r="10" fill="#f6d27a"/></g>
-${[[30, 30], [120, 18], [190, 44], [350, 26], [380, 64], [90, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#ffe8d0" opacity=".8"/>`).join('')}</svg>`;
-export const mtArt = MT_IMG.home ? `<img class="mtart" src="${MT_IMG.home}" alt="">` : homeSvg;
