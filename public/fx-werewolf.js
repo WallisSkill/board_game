@@ -112,11 +112,11 @@ const ROPE = '<svg class="wfx-rope" viewBox="0 0 40 400" preserveAspectRatio="xM
 
 /* ---------- Effects ---------- */
 // Claw slash over the name a wolf taps (only the tapping wolf sees it).
-function claw(v, e) {
+function claw(v, e, cls = '') {
   const btn = document.querySelector(`#app .pick[data-i="${e.i}"]`);
   if (!btn || reduced()) return;
   const r = btn.getBoundingClientRect();
-  const el = h(`<div class="wfx-claw" style="left:${r.left - 8}px;top:${r.top - 8}px;width:${r.width + 16}px;height:${r.height + 16}px">${clawArt(CLAW)}</div>`);
+  const el = h(`<div class="wfx-claw ${cls}" style="left:${r.left - 8}px;top:${r.top - 8}px;width:${r.width + 16}px;height:${r.height + 16}px">${clawArt(CLAW)}</div>`);
   root().append(el);
   drawClaw(el, 180, 70)
     .then(() => A(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 250 }))
@@ -303,15 +303,6 @@ const SPELLS = {
   white: { role: 'whitewolf', rgb: '120,190,255', cap: (v, e) => `Bạn lén kết liễu <b>${nameOf(v, e.i)}</b>` },
   water: { role: 'priest', rgb: '130,200,255', cap: (v, e) => `Nước thánh hắt trúng <b>${nameOf(v, e.i)}</b>` },
   silence: { role: 'silencer', rgb: '255,170,70', cap: (v, e) => `<b>${nameOf(v, e.i)}</b> bị yểm bùa câm` },
-  jail: { role: 'jailer', rgb: '190,200,220', cap: (v, e) => `<b>${nameOf(v, e.i)}</b> bị nhốt tới sáng` },
-  refuge: { role: 'sexton', rgb: '255,205,110', cap: (v, e) => `<b>${nameOf(v, e.i)}</b> được mời vào đình` },
-  trap: { role: 'trapper', rgb: '200,150,90', cap: (v, e) => `Bẫy đã đặt trước nhà <b>${nameOf(v, e.i)}</b>` },
-  gorge: { role: 'glutton', rgb: '255,90,70', cap: (v, e) => `Bạn cắn thêm <b>${nameOf(v, e.i)}</b>` },
-  infect: { role: 'alpha', rgb: '255,70,90', cap: (v, e) => `Nọc sói ngấm vào <b>${nameOf(v, e.i)}</b>` },
-  ghoul: { role: 'ghoul', rgb: '150,255,120', cap: (v, e) => `Ma lai đã ghé nhà <b>${nameOf(v, e.i)}</b>` },
-  tiger: { role: 'tiger', rgb: '255,160,60', cap: (v, e) => `Bạn vồ lấy <b>${nameOf(v, e.i)}</b>` },
-  stab: { role: 'assassin', rgb: '220,230,255', cap: (v, e) => `Nhát dao nhắm vào <b>${nameOf(v, e.i)}</b>` },
-  dream: { role: 'dreamer', rgb: '170,170,255', cap: (v, e) => `Giấc mơ đêm nay chỉ vào <b>${nameOf(v, e.i)}</b>` },
   cult: { role: 'cult', rgb: '210,80,255', cap: (v, e) => (me(v, e) ? 'Bạn đã bị lôi kéo vào giáo phái' : `<b>${nameOf(v, e.i)}</b> đã thành tín đồ`) },
 };
 const emblem = (id, role) => `<div class="wfx-emblem">${pic(id) || icon(role)}</div>`;
@@ -342,9 +333,11 @@ const bear = (v, e) => e.asleep ? MORE.bearCalm() : stage('bear', `<div class="w
 });
 
 const MORE = makeScenes({ A, W, hold, stage, root, fadeIn, card, nameOf, icon, pic, has, rnd, draw, drawClaw, h, TEETH, BOTTLE, ROPE, CROSS, BURST, CCLAW, SCRATCH });
-const PLAY = { ...MORE.scenes, ...Object.fromEntries(Object.keys(SPELLS).map((k) => [k, spell])), lovers, bear, claw, bite, guard, seer, heal: potion, poison: potion, night, dawn, die, hang, shot, win };
+// A ghoul tapping a name: the wolves' slash in corpse green.
+const gnaw = (v, e) => claw(v, e, 'green');
+const PLAY = { ...MORE.scenes, ...Object.fromEntries(Object.keys(SPELLS).map((k) => [k, spell])), lovers, bear, claw, gnaw, bite, guard, seer, heal: potion, poison: potion, night, dawn, die, hang, shot, win };
 // Play one event by hand (handy for tuning effects from the console).
-export const playFx = (e, v) => (e.k === 'claw' ? claw(v, e) : enqueue(() => PLAY[e.k]?.(v, e)));
+export const playFx = (e, v) => (['claw', 'gnaw'].includes(e.k) ? PLAY[e.k](v, e) : enqueue(() => PLAY[e.k]?.(v, e)));
 
 /* ---------- Entry point: call after every render of a Ma Sói room ---------- */
 let seen = null, lastView, lastPhase, lastCode;
@@ -368,7 +361,7 @@ export function wsFx(v, code) {
     seen[key] = e.seq;
     const fn = PLAY[e.k];
     if (!fn) continue;
-    if (e.k === 'claw') fn(v, e);
+    if (e.k === 'claw' || e.k === 'gnaw') fn(v, e);
     else enqueue(() => fn(v, e));
   }
 }
@@ -410,7 +403,7 @@ const CSS = `
 /* claw and bite */
 .wfx-claw{position:fixed;pointer-events:none}
 .wfx-claw svg{width:100%;height:100%;overflow:visible}
-.wfx-claw path{stroke-width:6}
+.wfx-claw path{stroke-width:6}.wfx-claw.green{filter:hue-rotate(115deg) brightness(1.3)}
 .wfx-cclaw{position:absolute;inset:6% 4% 14%;pointer-events:none}.wfx-cclaw svg{width:100%;height:100%;overflow:visible}
 .wfx-jaw{position:absolute;left:-14%;width:128%;height:48%;pointer-events:none;opacity:0}
 .wfx-jaw.up{top:2%;transform:translateY(-150%)}.wfx-jaw.dn{bottom:2%;transform:translateY(150%)}

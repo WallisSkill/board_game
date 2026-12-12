@@ -1,9 +1,11 @@
 // More Ma Sói animations: one scene per moment that fx-werewolf.js does not draw itself.
 // fx-werewolf.js calls makeScenes(kit) with its toolkit and merges the result into its table (event k -> scene).
+// The village-folklore roles have theirs in fx-ws-village.js, built with the same toolkit.
 // Every scene ends on a frame that tells the result by itself: under reduced motion only that frame is shown.
 // Painted art (public/img/fx/manifest.js) replaces a drawing when its id exists: medicine, lens, crown, jester,
 // medal, fang, orb, ballot, gun, bear_sleep. Same format as the other emblems: one object on black, square.
 import { ROLES } from './ws-roles.js';
+import { villageScenes } from './fx-ws-village.js';
 
 const svg = (body, cls = '', vb = '0 0 100 100') => `<svg class="mx-s ${cls}" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 const ART = {
@@ -79,7 +81,7 @@ export function makeScenes(K) {
   const one = (v, i, extra = '') => `<div class="wfx-hold">${card(v, i)}${extra}</div>`;
   // A card showing a given role, whatever the viewer's list says about that player right now.
   const face = (v, i, role) => `<div class="wfx-card"><div class="wfx-por">${icon(role)}</div><b>${nameOf(v, i)}</b></div>`;
-  const row = (v, l, cls = '') => `<div class="mx-row ${l.length > 4 ? 'n5' : l.length > 2 ? 'n3' : ''} ${cls}">${l.map((i) => one(v, i)).join('')}</div>`;
+  const row = (v, l, cls = '') => `<div class="mx-row ${l.length > 6 ? 'n5 n9' : l.length > 4 ? 'n5' : l.length > 2 ? 'n3' : ''} ${cls}">${l.map((i) => one(v, i)).join('')}</div>`;
   const scene = (cls, inner, cap, play, behind = '') => stage('mx ' + cls, `${behind}<div class="wfx-mid">${inner}<p class="wfx-cap">${cap}</p></div>`, play);
   const glow = (el, rgb, ms = 900) => A(el, [{ boxShadow: `0 0 0 0 rgba(${rgb},0)` }, { boxShadow: `0 0 70px 20px rgba(${rgb},.9)`, offset: 0.35 }, { boxShadow: `0 0 36px 8px rgba(${rgb},.7)` }], ms);
   const shake = (el, px = 7, ms = 360) => A(el, [0, -px, px, -px * 0.7, px * 0.6, -px * 0.3, 0].map((x) => ({ transform: `translateX(${x}px)` })), ms);
@@ -102,6 +104,7 @@ export function makeScenes(K) {
     await A(r, [{ transform: 'none' }, { transform: 'translate(16%,6%) rotate(16deg)' }], 420);
   };
 
+  const TURNED = { sleeper: 'Một con sói đã chết: bạn tỉnh giấc ngủ đông và nhập bầy', tempted: 'Hai ngày liền không xử được ai: bạn mất niềm tin và hoá sói' };
   const scenes = {
     /* ----- Secret: what your own role does or learns ----- */
     // Thầy lang: herbs circle the patient and settle into a glow.
@@ -177,7 +180,7 @@ export function makeScenes(K) {
     }),
 
     // Kẻ bị nguyền: claws tear through the card from inside and a wolf looks out.
-    turn: (v, e) => scene('', `<div class="mx-shk">${`<div class="wfx-hold">${face(v, e.i, e.old || 'unknown')}<div class="mx-face">${face(v, e.i, 'wolf')}</div><div class="wfx-cclaw">${pic('claw') || CCLAW}</div></div>`}</div>`, v.me === e.i ? 'Bạn đã hoá sói! Từ đêm sau, đi săn cùng bầy' : `${b(v, e.i)} đã hoá sói và nhập bầy!`, async (st, q) => {
+    turn: (v, e) => scene('', `<div class="mx-shk">${`<div class="wfx-hold">${face(v, e.i, e.old || 'unknown')}<div class="mx-face">${face(v, e.i, 'wolf')}</div><div class="wfx-cclaw">${pic('claw') || CCLAW}</div></div>`}</div>`, v.me === e.i ? (TURNED[e.old] || 'Bạn đã hoá sói! Từ đêm sau, đi săn cùng bầy') : `${b(v, e.i)} đã hoá sói và nhập bầy!`, async (st, q) => {
       A(q('.mx-face'), [{ clipPath: 'circle(0% at 50% 45%)' }, { clipPath: 'circle(0% at 50% 45%)' }], 10);
       await fadeIn(q('.wfx-card'), 300);
       await shake(q('.mx-shk'), 4, 500);
@@ -377,5 +380,12 @@ export function makeScenes(K) {
     await hold(1000);
   });
 
-  return { scenes, CSS, bearCalm, heartMark: () => halves('mx-crack'), breakHeart };
+  const village = villageScenes(K, {
+    b, names, one, face, row, scene, glow, shake, pop, slam, fall, uncover, dropRope, ropeAway,
+    hide: (el) => A(el, [{ opacity: 0 }, { opacity: 0 }], 10), // until its own entrance
+    OWN: (v) => card(v, v.me),
+    orb: () => pic('orb') || ART.orb,
+  });
+  Object.assign(scenes, village.scenes);
+  return { scenes, CSS: CSS + village.CSS, bearCalm, heartMark: () => halves('mx-crack'), breakHeart };
 }
