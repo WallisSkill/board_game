@@ -20,10 +20,11 @@ const store = {
   set(k, v) { try { localStorage.setItem('bc-' + k, JSON.stringify(v)); } catch {} },
 };
 const GAMES = {
-  'ma-soi': loc({ n: 'Ma Sói', art: wolfArt, cls: 'ws', sub: '4–18 người · mỗi người một điện thoại · server làm quản trò' }, ['sub']),
-  'xep-mau': loc({ n: 'Xếp Màu', art: fanArt, cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' }, ['sub']),
+  'ma-soi': { n: 'Ma Sói', art: wolfArt, cls: 'ws', sub: '4–18 người · mỗi người một điện thoại · server làm quản trò' },
+  'xep-mau': { n: 'Xếp Màu', art: fanArt, cls: 'cm', sub: 'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy' },
   'mien-tay': MT.meta,
 };
+for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['sub']); // Bụi Đỏ's meta comes ready from its own file
 
 const S = { route: 'home', game: null, code: null, name: store.get('name', ''), ws: null, net: 'off', retry: 0, room: null, raw: null, view: null, me: null, skew: 0, gone: null, ui: {}, create: null };
 
@@ -153,46 +154,46 @@ const netBadge = () => `<span class="net">${S.net === 'on' ? t('Đã kết nối
 
 /* ---------- Ma Sói ---------- */
 import { lobbyHTML, nightScene, dayAskPanel, notesHTML, revealNotes, endTitle, wsClick } from './ws-ui.js';
-const PH = loc({ reveal: 'Nhận vai', night: 'Ban đêm', day: 'Ban ngày', vote: 'Bỏ phiếu', verdict: 'Kết quả', hunter: 'Thợ săn', end: 'Kết thúc' });
+const PH = { reveal: 'Nhận vai', night: 'Ban đêm', day: 'Ban ngày', vote: 'Bỏ phiếu', verdict: 'Kết quả', hunter: 'Thợ săn', end: 'Kết thúc' };
 function wsView() {
   const v = S.view, P = v.players, me = v.me;
   const nm = (i) => `<b>${esc(P[i].name)}</b>`;
   const sel = S.ui.sel;
   const picks = (show, off = () => false, extra = () => '') => `<div class="picks">${P.map((p, i) => (!p.alive || !show(p, i) ? '' : `<button class="pick${sel === i ? ' on' : ''}" data-a="sel" data-i="${i}" ${off(p, i) ? 'disabled' : ''}>${esc(p.name)}${extra(i)}</button>`)).join('')}</div>`;
-  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}">${icon(p.role || 'unknown')}<span>${esc(p.name)}${i === me ? ` (${t`bạn`})` : ''}<small>${p.role ? ROLES[p.role].n : t('Chưa rõ')}${p.mark ? ' · ' + esc(p.mark) : ''}${p.alive ? '' : ` · ${t`đã chết`}`}</small></span></div>`).join('')}</div>`;
-  const log = v.log.length ? `<details><summary>${t`Nhật ký ván (${v.log.length})`}</summary><ol class="log">${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
+  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}">${icon(p.role || 'unknown')}<span>${esc(p.name)}${i === me ? ' (bạn)' : ''}<small>${p.role ? ROLES[p.role].n : 'Chưa rõ'}${p.mark ? ' · ' + esc(p.mark) : ''}${p.alive ? '' : ' · đã chết'}</small></span></div>`).join('')}</div>`;
+  const log = v.log.length ? `<details><summary>Nhật ký ván (${v.log.length})</summary><ol class="log">${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
   const host = isHost();
   const force = (label) => (host ? B('force', label, { cls: 'ghost' }) : '');
   let body = '';
 
   if (v.phase === 'reveal') {
     const ready = P.filter((p) => p.ready).length;
-    body = scene(t('Vai của bạn'), t('Xem kín, đừng để ai nhìn màn hình của bạn.'),
-      `<div class="rolecard ${ROLES[v.role].side}">${icon(v.role)}<h2>${ROLES[v.role].n}</h2><p>${ROLES[v.role].d}</p>${revealNotes(v)}</div><p class="hint">${t`${ready}/${P.length} người đã sẵn sàng`}</p>`,
-      (P[me].ready ? `<span class="chip">${t`Đã sẵn sàng`}</span>` : B('ready', t('Tôi đã nhớ vai'), { cls: 'btn big' })) + force(t('Bắt đầu đêm luôn')));
+    body = scene('Vai của bạn', 'Xem kín, đừng để ai nhìn màn hình của bạn.',
+      `<div class="rolecard ${ROLES[v.role].side}">${icon(v.role)}<h2>${ROLES[v.role].n}</h2><p>${ROLES[v.role].d}</p>${revealNotes(v)}</div><p class="hint">${ready}/${P.length} người đã sẵn sàng</p>`,
+      (P[me].ready ? '<span class="chip">Đã sẵn sàng</span>' : B('ready', 'Tôi đã nhớ vai', { cls: 'btn big' })) + force('Bắt đầu đêm luôn'));
   } else if (v.phase === 'night') {
-    if (!v.alive) body = scene(t`Đêm thứ ${v.night}`, t('Bạn đã chết. Hãy im lặng theo dõi ván chơi.'), roster, force(t('Bỏ qua bước đang chờ')));
-    else if (!v.step) body = `<div class="scene wait"><div class="moon" aria-hidden="true"></div><h2>${t`Đêm thứ ${v.night}`}</h2><p class="say">${t`Trời tối rồi. Úp điện thoại xuống, nhắm mắt chờ. Máy sẽ rung khi tới lượt bạn.`}</p><div class="acts">${force(t('Bỏ qua bước đang chờ'))}</div></div>`;
+    if (!v.alive) body = scene(`Đêm thứ ${v.night}`, 'Bạn đã chết. Hãy im lặng theo dõi ván chơi.', roster, force('Bỏ qua bước đang chờ'));
+    else if (!v.step) body = `<div class="scene wait"><div class="moon" aria-hidden="true"></div><h2>Đêm thứ ${v.night}</h2><p class="say">Trời tối rồi. Úp điện thoại xuống, nhắm mắt chờ. Máy sẽ rung khi tới lượt bạn.</p><div class="acts">${force('Bỏ qua bước đang chờ')}</div></div>`;
     else body = nightScene(v, S.ui);
   } else if (v.phase === 'day') {
-    body = scene(t`Ngày thứ ${v.night}`, esc(v.news), `<div class="timer" id="tm"></div>${host ? `<div class="acts" style="margin-top:4px">${B('time', t('−30 giây'), { cls: 'ghost', data: 'data-d="-1"' })}${B('time', t('+30 giây'), { cls: 'ghost', data: 'data-d="1"' })}</div>` : ''}<p class="hint">${t`Hết giờ sẽ tự chuyển sang bỏ phiếu.`}</p>${dayAskPanel(v, S.ui)}${roster}${log}`, force(t('Bỏ phiếu ngay')));
+    body = scene(`Ngày thứ ${v.night}`, esc(v.news), `<div class="timer" id="tm"></div>${host ? `<div class="acts" style="margin-top:4px">${B('time', '−30 giây', { cls: 'ghost', data: 'data-d="-1"' })}${B('time', '+30 giây', { cls: 'ghost', data: 'data-d="1"' })}</div>` : ''}<p class="hint">Hết giờ sẽ tự chuyển sang bỏ phiếu.</p>${dayAskPanel(v, S.ui)}${roster}${log}`, force('Bỏ phiếu ngay'));
   } else if (v.phase === 'vote') {
     const mine = v.myVote;
     body = v.canVote && mine === undefined
-      ? scene(t('Bỏ phiếu'), t('Chọn người bạn nghi là sói. Ai nhiều phiếu nhất sẽ bị treo cổ; hoà thì không ai.'), picks((p, i) => i !== me), B('vote', t('Bỏ phiếu'), { dis: sel == null }) + B('vote', t('Bỏ qua'), { cls: 'ghost', data: 'data-skip="1"' }))
-      : scene(t('Bỏ phiếu'), !v.alive ? t('Người chết không bỏ phiếu.') : !v.canVote ? t('Hôm nay bạn không được bỏ phiếu.') : mine === -1 ? t`Bạn đã bỏ phiếu trắng. Chờ mọi người…` : t`Bạn đã bỏ phiếu cho ${nm(mine)}. Chờ mọi người…`, `<p class="hint">${t`${v.voted}/${v.voters} người đã bỏ phiếu`}</p>`, force(t('Chốt phiếu')));
+      ? scene('Bỏ phiếu', 'Chọn người bạn nghi là sói. Ai nhiều phiếu nhất sẽ bị treo cổ; hoà thì không ai.', picks((p, i) => i !== me), B('vote', 'Bỏ phiếu', { dis: sel == null }) + B('vote', 'Bỏ qua', { cls: 'ghost', data: 'data-skip="1"' }))
+      : scene('Bỏ phiếu', !v.alive ? 'Người chết không bỏ phiếu.' : !v.canVote ? 'Hôm nay bạn không được bỏ phiếu.' : `Bạn đã bỏ phiếu ${mine === -1 ? 'trắng' : 'cho ' + nm(mine)}. Chờ mọi người…`, `<p class="hint">${v.voted}/${v.voters} người đã bỏ phiếu</p>`, force('Chốt phiếu'));
   } else if (v.phase === 'hunter') {
     body = v.myTurn
-      ? scene(t('Thợ săn'), t('Bạn đã chết. Chọn một người để bắn theo.'), picks((p, i) => i !== me), B('shoot', t('Bắn'), { dis: sel == null }) + B('shoot', t('Không bắn'), { cls: 'ghost', data: 'data-skip="1"' }))
-      : scene(t('Thợ săn'), t`${nm(v.hunter)} là Thợ săn và đang ngắm bắn…`, '', force(t('Bỏ qua')));
+      ? scene('Thợ săn', 'Bạn đã chết. Chọn một người để bắn theo.', picks((p, i) => i !== me), B('shoot', 'Bắn', { dis: sel == null }) + B('shoot', 'Không bắn', { cls: 'ghost', data: 'data-skip="1"' }))
+      : scene('Thợ săn', `${nm(v.hunter)} là Thợ săn và đang ngắm bắn…`, '', force('Bỏ qua'));
   } else if (v.phase === 'verdict') {
-    const vl = (v.lastVotes || []).map(([a, b, w]) => `<li>${esc(P[a].name)}${w > 1 ? ` (×${w})` : ''} → ${b === -1 ? t('bỏ trắng') : esc(P[b].name)}</li>`).join('');
-    body = scene(t('Kết quả'), esc(v.news), (vl ? `<ul class="vlist">${vl}</ul>` : '') + log, host ? B('force', t('Đi ngủ'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng cho cả làng đi ngủ…`}</p>`);
+    const vl = (v.lastVotes || []).map(([a, b, w]) => `<li>${esc(P[a].name)}${w > 1 ? ` (×${w})` : ''} → ${b === -1 ? 'bỏ trắng' : esc(P[b].name)}</li>`).join('');
+    body = scene('Kết quả', esc(v.news), (vl ? `<ul class="vlist">${vl}</ul>` : '') + log, host ? B('force', 'Đi ngủ', { cls: 'btn big' }) : '<p class="hint">Chờ chủ phòng cho cả làng đi ngủ…</p>');
   } else if (v.phase === 'end') {
-    body = scene(...endTitle(v), roster + log, host ? B('lobby', t('Về phòng chờ, chơi ván mới'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`);
+    body = scene(...endTitle(v), roster + log, host ? B('lobby', 'Về phòng chờ, chơi ván mới', { cls: 'btn big' }) : '<p class="hint">Chờ chủ phòng mở ván mới…</p>');
   }
-  const myRole = v.role ? `<span class="me-role">${icon(v.role)}${ROLES[v.role].n}${v.alive ? '' : ` · ${t`đã chết`}`}</span>` : '';
-  return shell('ws', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>${t`Còn ${P.filter((p) => p.alive).length}/${P.length} người`}</span>${netBadge()}</div>${body}${v.phase === 'reveal' ? '' : notesHTML(v)}`);
+  const myRole = v.role ? `<span class="me-role">${icon(v.role)}${ROLES[v.role].n}${v.alive ? '' : ' · đã chết'}</span>` : '';
+  return shell('ws', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>Còn ${P.filter((p) => p.alive).length}/${P.length} người</span>${netBadge()}</div>${body}${v.phase === 'reveal' ? '' : notesHTML(v)}`);
 }
 
 /* ---------- Xếp Màu ---------- */

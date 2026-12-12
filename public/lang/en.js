@@ -2,7 +2,6 @@
 import shell from './en-shell.js';
 import xepMau from './en-xep-mau.js';
 import mienTay from './en-mien-tay.js';
-import maSoi from './en-ma-soi.js';
 
-export const PARTS = { shell, xepMau, mienTay, maSoi };
+export const PARTS = { shell, xepMau, mienTay };
 export default Object.assign({}, ...Object.values(PARTS));

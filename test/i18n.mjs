@@ -21,9 +21,15 @@ const LATER = ['public/fx-cards.js', 'public/ws-roles.js', 'public/ws-ui.js', 'p
 const js = (dir) => readdirSync(new URL(dir, ROOT)).filter((f) => f.endsWith('.js')).map((f) => dir + f);
 const files = [...js('src/'), ...js('src/games/'), ...js('public/')].filter((f) => !LATER.includes(f));
 const used = new Set(), words = (k) => /\p{L}/u.test(k.replace(/\{\d+\}/g, ''));
+// app.js also holds the Ma Sói screens, between these two headings.
+const source = (f) => {
+  const src = readFileSync(new URL(f, ROOT), 'utf8');
+  return f === 'public/app.js' ? src.replace(/\/\* -+ Ma Sói -+ \*\/[^]*?(?=\/\* -+ Xếp Màu -+ \*\/)/, (x) => x.replace(/[^\n]/g, ' ')) : src;
+};
 for (const f of files) {
-  const { keys, bare } = scan(readFileSync(new URL(f, ROOT), 'utf8'));
-  for (const b of bare) if (vietnamese(b.text) && !(f === 'public/lang-switch.js' && b.text === 'Tiếng Việt')) fail(`${f}:${b.line} is not wrapped for translation: ${b.text.slice(0, 90)}`);
+  const { keys, bare } = scan(source(f));
+  const gameLine = (b) => f === 'public/app.js' && b.text in EN && source(f).split('\n')[b.line - 1].includes("sub: '"); // GAMES goes through loc() as a whole
+  for (const b of bare) if (vietnamese(b.text) && !gameLine(b) && !(f === 'public/lang-switch.js' && b.text === 'Tiếng Việt')) fail(`${f}:${b.line} is not wrapped for translation: ${b.text.slice(0, 90)}`);
   for (const k of keys) {
     if (!words(k.key) || (!VI.test(k.key) && !(k.key in EN))) continue; // codes such as m(x === 'law' ? …)
     used.add(k.key);
@@ -32,7 +38,7 @@ for (const f of files) {
 }
 // Data tables register their strings when loaded (the ones that need no browser).
 for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'src/games/mien-tay.js', 'src/games/colors.js']) await import(new URL(f, ROOT));
-const inCode = files.map((f) => readFileSync(new URL(f, ROOT), 'utf8')).join('\n');
+const inCode = files.map(source).join('\n');
 for (const k of tableKeys) if (!(k in EN)) fail(`a table string has no English text: ${JSON.stringify(k)}`);
 const holes = (s) => [...new Set([...s.matchAll(/\{(\d+)/g)].map((x) => x[1]))].sort().join();
 const seen = new Set();
