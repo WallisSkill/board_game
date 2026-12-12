@@ -26,22 +26,9 @@
 .rk-elo{display:inline-flex;align-items:center;gap:8px;font:800 26px/1 "Baloo 2",sans-serif}
 .rk-d{font:800 20px/1 "Baloo 2",sans-serif;color:var(--mut)}.rk-d.up{color:#7be08f}.rk-d.down{color:#ff9a85}
 
-/* A game's own page: friends on the left, ranked on the right */
-.setup.two{max-width:1000px}
-.rk-two{display:grid;gap:18px;margin-top:22px;text-align:left}
-.setup.two .rk-two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-.setup.two .panel{height:100%}
 .panel>p{margin:0 0 14px}
-.rk-offer{border-color:rgba(242,183,5,.45);background:linear-gradient(180deg,rgba(242,183,5,.12),rgba(255,255,255,.05) 60%)}
-.rk-offer .acts,.rk-offer .rk-me{justify-content:flex-start}
-.rk-modes{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
-.rk-modes li{padding:12px 14px;border-radius:16px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
-.rk-modes h4{margin:0;font:800 20px/1.1 "Baloo 2",sans-serif;color:var(--y)}.rk-modes p{margin:4px 0}.rk-modes .acts{margin-top:10px}
-.rk-me{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}.rk-me span:last-child{color:var(--mut)}
 .rk-bans{font-size:14px;color:var(--mut)}.rk-bans b{color:var(--ink)}
 .rk-link{display:inline-flex;align-items:center;text-decoration:none}
-@media (max-width:760px){.setup.two .rk-two{grid-template-columns:minmax(0,1fr)}}
-
 .panel.solo{max-width:760px;margin:0 auto}
 
 /* Ranked, profile and owner's pages */
@@ -123,10 +110,3 @@
 .rk-ban.on>span{filter:grayscale(1) brightness(.6)}.rk-ban.on>small{color:#ff9a85;font-weight:700}
 .rk-round{display:block;width:84px;height:84px;border-radius:50%;overflow:hidden;background:rgba(0,0,0,.3)}
 .rk-round>*{width:100%;height:100%;object-fit:cover;display:block}
-
-/* Front page: a room with its delete button */
-.home .resume .rr{display:flex;align-items:center;border-radius:999px;background:rgba(0,0,0,.3);padding-right:6px;color:inherit}
-.home .resume .rr a{background:none}
-.home .resume .rr button{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--mut);display:grid;place-items:center}
-.home .resume .rr button:hover{background:rgba(255,107,87,.22);color:#ffb4a2}
-.home .resume .rr svg{width:20px;height:20px}

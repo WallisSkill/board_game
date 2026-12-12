@@ -1,5 +1,5 @@
 import { ROLES, SPECIAL, icon, CN, cardHTML } from './art.js';
-import { homeView as homePage } from './home.js';
+import { coverView, gamesView, showGame, joinBox, brand, BRAND } from './home.js';
 import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf } from './cm-cards.js';
 import { wsFx } from './fx-werewolf.js';
 import { cardFx, cardFxReset } from './fx-cards.js';
@@ -23,6 +23,8 @@ const $app = document.getElementById('app');
 const $where = document.getElementById('where');
 const $guide = document.getElementById('guide');
 const $langs = document.getElementById('langs');
+const $logo = document.querySelector('.logo');
+const $join = document.getElementById('joinbar');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('bc-' + k)); return v ?? d; } catch { return d; } },
@@ -38,7 +40,7 @@ const GAMES = {
 };
 for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['n', 'sub']); // the other games' meta comes ready from their own files
 
-const S = { route: 'home', game: null, code: null, name: store.get('name', ''), ws: null, net: 'off', retry: 0, room: null, raw: null, view: null, me: null, skew: 0, gone: null, ui: {}, create: null };
+const S = { route: 'cover', game: null, pick: null, code: null, name: store.get('name', ''), ws: null, net: 'off', retry: 0, room: null, raw: null, view: null, me: null, skew: 0, gone: null, ui: {}, create: null };
 
 /* ---------- Connection ---------- */
 // Who you are in a room. Made before the first connection, so joining twice can never make two players.
@@ -102,6 +104,7 @@ function takeState(m) {
   const known = [m.room.code, m.me === m.room.host, !!m.room.rank, !!m.room.rank?.over].join();
   if (S.known !== known) {
     S.known = known;
+    pickGame(m.room.game);
     if (!m.room.solo) keepRoom(m.room.code, m.room.rank?.over ? null : m.room.game, { host: m.me === m.room.host, rank: !!m.room.rank });
   }
   const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
@@ -164,7 +167,13 @@ const waitHost = () => (S.room.rank ? rank.endBox() : `<p class="hint">${t`Chờ
 const scene = (t, say, body = '', acts = '') => `<div class="scene"><h2>${t}</h2>${say ? `<p class="say">${say}</p>` : ''}${body}<div class="acts">${acts}</div></div>`;
 const shell = (cls, inner) => `<section class="band ${cls}">${cls === 'ws' ? '<div class="deco" aria-hidden="true"></div>' : ''}<div class="wrap">${inner}</div></section>`;
 
-/* ---------- Home and landing ---------- */
+/* ---------- The cover and the games page ---------- */
+// '#' is the cover, '#tro-choi' the games page with the game from last time, '#<game>' the same page with that game.
+const atFront = () => S.route === 'home' || S.route === 'cover';
+function pickGame(k) {
+  S.pick = k;
+  store.set('pick', k);
+}
 // Rooms this device was in lately, newest first, so a game can be picked up again from the front page.
 const lastRooms = () => store.get('rooms', []).filter((r) => GAMES[r.game] && Date.now() - r.at < 12 * 3600e3);
 function keepRoom(code, game, more) {
@@ -183,11 +192,11 @@ async function checkRooms() {
       else { keepRoom(r.code, null); setToken(r.code, null); gone = true; }
     } catch {} // offline: keep it, it may well be there
   }));
-  if (S.route !== 'home') return;
+  if (!atFront()) return;
   if (gone) keepPlace(render);
   if (next < Infinity) roomsTimer = setTimeout(checkRooms, Math.max(2000, next - Date.now() + 2000));
 }
-document.addEventListener('visibilitychange', () => !document.hidden && S.route === 'home' && checkRooms());
+document.addEventListener('visibilitychange', () => !document.hidden && atFront() && checkRooms());
 // Leave a room without being in it; the server closes it if it is ours.
 const quitRoom = (code) => fetch('/api/room/' + code, { method: 'POST', body: JSON.stringify({ token: tokenFor(code) }) });
 function dropRoom(code) {
@@ -203,28 +212,15 @@ function dropRoom(code) {
     keepRoom(code, null);
     setToken(code, null);
     toast('Đã xóa phòng.');
-    if (S.route === 'home') keepPlace(render);
+    if (atFront()) keepPlace(render);
     if (r.rank) setTimeout(rank.load, 1500);
   });
 }
-const homeView = () => homePage({ names: Object.fromEntries(Object.entries(GAMES).map(([k, g]) => [k, g.n])), esc, rooms: lastRooms() });
-function landingView(k) {
-  const g = GAMES[k], guest = rank.needLogin(), solo = hasBots(k);
-  const ranked = rank.offer(k), alone = `<a class="${guest ? 'btn' : 'ghost'} big rk-link" href="#may-${k}">${t`Chơi với máy`}</a>`;
-  // Without an account there are only the bots.
-  if (guest) return shell(g.cls, `<div class="setup two"><h1>${g.n}</h1><p class="lead" style="margin:10px auto 0">${g.sub}</p>
-   <div class="rk-two"><div class="panel"><h3>${t`Chơi thường`}</h3>${solo ? `<p>${t`Vào bàn ngay với máy, không cần đăng nhập.`}</p><div class="acts" style="justify-content:flex-start">${alone}${B('guide', t('Hướng dẫn chơi'), { cls: 'ghost', data: `data-g="${k}"` })}</div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0">` : ''}
-    <p>${solo ? t`Muốn lập phòng hoặc vào phòng bạn bè thì đăng nhập trước.` : t`Ma Sói không có máy chơi cùng. Đăng nhập để lập phòng hoặc vào phòng bạn bè.`}</p>
-    <div class="acts" style="justify-content:flex-start">${B('rk-login', t`Đăng nhập`, { cls: solo ? 'ghost' : 'btn big' })}${solo ? '' : B('guide', t('Hướng dẫn chơi'), { cls: 'ghost', data: `data-g="${k}"` })}</div>
-   </div>${ranked}</div></div>`);
-  return shell(g.cls, `<div class="setup${ranked ? ' two' : ''}"><h1>${g.n}</h1><p class="lead" style="margin:10px auto 0">${g.sub}</p>
-   <div class="rk-two"><div class="panel">${ranked ? `<h3>${t`Chơi thường`}</h3><p>${t`Lập phòng riêng, mời bạn bè, tự chọn luật. Không tính Elo.`}</p>` : ''}
-    ${rank.myName() ? '' : `<label class="field">${t`Tên của bạn`}<input id="name" maxlength="20" autocomplete="nickname" value="${esc(S.name)}" placeholder="${t`Ví dụ: Minh`}"></label>`}
-    <div class="acts" style="justify-content:flex-start">${B('create', t('Tạo phòng mới'), { cls: 'btn big' })}${solo ? alone : ''}${B('guide', t('Hướng dẫn chơi'), { cls: 'ghost', data: `data-g="${k}"` })}</div>
-    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
-    <label class="field">${t`Hoặc nhập mã phòng bạn bè gửi`}<input id="code" class="code" maxlength="6" autocomplete="off" placeholder="ABCD"></label>
-    <div class="acts" style="justify-content:flex-start">${B('join', t('Vào phòng'), { cls: 'ghost' })}</div>
-   </div>${ranked}</div></div>`);
+let coverAt = 0; // when the cover came up
+function frontView() {
+  const games = Object.entries(GAMES).map(([k, g]) => ({ k, name: g.n, sub: g.sub, bot: hasBots(k), ladder: rank.firstLadder(k) }));
+  const x = { games, rooms: lastRooms(), esc };
+  return S.route === 'cover' ? coverView({ ...x, age: Date.now() - coverAt }) : gamesView({ ...x, pick: S.pick, guest: rank.needLogin() });
 }
 function needNameView() {
   return shell('ws', `<div class="setup"><h1>${t`Vào phòng ${esc(S.code)}`}</h1><div class="panel" style="margin-top:20px;text-align:left">
@@ -354,12 +350,11 @@ function cmView() {
 function render() {
   const ae = document.activeElement, fid = ae?.id;
   let html;
-  if (S.route === 'home') html = homeView();
-  else if (S.route === 'landing') html = landingView(S.game);
+  if (atFront()) html = frontView();
   else if (S.route === 'rank') html = rank.rankView(S.ladder);
   else if (S.route === 'profile') html = rank.profileView();
   else if (S.route === 'admin') html = rank.adminView();
-  else if (S.gone) html = shell('ws', scene(S.goneRank ? t('Bạn đã rời trận') : t('Không vào được phòng'), esc(tr(S.gone)), '', (S.goneRank ? B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${S.goneRank}"` }) : S.goneLogin ? B('sign-join', t`Đăng nhập và vào phòng`, { cls: 'btn big' }) : '') + `<a class="${S.goneRank || S.goneLogin ? 'ghost rk-link' : 'btn'}" href="#" style="text-decoration:none">${t`Về trang chủ`}</a>`));
+  else if (S.gone) html = shell('ws', scene(S.goneRank ? t('Bạn đã rời trận') : t('Không vào được phòng'), esc(tr(S.gone)), '', (S.goneRank ? B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${S.goneRank}"` }) : S.goneLogin ? B('sign-join', t`Đăng nhập và vào phòng`, { cls: 'btn big' }) : '') + `<a class="${S.goneRank || S.goneLogin ? 'ghost rk-link' : 'btn'}" href="#tro-choi" style="text-decoration:none">${t`Về trang chủ`}</a>`));
   else if (!S.name && !solo) html = needNameView();
   else if (!S.room) html = shell(solo ? GAMES[S.soloGame].cls : 'ws', `<p class="wait">${solo ? t`Đang chia bài…` : t`Đang vào phòng ${esc(S.code)}…`}</p>`);
   else if (!S.view) html = S.room.rank ? rank.waitView(GAMES[S.room.game].cls) : lobbyView();
@@ -372,6 +367,9 @@ function render() {
   else more.scrollTop = at;
   rank.header();
   rank.seen();
+  document.body.dataset.route = S.route;
+  $join.hidden = !atFront();
+  $logo.href = S.route === 'home' ? '#' : '#tro-choi';
   document.body.dataset.phase = (S.route === 'room' && S.view?.phase) || '';
   $where.textContent = S.room && S.route === 'room' ? '· ' + GAMES[S.room.game].n : S.game ? '· ' + GAMES[S.game].n : '';
   const gid = S.route === 'room' ? S.room?.game : S.game; // the guide button follows whatever game is on screen
@@ -388,9 +386,12 @@ function render() {
 let guideMod = null; // guide.js, once it has been opened
 function applyLang() {
   document.documentElement.lang = getLang();
-  document.title = t`Bàn chơi`;
-  document.querySelector('meta[name="description"]').content = t`Board game online cùng bạn bè: Ma Sói, UNO, BANG!, Mèo Nổ, Dungeon Mayhem, Coup. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
-  document.querySelector('.logo').textContent = t`Bàn chơi`;
+  document.title = BRAND;
+  document.querySelector('meta[name="description"]').content = t`WiS BoardGame, board game online cùng bạn bè: Ma Sói, UNO, BANG!, Mèo Nổ, Dungeon Mayhem, Coup. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
+  $logo.innerHTML = brand;
+  const typed = document.getElementById('code')?.value || '';
+  $join.innerHTML = joinBox();
+  document.getElementById('code').value = typed;
   $guide.textContent = t`Hướng dẫn chơi`;
   $langs.innerHTML = langSwitch();
   chat.redraw();
@@ -455,14 +456,19 @@ function route() {
   } else {
     closeSolo();
     dropSocket();
+    if (GAMES[h]) pickGame(h);
+    else if (!GAMES[S.pick]) S.pick = GAMES[store.get('pick')] ? store.get('pick') : Object.keys(GAMES)[0];
     const r = h.startsWith('rank-') && rank.isLadder(h.slice(5)) ? h.slice(5) : null;
-    Object.assign(S, { route: r ? 'rank' : h === 'ho-so' ? 'profile' : h === 'quan-tri' ? 'admin' : GAMES[h] ? 'landing' : 'home', ladder: r, game: r ? rank.gameOf(r) : GAMES[h] ? h : null, room: null, view: null, code: null });
-    document.title = t`Bàn chơi`;
-    if (S.route === 'home') checkRooms();
+    Object.assign(S, { route: r ? 'rank' : h === 'ho-so' ? 'profile' : h === 'quan-tri' ? 'admin' : h === 'tro-choi' || GAMES[h] ? 'home' : 'cover', ladder: r, game: r ? rank.gameOf(r) : null, room: null, view: null, code: null });
+    document.title = BRAND;
+    S.create = null;
+    if (S.route === 'cover') coverAt = Date.now();
+    if (atFront()) checkRooms();
   }
   rank.closeDialog();
   scrollTo(0, 0);
   render();
+  if (S.route === 'home') showGame(S.pick); // brings its small picture into sight
 }
 function tickTimer() {
   const el = document.getElementById('tm');
@@ -497,18 +503,26 @@ function onClick(e) {
       document.body.classList.toggle('more-open');
       return b.dataset.v && document.querySelector('.more ' + b.dataset.v)?.scrollIntoView();
     case 'create': {
-      if (!saveName()) return;
-      const game = S.game, go = () => { S.create = game; location.hash = 'phong-' + newCode(); };
+      const game = b.dataset.g, go = () => { S.create = game; location.hash = 'phong-' + newCode(); };
       return rank.needLogin() ? rank.login(go) : go();
+    }
+    case 'pick': {
+      // Another game on the same page: no new step in the history for each one looked at.
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return; // into a tab of its own
+      const k = b.dataset.g;
+      e.preventDefault();
+      pickGame(k);
+      history.replaceState(null, '', '#' + k);
+      return showGame(k);
     }
     case 'sign-join': return rank.login(() => { const code = S.code; S.code = null; if (location.hash.slice(7).toUpperCase() === code) route(); });
     case 'join': {
       const c = document.getElementById('code').value.trim().toUpperCase();
       if (!/^[A-Z0-9]{4,8}$/.test(c)) return toast('Mã phòng gồm 4 ký tự.');
-      if (S.route === 'home' || saveName()) location.hash = 'phong-' + c; // from the front page the room asks for the name
+      location.hash = 'phong-' + c; // the room asks for the name
       return;
     }
-    case 'enter': if (saveName()) { connect(S.code); render(); } return;
+    case 'enter': if (saveName()) { connect(S.code, S.create); S.create = null; render(); } return;
     case 'copy': {
       const url = location.href.split('#')[0] + '#phong-' + R.code;
       navigator.clipboard?.writeText(url).then(() => toast('Đã chép link mời.'), () => toast(url));
@@ -525,7 +539,7 @@ function onClick(e) {
     case 'chat-quick': return send({ t: 'chat', text: b.dataset.x });
     case 'guide': import('./guide.js').then((g) => (guideMod = g).openGuide(b.dataset.g)); return;
     case 'drop-room': return dropRoom(b.dataset.code);
-    case 'leave': keepRoom(R.code, null); send({ t: 'leave' }); location.hash = ''; return;
+    case 'leave': keepRoom(R.code, null); send({ t: 'leave' }); location.hash = 'tro-choi'; return;
     case 'kick': return send({ t: 'kick', id: b.dataset.id });
     case 'start': return send({ t: 'start' });
     case 'lobby': return send({ t: 'lobby' });
@@ -571,7 +585,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   const id = e.target.id;
   if (id === 'code') document.querySelector('[data-a="join"]')?.click();
-  else if (id === 'name') document.querySelector('[data-a="create"],[data-a="enter"]')?.click();
+  else if (id === 'name') document.querySelector('[data-a="enter"]')?.click();
 });
 chat.init({ esc, send });
 for (const G of [MT, MM, DM, CO]) G.init({ S, esc, B, act, toast, render, isHost, waitHost, netBadge, tableName });
@@ -587,7 +601,7 @@ rank.init({
   async leave() {
     const code = S.code;
     try { await quitRoom(code); } catch { return toast('Đang mất kết nối, thử lại sau giây lát.'); }
-    if (S.code === code && !S.gone && S.ws?.readyState !== 1) location.hash = ''; // otherwise the server says goodbye itself
+    if (S.code === code && !S.gone && S.ws?.readyState !== 1) location.hash = 'tro-choi'; // otherwise the server says goodbye itself
   },
 });
 addEventListener('hashchange', route);

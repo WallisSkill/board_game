@@ -1,4 +1,4 @@
-# Bàn chơi
+# WiS BoardGame
 
 Board game online cho cả nhóm: mỗi người mở trên điện thoại của mình, nhập mã phòng là vào chơi. Server chạy trên Cloudflare Workers, mỗi phòng là một Durable Object giữ trạng thái ván và nói chuyện với người chơi qua WebSocket.
 
@@ -17,6 +17,11 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
   - Luật ở `public/games/meo-min.js`, bảng lá bài ở `public/meo-min-cards.js` (dùng chung với trình duyệt và hướng dẫn), hình SVG ở `public/meo-min-art.js`, hiệu ứng ở `public/meo-min-fx.js`. Tranh vẽ thêm vào `public/art/meo-min/manifest.js` thì tự thay cho SVG.
 
 - **Coup**: mỗi người hai lá úp, nhận mình là ai cũng được miễn đừng bị Challenge; 2–10 người, máy ngồi ghế trống. Hai tùy chọn trong phòng chờ: Reformation (hai phe, Conversion, Embezzle) và Inquisitor thay Ambassador. Luật ở `public/games/coup.js`, bảng nhân vật và hành động ở `public/coup-cards.js`, hình ở `public/coup-art.js` (tranh vẽ trong `public/art/coup/manifest.js` tự thay cho SVG). Nút bấm không bao giờ phụ thuộc vào bài đang cầm, và máy chỉ dùng những gì nó được thấy. Kiểm thử: `node test/coup-rules.mjs` và `node test/coup.sim.mjs`.
+
+## Trang bìa và trang chọn trò
+
+- `#` là trang bìa WiS BoardGame, `#tro-choi` là trang chọn trò (mở ra trò xem lần trước), `#<mã game>` là trang chọn trò với đúng trò đó. Link phòng `#phong-XXXX` vào thẳng phòng, không qua trang bìa.
+- Cả hai trang ở `public/home.js` và `public/home.css`. Thêm game mới thì thêm một mục vào bảng `SHOW` trong `home.js` (số người, hình bìa, màu nền, câu giới thiệu) và chữ tiếng Anh trong `public/lang/en-home.js`; không có chỗ nào đếm số game.
 
 ## Phòng chơi
 

@@ -134,8 +134,6 @@ export default {
   // The front page
   'Nói mình là ai cũng được, miễn đừng bị bắt bài': 'Be anyone you like, as long as nobody calls it',
   'Mỗi người hai lá úp. Nhận là Duke để thu thuế, là Assassin để trừ khử đối thủ, có lá đó thật hay không thì tùy bạn. Ai nghi thì Challenge, bên sai mất một lá.': 'Two cards each, face down. Claim the Duke to collect taxes or the Assassin to remove a rival, whether you hold the card or not. Anyone in doubt may Challenge, and whoever is wrong loses a card.',
-  'nhân vật, kể cả Inquisitor': 'characters, the Inquisitor included',
-  'lá úp mỗi người': 'hidden cards each',
   // Ranked play
   'Trò này không có gì để cấm: thiếu một nhân vật là không chơi được.': 'Nothing can be banned here: the game needs every one of its characters.',
   'Người đi trước chỉ có 1 xu, người đi sau có 2 xu.': 'Whoever goes first starts with 1 coin, the other with 2.',
