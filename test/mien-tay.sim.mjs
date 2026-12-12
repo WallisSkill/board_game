@@ -28,7 +28,8 @@ function invariants(g) {
   assert(all.length === g.total, `card count ${all.length} != ${g.total}`, g);
   assert(new Set(all.map((c) => c.id)).size === all.length, 'duplicate card id', g);
   if (g.o.gold) {
-    const items = [...g.shop, ...g.shopDeck, ...g.shopUsed, ...g.ps.flatMap((p) => p.items)];
+    const items = [...g.shop, ...g.shopDeck, ...g.shopUsed, ...(g.gear ? [g.gear] : []), ...g.ps.flatMap((p) => p.items)];
+    assert(g.ps.every((p) => new Set(p.items.map((x) => x.k)).size === p.items.length), 'two pieces of one kind', g);
     assert(items.length === g.items, `item count ${items.length} != ${g.items}`, g);
     assert(g.ps.every((p) => p.gold >= 0), 'negative gold', g);
   }
@@ -90,6 +91,11 @@ function humanAction(g, v) {
     if (v.ask.kind === 'store') return { k: 'resp', use: 'pick', id: rnd(v.store).id };
     if (v.ask.kind === 'kit') return { k: 'resp', use: 'pick', id: rnd(v.ask.cards).id };
     if (v.ask.kind === 'copy') return { k: 'resp', use: 'pick', id: rnd(v.ask.list) };
+    if (v.ask.kind === 'dutch') return { k: 'resp', use: 'pick', id: rnd(v.ask.cards)?.id };
+    if (v.ask.kind === 'pat') return { k: 'resp', use: rnd(['deck', 'card']), id: rnd(v.ask.table).c.id };
+    if (v.ask.kind === 'brawl') return { k: 'resp', use: rnd(v.ask.opts), id: rnd(v.ps[v.ask.t].eq)?.id };
+    if (v.ask.kind === 'gear') return { k: 'resp', use: rnd(['use', 'use', 'drop']), ...rnd(v.ask.moves) };
+    if (v.ask.greens?.length && v.ask.opts.includes('dodge') && Math.random() < 0.5) return { k: 'resp', use: 'dodge', id: rnd(v.ask.greens).id };
     if (v.ask.kind === 'jesse') return { k: 'resp', use: rnd(['deck', 'hand']), id: rnd(v.ask.list) };
     if (v.ask.ids && Math.random() < 0.5) return { k: 'resp', use: v.ask.use, id: rnd(v.ask.ids) };
     const o = [...v.ask.opts, ...(Math.random() < 0.2 ? ['take'] : [])];
@@ -102,15 +108,17 @@ function humanAction(g, v) {
   }
   const playable = v.hand.map((c, i) => ({ c, t: v.tg[i] })).filter((o) => o.t);
   const r = Math.random();
-  if (v.o.gold && r < 0.08 && v.shop.length) return { k: 'buy', i: Math.floor(Math.random() * v.shop.length) };
-  if (v.o.gold && r < 0.11 && v.hand.length && !v.used.sell) return { k: 'sell', id: rnd(v.hand).id };
-  if (r < 0.16 && v.skill) return { k: 'skill', ids: v.hand.slice(0, 2).map((c) => c.id) };
+  if (v.o.gold && r < 0.2 && v.shop.length) { const i = Math.floor(Math.random() * v.shop.length); return { k: 'buy', i, ...rnd(v.shop[i].moves) }; }
+  if (r < 0.23 && v.beerGold) return { k: 'gold', id: v.hand.find((c) => c.k === 'beer').id };
+  if (r < 0.26 && v.strips.length) { const s = rnd(v.strips); return { k: 'strip', t: s.t, item: s.k }; }
+  if (r < 0.5 && Object.keys(v.uses).length) { const id = +rnd(Object.keys(v.uses)), t = rnd(v.uses[id]); return { k: 'use', id, t, pick: t == null ? undefined : v.ps[t].n ? 'hand' : v.ps[t].eq[0]?.id }; }
+  if (r < 0.6 && v.skills.length) { const s = rnd(v.skills), from = s.ids || v.hand.map((c) => c.id); return { k: 'skill', s: s.k, ids: from.slice(0, s.cards || 0), t: rnd(s.t || []) }; }
   if (playable.length && Math.random() < 0.85) {
     const o = rnd(playable);
     const a = { k: 'play', id: o.c.id, plus: rnd(v.hand).id };
     if (o.t.length) {
       a.t = rnd(o.t);
-      if (o.c.k === 'steal' || o.c.k === 'sabot') {
+      if (['steal', 'sabot', 'rag'].includes(o.c.k)) {
         const T = v.ps[a.t];
         const picks = [...(T.n ? ['hand'] : []), ...T.eq.map((c) => c.id)];
         a.pick = rnd(picks);

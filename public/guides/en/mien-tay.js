@@ -60,7 +60,7 @@ ${ul([
   '<b>Scope</b> in front of you: everyone is 1 closer to you.',
   'A distance is never less than 1.',
   'Your <b>range</b> is 1 without a gun; guns have a range of 1 to 5. You can only play a Bang! on a player whose distance is no greater than your range.',
-  'Knife and Panic! only work at distance 1. Duel, Cat Balou, Jail, Beast Trap and Barter reach anyone.',
+  'Panic!, Punch, Knife and Derringer only work at distance 1. Duel, Cat Balou and Jail reach anyone.',
 ])}
 <p>Each seat on the table shows how far it is from you ("2 away"). When you pick a card that needs a target, the seats you can aim at glow orange.</p>`,
     },
@@ -68,12 +68,12 @@ ${ul([
       id: 'mot-luot',
       h: 'A turn',
       html: `<ol>
-<li><b>Start of the turn</b>, in this order: a new event (only with High Noon, on the Sheriff's turn from round 2); 1 health lost if High Noon is on; the Dynamite; the Beast Trap; Jail; Vera Custer chooses a skill. See Draw!</li>
-<li><b>Draw 2 cards</b> (events and skills can change how many, or where from). With Gold Rush you also earn 1 gold.</li>
-<li><b>Play cards</b>, as many as you like, in any order. There is one limit: <b>only 1 Bang! per turn</b> (the Volcanic, the Shootout event, Willy the Kid and the Spurs loosen it). Missed! and Escape are only for when you are attacked.</li>
+<li><b>Start of the turn</b>, in this order: a new event (only with High Noon, on the Sheriff's turn from round 2); 1 health lost if High Noon is on; the Dynamite; Jail; Vera Custer chooses a skill. See Draw!</li>
+<li><b>Draw 2 cards</b> (events and skills can change how many, or where from).</li>
+<li><b>Play cards</b>, as many as you like, in any order. There is one limit: <b>only 1 Bang! per turn</b> (the Volcanic, the Shootout event and Willy the Kid loosen it; other cards that shoot do not count). Missed! is only for when you are attacked.</li>
 <li><b>End of the turn</b>: press "End turn". If you hold more cards than your current health, you must discard down to it.</li>
 </ol>
-<p><b>Gear</b> (green or brown edge) stays in front of you until someone takes it or breaks it. Nobody can have two of the same. You can only have one gun: putting down a new one discards the old one. Jail and Beast Traps go in front of someone else; the Dynamite goes in front of you.</p>
+<p><b>Gear</b> (green or brown edge) stays in front of you until someone takes it or breaks it. Nobody can have two of the same. You can only have one gun: putting down a new one discards the old one. Jail goes in front of someone else; the Dynamite goes in front of you.</p>
 <p>When the draw pile runs out, the discard pile is shuffled into a new one.</p>`,
     },
     {
@@ -81,11 +81,11 @@ ${ul([
       h: 'When you are attacked',
       html: `<p>When someone targets you, a box opens just above your cards so you can choose what to do. If no card of yours can help, the game counts it as a hit and you do not have to press anything.</p>
 ${ul([
-  '<b>Bang!, Knife</b>: play Missed! to dodge, or lose 1 health. If you have a Barrel, a draw! comes first: ♥ counts as one dodge.',
-  '<b>Gatling</b>: one after the other, everyone else must play Missed! (or Escape) or lose 1 health. Barrels still help.',
-  '<b>Indians!</b>: one after the other, everyone else must discard a Bang! (or Escape) or lose 1 health.',
-  '<b>Duel</b>: the player who was called out discards a Bang! first, then the one who called, and so on in turn. Whoever cannot (or gives in) loses 1 health. Escape ends the Duel and nobody gets hurt.',
-  'Sometimes it takes <b>2 Missed!</b> to dodge one Bang! (Slab the Killer, Silver Bullets). A ♥ from the Barrel counts as one. If you do not have enough, the shot hits and you lose no Missed!',
+  '<b>Bang! and other shots</b>: play Missed! to dodge, or lose 1 health. If you have a Barrel, a draw! comes first: ♥ counts as one dodge.',
+  '<b>Gatling</b>: one after the other, everyone else must play Missed! or lose 1 health. Barrels still help.',
+  '<b>Indians!</b>: one after the other, everyone else must discard a Bang! or lose 1 health.',
+  '<b>Duel</b>: the player who was called out discards a Bang! first, then the one who called, and so on in turn. Whoever cannot (or gives in) loses 1 health.',
+  'Sometimes it takes <b>2 Missed!</b> to dodge one Bang! (Slab the Killer). A ♥ from the Barrel counts as one. If you do not have enough, the shot hits and you lose no Missed!',
   '<b>Going down</b>: when your health drops to 0 or below, you may drink a Beer right then, even out of turn, until you are back at 1 or more. You can only drink if the cards in your hand are enough to save you. Drinks do nothing when only 2 players are left, or during The Reverend.',
 ])}
 <p>While the game waits for someone to respond, their seat has a dashed blue edge and the status line says "Waiting for …".</p>`,
@@ -97,9 +97,8 @@ ${ul([
 ${ul([
   '<b>Jail</b>: the jailed player draws! at the start of their turn. On ♥ they walk free and play as usual; on any other suit they lose the whole turn. Either way the Jail is then discarded. The Sheriff cannot be jailed.',
   '<b>Dynamite</b>: the player who has it draws! at the start of their turn. On ♠ 2 to 9 it goes off: 3 health lost, and the Dynamite is discarded. Otherwise it moves on clockwise to the next living player.',
-  '<b>Barrel</b>: each time you are hit by a Bang!, Knife or Gatling, draw!; ♥ counts as one dodge.',
-  '<b>Beast Trap</b> (Dodge City): draw! at the start of the turn; ♣ costs 1 health. The trap is then discarded.',
-  '<b>Lucky Duke</b> turns up 2 cards for every draw! and uses the better one.',
+  '<b>Barrel</b>: each time someone shoots at you, draw!; ♥ counts as one dodge.',
+  '<b>Lucky Duke</b> turns up 1 more card for every draw!, and so does a Horseshoe (Gold Rush). The best one counts.',
   '<b>Blessing</b> and <b>The Curse</b> (events): every card counts as ♥, or every card counts as ♠.',
 ])}`,
     },
@@ -110,8 +109,8 @@ ${ul([
   'A player who goes down shows their role. All their cards, in hand and on the table, are discarded; items bought in the store go back to it.',
   'Take down an <b>Outlaw</b> and you draw 3 cards as a reward.',
   '<b>If the Sheriff takes down a Deputy</b>, the Sheriff discards every card they have, in hand and on the table.',
-  'With Vulture Sam at the table, the cards of whoever goes down go to Vulture Sam. Gold Rush gives 2 gold for taking someone down.',
-  'Nobody gets the credit for damage from the Dynamite, a Beast Trap or High Noon.',
+  'With Vulture Sam at the table, the cards of whoever goes down go to Vulture Sam.',
+  'Nobody gets the credit for damage from the Dynamite or High Noon.',
   'The game checks for a winner the moment someone goes down. If it is over, no rewards are given.',
 ])}`,
     },
@@ -121,7 +120,7 @@ ${ul([
       html: `<p>The basic deck has 80 cards, with the suits and numbers of the printed one. Edge colours: red for attacks, blue for defence, orange for healing, purple for actions, green for gear and brown for guns.</p>
 ${ul([
   '{card:shot} <b>Bang!</b> (25 cards): shoot someone within range; they must play Missed! or lose 1 health. Once per turn.',
-  '{card:dodge} <b>Missed!</b> (12): only against a Bang!, a Knife or a Gatling.',
+  '{card:dodge} <b>Missed!</b> (12): only when someone shoots at you.',
   '{card:beer} <b>Beer</b> (6): heal 1. Only playable when you are hurt. Works as you go down. Useless when only 2 players are left.',
   '{card:saloon} <b>Saloon</b> (1): everyone still alive heals 1. Playable when at least one player is hurt.',
   '{card:store} <b>General Store</b> (2): turn up one card per living player. Starting with you and going clockwise, each takes 1.',
@@ -159,7 +158,7 @@ ${ul([
   "{char:hai-lua} <b>Vulture Sam</b>: When another player is eliminated, take all their cards, from their hand and the table.",
   "{char:be-le} <b>Willy the Kid</b>: Play any number of Bang! cards on your turn.",
 ])}
-<p>The expansion <b>Dodge City</b> adds 11 more:</p>
+<p>The expansion <b>Dodge City</b> adds 15 more:</p>
 ${ul([
   "{char:co-sao} <b>Molly Stark</b>: Each time you use a Missed!, Beer or Bang! outside your turn, draw 1 card.",
   "{char:lao-tho} <b>Sean Mallory</b> (3 health): Keep up to 10 cards at the end of your turn.",
@@ -172,10 +171,21 @@ ${ul([
   "{char:ba-goa} <b>Belle Star</b>: During your turn, cards in front of other players have no effect.",
   "{char:cuoi-khay} <b>Chuck Wengam</b>: On your turn, lose 1 health to draw 2 cards, as often as you like, but never your last one.",
   "{char:so-hien} <b>Vera Custer</b> (3 health): At the start of your turn, choose a living player and use their skill until your next turn.",
+  "{char:bill} <b>Bill Noface</b>: At the start of your turn, draw 1 card plus 1 for each health you have lost.",
+  "{char:doc} <b>Doc Holyday</b>: Once per turn, discard 2 cards to shoot someone within range. Does not count as your Bang! for the turn.",
+  "{char:jose} <b>Jose Delgado</b>: On your turn, discard a blue card from your hand to draw 2 cards, at most twice a turn.",
+  "{char:pat} <b>Pat Brennan</b>: At the start of your turn, instead of drawing, you may take 1 card in front of anyone.",
 ])}
-<p>The expansion <b>Gold Rush</b> adds 1 more:</p>
+<p>The expansion <b>Gold Rush</b> adds 8 more:</p>
 ${ul([
   "{char:hong-quan} <b>Madam Yto</b>: Each time anyone drinks a Beer, you included, draw 1 card.",
+  "{char:don} <b>Don Bell</b>: At the end of your turn, draw!: on ♥ or ♦ you take one more turn.",
+  "{char:dutch} <b>Dutch Will</b>: At the start of your turn, draw 2 cards, discard 1 of them and get 1 nugget.",
+  "{char:jacky} <b>Jacky Murieta</b>: On your turn, pay 2 nuggets to shoot someone within range, as often as you like.",
+  "{char:josh} <b>Josh McCloud</b>: On your turn, pay 2 nuggets to turn up the top piece of equipment and use it at once.",
+  "{char:luzena} <b>Pretty Luzena</b>: Each turn, the first piece of equipment you buy costs 1 nugget less.",
+  "{char:raddie} <b>Raddie Snake</b>: On your turn, pay 1 nugget to draw 1 card, at most twice a turn.",
+  "{char:simeon} <b>Simeon Picos</b>: Each time you lose 1 health, get 1 nugget.",
 ])}`,
     },
     {
@@ -198,25 +208,66 @@ ${ul([
   "{event:bounty} <b>The Daltons</b>: When it is turned up, everyone with cards in front of them loses 1 of those at random.",
   "{event:dusk} <b>High Noon</b>: The last card, until the game ends: everyone loses 1 health at the start of their turn.",
 ])}
-<h3>Gold Rush: gold and a store</h3>
+<h3>Gold Rush: nuggets and equipment</h3>
 ${ul([
-  'Everyone starts with 1 gold and earns 1 more each time they draw at the start of a turn. Take someone down for 2 more.',
-  'Once per turn, on your own turn, you can sell a card from your hand for 1 gold.',
-  'The store always shows 3 items. On your turn, buy as many as you can pay for; each one is replaced at once.',
-  '{item:whistle item:tonic item:map item:bullet} Used right away: <b>Union Pacific</b> (1 gold, draw 1 card), <b>Rhum</b> (2 gold, heal 1), <b>Treasure Map</b> (2 gold, draw 2 cards), <b>Silver Bullets</b> (2 gold, this turn each of your Bang! takes 1 more Missed! to dodge).',
-  '{item:spurs item:charm item:lens item:boots item:vest} Stays in front of you (never two of the same): <b>Spurs</b> (3 gold, 1 more Bang! per turn), <b>Horseshoe</b> (3 gold, the first time you would go down it breaks and leaves you at 1 health), <b>Binocular</b> (3 gold, everyone is 1 closer to you), <b>Boots</b> (3 gold, you are 1 further away from everyone), <b>Cowhide Vest</b> (4 gold, +1 full health and heal 1).',
+  'Nobody has any nuggets at first. You get <b>1 nugget for every health you take from someone else</b>, whatever did it.',
+  'On your turn you may also turn a <b>Beer</b> into 1 nugget instead of drinking it, as many as you like.',
+  'Three pieces of equipment are always on show. On your turn, buy as many as you can pay for; each one is replaced at once.',
+  'Some are used at once. The others stay in front of you, never two of the same; Panic! and Cat Balou cannot touch them.',
+  'On your turn you can pay <b>1 nugget more than it costs</b> to have a piece in front of someone else thrown away.',
+  'Whoever goes down loses their equipment and nuggets. Vulture Sam does not get those.',
 ])}
-<h3>Dodge City (characters): 11 new characters</h3>
-<p>Adds Molly Stark, Sean Mallory, Tequila Joe, Elena Fuente, Greg Digger, Herb Hunter, Pixie Pete, Apache Kid, Belle Star, Chuck Wengam and Vera Custer to the characters that can be dealt (see Characters).</p>
-<h3>Dodge City (cards): 14 new cards</h3>
+<p>Used at once:</p>
 ${ul([
-  '{card:whiskey} <b>Whisky</b> (2 cards): discard another card from your hand with it to heal 2. Does not save you as you go down.',
-  '{card:trap} <b>Beast Trap</b> (2): put it in front of someone else; at the start of their turn they draw!, and ♣ costs 1 health. The trap is then discarded.',
-  '{card:hide} <b>Escape</b> (3): when attacked, escape a Gatling or Indians!, or end a Duel.',
-  '{card:knife} <b>Knife</b> (3): attack someone at distance 1. Does not count towards the Bang! limit; stopped by Missed!',
-  '{card:shotgun} <b>Shotgun</b> (1): range 2; Barrels do not stop your Bang!',
-  "{card:swap} <b>Barter</b> (2): take a random card from someone's hand, then give them a random card from yours (it may be the very one you took).",
-  '{card:fire} <b>Brawl</b> (1): discard another card from your hand with it; everyone else loses a random card from their hand, or one in front of them if it is empty.',
+  "{item:sip} <b>Shot</b> (1 nugget, 3 of them): Anyone, you included, heals 1.",
+  "{item:bottle} <b>Bottle</b> (2 nuggets, 3 of them): Use it as a Panic!, a Beer or a Bang!. Does not count as your Bang! for the turn.",
+  "{item:pard} <b>Pardner</b> (2 nuggets, 3 of them): Use it as a General Store, a Duel or a Cat Balou.",
+  "{item:tonic} <b>Rhum</b> (3 nuggets, 2 of them): Turn up 4 cards: heal 1 for every different suit.",
+  "{item:whistle} <b>Union Pacific</b> (4 nuggets): Draw 4 cards.",
+  "{item:rush} <b>Gold Rush</b> (5 nuggets): Your turn ends, you heal completely and take another turn.",
+])}
+<p>Stays in front of you:</p>
+${ul([
+  "{item:belt} <b>Gun Belt</b> (2 nuggets): Keep up to 8 cards at the end of your turn.",
+  "{item:charm} <b>Horseshoe</b> (2 nuggets): For every draw!, turn up 1 more card and use the best one.",
+  "{item:wanted} <b>Wanted</b> (2 nuggets, 3 of them): Put it on anyone. Whoever takes them down draws 2 extra cards and gets 1 nugget.",
+  "{item:calumet} <b>Calumet</b> (3 nuggets): Other players' ♦ cards do nothing to you, except in a Duel.",
+  "{item:pan} <b>Gold Pan</b> (3 nuggets): On your turn, pay 1 nugget to draw 1 card, at most twice a turn.",
+  "{item:boots} <b>Boots</b> (3 nuggets): Each time you lose 1 health, draw 1 card. Not for your last one.",
+  "{item:luck} <b>Lucky Charm</b> (3 nuggets): Each time you lose 1 health, get 1 nugget. Not for your last one.",
+  "{item:sack} <b>Rucksack</b> (3 nuggets): Pay 2 nuggets to heal 1, on your turn or as you go down.",
+  "{item:pick} <b>Pickaxe</b> (4 nuggets): Draw 1 extra card at the start of your turn.",
+])}
+<h3>Dodge City (characters): 15 new characters</h3>
+<p>See Characters.</p>
+<h3>Dodge City (cards): 40 more cards</h3>
+<p>Sixteen of them are more of the basic cards: 4 Bang!, 2 Beer and 1 each of Missed!, Panic!, Cat Balou, General Store, Indians!, Barrel, Dynamite, Mustang, Remington and Rev. Carabine. The others are new.</p>
+${ul([
+  "{card:bino} <b>Binocular</b>: Everyone is 1 closer to you. Adds up with a Scope.",
+  "{card:hideout} <b>Hideout</b>: You are 1 further away from everyone. Adds up with a Mustang.",
+  "{card:punch} <b>Punch</b>: Shoot someone at distance 1. Does not count as your Bang! for the turn.",
+  "{card:duck} <b>Dodge</b> (2 cards): Use it as a Missed!, then draw 1 card.",
+  "{card:spring} <b>Springfield</b>: Discard another card from your hand with it to shoot anyone, at any distance.",
+  "{card:rag} <b>Rag Time</b>: Discard another card from your hand with it to take 1 card from anyone, at any distance.",
+  "{card:fire} <b>Brawl</b>: Discard another card from your hand with it: every other player loses 1 card you choose, from their hand (at random) or in front of them.",
+  "{card:tequila} <b>Tequila</b>: Discard another card from your hand with it: anyone, you included, heals 1.",
+  "{card:whiskey} <b>Whisky</b>: Discard another card from your hand with it to heal 2. Does not save you as you go down.",
+])}
+<p><b>Green cards</b> are put down in front of you and wait there. You cannot use one in the turn you put it down; from then on you discard it whenever it can do its work: those that act as a Missed! when you are attacked, the others on your turn. Never two of the same, and others can take or break them.</p>
+${ul([
+  "{card:bible} <b>Bible</b>: Discard it as a Missed!, then draw 1 card.",
+  "{card:hat} <b>Ten Gallon Hat</b>: Discard it as a Missed!",
+  "{card:plate} <b>Iron Plate</b> (2 cards): Discard it as a Missed!",
+  "{card:sombrero} <b>Sombrero</b>: Discard it as a Missed!",
+  "{card:knife} <b>Knife</b>: Discard it to shoot someone at distance 1.",
+  "{card:derr} <b>Derringer</b>: Discard it to shoot someone at distance 1, then draw 1 card.",
+  "{card:pepper} <b>Pepperbox</b>: Discard it to shoot someone within your range.",
+  "{card:buffalo} <b>Buffalo Rifle</b>: Discard it to shoot anyone, at any distance.",
+  "{card:howit} <b>Howitzer</b>: Discard it to shoot everyone else, like a Gatling.",
+  "{card:canteen} <b>Canteen</b>: Discard it to heal 1.",
+  "{card:cancan} <b>Can Can</b>: Discard it to make anyone lose 1 card, like a Cat Balou.",
+  "{card:cone} <b>Conestoga</b>: Discard it to take 1 card from anyone, at any distance.",
+  "{card:pony} <b>Pony Express</b>: Discard it to draw 3 cards.",
 ])}`,
     },
     {
