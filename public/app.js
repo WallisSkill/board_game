@@ -9,6 +9,7 @@ import * as DM from './dungeon.js';
 import * as CO from './coup.js';
 import { seatVars, tableVars, layHand } from './seats.js';
 import { mixCount, capWarn } from './cap.js';
+import { turnOrder } from './turns.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
 import { langSwitch } from './lang-switch.js';
@@ -23,6 +24,7 @@ addTexts('en', EN);
 
 const $app = document.getElementById('app');
 const $where = document.getElementById('where');
+const $rules = document.getElementById('rules'); // the host's way back to the rules, up here so that nobody hits it while playing
 const $guide = document.getElementById('guide');
 const $langs = document.getElementById('langs');
 const $logo = document.querySelector('.logo');
@@ -323,25 +325,23 @@ function cmView() {
   const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null && S.ui.swap == null, n = v.ps.length;
   const order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
   const dark = v.side === 'D', dk = dark ? ' dk' : '';
-  const opps = order.map((i, k) => { const p = v.ps[i]; return `<div style="${seatVars(k + 1, n)}" class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}"><span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`(máy)`}</small>` : ''}${p.out ? `<span class="ko">${t`Bị loại`}</span>` : ''}<br>${p.back ? `<span class="backs" aria-label="${t`Mặt sau bài của ${esc(p.name)}`}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : v.limit ? t`${p.n}/${v.limit} lá` : t`${p.n} lá`}${v.vuln === i ? ` · ${t`quên hô UNO!`}` : p.n === 1 ? ` · ${t`UNO!`}` : ''}</span></div>`; }).join('');
+  const T = turnOrder(n, v.phase === 'play' ? v.turn : -1, v.dir, (i) => !v.ps[i].out);
+  const opps = order.map((i, k) => { const p = v.ps[i]; return `<div style="${seatVars(k + 1, n)}" class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}">${T.tag(i)}<span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`(máy)`}</small>` : ''}${p.out ? `<span class="ko">${t`Bị loại`}</span>` : ''}<br>${p.back ? `<span class="backs" aria-label="${t`Mặt sau bài của ${esc(p.name)}`}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : v.limit ? t`${p.n}/${v.limit} lá` : t`${p.n} lá`}${v.vuln === i ? ` · ${t`quên hô UNO!`}` : p.n === 1 ? ` · ${t`UNO!`}` : ''}</span></div>`; }).join('');
   const h = v.hand.length, lay = layHand(h, Math.max(76, Math.min(104, innerWidth * 0.14)), { ratio: 1.5, share: 0.62, tight: 0.42 });
   const hand = v.hand.map((c, i) => cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="${lay.card(i)}"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk)).join('');
   const mode = modeOf(v.o), meOut = v.ps[me]?.out;
-  let nx = (me + v.dir + n) % n;
-  for (let k = 0; k < n && v.ps[nx]?.out; k++) nx = (nx + v.dir + n) % n; // skip knocked-out seats
-  const nextName = v.ps[nx]?.name;
   const host = isHost();
   return `<section class="band cm playing${dark ? ' night' : ''}${lay.attr}><div class="wrap">
    <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span>` : ''}${netBadge()}</div>
-   <div class="cm-table" data-n="${n}" style="${tableVars(n)}"><div class="cm-felt" aria-hidden="true"></div><div class="opps">${opps}</div>
+   <div class="cm-table" data-n="${n}" style="${tableVars(n)}"><div class="cm-felt" aria-hidden="true">${T.flow}</div>${T.tag(me, true)}<div class="opps">${opps}</div>
    <div class="center">
     <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : `<span class="back"><span>${t`Rút`}</span></span>`}<span>${t`${v.deck} lá`}</span>${mixCount(v.cap)}${v.deckBack ? `<span class="peek">${t`Rút · thấy mặt sau`}</span>` : ''}</button>
-    <div class="now">${cardHTML(v.top, 'tabindex="-1" aria-disabled="true"', 'lg' + dk)}<span class="chip"><i style="background:var(--${v.color})"></i>${t`Màu ${CN[v.color]}`}</span>${n > 2 ? `<span class="nx">${t`Sau bạn: ${esc(nextName)}`}</span>` : ''}</div>
+    <div class="now">${cardHTML(v.top, 'tabindex="-1" aria-disabled="true"', 'lg' + dk)}<span class="chip"><i style="background:var(--${v.color})"></i>${t`Màu ${CN[v.color]}`}</span></div>
    </div></div>
    <p class="msg" aria-live="polite">${esc(v.msg)} ${v.phase !== 'play' ? '' : v.turn === me ? `<span class="mehint">${t`Đến lượt bạn.`}</span>` : t`Lượt của ${esc(v.ps[v.turn].name)}…`}</p>
    ${meOut && v.phase === 'play' ? `<div class="outme">${t`Bạn ôm từ ${v.limit} lá nên đã bị loại. Ở lại xem ván kết thúc nhé.`}</div>` : ''}
    <div class="dock">${myTurn && v.pending ? `<div class="pending"><b>${t`Bạn bị phạt rút ${v.pending.n} lá.`}</b> ${v.rules?.stack ?? v.o.stack ? t('Đè bằng lá rút đang sáng, hoặc:') : ''}<div class="ctl">${B('take', t`Rút ${v.pending.n} lá`, { cls: 'btn' })}${v.pending.canChallenge ? B('challenge', t`Thách thức ${esc(v.ps[v.pending.by].name)}`, { cls: 'btn say1' }) : ''}</div></div>` : ''}
-   <div class="ctl">${v.vuln === me ? B('say', t('UNO!'), { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', t`Bắt lỗi ${esc(v.ps[v.vuln].name)} quên hô UNO!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', t('Hô UNO'), { cls: 'btn say1' }) : ''}${v.said && myTurn ? `<span class="chip">${t`Đã hô UNO`}</span>` : ''}${myTurn && v.drawn != null ? B('pass', t('Bỏ lượt'), { cls: 'ghost' }) : ''}${host ? B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : ''}</div></div>
+   <div class="ctl">${v.vuln === me ? B('say', t('UNO!'), { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', t`Bắt lỗi ${esc(v.ps[v.vuln].name)} quên hô UNO!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', t('Hô UNO'), { cls: 'btn say1' }) : ''}${v.said && myTurn ? `<span class="chip">${t`Đã hô UNO`}</span>` : ''}${myTurn && v.drawn != null ? B('pass', t('Bỏ lượt'), { cls: 'ghost' }) : ''}</div></div>
   </div>
   <div class="hand" aria-label="${t`Bài của bạn`}">${hand}</div>
   ${S.ui.pick != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn màu`}"><h2>${t`Chọn màu mới`}</h2><div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="col" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
@@ -376,7 +376,10 @@ function render() {
   $join.hidden = !atFront();
   $logo.href = S.route === 'home' ? '#' : '#tro-choi';
   document.body.dataset.phase = (S.route === 'room' && S.view?.phase) || '';
-  $where.textContent = S.room && S.route === 'room' ? '· ' + GAMES[S.room.game].n : S.game ? '· ' + GAMES[S.game].n : '';
+  const onNow = S.room && S.route === 'room' ? S.room.game : S.game;
+  $where.innerHTML = onNow ? `<i>· </i>${GAMES[onNow].n}` : '';
+  $rules.hidden = !(S.route === 'room' && S.view && !S.gone && isHost() && !S.room.rank);
+  $rules.textContent = t`Đổi luật`;
   const gid = S.route === 'room' ? S.room?.game : S.game; // the guide button follows whatever game is on screen
   $guide.hidden = !gid;
   $guide.dataset.g = gid || '';
@@ -558,6 +561,11 @@ function onClick(e) {
     case 'kick': return send({ t: 'kick', id: b.dataset.id });
     case 'start': return send({ t: 'start' });
     case 'lobby': return send({ t: 'lobby' });
+    case 'rules': {
+      const go = () => send({ t: 'lobby' });
+      if (['over', 'end'].includes(S.view?.phase)) return go();
+      return rank.confirm(t`Dừng ván để đổi luật?`, R.solo ? t`Ván đang chơi sẽ bỏ dở. Bạn chọn lại luật rồi bắt đầu ván mới.` : t`Ván đang chơi sẽ bỏ dở và mọi người về phòng chờ.`, t`Dừng ván`, go);
+    }
     case 'opt': return send({ t: 'opts', opts: { [b.dataset.k]: +b.dataset.v } });
     // Ma Sói
     case 'sel': S.ui.sel = S.ui.sel === i ? null : i; return render();

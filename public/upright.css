@@ -6,7 +6,12 @@
   /* Header */
   body:has(.playing) .top{--top:44px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));min-height:44px;gap:8px}
   body:has(.playing) .top .logo{display:none}
-  body:has(.playing) .top .where{display:block;margin-right:auto;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-indent:-10px}
+  body:has(.playing) .top .where{display:block;margin-right:auto;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:has(.playing) .top .where i{display:none}
+  /* Beside the button a long name takes two lines. */
+  body:has(.playing) .top:has(#rules:not([hidden])) .where{flex:0 1 auto;margin-right:0;white-space:normal;text-wrap:balance;font-size:14px;line-height:1.15;max-height:2.4em}
+  body:has(.playing) .top:has(#rules:not([hidden])) .langs{margin-left:auto}
+  body:has(.playing) #rules{min-height:34px;padding:3px 10px;font-size:13px}
   body:has(.playing) .top .langs{margin-left:0}
   body:has(.playing) .top .langs button{min-height:28px;min-width:30px;padding:0 6px}
   body:has(.playing) .top #guide{flex:none;width:36px;min-height:36px;padding:0;font-size:0}
@@ -14,7 +19,8 @@
   body:has(.playing) #acct{display:none}
   body:has(.playing) #chatb{width:36px;min-height:36px}
 
-  /* The column */
+  /* The column. A seat that leans over the edge must not make the page wider. */
+  .band.playing{overflow-x:clip}
   .band.playing.playing{--hh:calc(var(--hw,80px)*1.4);padding:6px 8px calc(var(--hh) + 16px);min-height:calc(100dvh - 44px);display:flex}
   .band.playing.playing>.wrap{flex:1;min-width:0;max-width:560px;display:flex;flex-direction:column;gap:6px}
   .band.playing.playing .status{margin:0;gap:4px 10px;font-size:13px;flex-wrap:nowrap;white-space:nowrap;min-height:32px;overflow:hidden}

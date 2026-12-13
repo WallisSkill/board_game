@@ -16,7 +16,9 @@ export function seatVars(k, n) {
 const sideGap = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe')) || 0; // beside the notch
 const side = matchMedia('(max-height:560px) and (orientation:landscape)');
 const upright = matchMedia('(max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait)'); // as in upright.css
-const handRoom = (cw) => (upright.matches ? { cw: Math.max(68, Math.min(104, innerHeight * 0.12)), room: innerWidth - 24 } : side.matches ? { cw: Math.min(78, innerHeight * 0.25), room: innerWidth - 2 * Math.max(170, sideGap() + 160) } : { cw, room: Math.min(innerWidth, 1100) - 32 });
+// innerWidth grows on phones while something sticks out of the page, which would make the hand stick out as well.
+const pageWidth = () => document.documentElement.clientWidth;
+const handRoom = (cw) => (upright.matches ? { cw: Math.max(68, Math.min(104, innerHeight * 0.12)), room: pageWidth() - 24 } : side.matches ? { cw: Math.min(78, innerHeight * 0.25), room: pageWidth() - 2 * Math.max(170, sideGap() + 160) } : { cw, room: Math.min(pageWidth(), 1100) - 32 });
 
 // How your hand lies. A fan while every card has room; on a phone with too many for that, rows of smaller cards, each with
 // enough of it uncovered to read and to tap (hand.css). wide: a card's width, ratio: height over width, share: how much of

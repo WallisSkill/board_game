@@ -74,7 +74,6 @@ export default {
   'Rút': 'Draw',
   'Rút · thấy mặt sau': 'Draw · back showing',
   'Màu {0}': 'Colour: {0}',
-  'Sau bạn: {0}': 'After you: {0}',
   'Bạn ôm từ {0} lá nên đã bị loại. Ở lại xem ván kết thúc nhé.': 'You held {0} cards or more, so you are out. Stay and see how it ends.',
   'Bạn bị phạt rút {0} lá.': 'You have to draw {0} {0?card:cards}.',
   'Đè bằng lá rút đang sáng, hoặc:': 'Answer with one of the glowing draw cards, or:',

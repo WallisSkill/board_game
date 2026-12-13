@@ -82,6 +82,12 @@ export default {
   'Mất lượt': 'Loses a turn',
   'Bạn thắng!': 'You win!',
 
+  'Đổi luật': 'Edit rules', 'Dừng ván để đổi luật?': 'Stop the game to change the rules?', 'Dừng ván': 'Stop the game',
+  'Ván đang chơi sẽ bỏ dở. Bạn chọn lại luật rồi bắt đầu ván mới.': 'This game will not be finished. You choose the rules again and start a new one.', 'Ván đang chơi sẽ bỏ dở và mọi người về phòng chờ.': 'This game will not be finished, and everybody goes back to the lobby.',
+
+  // Whose turn comes next (turns.js)
+  'Kế tiếp': 'Next', 'Kế tiếp: bạn': 'Next: you',
+
   // Games that stop after a while (cap.js, rank-rules.js)
   'Tối đa 7 lần xào bài': 'At most 7 reshuffles', 'Xào đủ {0} lần thì ván dừng': 'The game stops after {0} reshuffles', 'Xào {0}/{1}': 'Reshuffle {0}/{1}',
   'Vòng cuối!': 'Last round!', 'Còn {0} vòng': '{0} {0?round:rounds} left', 'Còn {0} lần xào bài': '{0} {0?reshuffle:reshuffles} left', 'Vòng {0}/{1}': 'Round {0}/{1}',
