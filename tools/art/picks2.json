@@ -303,5 +303,22 @@
  "coone": {
   "back": "raw/coone/back_2m.png",
   "home": "raw/cofin/home_throne_2_0.72.png"
+ },
+ "mmcat": {
+  "muop": "raw/mmk/muop_3_0.6.png",
+  "mun": "raw/mmk/mun_3_0.6.png",
+  "tamthe": "raw/mmk/tamthe_3_0.75.png",
+  "xiem": "raw/mmk/xiem_3_0.6.png",
+  "vang": "raw/mmk/vang_3_0.6.png",
+  "kem": "raw/mmk/kem_2_0.6.png",
+  "sua": "raw/mmk/sua_3_0.6.png",
+  "bun": "raw/mmk/bun_2_0.55.png",
+  "khoi": "raw/mmk/khoi_3_0.6.png",
+  "ma": "raw/mmk/ma_2_0.75.png"
+ },
+ "mmmove": {
+  "pounce": "raw/mmk/pounce_3_0.65.png",
+  "feint": "raw/mmk/feint_3_0.75.png",
+  "dodge": "raw/mmk/dodge_2_0.65.png"
  }
 }

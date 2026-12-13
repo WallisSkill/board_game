@@ -57,11 +57,12 @@ DEST = {'wfx': 'img/fx/{}.webp', 'xmfx': 'img/fx/{}.webp', 'xmcard': 'img/cards/
         'mtchar': 'art/mien-tay/char/{}.webp', 'mtrole': 'art/mien-tay/role/{}.webp', 'mtcard': 'art/mien-tay/card/{}.webp',
         'mtevent': 'art/mien-tay/event/{}.webp', 'mtitem': 'art/mien-tay/item/{}.webp', 'mthome': 'art/mien-tay/{}.webp',
         'mtfx': 'art/mien-tay/fx/{}.webp', 'mmcard': 'art/meo-min/card/{}.webp', 'mmghost': 'art/meo-min/ghost/{}.webp',
-        'mmone': 'art/meo-min/{}.webp', 'cocard': 'art/coup/card/{}.webp', 'coone': 'art/coup/{}.webp'}
+        'mmone': 'art/meo-min/{}.webp', 'mmcat': 'art/meo-min/cat/{}.webp', 'mmmove': 'art/meo-min/move/{}.webp', 'cocard': 'art/coup/card/{}.webp', 'coone': 'art/coup/{}.webp'}
 TITLE = {'roles': 'Ma Sói portraits', 'scenes': 'Scenes', 'wfx': 'Ma Sói effects', 'xmfx': 'UNO effects',
          'xmcard': 'UNO card emblems', 'xmscene': 'UNO night side', 'mtchar': 'BANG! characters', 'mtrole': 'BANG! roles',
          'mtcard': 'BANG! cards', 'mtevent': 'BANG! events', 'mtitem': 'BANG! shop items', 'mthome': 'BANG! home picture',
          'mtfx': 'BANG! effects', 'mmcard': 'Mèo Nổ cards', 'mmghost': 'Mèo Nổ ghost cards', 'mmone': 'Mèo Nổ card back and home picture',
+         'mmcat': 'Mèo Nổ faces at the table', 'mmmove': 'Mèo Nổ duel moves',
          'cocard': 'Coup cards', 'coone': 'Coup card back and home picture'}
 
 for _k in ('beads_4', 'lantern_3', 'basket_3', 'cup_1', 'plate_2', 'compass_2', 'cloud_1'):
@@ -79,6 +80,12 @@ def sketched(src):  # raw/mmg2/<key>_<seed>_<denoise>.png, painted over a sketch
     from mmguide import P, TAIL
     k, seed, d = os.path.basename(src)[:-4].rsplit('_', 2)
     return {'seed': int(seed), 'ckpt': 'animagine', 'pos': f'img2img over a drawn sketch (mmguide.py), denoise {d}: {P[k][1]}, {TAIL}'}
+
+
+def sketched_cat(src):  # raw/mmk/<key>_<seed>_<denoise>.png, painted over a sketch drawn by mmcats.py
+    from mmcats import words
+    k, seed, d = os.path.basename(src)[:-4].rsplit('_', 2)
+    return {'seed': int(seed), 'ckpt': 'animagine', 'pos': f'img2img over a drawn sketch (mmcats.py), denoise {d}: {words(k)}'}
 
 
 def sketched_ww(src):  # raw/wwg/<key>_<seed>_<denoise>.png, painted over a sketch drawn by wwguide.py
@@ -104,7 +111,7 @@ def finished(src):  # raw/cofin/<key>_<seed>_<denoise>.png, the light pass of co
 
 def row(dest, src):
     src, note = BASE.get(src, (src, ''))
-    j = jobs.get(src) or EXTRA.get(src) or (finished if '/cofin/' in src else sketched if '/mmg2/' in src else sketched_ww if '/wwg/' in src else guided)(src)
+    j = jobs.get(src) or EXTRA.get(src) or (finished if '/cofin/' in src else sketched if '/mmg2/' in src else sketched_cat if '/mmk/' in src else sketched_ww if '/wwg/' in src else guided)(src)
     model = 'animagine' if 'anim' in j.get('ckpt', '') else 'sdxl-base'
     return f'| `{dest}` | {model} | {j["seed"]} | {j["pos"].replace("|", "/")}{f" (then{'' if 'guide.py' in note else ' in post.py'}: {note})" if note else ""} |'
 
