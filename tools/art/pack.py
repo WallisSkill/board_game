@@ -155,7 +155,10 @@ if 'home' in picks2.get('mthome', {}):
     save(fit(src(picks2['mthome']['home']), 1600, 0), f'{pub}/art/mien-tay/home.webp')
     mt['home'] = '/art/mien-tay/home.webp'
 
-mm = {'card': {}, 'ghost': {}, 'cat': {}, 'fx': {}}  # Mèo Nổ
+mm = {'card': {}, 'ghost': {}, 'cat': {}, 'move': {}, 'fx': {}}  # Mèo Nổ
+for kind in ('cat', 'move'):  # written by pack_mmcats.py
+    for f in sorted(os.listdir(f'{pub}/art/meo-min/{kind}')) if os.path.isdir(f'{pub}/art/meo-min/{kind}') else []:
+        mm[kind][f[:-5]] = f'/art/meo-min/{kind}/{f}'
 for g, kind in (('mmcard', 'card'), ('mmghost', 'ghost')):
     for key, p in picks2.get(g, {}).items():
         save(under_label(src(p), 360, 504), f'{pub}/art/meo-min/{kind}/{key}.webp', 45_000)
@@ -186,7 +189,7 @@ if any(mt[k] for k in mt):
     os.makedirs(f'{pub}/art/mien-tay', exist_ok=True)
     open(f'{pub}/art/mien-tay/manifest.js', 'w', encoding='utf-8', newline='\n').write(js)
 if mm['card']:
-    js = (HEAD + '// Painted pictures for Mèo Nổ: MM_IMG[kind][key] -> path. Kinds: card, ghost, cat, fx; plus back and home.\n'
+    js = (HEAD + '// Painted pictures for Mèo Nổ: MM_IMG[kind][key] -> path. Kinds: card, ghost, cat, move, fx; plus back and home.\n'
           '// Anything missing here is drawn as SVG by meo-min-art.js.\n'
           f'export const MM_IMG = {json.dumps(mm, indent=2, ensure_ascii=False)};\n')
     os.makedirs(f'{pub}/art/meo-min', exist_ok=True)

@@ -18,6 +18,8 @@ and need Pillow and numpy (run them with ComfyUI's own venv Python). Raw PNGs ar
    `python paint.py 1,2 0.62,0.75 [id ...]` paints them, so a picture fits the slot its drawing had.
    `python mmguide.py 0.87 1,2 [key ...]` does the same for Mèo Nổ cards the model cannot compose from words (a stack of
    cards, a target, a tower of crowns): it draws a rough sketch and paints over it. `mmguide.py cardback` makes the card back.
+   `python mmcats.py 0.6,0.75 1,2 [key ...]` does it for the ten Mèo Nổ faces and the three duel moves, so every head has the same size
+   and stays inside the circle the page cuts.
    `python wwguide.py 0.62,0.7 1,2 [key ...]` does it with SDXL base for BANG! things (pocket pistols, a musket, a pickaxe, a
    peace pipe, a gun belt, a bottle with a label that has no writing).
 5. `python post.py` applies the Pillow touch-ups (night table, village without its moon, cut-out moon, sun and
@@ -33,6 +35,8 @@ and need Pillow and numpy (run them with ComfyUI's own venv Python). Raw PNGs ar
    - Bụi Đỏ characters 384×384, cards/events 360×504, roles/items 256×256;
    - Mèo Nổ cards and ghost cards 360×504 (`public/art/meo-min/manifest.js`, MM_IMG). The name covers the top fifth of the
      card, so `under_label` finds the subject on its flat background and fits it into the part below.
+   `python pack_mmcats.py ../../public check.png` packs the Mèo Nổ faces and moves alone (320×320, one exact background colour each) and adds
+   them to that manifest; `check.png` shows them cut to circles of 40, 70 and 130 pixels. It needs scipy.
 7. `python report.py ../../docs/art-prompts.md` lists every picked picture with its model, seed and prompt.
 
 Lessons: in Animagine, "storybook illustration" or "parchment" pulls in books, and "painting" pulls in picture frames. The

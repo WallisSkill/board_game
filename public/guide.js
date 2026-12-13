@@ -47,7 +47,7 @@ const STYLE = `
 .gd-pics .gp-event :is(svg,img){display:block;width:72px;height:92px;border-radius:9px;object-fit:cover;border:3px solid #f6ead0;background:#f6ead0}
 .gd-pics .gp-item :is(svg,img){display:block;width:56px;height:56px;border-radius:10px;object-fit:cover;background:#f6ead0}
 .gd-pics .mmc{--cw:78px;box-shadow:inset 0 0 0 3px var(--cc),0 3px 8px rgba(0,0,0,.4)}
-.gd-pics .gp-cat :is(svg,img){display:block;width:58px;height:58px;border-radius:50%;object-fit:cover}
+.gd-pics :is(.gp-cat,.gp-move) :is(svg,img){display:block;width:58px;height:58px;border-radius:50%;object-fit:cover}
 .gd-pics .coc{--cw:78px;cursor:default}.gd-pics .co-side{width:52px;height:52px}
 .gd-pics .gp-move svg{display:block;width:58px;height:58px;padding:6px;border-radius:14px;background:#14505a}
 @media (max-width:420px){.gd-shade{padding:0}.gd{max-height:100%;height:100%;border-radius:0}}
