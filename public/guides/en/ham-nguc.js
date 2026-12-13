@@ -36,7 +36,7 @@ const sections = [
   ['ket-thuc', 'Going down and winning', () => ul([
     'At 0 health you are down: your shields and your hand are discarded.',
     'The last one standing wins. If everybody left goes down to the same hit, the game is a draw.',
-    'A game that goes past 60 rounds is won by whoever has the most health.',
+    'A game lasts 40 rounds at most. After round 40 the highest total of health + shields wins; if that is even, whoever has more health. You are warned with 10 and 5 rounds to go, and in the last one. In a casual room the host can switch this off; in ranked games it is always on.',
   ])],
   ['tuong-goc', 'The original heroes', () => heroes('base')],
   ['tuong-bg', "Battle for Baldur's Gate", () => heroes('bg')],

@@ -105,6 +105,7 @@
 .ghost.green{border-color:#8fd14f}
 .mtitem:disabled{opacity:.5;cursor:not-allowed}
 .mt-over{max-width:520px}
+.mt-sides{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:10px 0 0}
 .mt-reveal{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}
 .mt-reveal li{display:flex;gap:8px;align-items:center;padding:6px;border-radius:10px;background:rgba(255,255,255,.06)}
 .mt-reveal li.win{background:rgba(255,209,102,.2);outline:1px solid #ffd166}

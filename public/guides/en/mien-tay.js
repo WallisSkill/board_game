@@ -75,7 +75,7 @@ ${ul([
 <li><b>End of the turn</b>: press "End turn". If you hold more cards than your current health, you must discard down to it.</li>
 </ol>
 <p><b>Gear</b> (green or brown edge) stays in front of you until someone takes it or breaks it. Nobody can have two of the same. You can only have one gun: putting down a new one discards the old one. Jail goes in front of someone else; the Dynamite goes in front of you.</p>
-<p>When the draw pile runs out, the discard pile is shuffled into a new one.</p>`,
+<p>When the draw pile runs out, the discard pile is shuffled into a new one. After <b>7 reshuffles</b> the game stops at the end of that turn: the health each side has left is added up, and the side that kept the largest share of what it started with wins (every Renegade counts alone); if that is even, it is a draw. One against one, whoever has more health wins. You are warned with 2 and 1 reshuffles to go. In a casual room the host can switch this off; in ranked games it is always on.</p>`,
     },
     {
       id: 'phan-ung',

@@ -13,10 +13,11 @@ export const allowBots = true;
 
 const BOTS = loc(['Chuột Cống', 'Xương Khô', 'Nấm Độc', 'Dơi Già', 'Nhện Tơ']); // read when a game is dealt, as the page may change its language
 const BOT_DELAY = 1300; // long enough to see what the last card did
+const ROUNDS = 40, NO_CAP = 200; // the game stops after these: health and shields decide. Without o.cap it only keeps bots from going on for ever
 const PICK_TIME = 60000 /* ranked only: friends take as long as they like */, TURN_TIME = 90000, ASK_TIME = 40000;
 
 export function defaults() {
-  return { seats: 4, level: 2, bg: true, mm: true, ghosts: false, zoi: true };
+  return { seats: 4, level: 2, bg: true, mm: true, ghosts: false, zoi: true, cap: true };
 }
 // Ranked matches (src/rank.js): how many play, and by which rules.
 // cards: what the site's owner may ban (see src/bans.js), whole heroes or single cards of one. fits: is enough left?
@@ -33,7 +34,7 @@ export const ranked = {
 export function cleanOpts(o) {
   const b = (v, d) => (v === undefined ? d : !!v && v !== 'false');
   const int = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.floor(+v || d)));
-  return { seats: int(o.seats, 2, 6, 4), level: int(o.level, 1, 3, 2), bg: b(o.bg, true), mm: b(o.mm, true), ghosts: b(o.ghosts, false), zoi: b(o.zoi, true) };
+  return { seats: int(o.seats, 2, 6, 4), level: int(o.level, 1, 3, 2), bg: b(o.bg, true), mm: b(o.mm, true), ghosts: b(o.ghosts, false), zoi: b(o.zoi, true), cap: b(o.cap, true) };
 }
 
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
@@ -63,7 +64,7 @@ const free = (g) => g.pool.filter((c) => !g.ps.some((p) => p.cid === c));
 // Everyone is ready, or the time is up: whoever has no hero gets a random one, bots last.
 function begin(g) {
   for (const p of [...g.ps].sort((a, b) => a.bot - b.bot)) p.cid ||= rnd(free(g));
-  g.E = createGame(g.ps.map((p) => ({ id: p.id, name: p.name, cid: p.cid, bot: p.bot, lvl: g.o.level })), { ghosts: g.o.ghosts, zoi: g.o.zoi && g.ps.length >= 5, ban: g.cut }, Math.floor(Math.random() * 2 ** 32));
+  g.E = createGame(g.ps.map((p) => ({ id: p.id, name: p.name, cid: p.cid, bot: p.bot, lvl: g.o.level })), { ghosts: g.o.ghosts, zoi: g.o.zoi && g.ps.length >= 5, maxRounds: g.o.cap ? ROUNDS : NO_CAP, ban: g.cut }, Math.floor(Math.random() * 2 ** 32));
   g.phase = 'play';
   fx(g, { k: 'start' });
   settle(g);
@@ -186,6 +187,7 @@ export function view(g, pid) {
   return {
     ...base,
     round: E.round,
+    cap: { at: E.round, max: E.opts.maxRounds },
     turn: E.cur,
     zoi: E.opts.zoi,
     total: q ? ASK_TIME : TURN_TIME,

@@ -27,7 +27,7 @@ export default {
 <li><b>Hoặc rút bài</b>: bấm vào nọc bài. Được rút cả khi trên tay vẫn có lá đánh được.
 <ul><li>Bài thường và UNO Flip!: rút 1 lá. Nếu lá đó đánh được, bạn có thể đánh ngay đúng lá đó hoặc bấm <b>Bỏ lượt</b>. Nếu không đánh được thì tự qua lượt.</li>
 <li>UNO No Mercy: rút liên tục tới khi được một lá đánh được, rồi đánh lá đó hoặc bỏ lượt.</li></ul></li>
-<li>Khi nọc hết bài, chồng bài giữa bàn (trừ lá trên cùng) được xáo lại làm nọc mới.</li>
+<li>Khi nọc hết bài, chồng bài giữa bàn (trừ lá trên cùng) được xáo lại làm nọc mới. Xáo lại đủ <b>7 lần</b> thì ván dừng ngay: ai còn ít lá nhất thắng, bằng nhau thì so điểm trên tay (lá số tính theo số, lá chức năng 20, lá Wild 50), ít điểm hơn thắng. Chơi thường thì chủ phòng tắt được giới hạn này, đấu rank luôn bật.</li>
 <li>Nếu hết sạch bài để rút mà cả bàn liên tiếp không ai đánh được (mỗi người hai lượt), ván dừng lại và người ít bài nhất thắng.</li>
 </ol>`,
     },

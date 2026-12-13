@@ -36,10 +36,12 @@ export function ladderRules(game, { o, secs }, solo, bans) {
       }
       if (o.noWildLast) set.push(t`Không được kết thúc bằng lá Wild.`);
       if (o.catchCall) set.push(t`Quên hô UNO mà bị bắt lỗi thì rút 2 lá.`);
+      if (o.cap) set.push(t`Xào bài đủ ${7} lần thì ván dừng, ai còn ít lá nhất thắng.`);
       clock();
       return { play: modeRules(o), set };
     case 'mien-tay':
       if (!solo) set.push(t`Vai: ${some(Object.fromEntries(Object.entries(count(ROLESETS[o.seats])).map(([r, n]) => [ROLE[r].n, n])))}.`);
+      if (o.cap) set.push(solo ? t`Xào bài đủ ${7} lần thì ván dừng, ai còn nhiều máu hơn thắng.` : t`Xào bài đủ ${7} lần thì ván dừng, phe nào còn nhiều máu nhất so với lúc đầu thắng.`);
       clock();
       return { play: westRules(), set };
     case 'meo-min':
@@ -50,6 +52,7 @@ export function ladderRules(game, { o, secs }, solo, bans) {
       const out = bans.filter((x) => x.startsWith('hero:')).map((x) => x.slice(5));
       set.push(t`Tướng được chọn: ${heroesFor(o, o.seats, out).map((c) => c.name).join(', ')}.`, t`Chọn tướng trong ${secs.pick} giây.`);
       if (o.zoi && !solo) set.push(t`Bàn từ 5 người: chỉ đánh được người ngồi sát hai bên, trừ đòn đánh cả bàn.`);
+      if (o.cap) set.push(t`Hết vòng ${40} thì ai có máu + khiên nhiều nhất thắng.`);
       clock();
       return { play: vaultRules(), set };
     }

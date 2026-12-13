@@ -1,5 +1,6 @@
 // BANG! client: lobby options, the table view and its clicks. app.js passes its helpers in init().
 import { seatVars, tableVars, layHand, moreBtn, moreBox } from './seats.js';
+import { mixCount, capWarn } from './cap.js';
 import { CARD, CHAR, EVENT, ITEM, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
 
 import { t, loc } from './i18n.js';
@@ -60,6 +61,7 @@ export function opts(R, host) {
    <p class="hint">${bots ? t`Máy sẽ ngồi vào ${bots} ghế trống.` : t('Đủ người, không cần máy.')}</p>
    <div class="mt-roles">${roles}</div>
    <h3 style="margin-top:18px">${t`Bản mở rộng`}</h3>${PACKS.map(tg).join('')}
+   <h3 style="margin-top:18px">${t`Luật thêm`}</h3>${tg({ k: 'cap', n: t('Tối đa 7 lần xào bài'), d: t('Chồng bài hết và được xào lại đủ 7 lần thì ván dừng, phe nào còn nhiều máu nhất so với lúc đầu thắng.') })}
    <ol class="rules">${rules().map((x) => `<li>${x}</li>`).join('')}</ol>`;
 }
 
@@ -185,7 +187,7 @@ export function view() {
   const evCard = v.o.events
     ? `<div class="mtev" title="${v.ev ? EVENT[v.ev].d : ''}">${v.ev ? `${evIcon(v.ev)}<b>${EVENT[v.ev].n}</b><small>${EVENT[v.ev].d}</small>` : `${evIcon('calm')}<b>${t`High Noon`}</b><small>${t`Sự kiện đầu tiên lật ở vòng 2. Còn ${v.evLeft} thẻ.`}</small>`}</div>`
     : '';
-  const mid = `<div class="mt-mid"><div class="pile">${cardBack()}<small>${t`${v.deck} lá`}</small></div><div class="pile">${v.top ? cardFace(v.top, 'tabindex="-1" aria-disabled="true"', 'sm') : '<span class="mtslot"></span>'}<small>${t`Chồng bỏ`}</small></div>${evCard}
+  const mid = `<div class="mt-mid"><div class="pile">${cardBack()}<small>${t`${v.deck} lá`}</small>${mixCount(v.cap)}</div><div class="pile">${v.top ? cardFace(v.top, 'tabindex="-1" aria-disabled="true"', 'sm') : '<span class="mtslot"></span>'}<small>${t`Chồng bỏ`}</small></div>${evCard}
    ${v.store.length && v.ask?.kind !== 'store' ? `<div class="mt-store"><small>${t`General Store`}</small>${v.store.map((c) => cardFace(c, 'tabindex="-1" aria-disabled="true"', 'xs')).join('')}</div>` : ''}<div class="mt-round">${t`Vòng ${v.round}`}</div></div>`;
 
   // Status line and controls.
@@ -252,8 +254,9 @@ export function view() {
   if (v.phase === 'over') {
     const host = isHost();
     const won = v.winners.includes(v.me);
-    const title = v.winner === 'law' ? t('Phe luật pháp thắng') : v.winner === 'outlaw' ? t('Kẻ cướp thắng') : t('Kẻ phản bội thắng');
-    over = `<div class="shade"><div class="dlg mt-over" role="dialog" aria-label="${t`Kết thúc ván`}">${fxImg('win-' + v.winner) ? `<img class="mt-winart" src="${fxImg('win-' + v.winner)}" alt="">` : ''}<h2>${won ? t`Bạn thắng!` + ' ' : ''}${title}</h2><p>${esc(last)}</p>
+    const title = v.winner === 'law' ? t('Phe luật pháp thắng') : v.winner === 'outlaw' ? t('Kẻ cướp thắng') : v.winner === 'draw' ? t('Hòa!') : t('Kẻ phản bội thắng');
+    const sides = v.sides ? `<p class="mt-sides">${v.sides.map((s) => `<span>${s.w === 'law' ? t('Phe luật pháp') : s.w === 'outlaw' ? ROLE.outlaw.n : esc(v.ps[s.who[0]].name)}: <b>${t`${s.hp}/${s.max} máu`}</b></span>`).join('')}</p>` : '';
+    over = `<div class="shade"><div class="dlg mt-over" role="dialog" aria-label="${t`Kết thúc ván`}">${fxImg('win-' + v.winner) ? `<img class="mt-winart" src="${fxImg('win-' + v.winner)}" alt="">` : ''}<h2>${won ? t`Bạn thắng!` + ' ' : ''}${title}</h2><p>${esc(last)}</p>${sides}
       <ul class="mt-reveal">${v.ps.map((p, i) => `<li class="${v.winners.includes(i) ? 'win' : ''}">${roleIcon(p.role)}<span><b>${esc(p.name)}</b><small>${ROLE[p.role].n} · ${CHAR[p.ch].n}${p.alive ? '' : ` · ${t`đã gục`}`}</small></span></li>`).join('')}</ul>
       <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : C.waitHost()}${B('mt-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
     if (U.closed) over = `<div class="ctl" style="margin-top:12px">${B('mt-open', t('Xem kết quả'), { cls: 'btn' })}${isHost() ? B('again', t('Ván mới'), { cls: 'ghost' }) : ''}</div>`;
@@ -333,6 +336,7 @@ function after() {
   const v = C.S.view;
   const table = document.querySelector('.mt-table');
   if (!v || !table) return;
+  capWarn(v, C.S.room.code, v.ps.length === 2 ? t`Xào bài đủ ${v.cap?.max} lần thì ván dừng, ai còn nhiều máu hơn thắng.` : t`Xào bài đủ ${v.cap?.max} lần thì ván dừng, phe nào còn nhiều máu nhất so với lúc đầu thắng.`);
   preloaded ||= allImgs().map((src) => Object.assign(new Image(), { src }));
   const lg = document.querySelector('.mt-log');
   if (lg) lg.scrollTop = lg.scrollHeight;

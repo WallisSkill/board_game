@@ -582,7 +582,8 @@ function sendBack(D, who, id, delay, g, dur) {
 }
 
 function landOne(who, id) {
-  if (who === latest?.me) {
+  if (!latest) return; // left the table while a card was in the air
+  if (who === latest.me) {
     if (id == null) return;
     hold.hide.delete(id);
     applyHolds();

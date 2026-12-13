@@ -37,7 +37,7 @@ const sections = [
   ['ket-thuc', 'Bị loại và thắng', () => ul([
     'Về 0 máu là gục: khiên và bài trên tay bỏ hết.',
     'Kẻ cuối cùng còn đứng thắng. Nếu tất cả cùng gục trong một đòn, ván hòa.',
-    'Ván kéo quá 60 vòng thì người nhiều máu nhất thắng.',
+    'Ván dài nhất 40 vòng. Hết vòng 40, ai có tổng máu + khiên lớn nhất thắng, bằng nhau thì ai nhiều máu hơn. Trang báo trước khi còn 10 vòng, 5 vòng và ở vòng cuối. Chơi thường thì chủ phòng tắt được giới hạn này, đấu rank luôn bật.',
   ])],
   ['tuong-goc', 'Tướng bản gốc', () => heroes('base')],
   ['tuong-bg', "Battle for Baldur's Gate", () => heroes('bg')],

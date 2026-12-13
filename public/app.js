@@ -8,6 +8,7 @@ import * as MM from './meo-min.js';
 import * as DM from './dungeon.js';
 import * as CO from './coup.js';
 import { seatVars, tableVars, layHand } from './seats.js';
+import { mixCount, capWarn } from './cap.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
 import { langSwitch } from './lang-switch.js';
@@ -266,6 +267,7 @@ function cmOpts(R, host) {
    ${tg('stack', t('Cộng dồn lá rút'), t('Bị Draw Two thì đè Draw Two hoặc Wild Draw Four, bị Wild Draw Four thì đè Wild Draw Four. Người cuối cùng rút hết.'))}
    ${tg('challenge', t('Thách thức Wild Draw Four'), t('Nghi người đánh Wild Draw Four còn bài cùng màu: thắng thì họ rút 4, thua thì bạn rút thêm 2.'))}
    ${tg('noWildLast', t('Cấm kết thúc bằng lá Wild'), t('Lá cuối cùng không được là Wild hay Wild Draw Four: còn mỗi lá đó thì phải rút thêm.'))}
+   ${tg('cap', t('Tối đa 7 lần xào bài'), t('Chồng rút hết và được xào lại đủ 7 lần thì ván dừng, ai còn ít lá nhất thắng.'))}
    ${tg('catchCall', t('Bắt lỗi quên hô UNO'), t('Quên hô UNO thì người khác được bấm bắt lỗi, phạt rút 2. Tắt thì tự phạt.'))}
    <ol class="rules">${modeRules(o).map((r) => `<li>${r}</li>`).join('')}</ol>`;
 }
@@ -333,7 +335,7 @@ function cmView() {
    <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span>` : ''}${netBadge()}</div>
    <div class="cm-table" data-n="${n}" style="${tableVars(n)}"><div class="cm-felt" aria-hidden="true"></div><div class="opps">${opps}</div>
    <div class="center">
-    <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : `<span class="back"><span>${t`Rút`}</span></span>`}${t`${v.deck} lá`}${v.deckBack ? `<span class="peek">${t`Rút · thấy mặt sau`}</span>` : ''}</button>
+    <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : `<span class="back"><span>${t`Rút`}</span></span>`}<span>${t`${v.deck} lá`}</span>${mixCount(v.cap)}${v.deckBack ? `<span class="peek">${t`Rút · thấy mặt sau`}</span>` : ''}</button>
     <div class="now">${cardHTML(v.top, 'tabindex="-1" aria-disabled="true"', 'lg' + dk)}<span class="chip"><i style="background:var(--${v.color})"></i>${t`Màu ${CN[v.color]}`}</span>${n > 2 ? `<span class="nx">${t`Sau bạn: ${esc(nextName)}`}</span>` : ''}</div>
    </div></div>
    <p class="msg" aria-live="polite">${esc(v.msg)} ${v.phase !== 'play' ? '' : v.turn === me ? `<span class="mehint">${t`Đến lượt bạn.`}</span>` : t`Lượt của ${esc(v.ps[v.turn].name)}…`}</p>
@@ -382,6 +384,8 @@ function render() {
   chat.show(S.route === 'room' && S.room && !S.room.solo && !S.gone ? S.code : null);
   tickTimer();
   if (S.route === 'room' && S.room?.game === 'ma-soi') wsFx(S.view, S.room.code);
+  if (S.route !== 'room' || !S.view) capWarn({}, null);
+  else if (S.room.game === 'xep-mau') capWarn(S.view, S.room.code, t`Xào bài đủ ${S.view.cap?.max} lần thì ván dừng, ai còn ít lá nhất thắng.`);
   smokeAgain();
 }
 

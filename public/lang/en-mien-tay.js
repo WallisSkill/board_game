@@ -438,4 +438,9 @@ export default {
   'Trong lượt, trả 1 vàng để rút 1 lá, nhiều nhất 2 lần mỗi lượt.': 'On your turn, pay 1 nugget to draw 1 card, at most twice a turn.',
   'Simeon Picos': 'Simeon Picos',
   'Mỗi khi mất 1 máu, lấy 1 vàng.': 'Each time you lose 1 health, get 1 nugget.',
+
+  'Chồng bài hết và được xào lại đủ 7 lần thì ván dừng, phe nào còn nhiều máu nhất so với lúc đầu thắng.': 'Once the draw pile has run out and been reshuffled 7 times, the game stops and the side that kept the largest share of its starting health wins.',
+  'Phe luật pháp': 'The law', '{0}/{1} máu': '{0}/{1} health', 'Chồng bài đã hết, xào lại chồng bỏ (lần {0}/{1}).': 'The draw pile is empty: the discard pile is reshuffled ({0}/{1}).',
+  'Đã xào bài {0} lần nên so máu: phe luật pháp thắng!': '{0} reshuffles, so health decides: the law wins!', 'Đã xào bài {0} lần nên so máu: Kẻ cướp thắng!': '{0} reshuffles, so health decides: the Outlaws win!',
+  'Đã xào bài {0} lần nên so máu: Kẻ phản bội thắng!': '{0} reshuffles, so health decides: the Renegade wins!', 'Đã xào bài {0} lần nên so máu: ngang nhau, ván này hòa.': '{0} reshuffles, so health decides: it is even, a draw.',
 };

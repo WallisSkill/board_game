@@ -776,29 +776,34 @@ function postPlay(G) {
 }
 
 function timeUp(G) {
-  const live = contenders(G).slice().sort((a, b) => (b.hp - a.hp) || (wardPts(b) - wardPts(a)) || (a.i - b.i));
+  // Health and shields together decide; level on that, whoever has more health.
+  const live = contenders(G).slice().sort((a, b) => (effHp(b) - effHp(a)) || (b.hp - a.hp) || (a.i - b.i));
   G.over = true;
   G.pending = null;
   sealFinal(G, "time");
   flushStack(G);
   if (!live.length) { G.winner = null; G.drawGame = true; return; }
-  const tie = live.length > 1 && live[1].hp === live[0].hp && wardPts(live[1]) === wardPts(live[0]);
+  const tie = live.length > 1 && live[1].hp === live[0].hp && effHp(live[1]) === effHp(live[0]);
   G.winner = tie ? null : live[0].id;
   G.drawGame = tie;
   if (tie) L(G, "turn", "timeTie", { n: G.opts.maxRounds });
-  else L(G, "turn", "timeWin", { n: G.opts.maxRounds, p: live[0].name, hp: live[0].hp });
+  else L(G, "turn", "timeWin", { n: G.opts.maxRounds, p: live[0].name, hp: live[0].hp, w: wardPts(live[0]) });
 }
 
 function advance(G) {
   if (G.over) return;
-  if (G.round > G.opts.maxRounds) { timeUp(G); return; }
   const n = G.players.length;
   let k = G.cur, guard = 0;
   do {
     k = (k + 1) % n;
-    if (k === 0) G.round++;
+    if (k === (G.first || 0)) G.round++; // everybody has had as many turns
     guard++;
   } while (guard <= n * 2 && !(G.players[k].alive || G.players[k].ghost));
+  if (G.round > G.opts.maxRounds) {
+    G.round = G.opts.maxRounds;
+    timeUp(G);
+    return;
+  }
   G.cur = k;
   beginTurn(G);
 }
@@ -1093,7 +1098,7 @@ export function createGame(seats, opts, seed) {
   });
   G.players.forEach(p => { p.deck = mkDeck(G, p); draw(G, p, HAND0); });
   G.events.length = 0;
-  G.cur = rndInt(G, G.players.length);
+  G.cur = G.first = rndInt(G, G.players.length);
   L(G, "turn", "gameStart", { n: G.players.length });
   if (G.opts.zoi) L(G, "turn", "zoiOn");
   if (G.opts.ghosts) L(G, "turn", "ghostsOn");

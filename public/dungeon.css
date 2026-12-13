@@ -160,6 +160,9 @@
 .dm-row .dmc.ok{cursor:pointer;transition:transform .15s}.dm-row .dmc.ok:hover{transform:translateY(-6px)}
 .dm .dm-info{width:min(620px,100%);display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;text-align:left;align-items:center}
 .dm .dm-info .kls{color:#7a6488;margin:2px 0 12px}
+.dm-x{position:sticky;top:0;z-index:2;grid-column:1/-1;justify-self:end;width:44px;height:44px;margin:0 0 -44px;padding:0 0 3px;border:0;border-radius:50%;background:var(--stone);color:var(--bone);font:700 28px/1 "Baloo 2",sans-serif;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.dm-x+b{padding-right:54px}.dm-help:has(.dm-x)>.dm-vn{padding-right:54px}
+[data-a="dm-stay"]{cursor:auto}
 .dm-flavour{margin:14px 0;font-style:italic;color:#6b5566}
 .dm-dlg .ghost{border-color:rgba(36,26,44,.3)}.dm-dlg .hint{color:#6b5566}
 
