@@ -5,6 +5,7 @@ import { CHARS, CH, defOf } from './dungeon-cards.js';
 import { cardFace, medal, heroPic, runes, sym } from './dungeon-art.js';
 import { explain } from './dungeon-text.js';
 import { playFx } from './dungeon-fx.js';
+import { capHot, capWarn } from './cap.js';
 import { t, loc, getLang } from './i18n.js';
 import { CLASS, NAME } from './lang/vi-dungeon.js';
 
@@ -44,6 +45,8 @@ export function opts(R, host) {
    ${bots ? `<p>${t`Máy chơi giỏi cỡ nào`}</p>${seg('level', [1, 2, 3].map((k) => [k, LEVEL[k]]), t('Máy chơi giỏi cỡ nào'))}` : ''}
    <h3 style="margin-top:18px">${t`Bản mở rộng`}</h3>
    ${PACKS.map((x) => tg(x.k, x.n, x.d)).join('')}
+   <h3 style="margin-top:18px">${t`Luật thêm`}</h3>
+   ${tg('cap', t('Tối đa 40 vòng'), t('Hết vòng 40 thì ai có máu + khiên nhiều nhất thắng. Tắt thì đánh tới khi còn một người, lâu nhất 200 vòng.'))}
    ${tg('zoi', t('Vùng ảnh hưởng'), t('Bàn 5–6 người: chỉ đánh được người ngồi sát hai bên, trừ đòn đánh cả bàn.'))}
    ${tg('ghosts', t('Hồn ma báo hận'), t('Bị loại rồi vẫn gây 1 sát thương mỗi lượt, nhưng không kết liễu được ai.'))}
    <ol class="rules">${rules().map((x) => `<li>${x}</li>`).join('')}</ol>`;
@@ -64,6 +67,7 @@ const lines = (c) => `<ul class="dm-lines">${explain(defOf(c).fx).map(([ic, cls,
 const meaning = (name) => (getLang() === 'vi' && NAME[name] ? `<em class="dm-vn">${NAME[name]}</em>` : '');
 const kls = (H) => (getLang() === 'vi' ? CLASS[H.kls] : H.kls);
 const ui = () => (C.S.ui.dm ||= {});
+const shut = (a) => `<button class="dm-x" data-a="${a}" aria-label="${t`Đóng`}">×</button>`;
 
 /* ---------- Choosing a hero ---------- */
 const STATS = loc({ dmg: 'Sát thương', ward: 'Khiên', heal: 'Hồi máu', bolt: 'Thêm lượt', draw: 'Rút thẻ' });
@@ -157,7 +161,7 @@ function askBox(v) {
 }
 function infoBox([cid, id]) {
   const d = CH[cid].deck.find((x) => x.id === id);
-  return `<div class="shade" data-a="dm-noinfo"><div class="dlg dm-dlg dm-info" role="dialog" aria-label="${d.name}" data-a="dm-stay">${cardFace({ cid, id }, '', 'xl', 'span')}<div><h2>${d.name}</h2>${meaning(d.name)}<p class="kls">${CH[cid].name} · ${t`${d.n} thẻ trong bộ 28`}</p>${lines({ cid, id })}<p class="dm-flavour">${d.d}</p><button class="btn" data-a="dm-noinfo">${t`Đóng`}</button></div></div></div>`;
+  return `<div class="shade" data-a="dm-noinfo"><div class="dlg dm-dlg dm-info" role="dialog" aria-label="${d.name}" data-a="dm-stay">${shut('dm-noinfo')}${cardFace({ cid, id }, '', 'xl', 'span')}<div><h2>${d.name}</h2>${meaning(d.name)}<p class="kls">${CH[cid].name} · ${t`${d.n} thẻ trong bộ 28`}</p>${lines({ cid, id })}<p class="dm-flavour">${d.d}</p><button class="btn" data-a="dm-noinfo">${t`Đóng`}</button></div></div></div>`;
 }
 
 /* ---------- What a card does, beside the pointer ----------
@@ -197,12 +201,14 @@ function watchTips() {
 function overBox(v) {
   const { B, isHost, esc } = C, U = ui(), host = isHost(), w = v.ps[v.winner], won = v.winner === v.me && v.me >= 0;
   if (U.closed) return `<div class="ctl">${B('dm-open', t('Xem kết quả'), { cls: 'btn' })}${host ? B('again', t('Ván mới'), { cls: 'ghost' }) : ''}</div>`;
-  const f = v.final, kill = f?.how === 'kill' && f.card;
+  const f = v.final, kill = f?.how === 'kill' && f.card, time = f?.how === 'time';
+  const wards = (p) => p.wards.reduce((a, x) => a + x.max - x.dmg, 0), sum = (p) => (p.alive ? p.hp + wards(p) : 0);
+  const why = time ? (w ? t`Hết ${v.round} vòng. ${CH[w.cid].name} nhiều nhất bàn: ${w.hp} máu + ${wards(w)} khiên.` : t`Hết ${v.round} vòng mà máu + khiên vẫn ngang nhau. Ván này hòa.`) : f?.how === 'stall' ? esc(v.log[v.log.length - 1] || '') : w ? t`${CH[w.cid].name} là kẻ cuối cùng còn đứng, sau ${v.round} vòng.` : t('Không ai còn đứng. Ván này hòa.');
   const head = [t`Người chơi`, t`Gây ra`, t`Đòn mạnh nhất`, t`Phải nhận`, t`Hồi`, t`Phá khiên`];
-  const rows = v.ps.map((p, i) => [p, i]).sort((a, b) => (b[1] === v.winner) - (a[1] === v.winner) || b[0].hp - a[0].hp || b[0].st.dmg - a[0].st.dmg);
+  const rows = v.ps.map((p, i) => [p, i]).sort((a, b) => (b[1] === v.winner) - (a[1] === v.winner) || (time ? sum(b[0]) - sum(a[0]) : 0) || b[0].hp - a[0].hp || b[0].st.dmg - a[0].st.dmg);
   return `<div class="shade"><div class="dlg dm-dlg dm-over" role="dialog" aria-label="${t`Kết thúc ván`}">
-    <div class="dm-champ">${w ? medal(w.cid, w.hp, 'xl') : ''}<div><h2>${!w ? t('Cả bàn cùng gục') : won ? t('Bạn thắng!') : t`${esc(w.name)} thắng!`}</h2><p>${w ? t`${CH[w.cid].name} là kẻ cuối cùng còn đứng, sau ${v.round} vòng.` : t('Không ai còn đứng. Ván này hòa.')}</p></div>${kill ? `<figure>${cardFace(f.card, '', 'sm', 'span')}<figcaption>${f.by != null ? t`Đòn cuối của ${nameOf(v, f.by)}` : ''}</figcaption></figure>` : ''}</div>
-    <div class="dm-scroll"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([p, i]) => `<tr class="${i === v.winner ? 'win' : ''}"><td>${esc(p.name)} <small>${CH[p.cid].name}</small></td><td>${p.st.dmg}</td><td>${p.st.max}</td><td>${p.st.taken}</td><td>${p.st.heal}</td><td>${p.st.wards}</td></tr>`).join('')}</tbody></table></div>
+    <div class="dm-champ">${w ? medal(w.cid, w.hp, 'xl') : ''}<div><h2>${!w ? (time || f?.how === 'stall' ? t('Hòa!') : t('Cả bàn cùng gục')) : won ? t('Bạn thắng!') : t`${esc(w.name)} thắng!`}</h2><p>${why}</p></div>${kill ? `<figure>${cardFace(f.card, '', 'sm', 'span')}<figcaption>${f.by != null ? t`Đòn cuối của ${nameOf(v, f.by)}` : ''}</figcaption></figure>` : ''}</div>
+    <div class="dm-scroll"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([p, i]) => `<tr class="${i === v.winner ? 'win' : ''}"><td>${esc(p.name)} <small>${CH[p.cid].name}${time && p.alive ? ` · ${t`${p.hp} máu + ${wards(p)} khiên`}` : ''}</small></td><td>${p.st.dmg}</td><td>${p.st.max}</td><td>${p.st.taken}</td><td>${p.st.heal}</td><td>${p.st.wards}</td></tr>`).join('')}</tbody></table></div>
     <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : C.waitHost()}${B('dm-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
 }
 
@@ -237,14 +243,14 @@ export function view() {
       <div class="dm-act">${bolts}${v.myTurn && (P.played || !v.hand.length) ? B('dm-end', t('Hết lượt'), { cls: 'btn' }) : ''}${v.myTurn || v.ask ? `<span class="dm-clock" data-dmt="${v.until}" data-late="20000"></span>` : ''}</div>
      </div>`
     : '';
-  const help = sel ? `<div class="dm-help" style="--hc:${CH[sel.cid].hue}"><b>${defOf(sel).name}</b>${meaning(defOf(sel).name)}${lines(sel)}${B('dm-play', t('Chơi thẻ này'), { cls: 'btn' })}</div>` : '';
+  const help = sel ? `<div class="dm-help" style="--hc:${CH[sel.cid].hue}">${shut('dm-drop')}<b>${defOf(sel).name}</b>${meaning(defOf(sel).name)}${lines(sel)}${B('dm-play', t('Chơi thẻ này'), { cls: 'btn' })}</div>` : '';
 
   const lay = layHand(v.hand.length, Math.max(84, Math.min(118, innerWidth * 0.15)), { share: 0.78 });
   const hand = v.hand.map((c, i) => cardFace(c, `data-a="dm-card" data-u="${c.uid}" style="${lay.card(i)}"`, c.uid === U.sel ? 'sel' : can ? 'ok' : v.myTurn ? 'no' : '')).join('');
 
   queueMicrotask(() => after(v));
   return `<section class="band dm playing${lay.attr}><div class="wrap">
-   <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Vòng ${v.round}`}</span><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tướng`}</span>${v.zoi ? `<span class="chip" title="${t`Chỉ đánh được người ngồi sát hai bên`}">${t`Vùng ảnh hưởng`}</span>` : ''}${netBadge()}${moreBtn(t`Thông tin`)}</div>
+   <div class="status"><b>${C.tableName(meta.n)}</b><span class="${capHot(v.cap, true) ? 'hotcap' : ''}">${v.cap ? t`Vòng ${v.round}/${v.cap.max}` : t`Vòng ${v.round}`}</span><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tướng`}</span>${v.zoi ? `<span class="chip" title="${t`Chỉ đánh được người ngồi sát hai bên`}">${t`Vùng ảnh hưởng`}</span>` : ''}${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <div class="dm-table" data-n="${n}"><div class="dm-floor" aria-hidden="true">${runes}</div><i class="dm-torch l" aria-hidden="true"></i><i class="dm-torch r" aria-hidden="true"></i>
     <div class="dm-stage">${last}</div>${seats}</div>
    <p class="msg dm-msg" aria-live="polite">${esc(v.log[v.log.length - 1] || '')} ${now}</p>
@@ -263,6 +269,7 @@ function after(v) {
   const lg = document.querySelector('.dm-log');
   if (lg) lg.scrollTop = lg.scrollHeight;
   playFx(v, C.S.room.code);
+  capWarn(v, C.S.room.code, t`Hết vòng ${v.cap?.max} thì ai có máu + khiên nhiều nhất thắng.`, true);
 }
 
 /* ---------- Clicks ---------- */
@@ -295,6 +302,7 @@ export function click(a, b) {
       return render();
     }
     case 'dm-play': return U.sel == null ? toast(t('Chạm một thẻ trên tay trước.')) : play();
+    case 'dm-drop': U.sel = null; return render();
     case 'dm-end': return act({ k: 'end' });
     case 'dm-choose': return act({ k: 'choose', v: b.dataset.v });
     case 'dm-info': U.info = [b.dataset.c, b.dataset.d]; return render();

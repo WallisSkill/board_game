@@ -26,7 +26,7 @@ export default {
 <li><b>Or draw</b>: press the draw pile. You may draw even if you hold a card you could play.
 <ul><li>Classic and UNO Flip!: draw 1 card. If it fits, you may play that very card right away or press <b>Pass</b>. If it does not fit, your turn ends by itself.</li>
 <li>UNO No Mercy: keep drawing until you get a card that fits, then play it or pass.</li></ul></li>
-<li>When the draw pile runs out, the cards in the middle (all but the top one) are shuffled into a new draw pile.</li>
+<li>When the draw pile runs out, the cards in the middle (all but the top one) are shuffled into a new draw pile. After <b>7 reshuffles</b> the game stops at once: the smallest hand wins, and if that is even, the fewest points in hand (number cards count their number, action cards 20, Wild cards 50). In a casual room the host can switch this off; in ranked games it is always on.</li>
 <li>If there is nothing left to draw at all and nobody can play for two turns each in a row, the game stops and the player with the fewest cards wins.</li>
 </ol>`,
     },

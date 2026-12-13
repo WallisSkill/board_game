@@ -132,6 +132,7 @@ function humanAction(g, v) {
 function rightWinner(g) {
   const sh = g.ps.find((p) => p.role === 'sheriff');
   const al = g.ps.filter((p) => p.alive);
+  if (g.sides) return g.o.cap && g.mix >= 7 && sh.alive && al.some((p) => p.role !== 'sheriff' && p.role !== 'deputy'); // see cap.mjs
   if (g.winner === 'law') return sh.alive && !al.some((p) => p.role === 'outlaw' || p.role === 'traitor');
   if (g.winner === 'traitor') return !sh.alive && al.length === 1 && al[0].role === 'traitor';
   if (g.winner === 'outlaw') return !sh.alive && !(al.length === 1 && al[0].role === 'traitor');
@@ -141,7 +142,7 @@ function rightWinner(g) {
 function playOne(n) {
   const seats = 3 + Math.floor(Math.random() * 6);
   const humans = 1 + Math.floor(Math.random() * Math.min(3, seats));
-  const opts = { seats, events: Math.random() < 0.5, gold: Math.random() < 0.5, chars2: Math.random() < 0.5, cards2: Math.random() < 0.5 };
+  const opts = { seats, events: Math.random() < 0.5, gold: Math.random() < 0.5, chars2: Math.random() < 0.5, cards2: Math.random() < 0.5, cap: Math.random() < 0.5 };
   const players = Array.from({ length: humans }, (_, i) => ({ id: 'h' + i, name: 'Người ' + i }));
   const g = M.create(opts, players);
   assert(g.ps.length === Math.max(seats, humans), 'seat count', g);
@@ -174,10 +175,11 @@ function playOne(n) {
     for (const p of g.ps) if (!p.bot) checkView(g, p.id);
   }
   assert(rightWinner(g), `wrong winner ${g.winner}`, g);
-  assert(g.winners.length > 0, 'no winners listed', g);
+  assert(g.winners.length > 0 || g.winner === 'draw', 'no winners listed', g);
   invariants(g);
   for (const p of g.ps) if (!p.bot) checkView(g, p.id);
   stats[g.winner]++;
+  if (g.sides) stats.late = (stats.late || 0) + 1;
   stats.steps += steps;
   stats.rounds += g.round;
   // Restart works and keeps the humans.
@@ -200,5 +202,5 @@ for (let n = 0; n < GAMES; n++) {
   }
 }
 const ok = failures === 0;
-console.log(`${ok ? 'PASS' : 'FAIL'}: ${GAMES} games in ${((Date.now() - t0) / 1000).toFixed(1)}s · winners law ${stats.law}, outlaw ${stats.outlaw}, traitor ${stats.traitor} · avg ${(stats.steps / GAMES).toFixed(0)} steps, ${(stats.rounds / GAMES).toFixed(1)} rounds · ${stats.rejected} rejected actions, ${stats.timeouts} timeouts`);
+console.log(`${ok ? 'PASS' : 'FAIL'}: ${GAMES} games in ${((Date.now() - t0) / 1000).toFixed(1)}s · winners law ${stats.law}, outlaw ${stats.outlaw}, traitor ${stats.traitor}, ${stats.late || 0} after 7 reshuffles · avg ${(stats.steps / GAMES).toFixed(0)} steps, ${(stats.rounds / GAMES).toFixed(1)} rounds · ${stats.rejected} rejected actions, ${stats.timeouts} timeouts`);
 process.exit(ok ? 0 : 1);

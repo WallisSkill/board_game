@@ -15,6 +15,7 @@ export const allowBots = true;
 const BOT_DELAY = 950;
 const ASK_TIMEOUT = 45000; // a human who does not answer an attack in time answers like a bot would
 const TURN_TIMEOUT = 150000; // an idle human turn ends on its own
+const MIXES = 7; // with o.cap the game stops after the turn in which the discard pile was reshuffled this often: see timeUp
 const RANK_ASK = 25000, RANK_TURN = 75000; // the same in a ranked match
 const BOTS = loc(['Cáo Sa Mạc', 'Kền Kền', 'Xương Rồng', 'Bò Tót', 'Rắn Chuông', 'Linh Cẩu', 'Lạc Đà']); // read when a game is dealt, as the page may change its language
 
@@ -181,7 +182,7 @@ const SUIT = { h: '♥', d: '♦', c: '♣', s: '♠' };
 export const rankName = (r) => (r <= 10 ? String(r) : 'JQKA'[r - 11]);
 
 export function defaults() {
-  return { seats: 5, events: false, gold: false, chars2: false, cards2: false };
+  return { seats: 5, events: false, gold: false, chars2: false, cards2: false, cap: true };
 }
 // Ranked matches (src/rank.js): how many play, and by which rules.
 // cards: what the site's owner may ban (see src/bans.js). fits: is enough left to play with?
@@ -204,6 +205,7 @@ export function cleanOpts(o) {
     gold: b(o.gold),
     chars2: b(o.chars2),
     cards2: b(o.cards2),
+    cap: o.cap === undefined || b(o.cap),
   };
 }
 
@@ -305,12 +307,16 @@ function beerHeal(g, p) {
 }
 const handLimit = (g, p) => Math.max(p.hp, is(g, p, 'lao-tho') ? 10 : 0, item(p, 'belt') ? 8 : 0);
 
+function mixed(g) {
+  g.mix = (g.mix || 0) + 1;
+  say(g, g.o.cap ? m`Chồng bài đã hết, xào lại chồng bỏ (lần ${g.mix}/${MIXES}).` : m('Chồng bài đã hết, xào lại chồng bỏ.'));
+}
 function drawCard(g) {
   if (!g.deck.length) {
     if (!g.discard.length) return null;
     g.deck = shuffle(g.discard);
     g.discard = [];
-    say(g, m('Chồng bài đã hết, xào lại chồng bỏ.'));
+    mixed(g);
   }
   return g.deck.pop();
 }
@@ -552,7 +558,7 @@ function topCards(g, n) {
   if (g.deck.length < n && g.discard.length) {
     g.deck.unshift(...shuffle(g.discard));
     g.discard = [];
-    say(g, m('Chồng bài đã hết, xào lại chồng bỏ.'));
+    mixed(g);
   }
   return g.deck.slice(-n).reverse();
 }
@@ -584,6 +590,7 @@ function revealed(g) {
 }
 
 function nextTurn(g) {
+  if (g.o.cap && g.mix >= MIXES) return timeUp(g);
   const n = g.ps.length, extra = g.again && g.ps[g.turn].alive; // another turn for the same player
   let i = g.turn;
   if (!extra) do i = (i + 1) % n;
@@ -984,20 +991,39 @@ function checkWin(g) {
   if (!sh.alive) w = al.length === 1 && al[0].role === 'traitor' ? 'traitor' : 'outlaw';
   else if (!al.some((p) => p.role === 'outlaw' || p.role === 'traitor')) w = 'law';
   if (!w) return false;
-  g.phase = 'over';
-  g.winner = w;
-  g.winners = g.ps.map((p, i) => i).filter((i) => {
+  finish(g, w, g.ps.map((p, i) => i).filter((i) => {
     const r = g.ps[i].role;
     return w === 'law' ? r === 'sheriff' || r === 'deputy' : w === 'outlaw' ? r === 'outlaw' : g.ps[i].alive;
-  });
+  }));
+  say(g, w === 'law' ? m('Thị trấn bình yên: Cảnh sát trưởng và phe luật pháp thắng!') : w === 'outlaw' ? m('Cảnh sát trưởng đã gục: Kẻ cướp thắng!') : m('Kẻ phản bội đứng một mình giữa thị trấn và thắng!'));
+  return true;
+}
+// Too many reshuffles: the side that kept the largest part of the health it started with wins. The law is one side, the
+// outlaws are another, and every traitor stands alone. One against one it is simply who has more health.
+function timeUp(g) {
+  const sides = [], side = (w, f) => {
+    const who = g.ps.map((p, i) => i).filter((i) => f(g.ps[i], i)), add = (k) => who.reduce((a, i) => a + Math.max(0, g.ps[i][k]), 0);
+    if (who.length) sides.push({ w, who, hp: add('hp'), max: add('max') });
+  };
+  side('law', (p) => p.role === 'sheriff' || p.role === 'deputy');
+  side('outlaw', (p) => p.role === 'outlaw');
+  g.ps.forEach((t, j) => t.role === 'traitor' && side('traitor', (p, i) => i === j));
+  const than = (a, b) => (g.ps.length === 2 ? b.hp - a.hp : b.hp * a.max - a.hp * b.max);
+  sides.sort(than);
+  const first = sides.filter((s) => !than(sides[0], s)), even = first.length > 1 && first.some((s) => s.w !== 'traitor');
+  const w = even ? 'draw' : first[0].w;
+  g.sides = sides;
+  finish(g, w, even ? [] : first.flatMap((s) => s.who));
+  say(g, w === 'law' ? m`Đã xào bài ${MIXES} lần nên so máu: phe luật pháp thắng!` : w === 'outlaw' ? m`Đã xào bài ${MIXES} lần nên so máu: Kẻ cướp thắng!` : w === 'traitor' ? m`Đã xào bài ${MIXES} lần nên so máu: Kẻ phản bội thắng!` : m`Đã xào bài ${MIXES} lần nên so máu: ngang nhau, ván này hòa.`);
+}
+function finish(g, w, winners) {
+  Object.assign(g, { phase: 'over', winner: w, winners });
   g.q = [];
   g.discard.push(...g.store);
   g.store = [];
   if (g.gear) g.shopUsed.push(g.gear);
   g.gear = null;
-  say(g, w === 'law' ? m('Thị trấn bình yên: Cảnh sát trưởng và phe luật pháp thắng!') : w === 'outlaw' ? m('Cảnh sát trưởng đã gục: Kẻ cướp thắng!') : m('Kẻ phản bội đứng một mình giữa thị trấn và thắng!'));
   fx(g, { k: 'win', w });
-  return true;
 }
 
 /* ---------- Playing cards ---------- */
@@ -1722,6 +1748,8 @@ export function view(g, pid) {
     tg: P && myTurn && g.st === 'main' ? P.hand.map((c) => targets(g, me, c)) : [],
     why: P && myTurn && g.st === 'main' ? P.hand.map((c) => (targets(g, me, c) ? '' : whyNot(g, me, c))) : [],
     limit: P ? handLimit(g, P) : 0,
+    cap: g.o.cap ? { at: g.mix || 0, max: MIXES } : null,
+    sides: over ? g.sides || null : null,
     range: P ? range(g, P) : 1,
     shots: g.shots,
     shotLimit: P ? (Number.isFinite(shotLimit(g, P)) ? shotLimit(g, P) : 99) : 1,

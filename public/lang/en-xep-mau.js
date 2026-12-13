@@ -164,4 +164,7 @@ export default {
   'Hãy chọn màu.': 'Pick a colour.',
   'Hãy chọn người để đổi bài.': 'Pick someone to swap hands with.',
   'Không thách thức được lúc này.': 'You cannot challenge right now.',
+
+  'Chồng rút hết và được xào lại đủ 7 lần thì ván dừng, ai còn ít lá nhất thắng.': 'Once the draw pile has run out and been reshuffled 7 times, the game stops and the smallest hand wins.',
+  '{0} Đã xào bài {1} lần nên ván dừng: {2} còn {3} lá, ít nhất bàn.': '{0} That was reshuffle number {1}, so the game stops: {2} has {3} {3?card:cards} left, the fewest at the table.',
 };

@@ -75,7 +75,7 @@ ${ul([
 <li><b>Hết lượt</b>: bấm "Hết lượt". Nếu số lá trên tay nhiều hơn số máu hiện có, bạn phải chọn bỏ bớt cho vừa.</li>
 </ol>
 <p><b>Trang bị</b> (viền xanh lục hoặc nâu) đặt trước mặt và nằm đó tới khi bị lấy hay phá. Mỗi người không thể có hai món cùng tên. Chỉ được có một khẩu súng: đặt súng mới thì súng cũ bị bỏ. Jail đặt trước mặt người khác; Dynamite đặt trước mặt chính bạn.</p>
-<p>Chồng bài hết thì chồng bỏ được xào lại làm chồng bài mới.</p>`,
+<p>Chồng bài hết thì chồng bỏ được xào lại làm chồng bài mới. <b>Xào lại đủ 7 lần</b> thì ván dừng khi hết lượt đó: cộng số máu còn lại của từng phe, phe nào giữ được nhiều nhất so với lúc đầu thì thắng (mỗi Kẻ phản bội tự tính riêng), bằng nhau thì hòa. Đấu một đấu một thì ai nhiều máu hơn thắng. Trang báo trước khi còn 2 lần và 1 lần. Chơi thường thì chủ phòng tắt được giới hạn này, đấu rank luôn bật.</p>`,
     },
     {
       id: 'phan-ung',

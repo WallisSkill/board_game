@@ -14,10 +14,11 @@ const BOTS = loc(['Mèo Mun', 'Bác Gấu', 'Cú Đêm', 'Cáo Lửa', 'Rùa Gi�
 const BOT_DELAY = 1100;
 const CATCH_WINDOW = 2200; // ms a forgotten call stays catchable before a bot moves on
 const RANK_TURN = 30000; // in a ranked match an idle player draws and passes
+const MIXES = 7; // with o.cap the game stops once the discard pile has been reshuffled this often: the smallest hand wins
 export const MERCY_LIMIT = 25; // "UNO No Mercy": holding this many cards knocks you out
 
 export function defaults() {
-  return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, noWildLast: true, flip: false, nomercy: false };
+  return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, noWildLast: true, cap: true, flip: false, nomercy: false };
 }
 // Ranked matches (src/rank.js): how many play, and by which rules.
 // cards: what the site's owner may ban (see src/bans.js). fits: is enough left to play with?
@@ -41,6 +42,7 @@ export function cleanOpts(o) {
     challenge: b(o.challenge, true),
     catchCall: b(o.catchCall, true),
     noWildLast: b(o.noWildLast, true),
+    cap: b(o.cap, true),
     flip,
     nomercy: b(o.nomercy, false) && !flip, // the two modes do not combine
   };
@@ -92,6 +94,7 @@ function draw(g, p, n) {
   for (let k = 0; k < n; k++) {
     if (!g.deck.length) {
       const t = g.pile.pop();
+      if (g.pile.length) g.mix = (g.mix || 0) + 1;
       g.deck = shuffle(g.pile);
       g.pile = [t];
     }
@@ -362,6 +365,16 @@ function knockOut(g, i) {
   }
 }
 
+// The game has gone on long enough: fewest cards wins, then fewest points in hand, then whoever would be next.
+const points = (c) => (/^\d$/.test(c.v) ? +c.v : isWild(c) ? 50 : 20);
+function timeUp(g) {
+  const sum = (i) => g.ps[i].hand.reduce((a, c) => a + points(c), 0), n = g.ps.length, wait = (i) => ((i - g.turn) * g.dir + n) % n;
+  const [w] = g.ps.map((p, i) => i).filter((i) => !g.ps[i].out).sort((a, b) => g.ps[a].hand.length - g.ps[b].hand.length || sum(a) - sum(b) || wait(a) - wait(b));
+  Object.assign(g, { phase: 'over', winner: w, pending: null, vuln: null });
+  g.msg = m`${g.msg} Đã xào bài ${MIXES} lần nên ván dừng: ${g.ps[w].name} còn ${g.ps[w].hand.length} lá, ít nhất bàn.`;
+  fx(g, { k: 'win', who: w });
+}
+
 // Runs after every action: mercy rule, stale call windows, a turn on a knocked-out seat, and a
 // stalemate when nobody can play and there is nothing left to draw.
 function settle(g) {
@@ -373,6 +386,7 @@ function settle(g) {
   if (g.phase !== 'play') return;
   if (g.vuln != null && (g.ps[g.vuln].out || g.ps[g.vuln].hand.length !== 1)) g.vuln = null;
   if (g.ps[g.turn].out) endTurn(g);
+  if (g.o.cap && g.mix >= MIXES) return timeUp(g);
   if (g.idle >= alive(g) * 2) {
     let w = -1;
     g.ps.forEach((p, i) => !p.out && (w < 0 || p.hand.length < g.ps[w].hand.length) && (w = i));
@@ -610,6 +624,7 @@ export function view(g, pid) {
     cols: cols(g),
     deckBack: g.o.flip && g.deck.length ? backFace(g.deck[g.deck.length - 1]) : null,
     limit: g.o.nomercy ? MERCY_LIMIT : null,
+    cap: g.o.cap ? { at: g.mix || 0, max: MIXES } : null,
     rules: { stack: stackOn(g), challenge: challengeOn(g), sevenZero: !!g.o.nomercy },
     turn: g.turn,
     dir: g.dir,

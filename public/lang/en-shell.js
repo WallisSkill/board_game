@@ -81,4 +81,12 @@ export default {
   'Skip': 'Skip', 'Reverse': 'Reverse',
   'Mất lượt': 'Loses a turn',
   'Bạn thắng!': 'You win!',
+
+  // Games that stop after a while (cap.js, rank-rules.js)
+  'Tối đa 7 lần xào bài': 'At most 7 reshuffles', 'Xào đủ {0} lần thì ván dừng': 'The game stops after {0} reshuffles', 'Xào {0}/{1}': 'Reshuffle {0}/{1}',
+  'Vòng cuối!': 'Last round!', 'Còn {0} vòng': '{0} {0?round:rounds} left', 'Còn {0} lần xào bài': '{0} {0?reshuffle:reshuffles} left', 'Vòng {0}/{1}': 'Round {0}/{1}',
+  'Xào bài đủ {0} lần thì ván dừng, ai còn ít lá nhất thắng.': 'After {0} reshuffles the game stops, and the smallest hand wins.',
+  'Xào bài đủ {0} lần thì ván dừng, ai còn nhiều máu hơn thắng.': 'After {0} reshuffles the game stops, and whoever has more health wins.',
+  'Xào bài đủ {0} lần thì ván dừng, phe nào còn nhiều máu nhất so với lúc đầu thắng.': 'After {0} reshuffles the game stops, and the side that kept the largest share of its starting health wins.',
+  'Hết vòng {0} thì ai có máu + khiên nhiều nhất thắng.': 'After round {0} the highest total of health + shields wins.',
 };

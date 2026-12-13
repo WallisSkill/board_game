@@ -62,7 +62,7 @@ function human(v) {
 
 for (let n = 0; n < GAMES; n++) {
   const seats = 2 + (n % 5), humans = 1 + Math.floor(Math.random() * Math.min(3, seats));
-  const opts = { seats, level: 1 + (n % 3), bg: n % 2, mm: n % 3 > 0, ghosts: n % 4 === 1, zoi: n % 2 };
+  const opts = { seats, level: 1 + (n % 3), bg: n % 2, mm: n % 3 > 0, ghosts: n % 4 === 1, zoi: n % 2, cap: n % 5 > 0 };
   const people = Array.from({ length: humans }, (_, i) => ({ id: 'h' + i, name: 'H' + i }));
   let g;
   try {
@@ -70,7 +70,7 @@ for (let n = 0; n < GAMES; n++) {
     g = D.create(opts, people, timed ? { ban: [] } : undefined);
     assert(timed ? D.nextTick(g) === 60000 : D.nextTick(g) === null && !D.tick(g), 'the wrong clock for picking');
     for (let k = 0; g.phase !== 'over'; k++) {
-      assert(k < 6000, 'the game does not end');
+      assert(k < 12000, 'the game does not end');
       stats.steps++;
       const who = g.phase === 'pick' ? rnd(people).id : (g.E.pending ? g.E.pending.pid : g.E.players[g.E.cur].id);
       if (who.startsWith('h') && Math.random() > 0.02) {

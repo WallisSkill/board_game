@@ -116,7 +116,7 @@ function human(g, p, st) {
 function runGame(mode, st) {
   const humans = 1 + rnd(3);
   const bots = Math.max(humans === 1 ? 1 : 0, rnd(Math.min(6, 9 - humans)));
-  const opts = { ...MODES[mode], bots, hand: 5 + rnd(6), stack: Math.random() < 0.7, challenge: Math.random() < 0.7, catchCall: Math.random() < 0.7, noWildLast: Math.random() < 0.6 };
+  const opts = { ...MODES[mode], bots, hand: 5 + rnd(6), stack: Math.random() < 0.7, challenge: Math.random() < 0.7, catchCall: Math.random() < 0.7, noWildLast: Math.random() < 0.6, cap: Math.random() < 0.5 };
   const g = G.create(opts, Array.from({ length: humans }, (_, i) => ({ id: 'h' + i, name: 'Người ' + i })));
   assert(!!g.o.flip === (mode === 'flip') && !!g.o.nomercy === (mode === 'nomercy'), 'options lost');
   check(g, mode);

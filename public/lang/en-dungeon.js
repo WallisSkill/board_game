@@ -62,7 +62,7 @@ export default {
   '{0} đổi máu với {1}: {2} ⇄ {3}.': '{0} swaps health with {1}: {2} ⇄ {3}.', 'Chồng bỏ của {0} đang trống.': "{0}'s discard pile is empty.", '{0}: mọi người bỏ hết bài trên tay rồi rút {1} thẻ.': '{0}: everyone discards their hand and draws {1}.', '{0} chơi {1} lấy từ tay {2}.': "{0} plays {1}, taken from {2}'s hand.", '{0} móc {1} từ bộ bài của {2} và chơi ngay.': "{0} lifts {1} off {2}'s deck and plays it.", '{0} lấy {1} từ bộ bài của {2} về tay.': "{0} takes {1} off {2}'s deck into hand.", '{0} bỏ bùa cả bàn: tới đầu lượt sau, họ chọn mục tiêu cho mọi đòn đơn.': '{0} charms the room: until their next turn they pick the target of every single hit.',
   '{0} chọn tấn công {1}: {2} sát thương.': '{0} chooses to hit {1}: {2} damage.', '{0} chọn hồi máu: hồi {1}.': '{0} chooses to heal: {1}.', '{0} chọn rút thẻ: rút {1}.': '{0} chooses to draw: {1}.', '{0} làm theo {1}: đánh {2} {3} sát thương.': '{0} copies {1} and hits {2}: {3} damage.', '{0} làm theo {1}: hồi {2} máu.': '{0} copies {1} and heals {2}.', '{0} làm theo {1}: rút {2} thẻ.': '{0} copies {1} and draws {2}.',
   'Hồn ma {0} ám {1}: {2} sát thương.': 'The ghost of {0} haunts {1}: {2} damage.', '{0} chỉ còn 1 máu, hồn ma không được kết liễu.': '{0} is down to 1 health, and a ghost may not finish them.', '{0} gục xuống. {1} hết trận.': '{0} goes down. {1} is out.', '{0} gục xuống, rồi trở lại thành hồn ma.': '{0} goes down, and comes back as a ghost.', '{0} là kẻ cuối cùng còn đứng!': '{0} is the last one standing!', 'Cả bàn cùng gục. Ván này hòa.': 'Everyone goes down at once. A draw.',
-  'Hết {0} vòng: {1} thắng với {2} máu.': '{0} rounds are over: {1} wins with {2} health.', 'Hết {0} vòng mà vẫn ngang nhau. Ván này hòa.': '{0} rounds are over and it is still even. A draw.', 'Cả bàn hết bài: {0} thắng nhờ còn nhiều máu nhất.': 'The table is out of cards: {0} wins with the most health.', 'Cả bàn hết bài. Ván này hòa.': 'The table is out of cards. A draw.',
+  'Hết {0} vòng: {1} thắng với {2} máu và {3} khiên.': '{0} rounds are over: {1} wins with {2} health and {3} {3?shield:shields}.', 'Hết {0} vòng mà vẫn ngang nhau. Ván này hòa.': '{0} rounds are over and it is still even. A draw.', 'Cả bàn hết bài: {0} thắng nhờ còn nhiều máu nhất.': 'The table is out of cards: {0} wins with the most health.', 'Cả bàn hết bài. Ván này hòa.': 'The table is out of cards. A draw.',
   'Trên bàn không có khiên nào để phá.': 'There is no shield on the table to break.', 'Đối thủ không có khiên nào.': 'The opponents have no shields.', 'Không có tay bài nào để đụng tới.': 'There is no hand to reach into.', 'Không móc được gì.': 'Nothing to lift.', 'Không có ai để đổi máu.': 'There is nobody to swap health with.',
 
   // Questions
@@ -220,4 +220,8 @@ export default {
   'Một ngoạm dứt khoát.': 'One decisive bite.',
   'Một cú thúc nhanh, rồi chơi tiếp.': 'A quick jab, then carry on.',
   'Từ tốn thôi, còn cả đêm.': 'No rush. It has all night.',
+
+  'Tối đa 40 vòng': 'At most 40 rounds', 'Hết vòng 40 thì ai có máu + khiên nhiều nhất thắng. Tắt thì đánh tới khi còn một người, lâu nhất 200 vòng.': 'After round 40 the highest total of health + shields wins. Switched off, you fight until one is left, for 200 rounds at most.',
+  'Hết {0} vòng. {1} nhiều nhất bàn: {2} máu + {3} khiên.': '{0} rounds are over. {1} has the most: {2} health + {3} {3?shield:shields}.', 'Hết {0} vòng mà máu + khiên vẫn ngang nhau. Ván này hòa.': '{0} rounds are over, and health + shields are even. A draw.',
+  '{0} máu + {1} khiên': '{0} health + {1} {1?shield:shields}',
 };
