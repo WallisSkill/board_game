@@ -1,6 +1,7 @@
 // BANG! client: lobby options, the table view and its clicks. app.js passes its helpers in init().
 import { seatVars, tableVars, layHand, moreBtn, moreBox } from './seats.js';
 import { mixCount, capWarn } from './cap.js';
+import { turnOrder } from './turns.js';
 import { CARD, CHAR, EVENT, ITEM, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
 
 import { t, loc } from './i18n.js';
@@ -89,7 +90,7 @@ const moveList = (v, k, moves, a) => `<div class="mt-moves">${moves.map((mv, j) 
 // What is being aimed: { t: who can be chosen, a: the action to send, grab: choose a card of theirs too, name }.
 const aimed = (U) => U.aim || null;
 
-function seat(v, j, k, U, tgs) {
+function seat(v, j, k, U, tgs, T) {
   const { esc } = C;
   const p = v.ps[j],
     me = j === v.me,
@@ -100,7 +101,7 @@ function seat(v, j, k, U, tgs) {
   const roleT = p.role ? ROLE[p.role].n : t('Vai ẩn');
   const eq = p.eq.map((c) => eqChip(c, '', c.fresh ? 'fresh' : '')).join('') + p.items.map((it) => `<span class="mteq item" title="${ITEM[it].n}: ${ITEM[it].d}">${itemSvg(it)}<span>${ITEM[it].n}</span></span>`).join('');
   const info = p.alive ? [t`${p.n} lá`, p.d != null ? t`cách ${p.d}` : '', v.o.gold && (p.gold || me) ? t`${p.gold} vàng` : ''].filter(Boolean).join(' · ') : t`Đã gục · ${ROLE[p.role].n}`;
-  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''}>
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''}>${T.tag(j, me)}
     <div class="who">${portrait(p.ch)}<span class="nm"><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`máy`}</small>` : ''}${me ? ` <small>${t`bạn`}</small>` : ''}<small class="ch" title="${CHAR[p.as || p.ch].d}">${CHAR[p.ch].n}${p.as ? ` (${t`đang dùng tài của ${CHAR[p.as].n}`})` : ''}</small></span><span class="rb" title="${roleT}">${roleIcon(p.role || 'unknown')}</span></div>
     <div class="hp" role="img" aria-label="${t`${p.hp} trên ${p.max} máu`}">${hp}</div>
     <div class="meta">${info}</div>
@@ -183,7 +184,8 @@ export function view() {
   const tgs = U.pickT != null ? null : aim ? aim.t : selI >= 0 && U.mode !== 'plus' ? v.tg[selI] : null;
   const selCard = selI >= 0 ? v.hand[selI] : null, selName = aim ? aim.name : selCard && CARD[selCard.k].n;
 
-  const seats = Array.from({ length: n }, (_, k) => seat(v, (me + k) % n, k, U, tgs)).join('');
+  const T = turnOrder(n, v.phase === 'play' ? v.turn : -1, 1, (i) => v.ps[i].alive);
+  const seats = Array.from({ length: n }, (_, k) => seat(v, (me + k) % n, k, U, tgs, T)).join('');
   const evCard = v.o.events
     ? `<div class="mtev" title="${v.ev ? EVENT[v.ev].d : ''}">${v.ev ? `${evIcon(v.ev)}<b>${EVENT[v.ev].n}</b><small>${EVENT[v.ev].d}</small>` : `${evIcon('calm')}<b>${t`High Noon`}</b><small>${t`Sự kiện đầu tiên lật ở vòng 2. Còn ${v.evLeft} thẻ.`}</small>`}</div>`
     : '';
@@ -265,13 +267,12 @@ export function view() {
   queueMicrotask(after);
   return `<section class="band mt playing${lay.attr}><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ` · ${t`đã gục`}`}</span>` : ''}<span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng`}</span>${netBadge()}${v.o.gold && P ? moreBtn(t`Đồ nghề · ${P.gold} vàng`, '.mt-shop') : ''}${moreBtn(t`Thông tin`)}</div>
-   <div class="mt-table" data-n="${n}" style="${tableVars(n)}"><div class="mt-felt" aria-hidden="true"></div>${mid}${seats}</div>
+   <div class="mt-table" data-n="${n}" style="${tableVars(n)}"><div class="mt-felt" aria-hidden="true">${T.flow}</div>${mid}${seats}</div>
    <p class="msg mt-msg" aria-live="polite">${esc(last)} ${now}</p>
    ${ctl ? `<div class="ctl mt-ctl">${ctl}</div>` : ''}
    ${over}
    ${moreBox(`<div class="mt-cols">${mine}${log}</div>
-   ${shop}
-   ${isHost() && v.phase === 'play' ? `<div class="ctl" style="margin-top:14px">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}`)}
+   ${shop}`)}
   </div>
   ${v.ask ? askBox(v) : ''}
   <div class="mt-hand" aria-label="${t`Bài của bạn`}">${hand}</div>

@@ -4,6 +4,7 @@ import { seatVars, tableVars, layHand, moreBtn, moreBox } from './seats.js';
 import { CARDS, GHOSTS, PACKS, comboOf } from './meo-min-cards.js';
 import { cardFace, ghostCard, backFace, catFace, ghostFace, moveIcon, PIECE, SEATS } from './meo-min-art.js';
 import { playFx } from './meo-min-fx.js';
+import { turnOrder } from './turns.js';
 import { t, loc } from './i18n.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
@@ -55,7 +56,7 @@ const JOB = loc({ pair: 'Đôi', triple: 'Bộ ba', five: 'Bộ năm' });
 const jobName = (c) => JOB[c] || CARDS[c].n;
 
 /* ---------- Seats and the middle ---------- */
-function seat(v, j, k, tgs) {
+function seat(v, j, k, tgs, T) {
   const p = v.ps[j], me = j === v.me, target = tgs?.includes(j);
   const on = v.phase === 'play' && v.turn === j, waits = v.ask?.who.includes(j);
   const cls = ['mms', p.alive ? '' : 'dead', on ? 'turn' : '', waits ? 'asked' : '', target ? 'tgt' : '', me ? 'me' : '', v.react?.who === j ? 'by' : ''].join(' ');
@@ -67,7 +68,7 @@ function seat(v, j, k, tgs) {
     ...p.dabs.map((x) => `<i class="mm-bit dab" title="${t`Bị Mark: ${CARDS[x].n}`}">${CARDS[x].n}</i>`),
   ].join('');
   const info = p.alive ? t`${p.n} lá` : v.o.lives ? t`Hồn ma · ${p.ghost} lá` : t`Đã nổ`;
-  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, v.ps.length)}" ${target ? `data-a="mm-tgt" data-i="${j}"` : ''}>
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, v.ps.length)}" ${target ? `data-a="mm-tgt" data-i="${j}"` : ''}>${T.tag(j, me)}
     <span class="mm-ava">${p.alive ? catFace(SEATS[j % SEATS.length]) : ghostFace()}</span>
     <span class="mm-nm"><b>${C.esc(p.name)}</b><small>${!p.alive ? '' : p.bot ? `${t`máy`} · ` : me ? `${t`bạn`} · ` : ''}${info}</small></span>
     ${on && v.left > 1 ? `<span class="mm-left" title="${t`Còn phải chơi ${v.left} lượt`}">×${v.left}</span>` : ''}
@@ -160,7 +161,8 @@ export function view() {
   if (v.myTurn && one) tgs = v.tg[one.id]?.length ? v.tg[one.id] : null;
   else if (v.myTurn && (combo === 'pair' || combo === 'triple')) tgs = v.ps.map((p, i) => i).filter((i) => i !== v.me && v.ps[i].alive && v.ps[i].n);
 
-  const seats = Array.from({ length: n }, (_, k) => seat(v, (me + k) % n, k, tgs)).join('');
+  const T = turnOrder(n, v.phase === 'play' ? v.turn : -1, v.dir, (i) => v.ps[i].alive);
+  const seats = Array.from({ length: n }, (_, k) => seat(v, (me + k) % n, k, tgs, T)).join('');
 
   let now = '';
   if (v.phase === 'play' && !v.react) {
@@ -220,11 +222,10 @@ export function view() {
   return `<section class="band mm playing${v.dark ? ' dark' : ''}${lay.attr}><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} mèo · ${v.bombs} bom trong ${v.deck} lá`}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <p class="msg mm-msg" aria-live="polite">${esc(v.msg)} ${now}</p>
-   <div class="mm-table${v.dir < 0 ? ' rev' : ''}" data-n="${n}" style="${tableVars(n)}"><div class="mm-loop" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="98" rx="49" ry="49" pathLength="240"/></svg></div>${middle(v)}${peek}${seats}</div>
+   <div class="mm-table${v.dir < 0 ? ' rev' : ''}" data-n="${n}" style="${tableVars(n)}"><div class="mm-loop" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="98" rx="49" ry="49" pathLength="240"/></svg>${T.flow}</div>${middle(v)}${peek}${seats}</div>
    ${ctl.length ? `<div class="ctl mm-ctl${v.react?.can ? ' hot' : ''}">${ctl.join('')}</div>` : ''}
    ${over}
-   ${moreBox(`<div class="mm-cols"><div class="mm-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>${bin ? `<div class="mm-binlist"><h3>${t`Trong chồng bỏ`}</h3><ul>${bin}</ul></div>` : ''}</div>
-   ${isHost() && v.phase === 'play' ? `<div class="ctl" style="margin-top:14px">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}`)}
+   ${moreBox(`<div class="mm-cols"><div class="mm-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>${bin ? `<div class="mm-binlist"><h3>${t`Trong chồng bỏ`}</h3><ul>${bin}</ul></div>` : ''}</div>`)}
   </div>
   ${v.choice ? choiceBox(v, U) : ''}${U.want ? wantBox(v, U) : ''}
   <div class="mm-hand" aria-label="${t`Bài của bạn`}">${hand}</div>

@@ -5,6 +5,7 @@ import { seatVars, tableVars, moreBtn, moreBox } from './seats.js';
 import { ROLES, ACTS, SIDES } from './coup-cards.js';
 import { cardFace, backFace, sign, sideSign, coin } from './coup-art.js';
 import { playFx } from './coup-fx.js';
+import { turnOrder } from './turns.js';
 import { t, loc } from './i18n.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
@@ -73,11 +74,11 @@ function marks(v, j) {
   const p = v.ps[j], seen = v.seen[j];
   return `${seen ? `<i class="co-seen" title="${t`Bạn đã xem lá này bằng Examine`}">${sign(seen)}</i>` : ''}${p.said.map((k) => `<i title="${t`Đã nhận là ${ROLES[k].n}`}">${sign(k)}</i>`).join('')}`;
 }
-function seat(v, j, k, tgs) {
+function seat(v, j, k, tgs, T) {
   const p = v.ps[j], target = tgs?.includes(j), r = v.react, on = v.phase === 'play' && v.turn === j;
   const cls = ['cos', p.alive ? '' : 'dead', on ? 'turn' : '', v.ask?.who === j || r?.left.includes(j) ? 'asked' : '', target ? 'tgt' : '', (r ? r.t : v.ask?.t) === j ? 'hit' : '', p.side != null && p.alive ? 's-' + SIDES[p.side].k : ''].filter(Boolean).join(' ');
   const said = marks(v, j);
-  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, v.ps.length)}${v.ps.length >= BOX ? boxVars(k, v.ps.length) : ''}" ${target ? `data-a="co-tgt" data-i="${j}"` : ''}>
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, v.ps.length)}${v.ps.length >= BOX ? boxVars(k, v.ps.length) : ''}" ${target ? `data-a="co-tgt" data-i="${j}"` : ''}>${T.tag(j)}
     <span class="co-nm">${p.side != null && p.alive ? sideSign(p.side) : ''}<b>${C.esc(p.name)}</b></span>
     <span class="co-row"><span class="co-cards">${minis(p)}</span>${p.alive ? `<span class="co-money" title="${t`${p.coins} xu`}">${coin}<b>${p.coins}</b></span>` : `<small>${t`Bị loại`}</small>`}</span>
     ${said ? `<span class="co-said">${said}</span>` : ''}
@@ -144,7 +145,8 @@ export function view() {
   if (!v.myTurn || !v.can[U.a]) U.a = null;
   const tgs = U.a ? v.can[U.a] : null;
 
-  const seats = Array.from({ length: n - 1 }, (_, k) => seat(v, (me + k + 1) % n, k + 1, tgs)).join('');
+  const T = turnOrder(n, v.phase === 'play' ? v.turn : -1, 1, (i) => v.ps[i].alive);
+  const seats = Array.from({ length: n - 1 }, (_, k) => seat(v, (me + k + 1) % n, k + 1, tgs, T)).join('');
 
   let now = '';
   if (v.phase === 'play' && !r) {
@@ -173,7 +175,7 @@ export function view() {
   }
 
   const gone = (k) => v.ps.reduce((a, p) => a + p.lost.filter((x) => x === k).length, 0);
-  const mine = v.me >= 0 ? `<div class="co-me${v.myTurn ? ' turn' : ''}${(r ? r.t : v.ask?.t) === v.me ? ' hit' : ''}${P.side != null && P.alive ? ' s-' + SIDES[P.side].k : ''}" data-seat="${v.me}">
+  const mine = v.me >= 0 ? `<div class="co-me${v.myTurn ? ' turn' : ''}${(r ? r.t : v.ask?.t) === v.me ? ' hit' : ''}${P.side != null && P.alive ? ' s-' + SIDES[P.side].k : ''}" data-seat="${v.me}">${T.tag(v.me, true)}
      <div class="co-hand" aria-label="${t`Bài của bạn`}">${v.hand.map((c) => cardFace(c.k, 'tabindex="-1"', '', 'span')).join('')}${P.lost.map((k) => cardFace(k, 'tabindex="-1"', 'lost', 'span')).join('')}</div>
      <div class="co-mine"><span class="co-money">${coin}<b>${P.coins}</b></span>${P.side != null ? `<span class="co-sidename">${sideSign(P.side)}${SIDES[P.side].n}</span>` : ''}${P.said.length ? `<span class="co-said">${marks(v, v.me)}</span>` : ''}</div>
     </div>` : '';
@@ -182,11 +184,10 @@ export function view() {
   return `<section class="band co playing"><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} người · Court ${v.deck} lá`}${v.o.reform ? ` · ${t`quỹ ${v.reserve} xu`}` : ''}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <p class="msg co-msg" aria-live="polite">${esc(v.msg)} ${now}</p>
-   <div class="co-table${n >= BOX ? ' box' : ''}${n >= CROWD ? ' crowd' : ''}" data-n="${n}" style="${tableVars(n)}"><div class="co-felt" aria-hidden="true"></div>${middle(v)}${seats}</div>
+   <div class="co-table${n >= BOX ? ' box' : ''}${n >= CROWD ? ' crowd' : ''}" data-n="${n}" style="${tableVars(n)}"><div class="co-felt" aria-hidden="true">${T.flow}</div>${middle(v)}${seats}</div>
    <div class="co-dock">${mine}<div class="co-ctl">${claim(v)}${ctl}</div></div>
    ${over}
-   ${moreBox(`<div class="co-cols"><div class="co-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div><ul class="co-roles">${v.roles.map((k) => `<li>${roleName(k)}<span>${ROLES[k].d}</span><small>${t`đã lật ${gone(k)}/${v.copies}`}</small></li>`).join('')}</ul></div>
-   ${isHost() && v.phase === 'play' ? `<div class="ctl" style="margin-top:14px">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}`)}
+   ${moreBox(`<div class="co-cols"><div class="co-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div><ul class="co-roles">${v.roles.map((k) => `<li>${roleName(k)}<span>${ROLES[k].d}</span><small>${t`đã lật ${gone(k)}/${v.copies}`}</small></li>`).join('')}</ul></div>`)}
   </div>${v.choice ? choiceBox(v, U) : ''}</section>`;
 }
 

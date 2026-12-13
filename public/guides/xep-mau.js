@@ -109,7 +109,7 @@ export default {
 <li>Người đầu tiên đánh hết bài thắng ván ngay lập tức.</li>
 <li>UNO No Mercy: người cuối cùng chưa bị loại cũng thắng.</li>
 <li>Nếu hết bài để rút và không ai đánh được, người ít bài nhất thắng.</li>
-<li>Chủ phòng bấm <b>Ván mới</b> để chơi tiếp với cùng luật, hoặc <b>Về phòng chờ</b> để đổi luật.</li>
+<li>Chủ phòng bấm <b>Ván mới</b> để chơi tiếp với cùng luật, hoặc <b>Về phòng chờ</b> để đổi luật. Giữa ván thì bấm <b>Đổi luật</b> ở thanh trên cùng, ván đang chơi sẽ dừng.</li>
 </ul>`,
     },
     {

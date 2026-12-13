@@ -108,7 +108,7 @@ export default {
 <li>The first player to play their last card wins on the spot.</li>
 <li>UNO No Mercy: the last player still in the game wins too.</li>
 <li>If there is nothing left to draw and nobody can play, the player with the fewest cards wins.</li>
-<li>The host presses <b>New game</b> to play again with the same rules, or <b>Back to lobby</b> to change them.</li>
+<li>The host presses <b>New game</b> to play again with the same rules, or <b>Back to lobby</b> to change them. During a game it is <b>Edit rules</b> in the bar at the top, which stops the game.</li>
 </ul>`,
     },
     {

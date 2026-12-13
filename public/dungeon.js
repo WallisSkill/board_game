@@ -6,6 +6,7 @@ import { cardFace, medal, heroPic, runes, sym } from './dungeon-art.js';
 import { explain } from './dungeon-text.js';
 import { playFx } from './dungeon-fx.js';
 import { capHot, capWarn } from './cap.js';
+import { turnOrder } from './turns.js';
 import { t, loc, getLang } from './i18n.js';
 import { CLASS, NAME } from './lang/vi-dungeon.js';
 
@@ -108,7 +109,7 @@ function pickView(v) {
     </div>
    </div>
    <ul class="dm-people">${people}</ul>
-   ${C.isHost() ? `<div class="ctl">${P?.set && !v.until ? B('dm-go', t('Bắt đầu luôn, ai chưa chọn thì máy chọn giùm')) : ''}${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}
+   ${C.isHost() && P?.set && !v.until ? `<div class="ctl">${B('dm-go', t('Bắt đầu luôn, ai chưa chọn thì máy chọn giùm'))}</div>` : ''}
   </div>${U.info ? infoBox(U.info) : ''}</section>`;
 }
 
@@ -132,11 +133,11 @@ function walls(v, j, big) {
   }).join('');
 }
 const isTarget = (v, j) => v.ask?.kind === 'player' && v.ask.options.includes(j);
-function seat(v, j, k) {
+function seat(v, j, k, T) {
   const p = v.ps[j], n = v.ps.length, aim = isTarget(v, j);
   const on = v.phase === 'play' && v.turn === j, waits = v.wait?.who === j;
   const cls = ['dms', p.alive ? '' : p.ghost ? 'ghost' : 'dead', on ? 'turn' : '', waits ? 'asked' : '', aim ? 'tgt' : '', v.zoi && v.ps[v.me]?.alive && far(v, j) ? 'far' : ''].join(' ');
-  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)};--hc:${CH[p.cid].hue}" ${aim ? `data-a="dm-choose" data-v="${j}"` : ''}>
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)};--hc:${CH[p.cid].hue}" ${aim ? `data-a="dm-choose" data-v="${j}"` : ''}>${T.tag(j)}
     ${medal(p.cid, p.hp)}${marks(p)}
     <span class="dm-nm"><b>${C.esc(p.name)}</b><small>${CH[p.cid].name}</small></span>
     <span class="dm-walls">${walls(v, j)}</span>
@@ -215,14 +216,15 @@ function overBox(v) {
 /* ---------- The whole table ---------- */
 let shown = null; // the card last seen in the middle, so that only a new one drops in
 export function view() {
-  const { S, esc, B, isHost, netBadge } = C, v = S.view;
+  const { S, esc, B, netBadge } = C, v = S.view;
   if (v.phase === 'pick') return pickView(v);
   const U = ui(), n = v.ps.length, me = v.me >= 0 ? v.me : 0, P = v.ps[me], mine = v.me >= 0;
   const can = v.myTurn && P.played < P.plays;
   if (!can || !v.hand.some((c) => c.uid === U.sel)) U.sel = null;
   const sel = v.hand.find((c) => c.uid === U.sel);
 
-  const seats = Array.from({ length: n - 1 }, (_, k) => seat(v, (me + k + 1) % n, k + 1)).join('');
+  const T = turnOrder(n, v.phase === 'play' ? v.turn : -1, 1, (i) => v.ps[i].alive || v.ps[i].ghost);
+  const seats = Array.from({ length: n - 1 }, (_, k) => seat(v, (me + k + 1) % n, k + 1, T)).join('');
   const fresh = v.last && v.last.uid !== shown;
   shown = v.last?.uid ?? null;
   const last = v.last ? `<div class="dm-last${fresh ? ' in' : ''}">${cardFace(v.last, `data-a="dm-info" data-c="${v.last.cid}" data-d="${v.last.id}"`)}<small>${esc(v.ps[v.last.by].name)}</small></div>` : `<p class="dm-empty">${t`Chưa ai ra đòn`}</p>`;
@@ -237,7 +239,7 @@ export function view() {
   const bolts = v.myTurn ? `<span class="dm-bolts" title="${t`Số thẻ còn được chơi`}">${Array.from({ length: Math.max(P.plays, 1) }, (_, i) => sym('bolt', i < P.plays - P.played ? 'on' : '')).join('')}</span>` : '';
   const self = isTarget(v, me);
   const mineBar = mine
-    ? `<div class="dm-me${P.alive ? '' : P.ghost ? ' ghost' : ' dead'}${v.turn === me && v.phase === 'play' ? ' turn' : ''}${self ? ' tgt' : ''}" data-seat="${me}" style="--hc:${CH[P.cid].hue}" ${self ? `data-a="dm-choose" data-v="${me}"` : ''}>
+    ? `<div class="dm-me${P.alive ? '' : P.ghost ? ' ghost' : ' dead'}${v.turn === me && v.phase === 'play' ? ' turn' : ''}${self ? ' tgt' : ''}" data-seat="${me}" style="--hc:${CH[P.cid].hue}" ${self ? `data-a="dm-choose" data-v="${me}"` : ''}>${T.tag(me, true)}
       ${medal(P.cid, P.hp)}
       <div class="dm-mid"><span class="dm-nm"><b>${CH[P.cid].name}</b><small>${t`Bộ bài ${P.deck} · chồng bỏ ${P.disc}`}</small></span>${marks(P)}<span class="dm-walls">${walls(v, me, true) || `<em>${P.alive ? t('Chưa có khiên') : P.ghost ? t('Bạn đang là hồn ma') : t('Bạn đã bị loại')}</em>`}</span></div>
       <div class="dm-act">${bolts}${v.myTurn && (P.played || !v.hand.length) ? B('dm-end', t('Hết lượt'), { cls: 'btn' }) : ''}${v.myTurn || v.ask ? `<span class="dm-clock" data-dmt="${v.until}" data-late="20000"></span>` : ''}</div>
@@ -251,13 +253,12 @@ export function view() {
   queueMicrotask(() => after(v));
   return `<section class="band dm playing${lay.attr}><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span class="${capHot(v.cap, true) ? 'hotcap' : ''}">${v.cap ? t`Vòng ${v.round}/${v.cap.max}` : t`Vòng ${v.round}`}</span><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tướng`}</span>${v.zoi ? `<span class="chip" title="${t`Chỉ đánh được người ngồi sát hai bên`}">${t`Vùng ảnh hưởng`}</span>` : ''}${netBadge()}${moreBtn(t`Thông tin`)}</div>
-   <div class="dm-table" data-n="${n}"><div class="dm-floor" aria-hidden="true">${runes}</div><i class="dm-torch l" aria-hidden="true"></i><i class="dm-torch r" aria-hidden="true"></i>
+   <div class="dm-table" data-n="${n}"><div class="dm-floor" aria-hidden="true">${runes}${T.flow}</div><i class="dm-torch l" aria-hidden="true"></i><i class="dm-torch r" aria-hidden="true"></i>
     <div class="dm-stage">${last}</div>${seats}</div>
    <p class="msg dm-msg" aria-live="polite">${esc(v.log[v.log.length - 1] || '')} ${now}</p>
    ${mineBar}
    ${v.phase === 'over' ? overBox(v) : ''}
-   ${moreBox(`<div class="dm-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
-   ${isHost() && v.phase === 'play' ? `<div class="ctl" style="margin-top:14px">${B('lobby', t('Về phòng chờ'), { cls: 'ghost' })}</div>` : ''}`)}
+   ${moreBox(`<div class="dm-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`)}
   </div>
   ${help}${v.ask ? askBox(v) : ''}${U.info ? infoBox(U.info) : ''}
   <div class="dm-hand" aria-label="${t`Bài của bạn`}">${hand}</div>
