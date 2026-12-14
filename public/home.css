@@ -1,11 +1,10 @@
 /* The cover and the games page (home.js). Nothing here knows how many games there are. */
-.wis{display:inline-block;font-family:"Baloo 2",sans-serif;white-space:nowrap;color:var(--moon)}
-.wis b{font-weight:800}
-.wis i{font-style:normal;font-weight:800}
-.wis svg{height:.76em;width:auto;margin:0 .05em 0 .04em;vertical-align:baseline;fill:var(--acc)}
-.top .wis{font-size:.92em;line-height:1}
-.top .wis i{margin-left:.3em}
-@media (max-width:560px){body:not([data-route=home]) .top .wis i{display:none}} /* the header holds more buttons there */
+/* The brand: outlines (logo.js), 1em being the size of the letters as in text. */
+.wis{display:inline-flex;align-items:baseline;gap:.25em;vertical-align:top}
+.wis svg{flex:none;height:.76em;width:auto;overflow:visible;fill:#fff}
+.wis svg+svg{fill:#aaaab4}
+.top .wis{font-size:.92em}
+@media (max-width:560px){body:not([data-route=home]) .top .wis svg+svg{display:none}} /* the header holds more buttons there */
 
 /* Pictures: an <img>, or an <svg> painted with a background (art.js) */
 .home :is(.hm-art,.hm-fan a,.hm-strip a)>:is(img,svg){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--at)}
@@ -40,11 +39,10 @@ body:is([data-route=home],[data-route=cover]) .top :is(.langs,#acct){background:
 .hm-table{position:relative;overflow:hidden;min-height:max(600px,100vh);min-height:max(600px,100dvh);display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:24px;padding:calc(var(--bar) + 2vh) max(16px,env(safe-area-inset-left)) 0;text-align:center;
   background:radial-gradient(ellipse 60% 62% at 50% 40%,rgba(38,6,16,.72),rgba(29,15,24,.05) 75%),linear-gradient(rgba(29,15,24,.35),rgba(29,15,24,0) 30%,rgba(29,15,24,0) 60%,rgba(29,15,24,.8)),url(/img/scenes/table.webp) center/cover,#1d0f18}
 .hm-hero{display:flex;flex-direction:column;align-items:center;gap:8px}
-/* Wooden letters standing on the cloth: the lower edge is their side. */
-.hm-cover h1{line-height:0;font-size:min(20vw,23vh,200px)}
-.hm-cover .wis b{display:block;line-height:.86;font-size:1em;text-shadow:0 .012em 0 #d8c99b,0 .024em 0 #c4b283,0 .036em 0 #a8945f,0 .048em 0 #8a774a,0 .09em .09em rgba(0,0,0,.7)}
-.hm-cover .wis svg{overflow:visible;filter:drop-shadow(0 .018em 0 #c9502f) drop-shadow(0 .024em 0 #9c3a20) drop-shadow(0 .04em .04em rgba(0,0,0,.6))}
-.hm-cover .wis i{display:block;font-size:.31em;line-height:1.1;margin-top:.16em;letter-spacing:.01em;text-shadow:0 .03em .1em rgba(0,0,0,.8)}
+/* The two lines of the logo, with the same sizes and distance between them. */
+.hm-cover h1{line-height:0;font-size:min(20vw,19vh,180px);margin-bottom:.14em}
+.hm-cover .wis{flex-direction:column;align-items:center;gap:.29em;filter:drop-shadow(0 .02em .05em rgba(0,0,0,.7))}
+.hm-cover .wis svg+svg{height:.33em;fill:#c9c9d2}
 .hm-hero p{margin:0;max-width:60ch;text-shadow:0 1px 8px rgba(0,0,0,.9)}
 .hm-hero .hm-tag{font:700 clamp(19px,2.2vw,28px)/1.2 "Baloo 2",sans-serif;margin-top:6px;text-wrap:balance}
 .hm-hero>.btn{margin-top:14px;min-height:58px;padding:0 44px;font-size:20px;display:inline-flex;align-items:center;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
@@ -127,7 +125,7 @@ body[data-route=home] #rk-pill{left:auto;right:5vw;bottom:calc(clamp(84px,14vh,1
   body[data-route=home]{display:flex;flex-direction:column;min-height:100dvh}
   body[data-route=home]>main{flex:1;display:grid}
   .hm-table{min-height:max(560px,100dvh);gap:16px;padding-inline:12px;background:radial-gradient(ellipse 90% 50% at 50% 42%,rgba(38,6,16,.78),rgba(29,15,24,.1) 80%),linear-gradient(rgba(29,15,24,.7),rgba(29,15,24,0) 30%,rgba(29,15,24,0) 60%,rgba(29,15,24,.8)),url(/img/scenes/table.webp) center/cover,#1d0f18}
-  .hm-cover h1{font-size:min(34vw,19vh)}
+  .hm-cover h1{font-size:min(32vw,17vh)}
   .hm-hero p{padding-inline:10px;font-size:15.5px}.hm-hero .hm-tag{font-size:21px}
   .hm-fan{--w:clamp(96px,min(31vw,20vh),150px);--ov:max(var(--w)*.14,(var(--n)*var(--w) - 86vw)/(var(--n) - .99));--turn:min(7deg,34deg/var(--n))}
   .home .how ol{grid-template-columns:minmax(0,1fr)}
@@ -165,7 +163,7 @@ body[data-route=home] #rk-pill{left:auto;right:5vw;bottom:calc(clamp(84px,14vh,1
 
   .hm-table{min-height:max(290px,100dvh);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:0 12px;padding-top:var(--bar);padding-right:0}
   .hm-hero{gap:4px}
-  .hm-cover h1{font-size:min(17vw,34vh)}
+  .hm-cover h1{font-size:min(16vw,27vh)}
   .hm-hero p{font-size:13.5px}.hm-hero .hm-tag{font-size:17px;margin-top:2px}
   .hm-hero>.btn{min-height:44px;padding:0 32px;font-size:17px;margin-top:6px}
   .hm-hero .hm-back{margin-top:4px;flex-wrap:nowrap;overflow-x:auto;max-width:100%;justify-content:flex-start}
