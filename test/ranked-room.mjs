@@ -207,8 +207,8 @@ try {
   const done = await a.state((m) => m.room.rank.over), mine = done.room.players.find((p) => p.id === a.id);
   assert.deepEqual([mine.won, mine.d, done.view.phase], [true, 24, 'over']);
   await until(async () => (await a.elo('xep-mau'))?.elo === 1024, "An's points");
-  assert.deepEqual(await a.elo('xep-mau'), { elo: 1024, games: 1, wins: 1 });
-  assert.deepEqual(await d.elo('xep-mau'), { elo: 980, games: 1, wins: 0 });
+  assert.deepEqual(await a.elo('xep-mau'), { elo: 1024, games: 1, wins: 1, peak: 1024, sgames: 1 });
+  assert.deepEqual(await d.elo('xep-mau'), { elo: 980, games: 1, wins: 0, peak: 980, sgames: 1 });
   // Coins only for the one who stayed; the season counts the match for everybody, at its best rating.
   assert.equal((await a.next(is('coins'))).coins, 20);
   const pays = await (await fetch(`${base}/ask`, { method: 'POST', body: 'SELECT u.name, p.coins, p.won FROM pays p JOIN users u ON u.id = p.user' })).json();

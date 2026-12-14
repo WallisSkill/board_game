@@ -6,7 +6,7 @@ import { BASE, FLOOR, ladder, ladders } from './rank.js';
 import { allBans, setBans } from './bans.js';
 import { friends } from './friends.js';
 import { season, standings } from './season.js';
-import { bag, buy, wear, readWear } from './purse.js';
+import { bag, buy, wear, readWear, purses, grant } from './purse.js';
 import { byName } from '../public/cosmetics.js';
 import { mailId } from '../public/login-key.js';
 
@@ -221,6 +221,10 @@ export async function api(req, env, GAMES) {
       if (!name) return no(say('Hãy nhập tên của bạn.'));
       await env.DB.prepare('UPDATE users SET name = ? WHERE id = ?').bind(name, user.id).run();
       return json({ ok: true });
+    }
+    if (what === 'admin/coins') {
+      if (!(await isAdmin(req, env, user))) return no(say('Chỉ quản trị viên vào được trang này.'), 403);
+      return json(post ? await grant(env, (await req.json().catch(() => null)) || {}) : await purses(env, url.searchParams.get('q')));
     }
     if (what === 'admin/bans') {
       if (!(await isAdmin(req, env, user))) return no(say('Chỉ quản trị viên vào được trang này.'), 403);

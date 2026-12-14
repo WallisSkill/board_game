@@ -208,6 +208,24 @@ try {
   await a.api('wear', { slot: 'frame', item: 'frame:s1:plat' });
   assert.equal((await a.api('me')).user.wear.frame, 'frame:s1:plat');
 
+  /* ---------- The owner gives and takes coins ---------- */
+  const boss = await new Player('admin').login();
+  for (const [p, status] of [[guest, 401], [a, 403]]) for (const body of [undefined, { k: 'AAAAAAA', add: 5 }]) { await p.api('admin/coins', body); assert.equal(p.status, status); }
+  let found = await boss.api('admin/coins?q=an');
+  const an = found.list.find((x) => x.name === 'An');
+  assert.ok(an && !found.list.some((x) => x.name === 'Binh') && !JSON.stringify(found).includes(a.uid));
+  assert.deepEqual((await boss.api('admin/coins?q=' + an.k.toLowerCase())).list.map((x) => x.name), ['An'], 'by code');
+  assert.ok((await boss.api('admin/coins')).list.length >= 7);
+  assert.equal((await boss.api("admin/coins?q=%25'")).list.length, 0);
+  assert.equal((await boss.api('admin/coins', { k: an.k, add: 250 })).coins, an.coins + 250);
+  assert.equal((await boss.api('admin/coins', { k: an.k, add: -50 })).coins, an.coins + 200);
+  assert.equal((await a.bag()).coins, an.coins + 200);
+  await errs(boss, 'admin/coins', { k: an.k, add: -(an.coins + 201) }, /chỉ còn/);
+  for (const add of [0, 1.5, '5', null, 1e9, undefined]) await errs(boss, 'admin/coins', { k: an.k, add }, /số nguyên/);
+  await errs(boss, 'admin/coins', { k: 'ZZZZZZZ', add: 5 }, /Không tìm thấy/);
+  found = await boss.api('admin/coins');
+  assert.deepEqual(found.log.map((x) => [x.name, x.coins]), [['An', -50], ['An', 250]], 'what was refused leaves no trace');
+
   /* ---------- In a room ---------- */
   await post('/sql', 'DELETE FROM pays');
   await post('/sql', 'UPDATE users SET coins = 0');

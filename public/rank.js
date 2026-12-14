@@ -350,11 +350,11 @@ async function setPass(b) {
   }
   b.disabled = false;
 }
+const when = (at) => new Date(at).toLocaleString(getLang() === 'vi' ? 'vi-VN' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 export function profileView() {
   if (!me) return page(`<p class="wait">${t`Đang tải…`}</p>`);
   if (!me.user) return page(`<h1>${t`Hồ sơ`}</h1><p>${t`Đăng nhập để đấu rank và xem thành tích của bạn.`}</p>${on() ? C.B('rk-login', t`Đăng nhập`, { cls: 'btn big' }) : ''}`);
   if (!history) api('history').then((x) => { history = x; if (C.S.route === 'profile') C.render(); }, say);
-  const when = (at) => new Date(at).toLocaleString(getLang() === 'vi' ? 'vi-VN' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const how = (x) => (x.won === 1 ? t`Thắng` : x.won === 0 ? t`Thua` : x.won === -1 ? t`Bỏ trận` : t`Không phân thắng bại`);
   return page(`<h1>${t`Hồ sơ`}</h1><div class="rk-cols"><div>
     <div class="panel"><label class="field">${t`Tên hiện trong phòng và trên bảng xếp hạng`}<input id="rkname" maxlength="20" autocomplete="nickname" value="${C.esc(me.user.name)}"></label>
@@ -367,6 +367,7 @@ export function profileView() {
 
 /* ---------- The owner's page: what ranked matches do without ---------- */
 let shelf = 'ma-soi', hero = null;
+let purses = null; // /api/admin/coins: { list: [{ k, name, coins }], log }, once the page shows them
 export function adminView() {
   if (!me) return page(`<p class="wait">${t`Đang tải…`}</p>`);
   if (!me.user?.admin) return page(`<h1>${t`Trang quản trị`}</h1><p>${t`Chỉ quản trị viên vào được trang này.`}</p>${on() && !me.user ? C.B('rk-login', t`Đăng nhập`, { cls: 'btn big' }) : ''}`);
@@ -374,6 +375,8 @@ export function adminView() {
     api('admin/bans').then((x) => { admin = x; if (C.S.route === 'admin') C.render(); }, say);
     return page(`<p class="wait">${t`Đang tải…`}</p>`);
   }
+  const tabs = `<nav class="rk-tabs"><button data-a="rk-shelf" data-g="coins" ${shelf === 'coins' ? 'aria-current="page"' : ''}>${t`Xu của người chơi`}</button>${Object.entries(C.GAMES).map(([k, g]) => `<button data-a="rk-shelf" data-g="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${g.n}${admin.bans[k].length ? `<i>${admin.bans[k].length}</i>` : ''}</button>`).join('')}</nav>`;
+  if (shelf === 'coins') return page(`<div class="rk-head"><h1>${t`Trang quản trị`}</h1>${tabs}</div>${pursesView()}`);
   const ban = admin.bans[shelf], groups = {};
   for (const id of admin.cards[shelf]) (groups[id.slice(0, id.indexOf(':'))] ||= []).push(id);
   hero = groups.spell && (groups.hero.includes('hero:' + hero) ? hero : groups.hero[0].slice(5));
@@ -381,11 +384,49 @@ export function adminView() {
     const b = banned(shelf, id), is = ban.includes(id);
     return `<div class="rk-ban${is ? ' on' : ''}" role="button" tabindex="0" data-a="rk-ban" data-id="${id}" aria-pressed="${is}" title="${C.esc(b.text)}">${b.pic}<b>${b.name}</b>${b.note ? `<em>${b.note}</em>` : ''}<small>${is ? t`Đang cấm` : t`Được dùng`}</small></div>`;
   };
-  return page(`<div class="rk-head"><h1>${t`Trang quản trị`}</h1><nav class="rk-tabs">${Object.entries(C.GAMES).map(([k, g]) => `<button data-a="rk-shelf" data-g="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${g.n}${admin.bans[k].length ? `<i>${admin.bans[k].length}</i>` : ''}</button>`).join('')}</nav></div>
+  return page(`<div class="rk-head"><h1>${t`Trang quản trị`}</h1>${tabs}</div>
    <p>${t`Bấm để cấm hoặc cho dùng lại trong đấu rank. Lưu ngay, áp dụng từ trận sau. Phòng chơi thường không bị ảnh hưởng.`}${shelf === 'ma-soi' ? ' ' + t`Vai bị cấm được thay bằng Dân làng.` : ''}</p>
    ${Object.entries(groups).map(([kind, ids]) => `<h2>${KIND[kind]}</h2>${kind === 'spell' ? `<nav class="rk-tabs small">${groups.hero.map((h) => { const c = h.slice(5), n = ban.filter((x) => x.startsWith(`spell:${c}/`)).length; return `<button data-a="rk-hero" data-c="${c}" ${c === hero ? 'aria-current="page"' : ''}>${heroName(c)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</nav>` : ''}
     <div class="rk-shelf">${(kind === 'spell' ? ids.filter((x) => x.startsWith(`spell:${hero}/`)) : ids).map(tile).join('')}</div>`).join('') || `<p class="hint">${t`Trò này không có gì để cấm: thiếu một nhân vật là không chơi được.`}</p>`}`);
 }
+// Giving and taking coins by hand.
+let looked = ''; // what was searched for
+async function findPurses(q = looked) {
+  looked = q;
+  try {
+    const x = await api('admin/coins?q=' + encodeURIComponent(q));
+    if (q !== looked) return; // typed on meanwhile
+    purses = x;
+    if (C.S.route === 'admin') C.render();
+  } catch (e) {
+    say(e);
+  }
+}
+function pursesView() {
+  if (!purses) return findPurses(), `<p class="wait">${t`Đang tải…`}</p>`;
+  return `<div class="rk-cols"><div class="panel"><h3>${t`Cộng hoặc trừ xu`}</h3><form class="rk-find" data-form="purse"><input id="rkwho" maxlength="20" autocomplete="off" placeholder="${t`Tên hoặc mã người chơi`}" aria-label="${t`Tên hoặc mã người chơi`}" value="${C.esc(looked)}"><button class="btn">${t`Tìm`}</button></form>
+    ${purses.list.length ? `<ul class="rk-purses">${purses.list.map((p) => `<li><span><b>${C.esc(p.name)}</b><small>${t`Mã ${p.k}`}</small></span>${coinsHTML(p.coins)}<div><input id="rkn-${p.k}" inputmode="numeric" maxlength="6" placeholder="100" aria-label="${t`Số xu cho ${C.esc(p.name)}`}"><button class="ghost" data-a="rk-coins" data-k="${p.k}" data-by="-1" aria-label="${t`Trừ xu của ${C.esc(p.name)}`}">−</button><button class="btn" data-a="rk-coins" data-k="${p.k}" data-by="1" aria-label="${t`Cộng xu cho ${C.esc(p.name)}`}">+</button></div></li>`).join('')}</ul>${purses.list.length === 50 ? `<p class="hint">${t`Chỉ hiện 50 người đầu. Gõ tên hoặc mã để tìm tiếp.`}</p>` : ''}` : `<p class="hint">${t`Không tìm thấy ai.`}</p>`}</div>
+   <div class="panel"><h3>${t`Các lần chỉnh gần đây`}</h3>${purses.log.length ? `<ul class="rk-hist">${purses.log.map((x) => `<li><span><b>${C.esc(x.name)}</b><small>${when(x.at)}</small></span>${lost(x.coins)}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có lần nào.`}</p>`}</div></div>`;
+}
+async function giveCoins(b) {
+  const { k, by } = b.dataset, el = document.getElementById('rkn-' + k), n = /^\d{1,6}$/.test(el.value.trim()) ? +el.value : 0;
+  if (!n) return C.toast(t`Gõ số xu muốn cộng hoặc trừ.`), el.focus();
+  b.disabled = true; // pressed twice would count twice
+  try {
+    const x = await api('admin/coins', { k, add: n * by });
+    el.value = '';
+    C.toast(t`${x.name} giờ có ${x.coins} xu.`);
+    await Promise.all([findPurses(), load()]); // perhaps it is the owner's own purse
+  } catch (e) {
+    say(e);
+  }
+  b.disabled = false;
+}
+addEventListener('submit', (e) => {
+  if (e.target.dataset.form !== 'purse') return;
+  e.preventDefault();
+  findPurses(e.target.querySelector('input').value.trim());
+});
 let saving = Promise.resolve();
 function toggle(id) {
   const game = shelf, list = admin.bans[game], at = list.indexOf(id);
@@ -493,9 +534,10 @@ export async function click(a, b) {
     case 'rk-logout':
       try { await api('logout', {}); } catch (e) { return say(e); }
       cancel();
-      history = admin = null;
+      history = admin = purses = null;
       return load();
     case 'rk-shelf': shelf = g; return C.render();
+    case 'rk-coins': return giveCoins(b);
     case 'rk-hero': hero = b.dataset.c; return C.render();
     case 'rk-ban': return toggle(b.dataset.id);
   }

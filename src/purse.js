@@ -3,6 +3,7 @@
 import { m as say } from '../public/i18n.js';
 import { WIN, PLAY, CAP, fade, dayOf, questsOf, progress } from '../public/quests.js';
 import { item, atTable } from '../public/cosmetics.js';
+import { codeOf } from './friends.js';
 
 const KEEP = 3; // days
 export const readWear = (s) => { try { return JSON.parse(s || '{}') || {}; } catch { return {}; } };
@@ -92,4 +93,34 @@ export async function wear(env, user, { slot, item: id }) {
     if (!done?.meta.changes) no(say('Bạn chưa có món này.'));
   }
   return { wear: readWear(await env.DB.prepare('SELECT wear FROM users WHERE id = ?').bind(user.id).first('wear')) };
+}
+
+/* ---------- The owner's page ---------- */
+const MOST = 100000; // at a time
+// GET /api/admin/coins?q=: people by a piece of their name or their whole code, and the latest changes made by hand.
+export async function purses(env, q) {
+  q = String(q || '').trim().slice(0, 20);
+  const [people, log] = await env.DB.batch([
+    env.DB.prepare("SELECT id, name, code, coins FROM users WHERE ?1 = '' OR code = upper(?1) OR instr(lower(name), lower(?1)) OR name LIKE ?2 ESCAPE '\\' ORDER BY coins DESC, name LIMIT 50").bind(q, `%${q.replace(/[\\%_]/g, '\\$&')}%`),
+    env.DB.prepare('SELECT g.coins, g.at, u.name FROM grants g JOIN users u ON u.id = g.user ORDER BY g.id DESC LIMIT 20'),
+  ]);
+  const list = [];
+  for (const u of people.results) list.push({ k: await codeOf(env, u), name: u.name, coins: u.coins });
+  return { list, log: log.results };
+}
+// POST /api/admin/coins { k, add }: gives somebody coins, or takes some away when add is below zero.
+export async function grant(env, { k, add }) {
+  if (!Number.isInteger(add) || !add || Math.abs(add) > MOST) no(say`Số xu phải là số nguyên, tối đa ${MOST} mỗi lần.`);
+  const u = await env.DB.prepare('SELECT id, name, code, coins FROM users WHERE code = ?').bind(String(k || '')).first();
+  if (!u) no(say('Không tìm thấy người chơi này.'));
+  try {
+    const [, now] = await env.DB.batch([
+      env.DB.prepare('INSERT INTO grants (user, coins, at) VALUES (?, ?, ?)').bind(u.id, add, Date.now()),
+      env.DB.prepare('UPDATE users SET coins = coins + ? WHERE id = ? RETURNING coins').bind(add, u.id),
+    ]);
+    return { k: u.code, name: u.name, coins: now.results[0].coins };
+  } catch (e) {
+    if (/CHECK/i.test(e.message)) no(say`${u.name} chỉ còn ${u.coins} xu, không trừ được nhiều hơn.`);
+    throw e;
+  }
 }

@@ -120,3 +120,12 @@
 .rk-ban.on>span{filter:grayscale(1) brightness(.6)}.rk-ban.on>small{color:#ff9a85;font-weight:700}
 .rk-round{display:block;width:84px;height:84px;border-radius:50%;overflow:hidden;background:rgba(0,0,0,.3)}
 .rk-round>*{width:100%;height:100%;object-fit:cover;display:block}
+
+/* The owner's page: coins */
+.rk-find{display:flex;gap:8px;margin:0 0 12px}.rk-find input{flex:1}
+.rk-find input,.rk-purses input{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ink);font:inherit}
+.rk-purses{list-style:none;margin:0;padding:0}
+.rk-purses li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.rk-purses li>span:first-child{flex:1 1 120px}.rk-purses b{overflow-wrap:anywhere}.rk-purses small{display:block;color:var(--mut);font-size:13px}
+.rk-purses li>div{display:flex;gap:6px}.rk-purses input{width:92px;text-align:right}
+.rk-purses :is(.btn,.ghost){width:48px;padding:0;font-size:24px;line-height:1}

@@ -92,6 +92,25 @@ export default {
   'Mua {0}?': 'Buy {0}?',
   'Giá {0} xu, bạn còn {1} xu. Mua rồi là của bạn mãi.': 'It costs {0} coins and you have {1}. Once bought it is yours for good.',
 
+  // The owner's page
+  'Xu của người chơi': 'Players’ coins',
+  'Cộng hoặc trừ xu': 'Give or take coins',
+  'Tên hoặc mã người chơi': 'Name or code of a player',
+  'Tìm': 'Search',
+  'Mã {0}': 'Code {0}',
+  'Số xu cho {0}': 'Coins for {0}',
+  'Trừ xu của {0}': 'Take coins from {0}',
+  'Cộng xu cho {0}': 'Give coins to {0}',
+  'Chỉ hiện 50 người đầu. Gõ tên hoặc mã để tìm tiếp.': 'Only the first 50 are shown. Type a name or a code to find others.',
+  'Không tìm thấy ai.': 'Nobody found.',
+  'Các lần chỉnh gần đây': 'Latest changes',
+  'Chưa có lần nào.': 'None so far.',
+  'Gõ số xu muốn cộng hoặc trừ.': 'Type how many coins to give or take.',
+  '{0} giờ có {1} xu.': '{0} now has {1} {1?coin:coins}.',
+  'Số xu phải là số nguyên, tối đa {0} mỗi lần.': 'The number of coins must be whole, at most {0} at a time.',
+  'Không tìm thấy người chơi này.': 'This player was not found.',
+  '{0} chỉ còn {1} xu, không trừ được nhiều hơn.': '{0} has only {1} {1?coin:coins}; you cannot take more.',
+
   // Things for sale
   'Dây Leo': 'Vines', 'Băng Giá': 'Frost', 'Hoa Anh Đào': 'Cherry Blossom', 'Lửa Rực': 'Blaze', 'Đèn Neon': 'Neon Lights', 'Rồng Vàng': 'Golden Dragon',
   'Cầu Vồng': 'Rainbow', 'Tia Sét': 'Lightning Bolt', 'Kẹo Ngọt': 'Sweet Candy',

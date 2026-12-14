@@ -57,3 +57,11 @@ CREATE TABLE pays (
   did TEXT NOT NULL,
   PRIMARY KEY (user, match)
 ) WITHOUT ROWID;
+
+-- Coins the owner of the site has given or taken by hand (the page #quan-tri).
+CREATE TABLE grants (
+  id INTEGER PRIMARY KEY,
+  user TEXT NOT NULL,
+  coins INTEGER NOT NULL,
+  at INTEGER NOT NULL
+);
