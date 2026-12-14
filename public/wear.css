@@ -1,13 +1,16 @@
 /* Things to wear (wear.js), the shop (shop.js), seasons on the ranked page. */
 
 /* ---------- Backs and cloths ----------
- * --cb is a back (an image), --felt a whole background; unset, the games look as they always did. */
+ * --cb is a back (an image), --felt the cloth on the table and --cloth what is laid around it, whole backgrounds; unset, the games look as they always did. */
 :where(.back,.mtback,.co-back,.mm-back,.fan i){position:relative}
-:is(.back,.mtback,.co-back,.mm-back,.fan i)::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:var(--cb,none) center/cover;pointer-events:none}
+:is(.back,.mtback,.co-back,.mm-back,.fan i,.fx-back)::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:var(--cb,none) center/cover;pointer-events:none}
 .mtback::after{inset:-3px}
 .back>span{position:relative;z-index:1}
 body.felted :is(.cm-felt,.co-felt,.mt-felt,.dm-floor){background:var(--felt)}
 body.felted .mm-loop::before{background:var(--felt)}
+/* The whole screen is laid with it, not only the middle. */
+html body.felted .band:is(.cm,.co,.mt,.mm,.dm).playing.playing{background:var(--cloth)}
+html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted carpet */
 
 /* ---------- Frames ----------
  * An empty box over the edge of what it frames (frameOf in wear-art.js gives --ring, --m1 and its mirror image --m2, --glow).
@@ -77,8 +80,7 @@ body.felted .mm-loop::before{background:var(--felt)}
 @keyframes hello{0%{opacity:0;transform:translateY(-18px) scale(.9)}7%{opacity:1;transform:none}90%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
 #earned{position:fixed;z-index:31;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);padding:9px 18px 10px;border-radius:18px;background:#34240a;border:1px solid #d9a21b;box-shadow:0 12px 34px rgba(0,0,0,.6);cursor:pointer;font-weight:600;text-align:center;animation:capin .35s ease-out}
 #earned p{margin:0;font-size:18px}#earned ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px;font-size:14.5px}
-#win-fx{position:fixed;inset:0;z-index:35;overflow:hidden;pointer-events:none}
-#win-fx i{position:absolute;display:block;will-change:transform,opacity}
+#win-fx{position:fixed;inset:0;width:100%;height:100%;z-index:35;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#hellos p,#earned{animation:none}}
 
 /* ---------- Quests ---------- */
@@ -116,11 +118,10 @@ body.felted .mm-loop::before{background:var(--felt)}
 .sh-card{display:block;width:70px;aspect-ratio:5/7;border-radius:8px;background:var(--cb) center/cover;box-shadow:0 5px 14px rgba(0,0,0,.5);flex:none}
 .sh-card.none{background:repeating-linear-gradient(45deg,#4a3343 0 6px,#3a2634 6px 12px);box-shadow:inset 0 0 0 3px rgba(255,255,255,.2)}
 .sh-felt{display:block;width:132px;max-width:100%;height:78px;border-radius:50%;border:5px solid #2a1a10;box-shadow:0 5px 14px rgba(0,0,0,.45)}
-.sh-fx{position:relative;display:block;width:100%;height:84px}
-.sh-fx i{position:absolute;width:30px;height:30px;background:center/contain no-repeat;opacity:.85}
-.sh-fx i:nth-child(1){left:50%;top:50%;width:62px;height:62px;margin:-31px;opacity:1;filter:drop-shadow(0 0 9px rgba(255,255,255,.35))}
-.sh-fx i:nth-child(2){left:6%;top:4px;rotate:-18deg}.sh-fx i:nth-child(3){right:6%;top:0;rotate:16deg}.sh-fx i:nth-child(4){left:10%;bottom:0;rotate:14deg}.sh-fx i:nth-child(5){right:9%;bottom:4px;rotate:-12deg}
-.sh-fx svg{position:absolute;right:0;bottom:-6px;width:26px;height:26px;padding:5px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff}
+.sh-fx{position:relative;display:block;width:100%;aspect-ratio:900/520;border-radius:10px;background:#0c0812 center/cover}
+.sh-fx svg{position:absolute;right:6px;bottom:6px;width:32px;height:32px;padding:7px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;opacity:.85;transition:opacity .2s,scale .2s}
+.sh-see:hover .sh-fx svg{opacity:1;scale:1.12}
+.k-fx .sh-see{padding:6px}.sh-grid:has(.k-fx){grid-template-columns:repeat(auto-fill,minmax(212px,1fr))}
 .hi{position:relative;display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 9px;padding:9px 16px 10px;border-radius:17px;background:#fff6e6;color:#2a0d12;font-weight:600;font-size:15px;line-height:1.3;text-align:center}
 .hi b{color:#b3411f}
 .hi:is(.l2,.l3,.l4,.l5){padding-left:46px}.hi:is(.l2,.l3,.l4,.l5)::before{content:"";position:absolute;left:9px;top:50%;width:30px;height:30px;margin-top:-15px;background:var(--pic) center/contain no-repeat}
@@ -146,7 +147,7 @@ body.felted .mm-loop::before{background:var(--felt)}
   .sh-me .sh-table{grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:center;gap:10px 14px;padding:12px 16px 14px;border-width:3px;border-radius:14px}
   .sh-me .sh-hand .sh-card{width:46px;margin:0 -7px}.sh-me .hi{grid-column:1/-1;font-size:13px;padding-block:5px}.sh-me .sh-seat{min-width:120px;padding:8px 14px 10px}
   .sh-me>.ghost{min-height:38px;margin-top:8px;padding:4px 12px}
-  .sh-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sh-item{padding:9px}
+  .sh-grid,.sh-grid:has(.k-fx){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sh-item{padding:9px}
   .sh-table{min-height:0}
   .sh-do{flex-wrap:wrap;justify-content:center}.sh-do .btn,.sh-do .ghost{flex:1;padding-inline:10px;white-space:nowrap}.sh-item.on .sh-mine{display:none}
 }

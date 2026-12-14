@@ -4,10 +4,9 @@ import { t, loc } from './i18n.js';
 import { SALE, LEVEL, item } from './cosmetics.js';
 import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
 import { RANK, LEAST } from './season-rules.js';
-import { backOf, feltOf, picture } from './wear-art.js';
-import { MOTIFS } from './motifs.js';
+import { backOf, feltOf } from './wear-art.js';
 import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello } from './wear.js';
-import { celebrate } from './win-fx.js';
+import { celebrate, poster, stillOf } from './win-fx.js';
 
 let C = null; // { S, GAMES, esc, B, toast, render, api, me, confirm, login, notice }
 let bag = null, asked = false; // /api/bag
@@ -77,8 +76,8 @@ export function earned(m) {
 const TAB = loc({ frame: 'Khung tên', back: 'Mặt sau lá bài', felt: 'Thảm bàn', fx: 'Hiệu ứng thắng', hi: 'Câu chào', title: 'Danh hiệu', badge: 'Huy hiệu' });
 const ABOUT = loc({
   frame: 'Viền quanh tên và chỗ ngồi của bạn, cả phòng đều thấy.',
-  back: 'Bài úp trên tay bạn mang mặt sau này, chồng bài rút cũng vậy khi tới lượt bạn. Cả bàn đều thấy.',
-  felt: 'Chủ phòng trải thảm nào thì cả bàn thấy thảm đó. Chủ phòng không trải, hoặc khi đấu rank và chơi với máy, bạn thấy thảm của mình. Ma Sói không có bàn nên không hiện.',
+  back: 'Bạn luôn thấy ở chồng bài rút và các lá đang chia. Người khác thấy ở bài úp trên tay bạn. Bàn UNO Flip! để lộ mặt sau nên không hiện.',
+  felt: 'Phủ kín cả bàn chơi. Chủ phòng trải thảm nào thì cả bàn thấy thảm đó. Chủ phòng không trải, hoặc khi đấu rank và chơi với máy, bạn thấy thảm của mình. Ma Sói không có bàn nên không hiện.',
   fx: 'Hiện trên màn hình của cả bàn mỗi khi bạn thắng.',
   hi: 'Cả phòng đọc được khi bạn vừa vào.',
   title: 'Dành cho người đứng đầu mỗi trò khi hết mùa. Không bán, và giữ mãi.',
@@ -86,18 +85,25 @@ const ABOUT = loc({
 });
 const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
 const gameName = (g) => C.GAMES[g]?.n || '';
-// A still of a victory effect: its main picture, and pieces of the rest around it.
-function poster(x) {
-  const parts = x.art.split(' + ').map((p) => p.split(' ')).filter(([, m, c]) => c?.startsWith('#')).map(([kind, m, c]) => ({ big: kind === 'emblem', m, c: c.split(';')[0].split(',') })).filter((p) => p.m in MOTIFS).sort((a, b) => b.big - a.big);
-  const bits = [...parts, ...[['star', ['#ffd43b', '#fffbe0']], ['spark', ['#8fd3ff', '#fff']], ['star', ['#ff8fcf', '#fff']]].map(([m, c]) => ({ m, c }))];
-  return [0, 1, 2, 3, 4].map((i) => { const p = i ? bits[(i - 1) % Math.min(bits.length, 3)] : bits[0]; return `<i style='background-image:${picture([p.m, ...p.c])}'></i>`; }).join('');
+// Stills of the victory effects take a moment to make, so they come in one after the other.
+let making = false;
+async function stills() {
+  if (making) return;
+  making = true;
+  try {
+    for (let el; (el = [...document.querySelectorAll('.sh-fx[data-fx]')].find((e) => !e.style.backgroundImage)); await new Promise((r) => setTimeout(r, 0))) {
+      const image = `url(${await poster(el.dataset.fx)})`;
+      for (const e of document.querySelectorAll(`.sh-fx[data-fx="${el.dataset.fx}"]`)) e.style.backgroundImage = image;
+    }
+  } catch {} // offline: the names will have to do
+  making = false;
 }
 const card = (x, cls = '') => `<span class="sh-card ${cls}" style='--cb:${backOf(x)}'></span>`;
 function sample(x) {
   if (x.kind === 'frame') return `<span class="sh-plate worn">${C.esc(user().name)}${frameHTML(x.id)}</span>`;
   if (x.kind === 'back') return card(x);
   if (x.kind === 'felt') return `<span class="sh-felt" style='background:${feltOf(x)}'></span>`;
-  if (x.kind === 'fx') return `<span class="sh-fx">${poster(x)}${PLAY_ICON}</span>`;
+  if (x.kind === 'fx') return `<span class="sh-fx" data-fx="${x.look}"${stillOf(x.look) ? ` style="background-image:url(${stillOf(x.look)})"` : ''}>${PLAY_ICON}</span>`;
   if (x.kind === 'hi') return bubble(x);
   if (x.kind === 'title') return titleHTML(x.id);
   return badgeHTML(x.id, gameName, 'hd');
@@ -143,6 +149,7 @@ export function shopView() {
   if (!me) return page(`<p class="wait">${t`Đang tải…`}</p>`);
   if (!me.user) return page(`<h1>${t`Cửa hàng và tủ đồ`}</h1><p>${t`Đăng nhập để nhận xu khi chơi với người khác và đổi lấy đồ trang trí.`}</p>${me.on ? C.B('rk-login', t`Đăng nhập`, { cls: 'btn big' }) : ''}`);
   if (!purse()) return page(`<p class="wait">${t`Đang tải…`}</p>`);
+  if (shelf === 'fx') setTimeout(stills);
   return page(`<div class="sh-head"><h1>${t`Cửa hàng và tủ đồ`}</h1><p>${coinsHTML(bag.coins)}<small>${t`Hôm nay đã kiếm ${bag.earned}/${CAP} xu từ các ván`}</small></p></div>
    <div class="sh-cols"><div class="sh-side">${mirror()}${questsBox('panel')}</div><div class="sh-main"><nav class="rk-tabs small" aria-label="${t`Loại đồ`}">${Object.keys(TAB).map((k) => `<button data-a="sh-tab" data-k="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${TAB[k]}</button>`).join('')}</nav>
     <p class="hint">${ABOUT[shelf]}</p>${shelfHTML()}
@@ -198,7 +205,7 @@ export function click(a, b) {
     case 'sh-game': game = k; return C.render();
     case 'sh-clear': look = {}; return C.render();
     case 'sh-look':
-      if (x.kind === 'fx') celebrate(x);
+      if (x.kind === 'fx') celebrate(x, true);
       else if (x.kind === 'hi') hello(user().name, x, { ...bag.wear, ...look });
       if (x.kind !== 'fx') bag.wear[x.slot] === id || look[x.slot] === id ? delete look[x.slot] : (look[x.slot] = id);
       return C.render();
