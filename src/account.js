@@ -165,7 +165,7 @@ async function me(req, env, GAMES) {
   const rules = Object.fromEntries(all.map(({ key, game, ranked: { min, opts, secs } }) => [key, { o: opts(min, bans[game]), secs }]));
   const out = { on: true, client: env.GOOGLE_CLIENT_ID || null, dev: local(req, env), user: null, bans, size, rules, season: now };
   if (!user) return json(out);
-  const { results } = await env.DB.prepare('SELECT game, elo, games, wins FROM ratings WHERE user = ?').bind(user.id).all();
+  const { results } = await env.DB.prepare('SELECT game, elo, games, wins, peak, sgames FROM ratings WHERE user = ?').bind(user.id).all();
   return json({ ...out, user: { name: user.name, admin: await isAdmin(req, env, user), mail: user.mail, pass: !!user.pass, google: !!user.google, coins: user.coins, wear: readWear(user.wear), ratings: Object.fromEntries(results.map(({ game, ...r }) => [game, r])) } });
 }
 

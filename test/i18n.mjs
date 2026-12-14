@@ -33,7 +33,7 @@ for (const f of files) {
 // Data tables register their strings when loaded (the ones that need no browser).
 globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.document ??= { addEventListener() {}, documentElement: { classList: { add() {} }, style: { setProperty() {} } }, createElement: () => ({}), head: { append() {} } };
-for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/dungeon.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/games/mien-tay.js', 'public/games/meo-min.js', 'public/games/dungeon.js', 'public/games/colors.js']) await import(new URL(f, ROOT));
+for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/dungeon.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/season-rules.js', 'public/quests.js', 'public/cosmetics.js', 'public/shop.js', 'public/games/mien-tay.js', 'public/games/meo-min.js', 'public/games/dungeon.js', 'public/games/colors.js']) await import(new URL(f, ROOT));
 const inCode = files.map(source).join('\n');
 for (const k of tableKeys) if (!(k in EN)) fail(`a table string has no English text: ${JSON.stringify(k)}`);
 const holes = (s) => [...new Set([...s.matchAll(/\{(\d+)/g)].map((x) => x[1]))].sort().join();

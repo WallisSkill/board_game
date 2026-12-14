@@ -20,6 +20,9 @@ import { smokeSwap, smokeAgain } from './smoke.js';
 import * as rank from './rank.js';
 import * as friends from './friends.js';
 import { openSolo, hasBots } from './solo.js';
+import * as shop from './shop.js';
+import * as wear from './wear.js';
+import { atTable } from './cosmetics.js';
 
 addTexts('en', EN);
 
@@ -85,6 +88,7 @@ function connect(code, game, again = false) {
     else if (m.t === 'chat') chat.receive(m, S.me);
     else if (m.t === 'state') takeState(m);
     else if (m.t === 'err') toast(m.msg);
+    else if (m.t === 'coins') shop.earned(m);
     else if (m.t === 'gone') {
       S.ws = null;
       ws.onclose = null;
@@ -115,6 +119,8 @@ function connect(code, game, again = false) {
 }
 // A new state of the room on screen, from the server or from the game against the bots.
 function takeState(m) {
+  if (m.room.solo) m.room.players[0].w = atTable(shop.myWear(), m.room.game);
+  wear.news(S.room, m.room, m.me, !!m.view);
   const known = [m.room.code, m.me === m.room.host, !!m.room.rank, !!m.room.rank?.over].join();
   if (S.known !== known) {
     S.known = known;
@@ -273,13 +279,13 @@ function needNameView() {
 function lobbyView() {
   const R = S.room, host = isHost(), g = GAMES[R.game];
   if (R.solo) return shell(g.cls, `<div class="status"><b>${tableName(g.n)}</b></div><div class="panel solo"><h3>${t`Luật chơi`}</h3>${optsOf(R, host)}<div class="acts">${B('start', t('Bắt đầu ván'), { cls: 'btn big' })}<a class="ghost rk-link" href="#${R.game}">${t`Thôi`}</a></div></div>`);
-  const players = `<ul class="plist">${R.players.map((p) => `<li><span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span>${esc(p.name)}</span>${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === R.host ? `<span class="tag">${t`Chủ phòng`}</span>` : ''}${friends.playerBtn(p)}${host && p.id !== S.me ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
+  const players = `<ul class="plist">${R.players.map((p) => `<li class="${p.w?.frame ? 'worn' : ''}">${wear.frameHTML(p.w?.frame)}<span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span class="nm">${esc(p.name)}</span>${wear.nameBits(p.w, (g) => GAMES[g]?.n || '')}${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === R.host ? `<span class="tag">${t`Chủ phòng`}</span>` : ''}${friends.playerBtn(p)}${host && p.id !== S.me ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
   const opts = optsOf(R, host);
   return shell(g.cls, `<div class="status"><b>${t`${g.n} · phòng chờ`}</b>${netBadge()}</div>
    <div class="cols" style="margin-top:0">
     <div class="panel"><h3>${t`Mã phòng`}</h3><div class="code-big">${esc(R.code)}</div><p class="hint">${t`Gửi mã này cho bạn bè, hoặc gửi đường link.`}</p>
      <div class="row">${B('copy', t('Chép link mời'), { cls: 'ghost' })}${B('leave', host ? t('Đóng phòng') : t('Rời phòng'), { cls: 'ghost' })}</div>
-     <h3 style="margin-top:20px">${t`Người chơi · ${R.players.length}`}</h3>${players}${friends.lobbyBox()}</div>
+     <h3 style="margin-top:20px">${t`Người chơi · ${R.players.length}`}</h3>${players}${shop.questsBox()}${friends.lobbyBox()}</div>
     <div class="panel"><h3>${t`Luật chơi`}</h3>${opts}
      <div class="acts">${host ? B('start', t('Bắt đầu ván'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng bắt đầu…`}</p>`}</div></div>
    </div>`);
@@ -399,6 +405,7 @@ function render() {
   else if (S.route === 'rank') html = rank.rankView(S.ladder);
   else if (S.route === 'profile') html = rank.profileView();
   else if (S.route === 'admin') html = rank.adminView();
+  else if (S.route === 'shop') html = shop.shopView();
   else if (S.gone) html = shell('ws', scene(S.goneRank ? t('Bạn đã rời trận') : t('Không vào được phòng'), esc(tr(S.gone)), '', (S.goneRank ? B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${S.goneRank}"` }) : S.goneLogin ? B('sign-join', t`Đăng nhập và vào phòng`, { cls: 'btn big' }) : S.goneBusy ? `<a class="btn big rk-link" href="#phong-${esc(S.goneBusy.code)}">${t`Về ván đang chơi`}</a>${B('switch', t`Rời ván đó và vào đây`, { cls: 'ghost' })}` : S.goneFull ? B('retry', t`Thử lại`, { cls: 'btn big' }) : '') + `<a class="${S.goneRank || S.goneLogin || S.goneBusy || S.goneFull ? 'ghost rk-link' : 'btn'}" href="#tro-choi" style="text-decoration:none">${t`Về trang chủ`}</a>`));
   else if (!S.name && !solo) html = needNameView();
   else if (!S.room) html = shell(solo ? GAMES[S.soloGame].cls : 'ws', `<p class="wait">${solo ? t`Đang chia bài…` : t`Đang vào phòng ${esc(S.code)}…`}</p>`);
@@ -407,6 +414,7 @@ function render() {
   if (S.route === 'room') html += rank.early();
   const at = document.querySelector('.more')?.scrollTop || 0;
   $app.innerHTML = html;
+  wear.dress(S);
   const more = document.querySelector('.more');
   if (!more || document.querySelector('.mt-ask,.mm-ask,.dm-ask,.co-ask')) document.body.classList.remove('more-open');
   else more.scrollTop = at;
@@ -522,7 +530,7 @@ function route() {
     if (GAMES[h]) pickGame(h);
     else if (!GAMES[S.pick]) S.pick = GAMES[store.get('pick')] ? store.get('pick') : Object.keys(GAMES)[0];
     const r = h.startsWith('rank-') && rank.isLadder(h.slice(5)) ? h.slice(5) : null;
-    Object.assign(S, { route: r ? 'rank' : h === 'ho-so' ? 'profile' : h === 'quan-tri' ? 'admin' : h === 'tro-choi' || GAMES[h] ? 'home' : 'cover', ladder: r, game: r ? rank.gameOf(r) : null, room: null, view: null, code: null });
+    Object.assign(S, { route: r ? 'rank' : h === 'ho-so' ? 'profile' : h === 'quan-tri' ? 'admin' : h === 'tu-do' ? 'shop' : h === 'tro-choi' || GAMES[h] ? 'home' : 'cover', ladder: r, game: r ? rank.gameOf(r) : null, room: null, view: null, code: null });
     document.title = BRAND;
     S.create = null;
     if (S.route === 'cover') coverAt = Date.now();
@@ -577,6 +585,7 @@ function onClick(e) {
   if (a.startsWith('dm-')) return DM.click(a, b);
   if (a.startsWith('co-')) return CO.click(a, b);
   if (a.startsWith('rk-')) return rank.click(a, b);
+  if (a.startsWith('sh-')) return shop.click(a, b);
   if (a.startsWith('fr-')) return a === 'fr-game' && rank.closeDialog(), friends.click(a, b);
   switch (a) {
     case 'more':
@@ -703,8 +712,10 @@ function newRoom(game) {
   location.hash = 'phong-' + code;
   return code;
 }
+let wasHere; // the account's name the last time we heard
 friends.init({ S, GAMES, esc, toast, render, newRoom });
 for (const G of [MT, MM, DM, CO]) G.init({ S, esc, B, act, toast, render, isHost, waitHost, netBadge, tableName });
+shop.init({ S, GAMES, esc, B, toast, api: rank.api, me: rank.who, confirm: rank.confirm, top: rank.topButton, render: () => (S.route === 'room' ? render() : keepPlace(render)) });
 rank.init({
   // The account's name, as soon as it is known. A room opened from a link may have been waiting for one.
   named(name) {
@@ -712,7 +723,12 @@ rank.init({
     store.set('name', name);
     if (S.route === 'room' && !solo && !S.ws && !S.room && !S.gone) { connect(S.code, S.create); S.create = null; render(); }
   },
-  signed: (name) => friends.signed(name),
+  signed(name) {
+    friends.signed(name);
+    if (name !== wasHere) shop.forget();
+    wasHere = name;
+    shop.seasonOver(store);
+  },
   S, GAMES, esc, B, toast, setToken, fmt,
   render: () => (S.route === 'room' ? render() : keepPlace(render)),
   async leave() {

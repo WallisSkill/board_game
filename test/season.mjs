@@ -22,6 +22,15 @@ for (const id of SALE) { const x = item(id); assert.ok(x.id === id && x.name && 
 for (const bad of ['', null, 'frame', 'frame:nope', 'badge:s1:coup:tin', 'title:s1:coup:4', 'frame:s0:gold', 'badge:s1:coup:gold:x', '__proto__', 'frame:constructor']) assert.equal(item(bad), null, String(bad));
 assert.equal(item('title:s3:coup:1').name, TITLES.coup[0]);
 assert.ok(!item('frame:s1:gold').price && !item('badge:s1:coup:gem').price);
+// Everything on sale has a look of its own.
+globalThis.matchMedia ??= () => ({ matches: false });
+const { drawn, backOf, feltOf } = await import('../public/wear-art.js'), { LOOKS } = await import('../public/win-fx.js'), css = readFileSync('public/wear.css', 'utf8');
+for (const x of SALE.map(item)) {
+  if (x.kind === 'back') assert.ok(drawn.BACKS[`${x.game}:${x.look}`] && backOf(x).startsWith('url("') && !backOf(x).slice(5, -2).match(/["']/), x.id);
+  if (x.kind === 'felt') assert.ok(drawn.FELTS[x.look] && !feltOf(x).includes("'"), x.id);
+  if (x.kind === 'fx') assert.ok(LOOKS.includes(x.look) && css.includes('.fx-' + x.look), x.id);
+  if (x.kind === 'frame') assert.ok(css.includes(`.wf-${x.look}{`), x.id);
+}
 assert.deepEqual(atTable({ frame: 'a', 'back:coup': 'b', 'back:xep-mau': 'c' }, 'coup'), { frame: 'a', back: 'b' });
 
 const worker = await unstable_startWorker({

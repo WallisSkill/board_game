@@ -1,8 +1,8 @@
 /* Ranked play (rank.js): header bits, the two halves of a game's page, queue, ladder, profile, the owner's page. */
-#acct{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:4px 14px 4px 10px;font-size:14px;max-width:170px}
+#acct{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:4px 14px 4px 10px;font-size:14px;max-width:250px}
 #acct[hidden],#rk-leave[hidden],#rk-clock[hidden]{display:none}
 #acct svg{width:20px;height:20px;flex:none}
-#acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#acct .coins{flex:none}#acct .coin{width:17px;height:17px}
 #rk-leave{min-height:40px;padding:4px 14px;font-size:14px;white-space:nowrap;color:#ffb4a2;border-color:rgba(255,138,107,.5)}
 #rk-clock{font:800 20px/1 "Baloo 2",sans-serif;min-width:30px;text-align:center;color:var(--moon)}
 #rk-clock.low{color:#ff8a6b}

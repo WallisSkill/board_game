@@ -9,9 +9,10 @@ import meoMin from './en-meo-min.js';
 import dungeon from './en-dungeon.js';
 import coup from './en-coup.js';
 import friends from './en-friends.js';
+import season from './en-season.js';
 import maSoiRoles from './en-ma-soi-roles.js';
 import maSoi from './en-ma-soi.js';
 import maSoiServer from './en-ma-soi-server.js';
 
-export const PARTS = { shell, home, rank, chat, xepMau, mienTay, meoMin, dungeon, coup, friends, maSoiRoles, maSoi, maSoiServer };
+export const PARTS = { shell, home, rank, chat, xepMau, mienTay, meoMin, dungeon, coup, friends, season, maSoiRoles, maSoi, maSoiServer };
 export default Object.assign({}, ...Object.values(PARTS));

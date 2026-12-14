@@ -1,0 +1,80 @@
+// What players have on (cosmetics.js), put on the table after every drawing: the games themselves know nothing of it.
+// The room says who wears what (S.room.players[].w) and which seat of the game is theirs (.i).
+import { t } from './i18n.js';
+import { item } from './cosmetics.js';
+import { RANK } from './season-rules.js';
+import { backOf, feltOf } from './wear-art.js';
+import { celebrate } from './win-fx.js';
+
+/* ---------- Pieces ---------- */
+export const shield = (r, cls = '', title = RANK[r]) => `<span class="rk-badge ${r} ${cls}" title="${title}"><svg viewBox="0 0 40 46" aria-hidden="true"><path class="o" d="M20 1l17 7v15c0 11-7 18-17 22C10 41 3 34 3 23V8z"/><path class="i" d="M20 7l11 5v11c0 8-4 13-11 16C13 36 9 31 9 23V12z"/><path class="s" d="M20 13l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z"/></svg></span>`;
+export const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#b9770a"/><circle cx="12" cy="11" r="10" fill="#f7c948"/><circle cx="12" cy="11" r="7" fill="none" stroke="#b9770a" stroke-width="1.5"/><path d="M12 6.5l1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z" fill="#b9770a"/></svg>';
+const CROWN = '<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M2 16L0 4l6 5 6-9 6 9 6-5-2 12z" fill="currentColor"/></svg>';
+const gone = (x) => t`Mùa ${x.season}`;
+export const frameHTML = (id) => {
+  const x = item(id);
+  return x ? `<i class="wf ${x.season ? 'wf-s ' + x.rank : 'wf-' + x.look}" aria-hidden="true">${x.season ? `<b>${t`M${x.season}`}</b>` : ''}</i>` : '';
+};
+export const titleHTML = (id) => {
+  const x = item(id);
+  return x ? `<em class="wt p${x.place}" title="${gone(x)}">${CROWN}<span>${x.name}</span></em>` : '';
+};
+export const badgeHTML = (id, name = (g) => g, cls = '') => {
+  const x = item(id);
+  return x ? `<span class="wb ${cls}">${shield(x.rank, '', `${name(x.game)} · ${RANK[x.rank]} · ${gone(x)}`)}<b>${x.season}</b></span>` : '';
+};
+// Beside a name in a list: the title and the badge. The frame goes round the whole line (frameHTML).
+export const nameBits = (w, name) => (w ? titleHTML(w.title) + badgeHTML(w.badge, name) : '');
+
+/* ---------- At the table ---------- */
+const style = (el, k, v) => (v ? el.style.setProperty(k, v) : el.style.removeProperty(k));
+const PLATE = '.mm-nm,.dm-nm'; // these two games have no box round a seat: the frame goes round the name
+export function dress(S) {
+  const R = S.route === 'room' && !S.gone ? S.room : null, v = R && S.view, who = R?.players || [];
+  const at = (i) => who.find((p) => p.i === i)?.w, has = (w, k) => w?.[k] && item(w[k]);
+  // The cloth is the host's. Where nobody is host, or the host has none, everybody sees their own.
+  const felt = v && (has(who.find((p) => p.id === R.host)?.w, 'felt') || has(who.find((p) => p.id === S.me)?.w, 'felt'));
+  document.body.classList.toggle('felted', !!felt);
+  style(document.body, '--felt', felt && feltOf(felt));
+  // The pile wears the back of whoever's turn it is, so that everybody's gets seen in every game.
+  const back = v && has(at(v.turn), 'back');
+  style(document.body, '--cb', back && backOf(back));
+  if (!v) return;
+  const seats = R.game === 'ma-soi' ? [...document.querySelectorAll('.roster>div')].map((el, i) => [el, i]) : [...document.querySelectorAll('#app [data-seat],#app .opp[data-p]')].map((el) => [el, +(el.dataset.seat ?? el.dataset.p)]);
+  for (const [el, i] of seats) {
+    const w = at(i), own = has(w, 'back');
+    el.style.setProperty('--cb', own ? backOf(own) : 'initial'); // not the one of whoever's turn it is
+    if (!w || el.matches('.co-me,.dm-me')) continue; // your own corner shows no name
+    const plate = el.querySelector(PLATE) || el;
+    plate.insertAdjacentHTML('beforeend', frameHTML(w.frame) + titleHTML(w.title));
+    if (w.frame || w.title) plate.classList.add('worn');
+  }
+}
+
+/* ---------- Coming in, and winning ---------- */
+let greeted = { code: null, ids: new Set() };
+// A new state of the room, before it is drawn. was: the room as it was.
+export function news(was, room, me, playing) {
+  if (greeted.code !== room.code) {
+    greeted = { code: room.code, ids: new Set(room.players.filter((p) => p.online && (p.id !== me || playing)).map((p) => p.id)) };
+  }
+  for (const p of room.players) {
+    if (!p.online || greeted.ids.has(p.id)) continue;
+    greeted.ids.add(p.id);
+    const x = item(p.w?.hi);
+    if (x) hello(p.name, x.name, p.w);
+  }
+  if (!room.won || was?.code !== room.code || was.won) return;
+  const won = room.players.filter((p) => room.won.includes(p.id) && item(p.w?.fx)), p = won.find((x) => x.id === me) || won[0];
+  if (p) setTimeout(() => celebrate(item(p.w.fx).look), 700);
+}
+export function hello(name, text, w) {
+  let box = document.getElementById('hellos');
+  if (!box) document.body.append((box = Object.assign(document.createElement('div'), { id: 'hellos' })));
+  const el = document.createElement('p');
+  el.setAttribute('role', 'status');
+  el.append(Object.assign(document.createElement('b'), { textContent: name }), Object.assign(document.createElement('span'), { textContent: text }));
+  el.insertAdjacentHTML('beforeend', frameHTML(w?.frame));
+  box.append(el);
+  setTimeout(() => el.remove(), 4200);
+}

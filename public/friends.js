@@ -2,6 +2,7 @@
 // the messages with them, and invitations that open a room without a code. Like the chat it lives outside #app, which
 // is redrawn all the time. The server decides everything (src/friends.js); people are named by their code, k.
 import { t, tr, m, getLang } from './i18n.js';
+import { frameHTML, titleHTML, badgeHTML } from './wear.js';
 import { badge, gameOf, isLadder, ladderName, needLogin, login, confirm, inRank } from './rank.js';
 
 let C = null; // { S, GAMES, esc, toast, render, newRoom }
@@ -268,7 +269,9 @@ function infoHTML(f) {
   if (!info) return `<p class="hint">${t`Đang tải…`}</p>`;
   const known = (g) => isLadder(g) && C.GAMES[gameOf(g)], r = info.ratings.filter((x) => known(x.game)), h = info.history.filter((x) => known(x.game));
   const how = (x) => (x.won === 1 ? t`Thắng` : x.won === 0 ? t`Thua` : x.won === -1 ? t`Bỏ trận` : t`Không phân thắng bại`);
-  return `<p class="hint">${t`Bạn bè từ ${ago(info.since, { ...DAY, year: 'numeric' })}`}</p>
+  const prizes = (info.prizes || []).map((id) => (id.startsWith('title:') ? titleHTML(id) : badgeHTML(id, (g) => C.GAMES[g]?.n || '', 'hd'))).join('');
+  return `${info.w?.frame || info.w?.title ? `<p><span class="sh-plate worn">${C.esc(info.name)}${frameHTML(info.w.frame)}</span> ${titleHTML(info.w.title)}</p>` : ''}<p class="hint">${t`Bạn bè từ ${ago(info.since, { ...DAY, year: 'numeric' })}`}</p>
+   ${prizes ? `<h4>${t`Huy hiệu và danh hiệu`}</h4><p class="sh-prizes">${prizes}</p>` : ''}
    <h4>${t`Rank từng trò`}</h4>${r.length ? `<ul class="frrank">${r.map((x) => `<li>${badge(x.elo)}<span><b>${ladderName(x.game)}</b><small>${t`${x.games} trận, thắng ${x.wins}`}</small></span><strong>${x.elo}</strong></li>`).join('')}</ul>` : `<p class="hint">${t`Chưa đấu trận rank nào.`}</p>`}
    ${h.length ? `<h4>${t`Các trận gần đây`}</h4><ul class="frrank">${h.map((x) => `<li><span><b>${ladderName(x.game)}</b><small>${ago(x.at, { ...DAY, ...TIME })}</small></span><em>${how(x)}</em><strong class="${x.delta > 0 ? 'up' : 'down'}">${x.delta > 0 ? '+' : x.delta < 0 ? '−' : ''}${Math.abs(x.delta)}</strong></li>`).join('')}</ul>` : ''}
    <button class="ghost frend" data-a="fr-drop" data-k="${f.k}" data-ask="1">${t`Hủy kết bạn`}</button>`;
