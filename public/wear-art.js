@@ -3,7 +3,7 @@
 // art/cosmetic/ takes the place of a drawing as soon as its file is listed in PICTURES.
 import { MOTIFS, motif, ring, star } from './motifs.js';
 
-const PICTURES = new Set([]); // e.g. 'back-coup-an', 'felt-bien': art/cosmetic/<name>.webp
+const PICTURES = new Set(['back-coup-an', 'back-coup-hong', 'back-coup-mat-na', 'back-meo-min-chan', 'back-meo-min-len', 'back-meo-min-trang', 'back-mien-tay-mong', 'back-mien-tay-sao', 'back-mien-tay-xuong', 'back-xep-mau-cau-vong', 'back-xep-mau-keo', 'back-xep-mau-set', 'felt-anh-dao', 'felt-bien', 'felt-hoang-gia', 'felt-sao', 'felt-xanh']); // art/cosmetic/<name>.webp
 const HERE = new URL('.', import.meta.url).href; // also right under /v/<version>/
 const made = new Map();
 const once = (key, make) => made.get(key) ?? (made.set(key, make()), made.get(key));
