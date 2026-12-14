@@ -197,10 +197,15 @@ function connect() {
         if (document.hidden) document.title = t`Đã tìm được trận!`;
       } else if ((m.ladder || m.game) !== game) C.toast(t`Bạn còn một trận đang đấu.`);
       location.hash = 'phong-' + m.code;
+    } else if (m.t === 'busy') {
+      cancel();
+      C.render();
+      confirm(t`Bạn đang chơi dở một ván`, t`Chơi xong hoặc rời ván ${C.GAMES[m.busy.game].n} ở phòng ${C.esc(m.busy.code)} rồi mới tìm trận được.`, t`Về ván đang chơi`, () => (location.hash = 'phong-' + m.busy.code));
     } else if (m.t === 'err') C.toast(m.msg);
   };
   ws.onclose = (e) => {
     if (q !== me_) return;
+    if (e.code === 4005) return cancel(), C.render(); // sat down in a room on another device
     if (e.code === 4000) { // looking for a match in another tab
       cancel();
       C.toast(t`Bạn đang tìm trận ở một tab khác.`);

@@ -8,7 +8,7 @@ import * as coup from '../public/games/coup.js';
 import { m as say } from '../public/i18n.js';
 import * as chat from './chat.js';
 import { serve } from './assets.js';
-import { api, enabled, whoIs, maySit, eloOf, saveResult } from './account.js';
+import { api, enabled, whoIs, maySit, eloOf, saveResult, seatOf, sitsIn } from './account.js';
 import { changes, penalty, ladder } from './rank.js';
 import { Friends, codeOf } from './friends.js';
 import { makeLobby } from './lobby.js';
@@ -20,6 +20,7 @@ import { makeLobby } from './lobby.js';
 // For ranked matches: ranked { min, max, opts(n) }, create(…, { ban }) for a game with a clock on every wait,
 // cards() and fits(state) (see bans.js),
 // outcome(state) -> ids of the winners, or null while it goes on, isOut(state, playerId) and gone(state, playerId).
+// Among friends leave(state, playerId) is asked instead of gone where there is one; false: nobody is left to play with.
 const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin, 'ham-nguc': dungeon, coup };
 const ROOM_TTL = 24 * 3600 * 1000;
 const TEAMS = ['ma-soi', 'mien-tay']; // sides win here, not single players
@@ -56,6 +57,10 @@ export default {
       headers.set('x-name', encodeURIComponent(who?.name || ''));
       headers.set('x-uid', who?.id || '');
       headers.set('x-code', who?.id ? await codeOf(env, who) : '');
+      // Where else they sit. The room they come to decides (see join).
+      headers.set('x-room', who?.room || '');
+      const other = who?.room && who.room !== m[1] ? await seatOf(env, who).catch(() => null) : null;
+      headers.set('x-other', other ? JSON.stringify(other) : '');
       return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(req, { headers }));
     }
     return serve(req, env);
@@ -67,6 +72,14 @@ async function queue(req, env, game) {
   if (!ladder(GAMES, game)) return new Response('No such game', { status: 404 });
   const user = enabled(req, env) && (await whoIs(req, env));
   if (!user) return new Response('Sign in first', { status: 401 });
+  const at = await seatOf(env, user).catch(() => null);
+  if (at?.playing && !at.rank) { // a ranked match still running is found by the queue itself
+    const [client, server] = Object.values(new WebSocketPair());
+    server.accept();
+    server.send(JSON.stringify({ t: 'busy', busy: at }));
+    server.close(4003, 'busy');
+    return new Response(null, { status: 101, webSocket: client });
+  }
   const headers = new Headers(req.headers);
   headers.set('x-uid', user.id);
   headers.set('x-name', encodeURIComponent(user.name));
@@ -139,14 +152,50 @@ export class Room extends DurableObject {
     if (!S || S.rank || !S.players.some((p) => p.uid === uid)) return null;
     return { game: S.game, playing: !!S.g, full: S.players.length >= this.E.maxPlayers };
   }
-  // Leave without being connected. The host closes the room; a guest frees their seat unless a game is running.
+  // Leave without being connected. The host closes the room.
   quit(token) {
-    const S = this.s, p = S?.players.find((x) => x.token === token);
-    if (!p) return;
-    if (S.rank) this.walkOut(p.id);
-    else if (p.id === S.host) return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
-    else if (!S.g) this.remove(p.id, say('Bạn đã rời phòng.'));
-    else return;
+    const p = this.s?.players.find((x) => x.token === token);
+    if (p) return this.up(p.id, say('Bạn đã rời phòng.'));
+  }
+  // Does this account sit here? playing: in a game that is not over for them, so they may not sit down elsewhere.
+  holds(uid) {
+    const S = this.s, p = S?.players.find((x) => x.uid === uid && !x.left && !x.free);
+    if (!p || S.rank?.over) return null;
+    const here = new Set(this.socks.values());
+    return {
+      code: S.code, game: S.game, rank: !!S.rank, host: p.id === S.host, on: here.has(p.id), others: S.players.some((x) => x !== p && here.has(x.id)),
+      playing: !!S.rank || (!!S.g && !this.E.outcome(S.g) && !this.E.isOut(S.g, p.id)),
+    };
+  }
+  // The same account leaves from outside: it has sat down in another room (moved), or asks for it on the front page.
+  leaveBy(uid, moved, pass) {
+    const p = this.s?.players.find((x) => x.uid === uid && !x.left && !x.free);
+    if (!p || (moved && this.holds(uid)?.playing)) return;
+    return this.up(p.id, moved ? say('Bạn đã vào một phòng khác.') : say('Bạn đã rời phòng.'), moved || pass);
+  }
+  // Somebody gets up, also in the middle of a game: the others play on without them. A host hands the room to somebody
+  // who is here (pass) or closes it.
+  up(id, msg, pass) {
+    const S = this.s;
+    if (S.rank) {
+      this.walkOut(id);
+      return this.s && this.commit();
+    }
+    if (id === S.host) {
+      const here = new Set(this.socks.values()), next = pass && S.players.find((p) => p.id !== id && here.has(p.id));
+      if (!next) return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
+      S.host = next.id;
+    }
+    const { g } = S, bots = g?.ps?.some((p) => p.bot && !p.left);
+    this.remove(id, msg);
+    if (g) {
+      if ((this.E.leave || this.E.gone)(g, id) === false) S.g = null;
+      // Without bots so far, the next game does not get one for the empty seat either.
+      if (!bots && S.opts.seats > S.players.length) {
+        S.opts = this.E.cleanOpts({ ...S.opts, seats: S.players.length });
+        g.o.seats = S.opts.seats;
+      }
+    }
     this.commit();
   }
   remove(id, msg) {
@@ -274,13 +323,24 @@ export class Room extends DurableObject {
     } else {
       this.s ||= this.fresh(code, game);
       this.ctx.acceptWebSocket(server);
-      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1', name: decodeURIComponent(req.headers.get('x-name') || ''), uid: req.headers.get('x-uid') || null, k: req.headers.get('x-code') || null });
+      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1', name: decodeURIComponent(req.headers.get('x-name') || ''), uid: req.headers.get('x-uid') || null, k: req.headers.get('x-code') || null, room: req.headers.get('x-room') || null, other: JSON.parse(req.headers.get('x-other') || 'null') });
     }
     return new Response(null, { status: 101, webSocket: client });
   }
 
   fresh(code, game) {
     return { code, game, host: null, players: [], opts: GAMES[game].defaults(), g: null };
+  }
+
+  // Somebody with an account has sat down here: they leave the room they were in and the queue.
+  async moved({ uid, other }, ranked) {
+    try {
+      await sitsIn(this.env, uid, this.s.code);
+      if (other) await this.env.ROOMS.get(this.env.ROOMS.idFromName(other.code)).leaveBy(uid, true);
+      if (!ranked) await this.env.LOBBY.get(this.env.LOBBY.idFromName('lobby')).unqueue(uid);
+    } catch (e) {
+      console.error(e); // they sit here all the same
+    }
   }
 
   attach(ws, more) {
@@ -384,27 +444,37 @@ export class Room extends DurableObject {
     const err = (msg) => ws.send(JSON.stringify({ t: 'err', msg }));
 
     if (m.t === 'join') {
+      const who = ws.deserializeAttachment() || {};
       let p = m.token && S.players.find((x) => x.token === m.token);
+      // An account is one person, whatever they play on: the seat is theirs on every phone and computer. And a browser
+      // two people share does not give one the seat of the other.
+      if (who.uid && p?.uid && p.uid !== who.uid) p = null;
+      if (who.uid && !p) p = S.players.find((x) => x.uid === who.uid);
+      // A line that comes back by itself does not take the seat from the device they have moved to since.
+      if (p && m.again && p.dev && p.dev !== m.dev && [...this.socks.values()].includes(p.id)) return this.dismiss(ws, 4000, 'replaced');
+      if (who.other?.playing && !(S.rank && p)) return this.dismiss(ws, 4001, 'busy', { t: 'gone', busy: who.other, msg: say`Bạn đang chơi dở một ván ở phòng ${who.other.code}. Rời ván đó rồi mới vào phòng khác được.` });
       if (S.rank && (!p || p.left || p.free)) return this.dismiss(ws, 4001, 'no seat', { t: 'gone', msg: p ? say('Bạn đã rời trận này.') : say('Đây là phòng đấu rank, chỉ người được ghép mới vào được.'), rank: S.game });
       // A new face needs an account; whoever has a seat keeps it.
-      const who = ws.deserializeAttachment() || {}, name = who.name || m.name; // an account goes by its own name
+      const name = who.name || m.name; // an account goes by its own name
       if (!p && !who.member) return this.dismiss(ws, 4001, 'sign in', { t: 'gone', login: true, msg: say('Hãy đăng nhập để chơi với người khác. Chưa đăng nhập thì chơi với máy được.') });
       if (S.rank) Object.assign(p, { in: true, off: null });
       else if (!p) {
-        if (S.g) return err(say('Ván đang diễn ra, chờ ván sau nhé.'));
-        if (S.players.length >= this.E.maxPlayers) return err(say('Phòng đã đủ người.'));
+        const full = S.g ? say('Ván đang diễn ra, chờ ván sau nhé.') : S.players.length >= this.E.maxPlayers ? say('Phòng đã đủ người.') : null;
+        if (full) return this.dismiss(ws, 4001, 'full', { t: 'gone', full: true, msg: full });
         // The browser picks its token before it first connects. A second join from the same phone (a double tap, or
         // a line that dropped before the answer came) then brings back the same player instead of adding another.
-        const token = /^[a-z0-9]{16,40}$/.test(m.token) ? m.token : rid(16);
+        const token = /^[a-z0-9]{16,40}$/.test(m.token) && !S.players.some((x) => x.token === m.token) ? m.token : rid(16);
         p = { id: rid(), token, name: cleanName(name) };
         S.players.push(p);
       } else if (!S.g && name) p.name = cleanName(name);
       if (!S.rank && who.uid) Object.assign(p, { uid: who.uid, k: who.k }); // k: for asking them to be friends
+      if (m.dev) p.dev = String(m.dev).slice(0, 40);
+      if (who.uid && who.room !== S.code) this.ctx.waitUntil(this.moved(who, !!S.rank));
       if (!S.rank && (!S.host || !S.players.some((x) => x.id === S.host))) S.host = p.id;
-      // A player opening a second tab replaces the old connection.
+      // A second tab, or another device, replaces the old connection.
       for (const [w, id] of this.socks) if (id === p.id && w !== ws) this.dismiss(w, 4000, 'replaced');
       this.socks.set(ws, p.id);
-      this.attach(ws, { id: p.id });
+      this.attach(ws, { id: p.id, room: S.code, other: null });
       ws.send(JSON.stringify({ t: 'hello', id: p.id, token: p.token, code: S.code, ver: this.env.VERSION?.id }));
       return this.commit();
     }
@@ -443,14 +513,10 @@ export class Room extends DurableObject {
         case 'leave': {
           const who = m.t === 'leave' ? pid : m.id;
           if (m.t === 'kick' && (!isHost || who === pid)) return;
-          if (S.rank) {
-            this.walkOut(pid);
-            if (!this.s) return;
-            break;
-          }
-          if (who === S.host) return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
-          if (S.g) return err(say('Chỉ rời hoặc mời ra được khi đang ở phòng chờ.'));
-          this.remove(who, m.t === 'kick' ? say('Chủ phòng đã mời bạn ra.') : say('Bạn đã rời phòng.'));
+          if (m.t === 'leave') return this.up(pid, say('Bạn đã rời phòng.'), !!m.pass);
+          if (S.rank) return;
+          if (S.g) return err(say('Chỉ mời ra được khi đang ở phòng chờ.'));
+          this.remove(who, say('Chủ phòng đã mời bạn ra.'));
           break;
         }
         case 'host':

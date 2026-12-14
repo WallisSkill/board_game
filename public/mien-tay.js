@@ -1,5 +1,5 @@
 // BANG! client: lobby options, the table view and its clicks. app.js passes its helpers in init().
-import { seatVars, tableVars, layHand, moreBtn, moreBox } from './seats.js';
+import { around, seatVars, tableVars, layHand, moreBtn, moreBox } from './seats.js';
 import { mixCount, capWarn } from './cap.js';
 import { turnOrder } from './turns.js';
 import { CARD, CHAR, EVENT, ITEM, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
@@ -90,11 +90,10 @@ const moveList = (v, k, moves, a) => `<div class="mt-moves">${moves.map((mv, j) 
 // What is being aimed: { t: who can be chosen, a: the action to send, grab: choose a card of theirs too, name }.
 const aimed = (U) => U.aim || null;
 
-function seat(v, j, k, U, tgs, T) {
+function seat(v, j, k, n, U, tgs, T) {
   const { esc } = C;
   const p = v.ps[j],
-    me = j === v.me,
-    n = v.ps.length;
+    me = j === v.me;
   const target = tgs && tgs.includes(j);
   const cls = ['mts', p.alive ? '' : 'dead', v.phase === 'play' && v.turn === j ? 'turn' : '', v.wait?.who === j ? 'wait' : '', target ? 'tgt' : '', U.pickT === j ? 'picking' : '', me ? 'me' : ''].join(' ');
   const hp = Array.from({ length: p.max }, (_, h) => `<i class="${h < p.hp ? 'on' : ''}"></i>`).join('');
@@ -165,9 +164,7 @@ function askBox(v) {
 
 export function view() {
   const { S, esc, B, isHost, netBadge } = C;
-  const v = S.view,
-    n = v.ps.length;
-  const me = v.me >= 0 ? v.me : 0;
+  const v = S.view, me = v.me >= 0 ? v.me : 0, others = around(v, me), n = others.length + 1;
   const P = v.ps[v.me];
   const U = (S.ui.mt ||= { dis: [] });
   const gameKey = v.ps.map((p) => (p.bot ? '' : p.name) + p.ch).join(); // bot names follow the language
@@ -184,8 +181,8 @@ export function view() {
   const tgs = U.pickT != null ? null : aim ? aim.t : selI >= 0 && U.mode !== 'plus' ? v.tg[selI] : null;
   const selCard = selI >= 0 ? v.hand[selI] : null, selName = aim ? aim.name : selCard && CARD[selCard.k].n;
 
-  const T = turnOrder(n, v.phase === 'play' ? v.turn : -1, 1, (i) => v.ps[i].alive);
-  const seats = Array.from({ length: n }, (_, k) => seat(v, (me + k) % n, k, U, tgs, T)).join('');
+  const T = turnOrder(v.ps.length, v.phase === 'play' ? v.turn : -1, 1, (i) => v.ps[i].alive);
+  const seats = [me, ...others].map((j, k) => seat(v, j, k, n, U, tgs, T)).join('');
   const evCard = v.o.events
     ? `<div class="mtev" title="${v.ev ? EVENT[v.ev].d : ''}">${v.ev ? `${evIcon(v.ev)}<b>${EVENT[v.ev].n}</b><small>${EVENT[v.ev].d}</small>` : `${evIcon('calm')}<b>${t`High Noon`}</b><small>${t`Sự kiện đầu tiên lật ở vòng 2. Còn ${v.evLeft} thẻ.`}</small>`}</div>`
     : '';

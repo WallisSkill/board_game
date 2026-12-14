@@ -1,5 +1,9 @@
 import { t } from './i18n.js';
 
+// The others at the table, clockwise from your left. Whoever got up in the middle of the game has no seat any more, and
+// the rest close up.
+export const around = (v, me) => Array.from({ length: v.ps.length - 1 }, (_, k) => (me + k + 1) % v.ps.length).filter((i) => !v.ps[i].gone);
+
 // Where players sit round a table. Every seat gets two spots as plain numbers from -1 to 1, and the style sheet
 // picks one and scales it to the table: --x/--y on a full circle with you at the bottom, and --ax/--ay on an arc
 // over the top, for tables whose bottom edge is taken by your own hand. Both run clockwise from your left.

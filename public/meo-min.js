@@ -1,6 +1,6 @@
 // Mèo Nổ client: lobby options, the table view and its clicks. app.js passes its helpers in init().
 // Effects live in meo-min-fx.js, pictures in meo-min-art.js, card texts in meo-min-cards.js.
-import { seatVars, tableVars, layHand, moreBtn, moreBox } from './seats.js';
+import { around, seatVars, tableVars, layHand, moreBtn, moreBox } from './seats.js';
 import { CARDS, GHOSTS, PACKS, comboOf } from './meo-min-cards.js';
 import { cardFace, ghostCard, backFace, catFace, ghostFace, moveIcon, PIECE, SEATS } from './meo-min-art.js';
 import { playFx } from './meo-min-fx.js';
@@ -56,7 +56,7 @@ const JOB = loc({ pair: 'Đôi', triple: 'Bộ ba', five: 'Bộ năm' });
 const jobName = (c) => JOB[c] || CARDS[c].n;
 
 /* ---------- Seats and the middle ---------- */
-function seat(v, j, k, tgs, T) {
+function seat(v, j, k, n, tgs, T) {
   const p = v.ps[j], me = j === v.me, target = tgs?.includes(j);
   const on = v.phase === 'play' && v.turn === j, waits = v.ask?.who.includes(j);
   const cls = ['mms', p.alive ? '' : 'dead', on ? 'turn' : '', waits ? 'asked' : '', target ? 'tgt' : '', me ? 'me' : '', v.react?.who === j ? 'by' : ''].join(' ');
@@ -68,7 +68,7 @@ function seat(v, j, k, tgs, T) {
     ...p.dabs.map((x) => `<i class="mm-bit dab" title="${t`Bị Mark: ${CARDS[x].n}`}">${CARDS[x].n}</i>`),
   ].join('');
   const info = p.alive ? t`${p.n} lá` : v.o.lives ? t`Hồn ma · ${p.ghost} lá` : t`Đã nổ`;
-  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, v.ps.length)}" ${target ? `data-a="mm-tgt" data-i="${j}"` : ''}>${T.tag(j, me)}
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}" ${target ? `data-a="mm-tgt" data-i="${j}"` : ''}>${T.tag(j, me)}
     <span class="mm-ava">${p.alive ? catFace(SEATS[j % SEATS.length]) : ghostFace()}</span>
     <span class="mm-nm"><b>${C.esc(p.name)}</b><small>${!p.alive ? '' : p.bot ? `${t`máy`} · ` : me ? `${t`bạn`} · ` : ''}${info}</small></span>
     ${on && v.left > 1 ? `<span class="mm-left" title="${t`Còn phải chơi ${v.left} lượt`}">×${v.left}</span>` : ''}
@@ -146,7 +146,7 @@ function wantBox(v, U) {
 /* ---------- The whole table ---------- */
 export function view() {
   const { S, esc, B, isHost, netBadge } = C;
-  const v = S.view, n = v.ps.length, me = v.me >= 0 ? v.me : 0, P = v.ps[v.me];
+  const v = S.view, me = v.me >= 0 ? v.me : 0, others = around(v, me), n = others.length + 1, P = v.ps[v.me];
   const U = (S.ui.mm ||= { sel: [] });
   const asked = v.choice ? `${v.choice.k}:${v.ask.until}` : '';
   if (U.asked !== asked) Object.assign(U, { asked, at: null, order: null, swap: null });
@@ -161,8 +161,8 @@ export function view() {
   if (v.myTurn && one) tgs = v.tg[one.id]?.length ? v.tg[one.id] : null;
   else if (v.myTurn && (combo === 'pair' || combo === 'triple')) tgs = v.ps.map((p, i) => i).filter((i) => i !== v.me && v.ps[i].alive && v.ps[i].n);
 
-  const T = turnOrder(n, v.phase === 'play' ? v.turn : -1, v.dir, (i) => v.ps[i].alive);
-  const seats = Array.from({ length: n }, (_, k) => seat(v, (me + k) % n, k, tgs, T)).join('');
+  const T = turnOrder(v.ps.length, v.phase === 'play' ? v.turn : -1, v.dir, (i) => v.ps[i].alive);
+  const seats = [me, ...others].map((j, k) => seat(v, j, k, n, tgs, T)).join('');
 
   let now = '';
   if (v.phase === 'play' && !v.react) {

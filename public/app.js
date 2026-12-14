@@ -7,7 +7,7 @@ import * as MT from './mien-tay.js';
 import * as MM from './meo-min.js';
 import * as DM from './dungeon.js';
 import * as CO from './coup.js';
-import { seatVars, tableVars, layHand } from './seats.js';
+import { around, seatVars, tableVars, layHand } from './seats.js';
 import { mixCount, capWarn } from './cap.js';
 import { turnOrder } from './turns.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
@@ -24,6 +24,8 @@ addTexts('en', EN);
 
 const $app = document.getElementById('app');
 const $where = document.getElementById('where');
+const $exit = document.getElementById('exit');
+const EXIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const $rules = document.getElementById('rules'); // the host's way back to the rules, up here so that nobody hits it while playing
 const $guide = document.getElementById('guide');
 const $langs = document.getElementById('langs');
@@ -59,7 +61,10 @@ function setToken(code, k) {
   else delete tokens[code];
   store.set('tok-' + code, k);
 }
-function connect(code, game) {
+const DEV = store.get('dev', null) || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); // this browser; the server tells the devices of one account apart by it
+store.set('dev', DEV);
+// again: the line was lost and comes back by itself, which must not take the seat from another device.
+function connect(code, game, again = false) {
   if (S.ws) { S.ws.onclose = null; try { S.ws.close(); } catch {} }
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}${game ? '?game=' + game : ''}`);
   S.ws = ws;
@@ -68,7 +73,7 @@ function connect(code, game) {
     S.net = 'on';
     S.retry = 0;
     cardFxReset();
-    ws.send(JSON.stringify({ t: 'join', name: S.name, token: tokenFor(code) }));
+    ws.send(JSON.stringify({ t: 'join', name: S.name, token: tokenFor(code), dev: DEV, again }));
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
@@ -86,6 +91,8 @@ function connect(code, game) {
       keepRoom(code, null);
       S.goneRank = m.rank;
       S.goneLogin = m.login;
+      S.goneBusy = m.busy;
+      S.goneFull = m.full;
       S.gone = m.msg;
       if (!rank.gone(m)) render();
     }
@@ -93,14 +100,16 @@ function connect(code, game) {
   ws.onclose = (e) => {
     if (S.ws !== ws) return;
     if (e.code === 4000) {
-      // The same player opened the room in another tab. Reconnecting here would only push that one out again.
+      // They went on playing in another tab or on another device. This one steps back to the games page, where the way
+      // into the room stays open.
       S.ws = null;
-      S.gone = m('Phòng này đang mở ở một tab khác. Tải lại trang nếu muốn chơi ở đây.');
-      return render();
+      toast('Bạn đã chuyển sang chơi ở máy khác hoặc tab khác.');
+      location.hash = 'tro-choi';
+      return;
     }
     S.net = 'off';
     render();
-    setTimeout(() => S.ws === ws && S.route === 'room' && connect(code), Math.min(8000, 800 * 2 ** S.retry++));
+    setTimeout(() => S.ws === ws && S.route === 'room' && connect(code, null, true), Math.min(8000, 800 * 2 ** S.retry++));
   };
 }
 // A new state of the room on screen, from the server or from the game against the bots.
@@ -112,6 +121,10 @@ function takeState(m) {
     if (!m.room.solo) keepRoom(m.room.code, m.room.rank?.over ? null : m.room.game, { host: m.me === m.room.host, rank: !!m.room.rank });
   }
   const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
+  if (S.view && m.view && !m.room.solo && S.room?.code === m.room.code) {
+    for (const p of S.room.players) if (!m.room.players.some((x) => x.id === p.id)) toast(t`${p.name} đã rời bàn, ván tiếp tục.`);
+    if (m.me === m.room.host && m.me !== S.room.host) toast(t`Chủ phòng đã rời đi. Bạn là chủ phòng mới.`);
+  }
   const view = localize(m.view); // messages from the server become text here, so the screens below only see strings
   const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? view : null); // card animations read UNO views only
   if (S.view?.phase !== m.view?.phase || S.view?.step !== m.view?.step) S.ui = {};
@@ -181,6 +194,19 @@ function pickGame(k) {
 }
 // Rooms this device was in lately, newest first, so a game can be picked up again from the front page.
 const lastRooms = () => store.get('rooms', []).filter((r) => GAMES[r.game] && Date.now() - r.at < 12 * 3600e3);
+// The room this account sits in according to the server (/api/seat): on another device there is nothing about it in here.
+let seat = null;
+async function checkSeat() {
+  if (!rank.myName()) return void (seat = null);
+  const was = JSON.stringify(seat);
+  try { seat = (await (await fetch('/api/seat')).json()).at || null; } catch { return; } // offline: as it was
+  if (atFront() && was !== JSON.stringify(seat)) keepPlace(render);
+}
+// Rooms to go back to, the one the account sits in first.
+const openRooms = () => {
+  const here = lastRooms();
+  return seat && GAMES[seat.game] ? [{ ...here.find((r) => r.code === seat.code), ...seat }, ...here.filter((r) => r.code !== seat.code)] : here;
+};
 function keepRoom(code, game, more) {
   const rest = lastRooms().filter((r) => r.code !== code);
   store.set('rooms', game ? [{ code, game, at: Date.now(), ...more }, ...rest].slice(0, 4) : rest);
@@ -189,6 +215,7 @@ function keepRoom(code, game, more) {
 let roomsTimer = 0;
 async function checkRooms() {
   clearTimeout(roomsTimer);
+  rank.ready.then(checkSeat);
   let next = Infinity, gone = false;
   await Promise.all(lastRooms().map(async (r) => {
     try {
@@ -204,13 +231,15 @@ async function checkRooms() {
 document.addEventListener('visibilitychange', () => !document.hidden && atFront() && checkRooms());
 // Leave a room without being in it; the server closes it if it is ours.
 const quitRoom = (code) => fetch('/api/room/' + code, { method: 'POST', body: JSON.stringify({ token: tokenFor(code) }) });
+const leaveSeat = (pass) => fetch('/api/seat', { method: 'POST', body: JSON.stringify({ do: 'leave', pass }) });
 function dropRoom(code) {
-  const r = lastRooms().find((x) => x.code === code);
+  const r = openRooms().find((x) => x.code === code);
   if (!r) return;
-  const text = r.rank ? t`Đây là trận rank đang đấu. Xóa là bỏ trận: bị tính thua và trừ Elo.` : r.host ? t`Bạn là chủ phòng nên phòng sẽ đóng với mọi người trong đó.` : t`Bạn sẽ rời phòng này. Phòng vẫn còn cho những người khác.`;
+  const text = r.rank ? t`Đây là trận rank đang đấu. Xóa là bỏ trận: bị tính thua và trừ Elo.` : r.host ? t`Bạn là chủ phòng nên phòng sẽ đóng với mọi người trong đó.` : r.playing ? t`Bạn sẽ rời ván đang chơi. Những người còn lại chơi tiếp, và bạn không vào lại ván đó được.` : t`Bạn sẽ rời phòng này. Phòng vẫn còn cho những người khác.`;
   rank.confirm(t`Xóa phòng ${esc(code)}?`, text, t`Xóa phòng`, async () => {
     try {
-      if (!(await quitRoom(code)).ok) throw 0;
+      if (!(await (seat?.code === code ? leaveSeat() : quitRoom(code))).ok) throw 0;
+      if (seat?.code === code) seat = null;
     } catch {
       return toast('Đang mất kết nối, thử lại sau giây lát.');
     }
@@ -224,7 +253,7 @@ function dropRoom(code) {
 let coverAt = 0; // when the cover came up
 function frontView() {
   const games = Object.entries(GAMES).map(([k, g]) => ({ k, name: g.n, sub: g.sub, bot: hasBots(k), ladder: rank.firstLadder(k) }));
-  const x = { games, rooms: lastRooms(), esc };
+  const x = { games, rooms: openRooms(), esc };
   return S.route === 'cover' ? coverView({ ...x, age: Date.now() - coverAt }) : gamesView({ ...x, pick: S.pick, guest: rank.needLogin() });
 }
 function needNameView() {
@@ -283,7 +312,7 @@ function wsView() {
   const nm = (i) => `<b>${esc(P[i].name)}</b>`;
   const sel = S.ui.sel;
   const picks = (show, off = () => false, extra = () => '') => `<div class="picks">${P.map((p, i) => (!p.alive || !show(p, i) ? '' : `<button class="pick${sel === i ? ' on' : ''}" data-a="sel" data-i="${i}" ${off(p, i) ? 'disabled' : ''}>${esc(p.name)}${extra(i)}</button>`)).join('')}</div>`;
-  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}">${icon(p.role || 'unknown')}<span>${esc(p.name)}${i === me ? ` (${t`bạn`})` : ''}<small>${p.role ? ROLES[p.role].n : t('Chưa rõ')}${p.mark ? ' · ' + esc(p.mark) : ''}${p.alive ? '' : ` · ${t`đã chết`}`}</small></span></div>`).join('')}</div>`;
+  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}">${icon(p.role || 'unknown')}<span>${esc(p.name)}${i === me ? ` (${t`bạn`})` : ''}<small>${p.role ? ROLES[p.role].n : t('Chưa rõ')}${p.mark ? ' · ' + esc(p.mark) : ''}${p.gone ? ` · ${t`đã rời bàn`}` : ''}${p.alive ? '' : ` · ${t`đã chết`}`}</small></span></div>`).join('')}</div>`;
   const log = v.log.length ? `<details><summary>${t`Nhật ký ván (${v.log.length})`}</summary><ol class="log">${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
   const host = isHost();
   const force = (label) => (host ? B('force', label, { cls: 'ghost' }) : '');
@@ -322,10 +351,10 @@ function wsView() {
 /* ---------- UNO ---------- */
 const AVA = ['#f2b705', '#ff7a59', '#8fb3ff', '#5ad19a', '#e78fd1', '#ffd166', '#c9cfee', '#ff9a7a', '#9fe0ff', '#d0b3ff'];
 function cmView() {
-  const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null && S.ui.swap == null, n = v.ps.length;
-  const order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
+  const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null && S.ui.swap == null;
+  const order = around(v, me), n = order.length + 1;
   const dark = v.side === 'D', dk = dark ? ' dk' : '';
-  const T = turnOrder(n, v.phase === 'play' ? v.turn : -1, v.dir, (i) => !v.ps[i].out);
+  const T = turnOrder(v.ps.length, v.phase === 'play' ? v.turn : -1, v.dir, (i) => !v.ps[i].out);
   const opps = order.map((i, k) => { const p = v.ps[i]; return `<div style="${seatVars(k + 1, n)}" class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}">${T.tag(i)}<span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`(máy)`}</small>` : ''}${p.out ? `<span class="ko">${t`Bị loại`}</span>` : ''}<br>${p.back ? `<span class="backs" aria-label="${t`Mặt sau bài của ${esc(p.name)}`}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : v.limit ? t`${p.n}/${v.limit} lá` : t`${p.n} lá`}${v.vuln === i ? ` · ${t`quên hô UNO!`}` : p.n === 1 ? ` · ${t`UNO!`}` : ''}</span></div>`; }).join('');
   const h = v.hand.length, lay = layHand(h, Math.max(76, Math.min(104, innerWidth * 0.14)), { ratio: 1.5, share: 0.62, tight: 0.42 });
   const hand = v.hand.map((c, i) => cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="${lay.card(i)}"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk)).join('');
@@ -358,7 +387,7 @@ function render() {
   else if (S.route === 'rank') html = rank.rankView(S.ladder);
   else if (S.route === 'profile') html = rank.profileView();
   else if (S.route === 'admin') html = rank.adminView();
-  else if (S.gone) html = shell('ws', scene(S.goneRank ? t('Bạn đã rời trận') : t('Không vào được phòng'), esc(tr(S.gone)), '', (S.goneRank ? B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${S.goneRank}"` }) : S.goneLogin ? B('sign-join', t`Đăng nhập và vào phòng`, { cls: 'btn big' }) : '') + `<a class="${S.goneRank || S.goneLogin ? 'ghost rk-link' : 'btn'}" href="#tro-choi" style="text-decoration:none">${t`Về trang chủ`}</a>`));
+  else if (S.gone) html = shell('ws', scene(S.goneRank ? t('Bạn đã rời trận') : t('Không vào được phòng'), esc(tr(S.gone)), '', (S.goneRank ? B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${S.goneRank}"` }) : S.goneLogin ? B('sign-join', t`Đăng nhập và vào phòng`, { cls: 'btn big' }) : S.goneBusy ? `<a class="btn big rk-link" href="#phong-${esc(S.goneBusy.code)}">${t`Về ván đang chơi`}</a>${B('switch', t`Rời ván đó và vào đây`, { cls: 'ghost' })}` : S.goneFull ? B('retry', t`Thử lại`, { cls: 'btn big' }) : '') + `<a class="${S.goneRank || S.goneLogin || S.goneBusy || S.goneFull ? 'ghost rk-link' : 'btn'}" href="#tro-choi" style="text-decoration:none">${t`Về trang chủ`}</a>`));
   else if (!S.name && !solo) html = needNameView();
   else if (!S.room) html = shell(solo ? GAMES[S.soloGame].cls : 'ws', `<p class="wait">${solo ? t`Đang chia bài…` : t`Đang vào phòng ${esc(S.code)}…`}</p>`);
   else if (!S.view) html = S.room.rank ? rank.waitView(GAMES[S.room.game].cls) : lobbyView();
@@ -380,6 +409,10 @@ function render() {
   $where.innerHTML = onNow ? `<i>· </i>${GAMES[onNow].n}` : '';
   $rules.hidden = !(S.route === 'room' && S.view && !S.gone && isHost() && !S.room.rank);
   $rules.textContent = t`Đổi luật`;
+  $exit.hidden = !(S.route === 'room' && S.view && !S.gone && !S.room.rank);
+  $exit.innerHTML = `${EXIT}<span>${t`Rời bàn`}</span>`;
+  $exit.title = t`Rời bàn`;
+  $exit.setAttribute('aria-label', t`Rời bàn`);
   const gid = S.route === 'room' ? S.room?.game : S.game; // the guide button follows whatever game is on screen
   $guide.hidden = !gid;
   $guide.dataset.g = gid || '';
@@ -456,13 +489,14 @@ function route() {
     rank.cancel();
     closeSolo();
     if (S.route !== 'room' || S.code !== code) {
-      Object.assign(S, { route: 'room', code, room: null, view: null, gone: null, goneRank: null, goneLogin: null, known: null, game: null, ui: {} });
+      Object.assign(S, { route: 'room', code, room: null, view: null, gone: null, goneRank: null, goneLogin: null, goneBusy: null, goneFull: null, known: null, game: null, ui: {} });
+      S.want = S.create; // the game, should the room still have to be made
       if (S.name) connect(code, S.create), (S.create = null);
     }
   } else if (h.startsWith('may-') && hasBots(h.slice(4))) {
     rank.cancel();
     dropSocket();
-    Object.assign(S, { route: 'room', code: 'solo', soloGame: h.slice(4), room: null, view: null, gone: null, goneRank: null, goneLogin: null, known: null, game: h.slice(4), ui: {}, net: 'on' });
+    Object.assign(S, { route: 'room', code: 'solo', soloGame: h.slice(4), room: null, view: null, gone: null, goneRank: null, goneLogin: null, goneBusy: null, goneFull: null, known: null, game: h.slice(4), ui: {}, net: 'on' });
     playSolo(h.slice(4));
   } else {
     const pal = h.match(/^ban-([A-Z0-9]{7})$/i);
@@ -497,6 +531,22 @@ function tickTimer() {
 setInterval(tickTimer, 500);
 
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+// Getting up from a table, in the waiting room or in the middle of a game.
+function goOut(pass) {
+  keepRoom(S.room.code, null);
+  send({ t: 'leave', pass });
+  if (seat?.code === S.room.code) seat = null;
+  location.hash = 'tro-choi';
+}
+function leaveTable() {
+  const R = S.room, v = S.view, over = !v || ['over', 'end'].includes(v.phase);
+  if (R.solo) return void (location.hash = 'tro-choi'); // the game waits in this tab
+  const P = v && (v.ps || v.players)?.[v.me], out = P && (P.alive === false || P.out);
+  if (!isHost()) return rank.confirm(t`Rời bàn?`, over ? t`Bạn sẽ rời phòng này. Phòng vẫn còn cho những người khác.` : out ? t`Bạn đã bị loại nên rời bàn không ảnh hưởng tới ván.` : t`Những người còn lại chơi tiếp, và bạn không vào lại ván đó được.`, t`Rời bàn`, () => goOut(false));
+  const next = R.players.find((p) => p.id !== S.me && p.online);
+  if (!next) return rank.confirm(t`Rời bàn?`, t`Bạn là chủ phòng và không còn ai khác ở đây, nên phòng sẽ đóng.`, t`Đóng phòng`, () => goOut(false));
+  rank.confirm(t`Rời bàn?`, t`Bạn là chủ phòng. Giao phòng cho ${esc(next.name)} thì mọi người chơi tiếp, đóng phòng thì ai cũng phải ra.`, t`Giao phòng rồi rời`, () => goOut(true), `<div class="acts">${B('exit-close', t`Đóng phòng`, { cls: 'ghost' })}</div>`);
+}
 function saveName() {
   if (rank.myName()) return true; // the account's name is the one that counts
   const v = document.getElementById('name')?.value.trim();
@@ -534,6 +584,27 @@ function onClick(e) {
       return showGame(k);
     }
     case 'sign-join': return rank.login(() => { const code = S.code; S.code = null; if (location.hash.slice(7).toUpperCase() === code) route(); });
+    case 'retry': {
+      Object.assign(S, { gone: null, goneFull: null, goneBusy: null });
+      connect(S.code, S.want);
+      return render();
+    }
+    // Out of the other game and into this room.
+    case 'switch': {
+      const o = S.goneBusy, go = async () => {
+        try {
+          if (!(await leaveSeat(true)).ok) throw 0;
+        } catch { return toast('Đang mất kết nối, thử lại sau giây lát.'); }
+        keepRoom(o.code, null);
+        setToken(o.code, null);
+        Object.assign(S, { gone: null, goneBusy: null });
+        connect(S.code, S.want);
+        render();
+      };
+      return rank.confirm(t`Rời ván ${GAMES[o.game].n}?`, o.rank ? t`Đây là trận rank đang đấu: rời là bị tính thua và trừ Elo.` : t`Những người còn lại chơi tiếp, và bạn không vào lại ván đó được.`, t`Rời ván`, go);
+    }
+    case 'exit': return leaveTable();
+    case 'exit-close': rank.closeDialog(); return goOut(false);
     case 'join': {
       const c = document.getElementById('code').value.trim().toUpperCase();
       if (!/^[A-Z0-9]{4,8}$/.test(c)) return toast('Mã phòng gồm 4 ký tự.');
@@ -557,7 +628,7 @@ function onClick(e) {
     case 'chat-quick': return send({ t: 'chat', text: b.dataset.x });
     case 'guide': import('./guide.js').then((g) => (guideMod = g).openGuide(b.dataset.g)); return;
     case 'drop-room': return dropRoom(b.dataset.code);
-    case 'leave': keepRoom(R.code, null); send({ t: 'leave' }); location.hash = 'tro-choi'; return;
+    case 'leave': return R.players.length > 1 && isHost() ? leaveTable() : goOut(false);
     case 'kick': return send({ t: 'kick', id: b.dataset.id });
     case 'start': return send({ t: 'start' });
     case 'lobby': return send({ t: 'lobby' });

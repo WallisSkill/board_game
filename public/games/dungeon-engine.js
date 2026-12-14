@@ -862,11 +862,15 @@ function resolveGhost(G, targetIdx) {
 /** người chơi bỏ trận: gục tại chỗ. Chỉ gọi khi không có lựa chọn nào đang chờ. */
 export function drop(G, pid) {
   const p = byId(G, pid);
-  if (G.over || G.pending || !p || !p.alive) return;
+  if (G.over || G.pending || !p) return;
+  if (!p.alive) { p.ghost = false; return; }
   G._justDied = [];
   G.lastHit = null;
   p.hp = 0;
+  const { ghosts } = G.opts;
+  G.opts.ghosts = false; // whoever leaves does not come back to haunt the table
   reap(G);
+  G.opts.ghosts = ghosts;
   if (!checkOver(G) && G.cur === p.i) advance(G);
 }
 

@@ -9,8 +9,13 @@
   body:has(.playing) .top .where{display:block;margin-right:auto;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body:has(.playing) .top .where i{display:none}
   /* Beside the button a long name takes two lines. */
-  body:has(.playing) .top:has(#rules:not([hidden])) .where{flex:0 1 auto;margin-right:0;white-space:normal;text-wrap:balance;font-size:14px;line-height:1.15;max-height:2.4em}
-  body:has(.playing) .top:has(#rules:not([hidden])) .langs{margin-left:auto}
+  body:has(.playing) .top:has(#exit:not([hidden])) .where{flex:0 1 auto;margin-right:0;white-space:normal;text-wrap:balance;font-size:14px;line-height:1.15;max-height:2.4em}
+  body:has(.playing) .top:has(#exit:not([hidden])) .langs{margin-left:auto}
+  /* Only the language to change to, so that everything has room. */
+  body:has(.playing) .top:has(#exit:not([hidden])) .langs [aria-pressed=true]{display:none}
+  body:has(.playing) .top:has(#exit:not([hidden])){gap:6px}
+  body:has(.playing) #exit{min-height:34px;font-size:13px}
+  @media (max-width:389px){body:has(.playing) .top:has(#exit:not([hidden])) .where{font-size:12.5px}body:has(.playing) #rules{padding-inline:8px}}
   body:has(.playing) #rules{min-height:34px;padding:3px 10px;font-size:13px}
   body:has(.playing) .top .langs{margin-left:0}
   body:has(.playing) .top .langs button{min-height:28px;min-width:30px;padding:0 6px}

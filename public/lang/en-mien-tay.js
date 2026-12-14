@@ -440,6 +440,7 @@ export default {
   'Mỗi khi mất 1 máu, lấy 1 vàng.': 'Each time you lose 1 health, get 1 nugget.',
 
   'Chồng bài hết và được xào lại đủ 7 lần thì ván dừng, phe nào còn nhiều máu nhất so với lúc đầu thắng.': 'Once the draw pile has run out and been reshuffled 7 times, the game stops and the side that kept the largest share of its starting health wins.',
+  '{0} rời bàn, máy chơi thay Cảnh sát trưởng.': '{0} leaves the table, and a bot goes on as the Sheriff.', '{0} rời bàn. Vai thật: {1}.': '{0} leaves the table. Role: {1}.',
   'Phe luật pháp': 'The law', '{0}/{1} máu': '{0}/{1} health', 'Chồng bài đã hết, xào lại chồng bỏ (lần {0}/{1}).': 'The draw pile is empty: the discard pile is reshuffled ({0}/{1}).',
   'Đã xào bài {0} lần nên so máu: phe luật pháp thắng!': '{0} reshuffles, so health decides: the law wins!', 'Đã xào bài {0} lần nên so máu: Kẻ cướp thắng!': '{0} reshuffles, so health decides: the Outlaws win!',
   'Đã xào bài {0} lần nên so máu: Kẻ phản bội thắng!': '{0} reshuffles, so health decides: the Renegade wins!', 'Đã xào bài {0} lần nên so máu: ngang nhau, ván này hòa.': '{0} reshuffles, so health decides: it is even, a draw.',

@@ -1,7 +1,7 @@
 // Coup client: lobby options, the table view and its clicks. app.js passes its helpers in init().
 // Effects live in coup-fx.js, pictures in coup-art.js, texts of characters and actions in coup-cards.js.
 // The others sit round the table; you, your cards and your buttons are the dock below it.
-import { seatVars, tableVars, moreBtn, moreBox } from './seats.js';
+import { around, seatVars, tableVars, moreBtn, moreBox } from './seats.js';
 import { ROLES, ACTS, SIDES } from './coup-cards.js';
 import { cardFace, backFace, sign, sideSign, coin } from './coup-art.js';
 import { playFx } from './coup-fx.js';
@@ -74,11 +74,11 @@ function marks(v, j) {
   const p = v.ps[j], seen = v.seen[j];
   return `${seen ? `<i class="co-seen" title="${t`Bạn đã xem lá này bằng Examine`}">${sign(seen)}</i>` : ''}${p.said.map((k) => `<i title="${t`Đã nhận là ${ROLES[k].n}`}">${sign(k)}</i>`).join('')}`;
 }
-function seat(v, j, k, tgs, T) {
+function seat(v, j, k, n, tgs, T) {
   const p = v.ps[j], target = tgs?.includes(j), r = v.react, on = v.phase === 'play' && v.turn === j;
   const cls = ['cos', p.alive ? '' : 'dead', on ? 'turn' : '', v.ask?.who === j || r?.left.includes(j) ? 'asked' : '', target ? 'tgt' : '', (r ? r.t : v.ask?.t) === j ? 'hit' : '', p.side != null && p.alive ? 's-' + SIDES[p.side].k : ''].filter(Boolean).join(' ');
   const said = marks(v, j);
-  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, v.ps.length)}${v.ps.length >= BOX ? boxVars(k, v.ps.length) : ''}" ${target ? `data-a="co-tgt" data-i="${j}"` : ''}>${T.tag(j)}
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}${n >= BOX ? boxVars(k, n) : ''}" ${target ? `data-a="co-tgt" data-i="${j}"` : ''}>${T.tag(j)}
     <span class="co-nm">${p.side != null && p.alive ? sideSign(p.side) : ''}<b>${C.esc(p.name)}</b></span>
     <span class="co-row"><span class="co-cards">${minis(p)}</span>${p.alive ? `<span class="co-money" title="${t`${p.coins} xu`}">${coin}<b>${p.coins}</b></span>` : `<small>${t`Bị loại`}</small>`}</span>
     ${said ? `<span class="co-said">${said}</span>` : ''}
@@ -138,15 +138,15 @@ function choiceBox(v, U) {
 /* ---------- The whole table ---------- */
 export function view() {
   const { S, esc, B, isHost, netBadge } = C;
-  const v = S.view, n = v.ps.length, me = v.me >= 0 ? v.me : 0, P = v.ps[me], r = v.react;
+  const v = S.view, me = v.me >= 0 ? v.me : 0, others = around(v, me), n = others.length + 1, P = v.ps[me], r = v.react;
   const U = (S.ui.co ||= {});
   const asked = v.ask ? `${v.ask.k}:${v.ask.until}` : '';
   if (U.asked !== asked) Object.assign(U, { asked, keep: null });
   if (!v.myTurn || !v.can[U.a]) U.a = null;
   const tgs = U.a ? v.can[U.a] : null;
 
-  const T = turnOrder(n, v.phase === 'play' ? v.turn : -1, 1, (i) => v.ps[i].alive);
-  const seats = Array.from({ length: n - 1 }, (_, k) => seat(v, (me + k + 1) % n, k + 1, tgs, T)).join('');
+  const T = turnOrder(v.ps.length, v.phase === 'play' ? v.turn : -1, 1, (i) => v.ps[i].alive);
+  const seats = others.map((j, k) => seat(v, j, k + 1, n, tgs, T)).join('');
 
   let now = '';
   if (v.phase === 'play' && !r) {

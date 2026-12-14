@@ -98,7 +98,7 @@ function step(g, pid, a) {
 export function act(g, pid, a, isHost) {
   if (a.k === 'again') {
     if (!isHost || g.phase !== 'over') return;
-    const fresh = create({ ...g.o }, g.ps.filter((p) => !p.bot).map((p) => ({ id: p.id, name: p.name })));
+    const fresh = create({ ...g.o }, g.ps.filter((p) => !p.bot && !p.left).map((p) => ({ id: p.id, name: p.name })));
     for (const p of fresh.ps) { // keep last time's hero as a suggestion, still free to change
       const old = g.ps.find((q) => q.id === p.id);
       if (old && !p.bot && fresh.pool.includes(old.cid)) p.cid = old.cid;
@@ -140,16 +140,18 @@ export const outcome = (g) => (g.phase === 'over' ? (g.E.drawGame || !g.E.winner
 // Is this player out of the game, free to go?
 export const isOut = (g, pid) => g.E?.players.find((p) => p.id === pid)?.alive === false;
 // A player walks out. While heroes are picked their seat is simply taken away; later a bot gives any answer the
-// table still waits for, and then their hero falls (see settle).
+// table still waits for, and then their hero falls (see settle). Returns false when nobody is left to play with.
 export function gone(g, pid) {
   const p = g.ps.find((q) => q.id === pid);
-  if (!p || p.bot || g.phase === 'over') return;
+  if (!p || p.bot) return;
   if (g.phase === 'pick') {
     g.ps = g.ps.filter((q) => q !== p);
-    if (g.ps.length > 1 && g.ps.every((q) => q.set)) begin(g);
+    if (g.ps.length < 2) return false; // nobody left to play against
+    if (g.ps.every((q) => q.set)) begin(g);
     return;
   }
   p.bot = p.left = true;
+  if (g.phase === 'over') return;
   g.E.players.find((q) => q.id === pid).bot = true;
   if (g.E.pending) g.at = Date.now();
   else settle(g);
@@ -192,7 +194,8 @@ export function view(g, pid) {
     zoi: E.opts.zoi,
     total: q ? ASK_TIME : TURN_TIME,
     myTurn: !over && !q && E.cur === me && !!P?.alive,
-    ps: E.players.map((p) => ({
+    ps: E.players.map((p, i) => ({
+      ...(g.ps[i].left && !p.alive && !p.ghost && { gone: true }),
       name: p.name, bot: p.bot, cid: p.cid, hp: p.hp, alive: p.alive, ghost: p.ghost, hidden: p.hidden, echo: p.echo, form: p.form, buff: p.buff || 0, charm: !!p.charm,
       plays: p.plays, played: p.played, n: p.hand.length, deck: p.deck.length, disc: p.disc.length,
       wards: p.wards.map((w) => ({ ...slim(w.card), max: w.max, dmg: w.dmg })), formCard: p.formCard ? slim(p.formCard) : null,

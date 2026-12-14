@@ -899,7 +899,7 @@ function rulesAct(g, pid, a, isHost) {
     case 'force': // host pushes a stuck phase forward
       if (!isHost) fail('Chỉ chủ phòng làm được việc này.');
       return push(g);
-    case 'gone': // from the server: this player walked out of a ranked match. They are dead by nightfall.
+    case 'gone': // from the server: this player left the table. They are dead by nightfall.
       if (isHost !== 'server' || g.phase === 'end' || P.gone) return;
       P.gone = P.ready = true;
       if (!P.alive) return;
@@ -965,13 +965,19 @@ export const isOut = (g, pid) => g.players.find((p) => p.id === pid)?.alive === 
 export const gone = (g, pid) => act(g, pid, { k: 'gone' }, 'server');
 
 // After every step: a new phase, or a new role called at night, gets its own time.
+// Only somebody who left is waited for.
+const stuck = (g) => (g.phase === 'night' && !actorsOf(g, g.steps[g.step]).length) || (g.phase === 'hunter' && !!g.players[g.hunter].gone);
 function pace(g) {
-  if (!g.rank) return;
+  if (!g.rank) { // friends take their time; nothing but an empty place is passed over
+    if (!stuck(g)) delete g.until;
+    else g.until ??= Date.now() + GONE;
+    return;
+  }
   const s = g.phase === 'night' ? g.steps[g.step] : null, now = [g.phase, g.night, s, g.hunter, !!g.second, !!g.res].join();
   if (g.phase === 'day') g.until = g.dayEnd;
   else if (g.pace !== now) g.until = Date.now() + PACE[g.phase];
   g.pace = now;
-  if ((g.phase === 'night' && !actorsOf(g, s).length) || (g.phase === 'hunter' && g.players[g.hunter].gone)) g.until = Math.min(g.until, Date.now() + GONE);
+  if (stuck(g)) g.until = Math.min(g.until, Date.now() + GONE);
 }
 const paced = (run) => (g, ...a) => {
   const r = run(g, ...a);
@@ -981,11 +987,16 @@ const paced = (run) => (g, ...a) => {
 
 export function nextTick(g) {
   if (g.rank) return g.phase === 'end' ? null : g.until - Date.now();
-  return g.phase === 'day' ? g.dayEnd - Date.now() : null;
+  return g.phase === 'day' ? g.dayEnd - Date.now() : g.until ? g.until - Date.now() : null;
 }
 function rulesTick(g) {
   if (g.rank) {
     if (g.phase === 'end' || Date.now() < g.until - 50) return false;
+    push(g);
+    return true;
+  }
+  if (g.until && g.phase !== 'day' && Date.now() >= g.until - 50 && stuck(g)) {
+    delete g.until;
     push(g);
     return true;
   }
@@ -1048,7 +1059,7 @@ function rulesView(g, pid) {
     step: acting ? s : null,
     dayEnd: g.dayEnd,
     winner: g.winner,
-    players: g.players.map((p, i) => ({ name: p.name, alive: p.alive, ready: p.ready, role: seenRole(g, me, i), mark: markOf(g, me, i) })),
+    players: g.players.map((p, i) => ({ name: p.name, alive: p.alive, ready: p.ready, role: seenRole(g, me, i), mark: markOf(g, me, i), ...(p.gone && { gone: true }) })),
   };
   // At night only those awake see a clock: one that starts again would tell the village who is being called.
   if (g.rank) v.until = end || (g.phase === 'night' && !acting) ? null : g.until;

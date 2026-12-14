@@ -1,6 +1,6 @@
 // Dungeon Mayhem client: lobby options, choosing a hero, the table and its clicks. app.js passes its helpers in init().
 // Pictures live in dungeon-art.js, words about cards in dungeon-text.js, moving effects in dungeon-fx.js.
-import { seatVars, layHand, moreBtn, moreBox } from './seats.js';
+import { around, seatVars, layHand, moreBtn, moreBox } from './seats.js';
 import { CHARS, CH, defOf } from './dungeon-cards.js';
 import { cardFace, medal, heroPic, runes, sym } from './dungeon-art.js';
 import { explain } from './dungeon-text.js';
@@ -133,8 +133,8 @@ function walls(v, j, big) {
   }).join('');
 }
 const isTarget = (v, j) => v.ask?.kind === 'player' && v.ask.options.includes(j);
-function seat(v, j, k, T) {
-  const p = v.ps[j], n = v.ps.length, aim = isTarget(v, j);
+function seat(v, j, k, n, T) {
+  const p = v.ps[j], aim = isTarget(v, j);
   const on = v.phase === 'play' && v.turn === j, waits = v.wait?.who === j;
   const cls = ['dms', p.alive ? '' : p.ghost ? 'ghost' : 'dead', on ? 'turn' : '', waits ? 'asked' : '', aim ? 'tgt' : '', v.zoi && v.ps[v.me]?.alive && far(v, j) ? 'far' : ''].join(' ');
   return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)};--hc:${CH[p.cid].hue}" ${aim ? `data-a="dm-choose" data-v="${j}"` : ''}>${T.tag(j)}
@@ -218,13 +218,13 @@ let shown = null; // the card last seen in the middle, so that only a new one dr
 export function view() {
   const { S, esc, B, netBadge } = C, v = S.view;
   if (v.phase === 'pick') return pickView(v);
-  const U = ui(), n = v.ps.length, me = v.me >= 0 ? v.me : 0, P = v.ps[me], mine = v.me >= 0;
+  const U = ui(), me = v.me >= 0 ? v.me : 0, others = around(v, me), n = others.length + 1, P = v.ps[me], mine = v.me >= 0;
   const can = v.myTurn && P.played < P.plays;
   if (!can || !v.hand.some((c) => c.uid === U.sel)) U.sel = null;
   const sel = v.hand.find((c) => c.uid === U.sel);
 
-  const T = turnOrder(n, v.phase === 'play' ? v.turn : -1, 1, (i) => v.ps[i].alive || v.ps[i].ghost);
-  const seats = Array.from({ length: n - 1 }, (_, k) => seat(v, (me + k + 1) % n, k + 1, T)).join('');
+  const T = turnOrder(v.ps.length, v.phase === 'play' ? v.turn : -1, 1, (i) => v.ps[i].alive || v.ps[i].ghost);
+  const seats = others.map((j, k) => seat(v, j, k + 1, n, T)).join('');
   const fresh = v.last && v.last.uid !== shown;
   shown = v.last?.uid ?? null;
   const last = v.last ? `<div class="dm-last${fresh ? ' in' : ''}">${cardFace(v.last, `data-a="dm-info" data-c="${v.last.cid}" data-d="${v.last.id}"`)}<small>${esc(v.ps[v.last.by].name)}</small></div>` : `<p class="dm-empty">${t`Chưa ai ra đòn`}</p>`;

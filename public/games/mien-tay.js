@@ -1415,7 +1415,7 @@ const aim = (a) => ({ as: a.as == null ? null : String(a.as), t: a.t == null ? n
 export function act(g, pid, a, isHost) {
   if (a.k === 'again') {
     if (!isHost || g.phase !== 'over') return;
-    const fresh = create({ ...g.o }, g.ps.filter((p) => !p.bot).map((p) => ({ id: p.id, name: p.name })));
+    const fresh = create({ ...g.o }, g.ps.filter((p) => !p.bot && !p.left).map((p) => ({ id: p.id, name: p.name })));
     for (const k of Object.keys(g)) delete g[k];
     return Object.assign(g, fresh);
   }
@@ -1684,6 +1684,32 @@ export function gone(g, pid) {
   if (g.phase === 'play' && p.alive) say(g, m`${p.name} bỏ ván, máy chơi thay.`);
 }
 
+// The same at a table of friends: they are out of the game, their role is shown, their cards go to the discard pile and
+// nobody is rewarded. Only for the sheriff, whose fall would end it for everybody, a bot sits down.
+export function leave(g, pid) {
+  const i = g.ps.findIndex((q) => q.id === pid), p = g.ps[i];
+  if (!p || p.bot) return;
+  if (g.phase !== 'play' || !p.alive) return void (p.left = true);
+  if (p.role === 'sheriff') {
+    p.bot = true;
+    return say(g, m`${p.name} rời bàn, máy chơi thay Cảnh sát trưởng.`);
+  }
+  p.left = true;
+  p.alive = false;
+  p.hp = 0;
+  fx(g, { k: 'die', who: i, role: p.role });
+  say(g, m`${p.name} rời bàn. Vai thật: ${m(ROLE_N[p.role])}.`);
+  for (const c of [...p.hand.splice(0), ...p.eq.splice(0)]) toss(g, c);
+  g.shopUsed.push(...p.items.splice(0));
+  p.gold = 0;
+  g.q = g.q.filter((a) => a.who !== i && !(a.kind === 'duel' && a.other === i) && !(a.kind === 'brawl' && a.t === i) && !(a.by === i && ['shot', 'ambush', 'duel'].includes(a.kind)));
+  if (g.gear && !g.q.some((a) => a.kind === 'gear')) {
+    g.shopUsed.push(g.gear);
+    g.gear = null;
+  }
+  if (!checkWin(g)) pump(g);
+}
+
 const patience = (g) => (g.q.length ? (g.rank ? RANK_ASK : ASK_TIMEOUT) : g.rank ? RANK_TURN : TURN_TIMEOUT);
 export function nextTick(g) {
   if (g.phase !== 'play') return null;
@@ -1730,6 +1756,7 @@ export function view(g, pid) {
     st: g.st,
     myTurn,
     ps: g.ps.map((p, j) => ({
+      ...(p.left && { gone: true }),
       name: p.name,
       bot: p.bot,
       alive: p.alive,

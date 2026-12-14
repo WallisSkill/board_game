@@ -39,6 +39,7 @@ const T = loc({
   enter: 'Vào phòng',
   resume: 'Ván đang chơi',
   back: 'Vào lại',
+  here: 'Chơi ở đây',
   room: 'phòng',
   ranked: 'đấu rank',
   drop: 'Xóa phòng',
@@ -71,7 +72,7 @@ const BIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 function resume(rooms, games, esc) {
   if (!rooms.length) return '';
   const name = (k) => games.find((g) => g.k === k).name;
-  return `<section class="hm-back" aria-label="${T.resume}"><h2>${T.resume}</h2>${rooms.map((r) => `<span class="rr"><a href="#phong-${esc(r.code)}"><span><b>${name(r.game)}</b> ${r.rank ? T.ranked : `${T.room} ${esc(r.code)}`}</span><i>${T.back}</i></a><button data-a="drop-room" data-code="${esc(r.code)}" aria-label="${t`Xóa phòng ${esc(r.code)}`}" title="${T.drop}">${BIN}</button></span>`).join('')}</section>`;
+  return `<section class="hm-back" aria-label="${T.resume}"><h2>${T.resume}</h2>${rooms.map((r) => `<span class="rr"><a href="#phong-${esc(r.code)}"><span><b>${name(r.game)}</b> ${r.rank ? T.ranked : `${T.room} ${esc(r.code)}`}</span><i>${r.on ? T.here : T.back}</i></a><button data-a="drop-room" data-code="${esc(r.code)}" aria-label="${t`Xóa phòng ${esc(r.code)}`}" title="${T.drop}">${BIN}</button></span>`).join('')}</section>`;
 }
 const paint = (s) => `--bg:${s.bg};--at:${s.at};--small:${s.small}`;
 

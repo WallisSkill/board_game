@@ -64,12 +64,19 @@ export default {
   'Phòng đã đủ người.': 'The room is full.',
   'Bạn chưa vào phòng.': 'You have not joined the room.',
   'Cần ít nhất {0} người.': 'You need at least {0} players.',
-  'Chỉ rời hoặc mời ra được khi đang ở phòng chờ.': 'You can only leave or remove someone while in the lobby.',
+  'Chỉ mời ra được khi đang ở phòng chờ.': 'You can only remove someone while in the lobby.',
+  // Getting up from a table, and going on elsewhere
+  'Rời bàn': 'Leave', 'Rời bàn?': 'Leave the table?', 'đã rời bàn': 'has left', '{0} đã rời bàn, ván tiếp tục.': '{0} has left the table, the game goes on.', 'Chủ phòng đã rời đi. Bạn là chủ phòng mới.': 'The host has left. You are the host now.',
+  'Những người còn lại chơi tiếp, và bạn không vào lại ván đó được.': 'The others play on, and you cannot come back into that game.', 'Bạn đã bị loại nên rời bàn không ảnh hưởng tới ván.': 'You are out already, so leaving does not change the game.',
+  'Bạn sẽ rời ván đang chơi. Những người còn lại chơi tiếp, và bạn không vào lại ván đó được.': 'You leave the running game. The others play on, and you cannot come back into that game.',
+  'Bạn là chủ phòng và không còn ai khác ở đây, nên phòng sẽ đóng.': 'You are the host and nobody else is here, so the room will close.', 'Bạn là chủ phòng. Giao phòng cho {0} thì mọi người chơi tiếp, đóng phòng thì ai cũng phải ra.': 'You are the host. Hand the room to {0} and everybody plays on; close it and everybody has to leave.', 'Giao phòng rồi rời': 'Hand it over and leave',
+  'Bạn đã vào một phòng khác.': 'You have gone into another room.', 'Bạn đã vào một phòng nên thôi tìm trận.': 'You are in a room now, so the search for a match has stopped.', 'Bạn đã chuyển sang chơi ở máy khác hoặc tab khác.': 'You have gone on playing on another device or in another tab.', 'Chơi ở đây': 'Play here',
+  'Bạn đang chơi dở một ván ở phòng {0}. Rời ván đó rồi mới vào phòng khác được.': 'You are in the middle of a game in room {0}. Leave it before you go into another room.', 'Bạn đang chơi dở một ván': 'You are in the middle of a game', 'Chơi xong hoặc rời ván {0} ở phòng {1} rồi mới tìm trận được.': 'Finish or leave your game of {0} in room {1} before you look for a match.',
+  'Về ván đang chơi': 'Back to my game', 'Rời ván đó và vào đây': 'Leave it and come in here', 'Rời ván {0}?': 'Leave your game of {0}?', 'Rời ván': 'Leave the game', 'Đây là trận rank đang đấu: rời là bị tính thua và trừ Elo.': 'This is a running ranked match: leaving counts as a loss and costs Elo.', 'Thử lại': 'Try again',
   'Chủ phòng đã mời bạn ra.': 'The host removed you from the room.',
   'Bạn đã rời phòng.': 'You left the room.',
   'Chủ phòng đã rời đi nên phòng đã đóng.': 'The host left, so the room is closed.',
   'Có lỗi xảy ra.': 'Something went wrong.',
-  'Phòng này đang mở ở một tab khác. Tải lại trang nếu muốn chơi ở đây.': 'This room is open in another tab. Reload the page to play here instead.',
 
   // Used by more than one game
   'Đến lượt bạn.': 'Your turn.',
