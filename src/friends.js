@@ -4,6 +4,8 @@
 // People are known to each other by their code (users.code), never by the id of their account.
 import { DurableObject } from 'cloudflare:workers';
 import { m as say } from '../public/i18n.js';
+import { byName } from '../public/cosmetics.js';
+import { prizesOf, readWear } from './purse.js';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE = /^[A-Z2-9]{7}$/; // one longer than any room code people share by hand
@@ -119,11 +121,13 @@ async function ask(env, user, to) {
 }
 
 async function info(env, q, f) {
-  const [r, h] = await env.DB.batch([
+  const [r, h, p, w] = await env.DB.batch([
     env.DB.prepare('SELECT game, elo, games, wins FROM ratings WHERE user = ? ORDER BY elo DESC').bind(q.id),
     env.DB.prepare('SELECT game, at, won, delta FROM results WHERE user = ? ORDER BY at DESC LIMIT 8').bind(q.id),
+    prizesOf(env, q.id),
+    env.DB.prepare('SELECT wear FROM users WHERE id = ?').bind(q.id),
   ]);
-  return { k: q.code, name: q.name, since: f.at, ratings: r.results, history: h.results };
+  return { k: q.code, name: q.name, since: f.at, ratings: r.results, history: h.results, prizes: p.results.map((x) => x.item), w: byName(readWear(w.results[0]?.wear)) };
 }
 
 /* ---------- Messages ---------- */

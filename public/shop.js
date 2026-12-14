@@ -1,0 +1,211 @@
+// The purse in the browser: coins and the quests of the day, the shop and wardrobe in one page (#tu-do), what the
+// profile shows of it, and the presents at the end of a season. The server decides everything (src/purse.js).
+import { t, loc } from './i18n.js';
+import { SALE, LEVEL, item } from './cosmetics.js';
+import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
+import { RANK, LEAST } from './season-rules.js';
+import { backOf, feltOf, picture } from './wear-art.js';
+import { MOTIFS } from './motifs.js';
+import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello } from './wear.js';
+import { celebrate } from './win-fx.js';
+
+let C = null; // { S, GAMES, esc, B, toast, render, api, me, confirm, login, notice }
+let bag = null, asked = false; // /api/bag
+let shelf = 'frame', look = {}; // what is being tried on: { slot: item id }
+let cards = null; // the game whose cards are on show
+const user = () => C?.me()?.user || null;
+
+export const init = (ctx) => (C = ctx);
+// Signed in as somebody else, or not at all.
+export function forget() {
+  bag = null;
+  asked = false;
+  look = {};
+}
+async function load() {
+  if (asked || !user()) return;
+  asked = true;
+  try {
+    take(await C.api('bag'));
+  } catch {
+    setTimeout(() => (asked = false), 5000);
+  }
+}
+function take(x) {
+  bag = { ...bag, ...x };
+  if (user()) Object.assign(user(), { coins: bag.coins, wear: bag.wear });
+  C.top();
+  C.render();
+}
+// The purse as it is today. After midnight the quests are others.
+function purse() {
+  if (bag && bag.day !== dayOf(Date.now())) asked = false;
+  load();
+  return bag;
+}
+export const myWear = () => user()?.wear || null;
+export const coinsHTML = (n) => `<span class="coins">${COIN}<b>${n}</b></span>`;
+
+/* ---------- Quests ---------- */
+const left = () => { const m = Math.max(1, Math.ceil((dayEnd(dayOf(Date.now())) - Date.now()) / 60e3)); return m > 60 ? t`${Math.floor(m / 60)} giờ` : t`${m} phút`; };
+export function questsBox(cls = '') {
+  if (!user()) return '';
+  const x = purse();
+  if (!x) return '';
+  return `<section class="qs ${cls}"><h3>${t`Nhiệm vụ hôm nay`}<small>${t`đổi sau ${left()}`}</small></h3><ul>${x.quests.map(({ id, n }) => {
+    const q = QUESTS.find((y) => y.id === id);
+    return q ? `<li class="${n >= q.need ? 'done' : ''}"><span>${q.text}</span>${q.need > 1 && n < q.need ? `<em>${n}/${q.need}</em>` : ''}${n >= q.need ? `<em>${t`Xong`}</em>` : coinsHTML('+' + q.coins)}</li>` : '';
+  }).join('')}</ul></section>`;
+}
+const earnBox = () => `<p class="hint">${t`Chơi với người thật ở phòng bạn bè hoặc đấu rank: thắng ${WIN} xu, thua ${PLAY} xu, tối đa ${CAP} xu một ngày, chưa tính nhiệm vụ. Bỏ ván giữa chừng, ván chưa tới một phút rưỡi và ván với máy không có xu. Gặp lại cùng nhóm nhiều ván trong ngày thì xu giảm dần.`}</p>`;
+
+// A game is over and this is what it brought: { coins, bonus, quests, total }.
+export function earned(m) {
+  if (user()) user().coins = m.total;
+  asked = false; // the quests have moved
+  if (bag) bag.coins = m.total;
+  const lines = m.quests.map((id) => QUESTS.find((q) => q.id === id)).filter(Boolean).map((q) => `<li>${t`Xong nhiệm vụ: ${q.text}`} ${coinsHTML('+' + q.coins)}</li>`);
+  document.getElementById('earned')?.remove();
+  const el = Object.assign(document.createElement('div'), { id: 'earned', innerHTML: `<p>${m.coins ? `${t`Ván này`} ${coinsHTML('+' + m.coins)}` : t`Hôm nay bạn đã nhận đủ xu từ các ván như thế này.`}</p>${lines.length ? `<ul>${lines.join('')}</ul>` : ''}` });
+  el.setAttribute('role', 'status');
+  el.addEventListener('click', () => el.remove());
+  document.body.append(el);
+  setTimeout(() => el.remove(), lines.length ? 9000 : 6000);
+}
+
+/* ---------- The shop and the wardrobe ---------- */
+const TAB = loc({ frame: 'Khung tên', back: 'Mặt sau lá bài', felt: 'Thảm bàn', fx: 'Hiệu ứng thắng', hi: 'Câu chào', title: 'Danh hiệu', badge: 'Huy hiệu' });
+const ABOUT = loc({
+  frame: 'Viền quanh tên và chỗ ngồi của bạn, cả phòng đều thấy.',
+  back: 'Bài úp trên tay bạn mang mặt sau này, chồng bài rút cũng vậy khi tới lượt bạn. Cả bàn đều thấy.',
+  felt: 'Chủ phòng trải thảm nào thì cả bàn thấy thảm đó. Chủ phòng không trải, hoặc khi đấu rank và chơi với máy, bạn thấy thảm của mình. Ma Sói không có bàn nên không hiện.',
+  fx: 'Hiện trên màn hình của cả bàn mỗi khi bạn thắng.',
+  hi: 'Cả phòng đọc được khi bạn vừa vào.',
+  title: 'Dành cho người đứng đầu mỗi trò khi hết mùa. Không bán, và giữ mãi.',
+  badge: 'Mỗi trò đấu đủ số trận rank trong mùa thì có một huy hiệu ghi hạng và số mùa. Không bán, và giữ mãi.',
+});
+const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
+const gameName = (g) => C.GAMES[g]?.n || '';
+// A still of a victory effect: its main picture, and pieces of the rest around it.
+function poster(x) {
+  const parts = x.art.split(' + ').map((p) => p.split(' ')).filter(([, m, c]) => c?.startsWith('#')).map(([kind, m, c]) => ({ big: kind === 'emblem', m, c: c.split(';')[0].split(',') })).filter((p) => p.m in MOTIFS).sort((a, b) => b.big - a.big);
+  const bits = [...parts, ...[['star', ['#ffd43b', '#fffbe0']], ['spark', ['#8fd3ff', '#fff']], ['star', ['#ff8fcf', '#fff']]].map(([m, c]) => ({ m, c }))];
+  return [0, 1, 2, 3, 4].map((i) => { const p = i ? bits[(i - 1) % Math.min(bits.length, 3)] : bits[0]; return `<i style='background-image:${picture([p.m, ...p.c])}'></i>`; }).join('');
+}
+const card = (x, cls = '') => `<span class="sh-card ${cls}" style='--cb:${backOf(x)}'></span>`;
+function sample(x) {
+  if (x.kind === 'frame') return `<span class="sh-plate worn">${C.esc(user().name)}${frameHTML(x.id)}</span>`;
+  if (x.kind === 'back') return card(x);
+  if (x.kind === 'felt') return `<span class="sh-felt" style='background:${feltOf(x)}'></span>`;
+  if (x.kind === 'fx') return `<span class="sh-fx">${poster(x)}${PLAY_ICON}</span>`;
+  if (x.kind === 'hi') return bubble(x);
+  if (x.kind === 'title') return titleHTML(x.id);
+  return badgeHTML(x.id, gameName, 'hd');
+}
+const nameOf = (x) => x.name && x.kind !== 'title' ? x.name : x.kind === 'title' ? `${gameName(x.game)} · ${t`Mùa ${x.season}`}` : x.kind === 'badge' ? `${gameName(x.game)} · ${RANK[x.rank]}` : t`Khung ${RANK[x.rank]} · Mùa ${x.season}`;
+function shelfItem(id) {
+  const x = item(id);
+  if (!x) return '';
+  const mine = bag.owned.includes(id), on = bag.wear[x.slot] === id, short = x.price - bag.coins;
+  const act = on ? C.B('sh-off', t`Cởi ra`, { cls: 'ghost', data: `data-slot="${x.slot}"` }) : mine ? C.B('sh-on', t`Dùng`, { data: `data-id="${id}"` })
+    : short > 0 ? `<small class="sh-short">${t`Còn thiếu ${short} xu`}</small>` : C.B('sh-buy', t`Mua`, { data: `data-id="${id}"` });
+  return `<li class="sh-item k-${x.kind}${x.level ? ` r${x.level}` : ''}${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${sample(x)}</button>${x.kind === 'hi' ? '' : `<b>${nameOf(x)}</b>`}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : coinsHTML(x.price)}${act}</div></li>`;
+}
+const list = (ids) => `<ul class="sh-grid">${ids.map(shelfItem).join('')}</ul>`;
+let game = null; // whose cards are on the shelf
+function shelfHTML() {
+  const own = bag.owned.filter((id) => id.startsWith(shelf + ':')), won = own.filter((id) => !SALE.includes(id));
+  let sale = SALE.filter((id) => id.startsWith(shelf + ':')), pick = '';
+  if (!sale.length) return won.length ? list(won) : `<p class="sh-none">${shelf === 'title' ? t`Bạn chưa có danh hiệu nào. Hết mùa, ai đứng đầu một trò sẽ được nhận.` : t`Bạn chưa có huy hiệu nào. Đấu đủ ${LEAST} trận rank một trò trong mùa này là có.`}</p>`;
+  if (shelf === 'back') {
+    const games = [...new Set(sale.map((id) => item(id).game))];
+    if (!games.includes(game)) game = games[0];
+    pick = `<nav class="rk-tabs small sh-games">${games.map((g) => `<button data-a="sh-game" data-k="${g}" ${g === game ? 'aria-current="page"' : ''}>${gameName(g)}</button>`).join('')}</nav>`;
+    sale = sale.filter((id) => item(id).game === game);
+  }
+  // The plain things first, and every level under its own name.
+  return `${pick}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${[1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${list(ids)}` : ''; }).join('')}`;
+}
+// How you would look: what you wear, and over it whatever is being tried on.
+function mirror() {
+  const w = { ...bag.wear, ...look }, has = (slot) => item(w[slot]), felt = has('felt');
+  cards = Object.keys(look).find((s) => s.startsWith('back:'))?.slice(5) || (cards && w['back:' + cards] ? cards : Object.keys(w).find((s) => s.startsWith('back:'))?.slice(5));
+  const back = cards && has('back:' + cards), trying = Object.keys(look).length;
+  return `<aside class="panel sh-me"><h3>${trying ? t`Xem thử` : t`Bạn bây giờ`}</h3><div class="sh-table"${felt ? ` style='background:${feltOf(felt)}'` : ''}>
+    ${has('hi') ? bubble(has('hi')) : ''}
+    <div class="sh-hand">${[0, 1, 2].map(() => (back ? card(back) : '<span class="sh-card none"></span>')).join('')}</div>
+    <div class="sh-seat worn"><b>${C.esc(user().name)}</b>${badgeHTML(w.badge, gameName)}${frameHTML(w.frame)}${titleHTML(w.title)}</div></div>
+    ${trying ? C.B('sh-clear', t`Thôi xem thử`, { cls: 'ghost' }) : ''}</aside>`;
+}
+const page = (html) => `<section class="band rk sh"><div class="wrap">${html}</div></section>`;
+export function shopView() {
+  const me = C.me();
+  if (!me) return page(`<p class="wait">${t`Đang tải…`}</p>`);
+  if (!me.user) return page(`<h1>${t`Cửa hàng và tủ đồ`}</h1><p>${t`Đăng nhập để nhận xu khi chơi với người khác và đổi lấy đồ trang trí.`}</p>${me.on ? C.B('rk-login', t`Đăng nhập`, { cls: 'btn big' }) : ''}`);
+  if (!purse()) return page(`<p class="wait">${t`Đang tải…`}</p>`);
+  return page(`<div class="sh-head"><h1>${t`Cửa hàng và tủ đồ`}</h1><p>${coinsHTML(bag.coins)}<small>${t`Hôm nay đã kiếm ${bag.earned}/${CAP} xu từ các ván`}</small></p></div>
+   <div class="sh-cols"><div class="sh-side">${mirror()}${questsBox('panel')}</div><div class="sh-main"><nav class="rk-tabs small" aria-label="${t`Loại đồ`}">${Object.keys(TAB).map((k) => `<button data-a="sh-tab" data-k="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${TAB[k]}</button>`).join('')}</nav>
+    <p class="hint">${ABOUT[shelf]}</p>${shelfHTML()}
+    <h3>${t`Kiếm xu thế nào?`}</h3>${earnBox()}<p class="hint">${t`Đồ ở đây chỉ để đẹp, không món nào giúp bạn mạnh hơn trong ván, và không bán bằng tiền thật.`}</p></div></div>`);
+}
+
+/* ---------- In the profile ---------- */
+export function profileBox() {
+  const x = purse();
+  if (!x) return `<div class="panel"><p class="hint">${t`Đang tải…`}</p></div>`;
+  const badges = x.owned.filter((id) => id.startsWith('badge:')), titles = x.owned.filter((id) => id.startsWith('title:'));
+  return `<div class="panel sh-prof"><div class="sh-purse">${coinsHTML(x.coins)}<a class="btn rk-link" href="#tu-do">${t`Cửa hàng và tủ đồ`}</a></div>${questsBox()}
+   <h3>${t`Huy hiệu và danh hiệu`}</h3>${badges.length || titles.length ? `<p class="sh-prizes">${titles.map(titleHTML).join('')}${badges.map((id) => badgeHTML(id, gameName, 'hd')).join('')}</p>` : `<p class="hint">${t`Hết mùa, mỗi trò bạn đấu đủ ${LEAST} trận rank sẽ để lại một huy hiệu ở đây.`}</p>`}
+   ${x.past.length ? `<h3>${t`Các mùa trước`}</h3><ul class="sh-past">${x.past.map((r) => `<li>${shield(r.tier)}<span><b>${t`Mùa ${r.season}`} · ${gameName(r.game)}</b><small>${t`Hạng ${r.place}, cao nhất ${r.elo} Elo`}</small></span>${coinsHTML('+' + r.coins)}</li>`).join('')}</ul>` : ''}</div>`;
+}
+
+/* ---------- A season is over ---------- */
+// Once per device: what the last season brought.
+export async function seasonOver(store) {
+  const u = user(), n = C.me()?.season?.n;
+  if (!u || !(n > 1) || store.get('season', 1) >= n) return;
+  try {
+    const x = await C.api('bag');
+    store.set('season', n);
+    take(x);
+    const mine = x.past.filter((r) => r.season === n - 1);
+    if (!mine.length || C.S.route === 'room') return;
+    const frame = x.owned.find((id) => id.startsWith(`frame:s${n - 1}:`)), titles = x.owned.filter((id) => id.startsWith(`title:s${n - 1}:`));
+    C.confirm(t`Mùa ${n - 1} đã kết thúc`, t`Đây là quà của bạn. Elo của mọi người đã kéo về gần 1000 một nửa, và mùa ${n} bắt đầu.`, t`Xem tủ đồ`, () => (location.hash = 'tu-do'),
+      `<ul class="sh-past">${mine.map((r) => `<li>${badgeHTML(`badge:s${r.season}:${r.game}:${r.tier}`, gameName, 'hd')}<span><b>${gameName(r.game)}</b><small>${t`Hạng ${r.place}, cao nhất ${r.elo} Elo`}</small></span>${coinsHTML('+' + r.coins)}</li>`).join('')}</ul>${titles.length ? `<p>${titles.map(titleHTML).join(' ')}</p>` : ''}${frame ? `<p><span class="sh-plate worn">${C.esc(u.name)}${frameHTML(frame)}</span></p>` : ''}`);
+  } catch {} // next time
+}
+
+/* ---------- Clicks ---------- */
+async function send(what, body) {
+  try {
+    take(await C.api(what, body));
+    return true;
+  } catch (e) {
+    C.toast(e.msg || t`Có lỗi xảy ra.`);
+  }
+}
+async function putOn(id) {
+  const x = item(id);
+  if (!(await send('wear', { slot: x.slot, item: id }))) return;
+  delete look[x.slot];
+  C.render();
+}
+export function click(a, b) {
+  const { id, slot, k } = b.dataset, x = item(id);
+  switch (a) {
+    case 'sh-tab': shelf = k; return C.render();
+    case 'sh-game': game = k; return C.render();
+    case 'sh-clear': look = {}; return C.render();
+    case 'sh-look':
+      if (x.kind === 'fx') celebrate(x);
+      else if (x.kind === 'hi') hello(user().name, x, { ...bag.wear, ...look });
+      if (x.kind !== 'fx') bag.wear[x.slot] === id || look[x.slot] === id ? delete look[x.slot] : (look[x.slot] = id);
+      return C.render();
+    case 'sh-on': return putOn(id);
+    case 'sh-off': return send('wear', { slot, item: null });
+    case 'sh-buy': return C.confirm(t`Mua ${nameOf(x)}?`, t`Giá ${x.price} xu, bạn còn ${bag.coins} xu. Mua rồi là của bạn mãi.`, t`Mua`, async () => {
+      if (await send('buy', { item: id }) && bag.owned.includes(id)) await putOn(id);
+    }, `<p class="sh-buying">${sample(x)}</p>`);
+  }
+}

@@ -12,6 +12,9 @@ import { api, enabled, whoIs, maySit, eloOf, saveResult, seatOf, sitsIn } from '
 import { changes, penalty, ladder } from './rank.js';
 import { Friends, codeOf } from './friends.js';
 import { makeLobby } from './lobby.js';
+import { season } from './season.js';
+import { pay, wearAt } from './purse.js';
+import { SHORTEST } from '../public/quests.js';
 
 // Text for players travels as messages (public/i18n.js): each browser turns them into its own language.
 // Each game module exports: title, minPlayers, maxPlayers, defaults(), cleanOpts(opts),
@@ -20,6 +23,7 @@ import { makeLobby } from './lobby.js';
 // For ranked matches: ranked { min, max, opts(n) }, create(…, { ban }) for a game with a clock on every wait,
 // cards() and fits(state) (see bans.js),
 // outcome(state) -> ids of the winners, or null while it goes on, isOut(state, playerId) and gone(state, playerId).
+// deeds(state, playerId) -> what they did that a daily quest may ask for, unless it is noted on g.ps (games/deeds.js).
 // Among friends leave(state, playerId) is asked instead of gone where there is one; false: nobody is left to play with.
 const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin, 'ham-nguc': dungeon, coup };
 const ROOM_TTL = 24 * 3600 * 1000;
@@ -60,6 +64,7 @@ export default {
       // Where else they sit. The room they come to decides (see join).
       headers.set('x-room', who?.room || '');
       const other = who?.room && who.room !== m[1] ? await seatOf(env, who).catch(() => null) : null;
+      headers.set('x-wear', who?.wear || '');
       headers.set('x-other', other ? JSON.stringify(other) : '');
       return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(req, { headers }));
     }
@@ -80,6 +85,7 @@ async function queue(req, env, game) {
     server.close(4003, 'busy');
     return new Response(null, { status: 101, webSocket: client });
   }
+  await season(env).catch((e) => console.error(e)); // a new season changes the rating they come with
   const headers = new Headers(req.headers);
   headers.set('x-uid', user.id);
   headers.set('x-name', encodeURIComponent(user.name));
@@ -259,6 +265,7 @@ export class Room extends DurableObject {
     if (!S.g) {
       if (!S.players.every((p) => p.in && !p.off)) return;
       S.g = this.E.create(S.opts, S.players.map((p) => ({ id: p.id, name: p.name })), { ban: R.ban });
+      S.m = { id: R.id, at: Date.now() };
       chat.openAll(S);
       return;
     }
@@ -272,32 +279,74 @@ export class Room extends DurableObject {
       p.d = sum.get(p);
       R.due.push({ uid: p.uid, won: won.length ? +p.won : null, d: p.d });
     }
+    this.earn(won, stay);
   }
 
+  /* ---------- Coins ----------
+   * S.m: { id, at, won } is the game being played: when it began and, once it is over, who won. S.pay: games that are over
+   * and whose coins are not in the database yet. */
+  // Among friends a game ends here: once, however often the room saves itself afterwards.
+  played() {
+    const S = this.s;
+    if (!S.g) return void (S.m = null);
+    const won = this.E.outcome(S.g);
+    if (!won) {
+      if (!S.m || S.m.won) S.m = { id: rid(16), at: Date.now() };
+    } else if (S.m && !S.m.won) this.earn(won, S.players); // whoever got up is not among them
+  }
+  // Two real people at least have to see the end of it, and it must have been a game.
+  earn(won, players) {
+    const S = this.s, at = Date.now(), list = players.filter((p) => p.uid), all = (S.rank ? S.players : list).map((p) => p.uid);
+    if (!S.m) return;
+    S.m.won = won;
+    if (all.length < 2 || at - S.m.at < SHORTEST) return;
+    const did = (id) => (this.E.deeds ? this.E.deeds(S.g, id) : S.g.ps?.find((p) => p.id === id)?.did);
+    (S.pay ||= []).push({ match: S.m.id, game: S.game, at, all, list: list.map((p) => ({ uid: p.uid, won: +won.includes(p.id), did: did(p.id) })) });
+  }
+  // Tells everybody what it brought them.
+  paid(sums) {
+    for (const p of this.s.players) {
+      const sum = sums.get(p.uid);
+      if (sum) for (const [ws, id] of this.socks) if (id === p.id) try { ws.send(JSON.stringify({ t: 'coins', ...sum })); } catch {}
+    }
+  }
+
+  // Results and coins that are not in the database yet.
+  owing() {
+    return !!(this.s?.rank?.due.length || this.s?.pay?.length);
+  }
   async save() {
-    const S = this.s, R = S?.rank;
-    if (!R?.due.length || this.saving) return;
+    if (!this.owing() || this.saving) return;
+    const S = this.s, R = S.rank, ladder = R && this.ladder;
     this.saving = true;
     try {
-      while (R.due.length) {
-        await saveResult(this.env, { match: R.id, game: this.ladder, at: R.at, ...R.due[0] });
+      while (R?.due.length) {
+        await saveResult(this.env, { match: R.id, game: ladder, at: R.at, ...R.due[0] });
         R.due.shift();
       }
-      R.retry = null;
+      while (S.pay?.length) {
+        const sums = await pay(this.env, S.pay[0]);
+        S.pay.shift();
+        if (this.s === S) this.paid(sums);
+      }
+      S.retry = S.tries = null;
     } catch (e) {
       console.error(e);
-      R.retry = Date.now() + 30e3;
+      S.retry = Date.now() + 30e3;
+      S.tries = (S.tries || 0) + 1;
+      if (S.tries > 20) S.pay = []; // a room does not stay open for ever because of some coins
     }
     this.saving = false;
+    if (this.s !== S) return; // the host has closed the room meanwhile
     this.ctx.storage.put('s', S);
-    if (R.closed && !R.due.length) return this.forget();
+    if (R?.closed && !this.owing()) return this.forget();
     this.schedule();
   }
 
   // What has to happen in a ranked room by itself, and when the next such thing is due.
   rankDue() {
     const S = this.s, R = S.rank, now = Date.now();
-    if (R.due.length) return R.retry || now + 30e3;
+    if (this.owing()) return S.retry || now + 30e3;
     if (R.over) return S.at + RANK_DONE;
     if (!S.g) return R.at + RANK_JOIN;
     return Math.min(R.at + ROOM_TTL, ...S.players.filter((p) => p.off && !p.left && !p.free).map((p) => p.off + RANK_AWAY));
@@ -323,7 +372,7 @@ export class Room extends DurableObject {
     } else {
       this.s ||= this.fresh(code, game);
       this.ctx.acceptWebSocket(server);
-      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1', name: decodeURIComponent(req.headers.get('x-name') || ''), uid: req.headers.get('x-uid') || null, k: req.headers.get('x-code') || null, room: req.headers.get('x-room') || null, other: JSON.parse(req.headers.get('x-other') || 'null') });
+      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1', name: decodeURIComponent(req.headers.get('x-name') || ''), wear: wearAt(req.headers.get('x-wear'), this.s.game), uid: req.headers.get('x-uid') || null, k: req.headers.get('x-code') || null, room: req.headers.get('x-room') || null, other: JSON.parse(req.headers.get('x-other') || 'null') });
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -415,7 +464,7 @@ export class Room extends DurableObject {
   close(msg) {
     const S = this.s, again = S?.rank && !S.rank.over ? { rank: this.ladder, again: true } : S?.rank ? { rank: this.ladder } : {};
     for (const ws of this.ctx.getWebSockets()) this.dismiss(ws, 4001, 'closed', { t: 'gone', msg, ...again });
-    if (S?.rank?.due.length) {
+    if (S?.rank && this.owing()) {
       // Results first: the room goes once they are in the database.
       S.rank.over = S.rank.closed = true;
       return this.save();
@@ -468,13 +517,14 @@ export class Room extends DurableObject {
         S.players.push(p);
       } else if (!S.g && name) p.name = cleanName(name);
       if (!S.rank && who.uid) Object.assign(p, { uid: who.uid, k: who.k }); // k: for asking them to be friends
+      if (who.id !== p.id) p.w = who.wear || null; // what they have on (public/cosmetics.js)
       if (m.dev) p.dev = String(m.dev).slice(0, 40);
       if (who.uid && who.room !== S.code) this.ctx.waitUntil(this.moved(who, !!S.rank));
       if (!S.rank && (!S.host || !S.players.some((x) => x.id === S.host))) S.host = p.id;
       // A second tab, or another device, replaces the old connection.
       for (const [w, id] of this.socks) if (id === p.id && w !== ws) this.dismiss(w, 4000, 'replaced');
       this.socks.set(ws, p.id);
-      this.attach(ws, { id: p.id, room: S.code, other: null });
+      this.attach(ws, { id: p.id, room: S.code, other: null, wear: null });
       ws.send(JSON.stringify({ t: 'hello', id: p.id, token: p.token, code: S.code, ver: this.env.VERSION?.id }));
       return this.commit();
     }
@@ -535,12 +585,13 @@ export class Room extends DurableObject {
   commit() {
     if (!this.s || this.s.rank?.closed) return;
     if (this.s.rank) this.judge();
+    else this.played();
     this.s.at = Date.now();
     if (!this.s.rank) this.watchHost();
     this.ctx.storage.put('s', this.s);
     this.broadcast();
     this.schedule();
-    if (this.s.rank?.due.length) this.ctx.waitUntil(this.save());
+    if (this.owing()) this.ctx.waitUntil(this.save());
   }
 
   // Milliseconds until the game wants a tick, or null.
@@ -569,7 +620,7 @@ export class Room extends DurableObject {
   expires() {
     if (this.s.rank) return this.rankDue();
     const { at, hostOff } = this.s;
-    return hostOff ? hostOff + HOST_AWAY : at + ROOM_TTL;
+    return Math.min(hostOff ? hostOff + HOST_AWAY : at + ROOM_TTL, this.owing() ? this.s.retry || Date.now() + 30e3 : Infinity);
   }
 
   tick() {
@@ -589,12 +640,14 @@ export class Room extends DurableObject {
   broadcast() {
     const S = this.s;
     const online = new Set(this.socks.values());
+    const seats = S.g && (S.g.ps || S.g.players);
     const room = {
       code: S.code,
       game: S.game,
       host: S.host,
       opts: S.opts,
-      players: S.players.map((p) => ({ id: p.id, name: p.name, online: online.has(p.id), ...(!S.rank && p.k && { k: p.k }), ...(S.rank && { elo: p.elo, left: !!p.left, ...(S.rank.over && { won: !!p.won, d: p.d }) }) })),
+      players: S.players.map((p) => ({ id: p.id, name: p.name, online: online.has(p.id), ...(p.w && { w: p.w }), ...(seats && { i: seats.findIndex((x) => x.id === p.id) }), ...(!S.rank && p.k && { k: p.k }), ...(S.rank && { elo: p.elo, left: !!p.left, ...(S.rank.over && { won: !!p.won, d: p.d }) }) })),
+      ...(S.g && S.m?.won && { won: S.m.won }),
       ...(S.rank && { rank: { ladder: this.ladder, over: S.rank.over, until: S.g ? null : S.rank.at + RANK_JOIN } }),
     };
     for (const [ws, pid] of this.socks) {
@@ -621,7 +674,7 @@ export class Room extends DurableObject {
   async alarm() {
     this.alarmAt = null;
     if (!this.s) return this.forget();
-    if (this.s.rank?.due.length) return this.save();
+    if (this.owing()) return this.save();
     if (this.expires() > Date.now()) {
       if (this.timer) return this.wakeBy(this.expires()); // a short wait is already running
       const ms = this.wait();

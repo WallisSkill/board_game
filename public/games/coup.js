@@ -10,6 +10,7 @@
 // g.job is the action being played: { a, who, t }, from its announcement to the end of the turn.
 import { m, loc, fail } from '../i18n.js';
 import { ROLES, ACTS, SIDES } from '../coup-cards.js';
+import { deed } from './deeds.js';
 
 export const title = 'Cuộc Chiến Vương Quyền';
 export const minPlayers = 1;
@@ -245,6 +246,7 @@ function challenge(g, i) {
   g.pend = null;
   fx(g, { k: 'chal', who: i, t: who, as: k, not, ok, cards: ok ? (not ? p.cards.map((c) => c.k) : [k]) : [] });
   if (!ok) {
+    deed(g.ps[i], 'caught');
     p.said = p.said.filter((x) => x !== k);
     if (not) p.said.push(k); // now everybody knows
     if (not) say(g, m`${N(g, i)} Challenge: ${p.name} có ${rn(k)}!`);

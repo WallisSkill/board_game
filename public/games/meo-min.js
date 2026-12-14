@@ -12,6 +12,7 @@
 // g.deck[0] is the top of the deck.
 import { m, loc, fail } from '../i18n.js';
 import { CARDS, GHOSTS, PACKS, isBomb, comboOf } from '../meo-min-cards.js';
+import { deed } from './deeds.js';
 
 export const title = 'Mèo Nổ';
 export const minPlayers = 1;
@@ -267,6 +268,7 @@ function savers(g, i) {
 function useSaver(g, i, use) {
   const p = g.ps[i], bomb = g.pend.card, c = takeKind(p, use);
   g.pend = null;
+  deed(p, 'defuse');
   fx(g, { k: 'snip', who: i, use });
   if (use === 'sand') {
     p.bucket = { card: c, tin: bomb };

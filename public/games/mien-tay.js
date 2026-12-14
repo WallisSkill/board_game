@@ -6,6 +6,7 @@
 // Names and rules are those of BANG!; test/bang-rules.mjs goes through them. The internal keys (shot, dodge,
 // ba-rau...) are older names that pictures and saved rooms still use.
 import { m, loc, fail, join } from '../i18n.js';
+import { deed } from './deeds.js';
 
 export const title = 'Cuộc Chiến Viễn Tây';
 export const minPlayers = 1;
@@ -381,6 +382,7 @@ function hurt(g, vi, n, by, owner = by) {
   if (!v.alive || n <= 0) return;
   v.hp -= n;
   fx(g, { k: 'hit', who: vi, n, by });
+  if (by != null && by !== vi) deed(g.ps[by], 'hit');
   if (by != null && by !== vi && g.ps[by].alive) {
     const B = g.ps[by];
     // Bots read a little into who hurts whom.

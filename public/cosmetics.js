@@ -1,0 +1,56 @@
+// Everything there is to wear. It only looks nice: nothing here changes a game. Shared by the server, which sells it and
+// checks what somebody puts on (src/purse.js), and the pages, which show it (wear.js).
+//
+//   back:<game>:<look>   the back of the cards of one game       felt:<look>   the cloth on the table
+//   frame:<look>         round the seat and the name             fx:<look>     what happens when you win
+//   hi:<look>            what is said when you sit down
+// Won in a season, never for sale: frame:s<season>:<rank>, badge:s<season>:<game>:<rank>, title:s<season>:<game>:<place>.
+//
+// What somebody has on is { slot: item id }; the slot is the kind, and for backs also the game ('back:coup').
+import { loc } from './i18n.js';
+import { RANK, TITLES } from './season-rules.js';
+import { FRAMES, BACKS, FELTS, EFFECTS, GREETINGS } from './cosmetics-list.js';
+
+// How rare a thing is: the higher, the richer it looks.
+export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại' });
+const SHELVES = { frame: FRAMES, back: BACKS, felt: FELTS, fx: EFFECTS, hi: GREETINGS };
+// From the cheapest to the dearest of every level; those in between are spread evenly.
+const DEAR = [null, [100, 200], [250, 420], [500, 850], [1000, 1700], [2200, 4000]], WORDS = [null, [30, 70], [90, 150], [180, 300], [400, 700], [1000, 1600]];
+const ITEMS = {};
+for (const [kind, list] of Object.entries(SHELVES)) {
+  for (const x of list) {
+    const same = list.filter((y) => y.level === x.level), [lo, hi] = (kind === 'hi' ? WORDS : DEAR)[x.level];
+    ITEMS[`${kind}:${x.look}`] = { x, price: Math.round((lo + ((hi - lo) * same.indexOf(x)) / Math.max(1, same.length - 1)) / 10) * 10 };
+  }
+}
+
+export const KINDS = ['frame', 'title', 'badge', 'back', 'felt', 'fx', 'hi'];
+// Everything on sale, in the order of the shelves.
+export const SALE = Object.keys(ITEMS);
+
+// What an id stands for: { id, kind, slot, name, price?, level?, art?, game?, look?, season?, rank?, place? }, or null.
+export function item(id) {
+  const [kind, a, b, c, more] = String(id || '').split(':');
+  if (Object.hasOwn(ITEMS, id)) {
+    const { x, price } = ITEMS[id], game = kind === 'back' ? a : null;
+    return { id, kind, slot: game ? `back:${game}` : kind, look: x.look, level: x.level, art: x.art, ...(game && { game }), get name() { return x.name; }, price };
+  }
+  const season = /^s[1-9]\d{0,3}$/.test(a) ? +a.slice(1) : 0;
+  if (!season || more !== undefined) return null;
+  if (kind === 'frame' && Object.hasOwn(RANK, b) && c === undefined) return { id, kind, slot: kind, season, rank: b };
+  if (kind === 'badge' && Object.hasOwn(TITLES, b) && Object.hasOwn(RANK, c || '')) return { id, kind, slot: kind, season, game: b, rank: c };
+  if (kind === 'title' && Object.hasOwn(TITLES, b) && /^[123]$/.test(c)) return { id, kind, slot: kind, season, game: b, place: +c, get name() { return TITLES[b][c - 1]; } };
+  return null;
+}
+
+// What of it shows at a table of this game: the back only for its own cards, and short enough to travel with every state.
+export function atTable(wear, game) {
+  const { frame, title, badge, felt, fx, hi } = wear || {}, back = wear?.['back:' + game];
+  const out = Object.fromEntries(Object.entries({ frame, title, badge, felt, fx, hi, back }).filter(([, v]) => v));
+  return Object.keys(out).length ? out : null;
+}
+// What of it goes with somebody's name on a list.
+export function byName(wear) {
+  const { frame, title, badge } = wear || {};
+  return frame || title || badge ? { frame, title, badge } : null;
+}
