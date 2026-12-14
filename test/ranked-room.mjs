@@ -202,12 +202,19 @@ try {
   await fetch(`${base}/away/${a.code}?ms=60000`);
   await wait(300);
   assert.ok(!a.got.some((m) => m.room?.rank.over), 'a minute is forgiven');
+  await fetch(`${base}/begun/${a.code}?ms=100000`);
   await fetch(`${base}/away/${a.code}?ms=61000`);
   const done = await a.state((m) => m.room.rank.over), mine = done.room.players.find((p) => p.id === a.id);
   assert.deepEqual([mine.won, mine.d, done.view.phase], [true, 24, 'over']);
   await until(async () => (await a.elo('xep-mau'))?.elo === 1024, "An's points");
   assert.deepEqual(await a.elo('xep-mau'), { elo: 1024, games: 1, wins: 1 });
   assert.deepEqual(await d.elo('xep-mau'), { elo: 980, games: 1, wins: 0 });
+  // Coins only for the one who stayed; the season counts the match for everybody, at its best rating.
+  assert.equal((await a.next(is('coins'))).coins, 20);
+  const pays = await (await fetch(`${base}/ask`, { method: 'POST', body: 'SELECT u.name, p.coins, p.won FROM pays p JOIN users u ON u.id = p.user' })).json();
+  assert.deepEqual(pays, [{ name: 'An', coins: 20, won: 1 }], 'whoever walks out earns nothing');
+  const best = await (await fetch(`${base}/ask`, { method: 'POST', body: "SELECT u.name, r.peak, r.sgames, r.swins FROM ratings r JOIN users u ON u.id = r.user WHERE u.name IN ('An', 'Binh') ORDER BY u.name" })).json();
+  assert.deepEqual(best, [{ name: 'An', peak: 1024, sgames: 1, swins: 1 }, { name: 'Binh', peak: 980, sgames: 1, swins: 0 }]);
   const top = (await a.api('top?game=xep-mau')).map((p) => [p.name, p.elo]);
   assert.deepEqual([top[0], top.slice(1).sort()], [['An', 1024], [['Binh', 980], ['Chi', 980], ['Dung', 980]]]);
   const [h] = await b.api('history');

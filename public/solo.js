@@ -41,7 +41,8 @@ export async function openSolo(game, { name, opts, emit }) {
     if (closed) return;
     clearTimeout(timer);
     box.set(key, g && { g, opts: room.opts, at: Date.now() });
-    emit({ t: 'state', me: ME, now: Date.now(), room: copy(room), view: g && inSource(() => copy(E.view(g, ME))) });
+    const won = g && E.outcome(g), seats = g?.ps || [];
+    emit({ t: 'state', me: ME, now: Date.now(), room: { ...copy(room), players: room.players.map((p) => ({ ...p, i: seats.findIndex((x) => x.id === p.id) })), ...(won && { won }) }, view: g && inSource(() => copy(E.view(g, ME))) });
     const ms = g && E.nextTick(g);
     if (ms != null) timer = setTimeout(tick, Math.max(50, ms));
   }

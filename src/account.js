@@ -5,6 +5,9 @@ import { googleUser } from './google.js';
 import { BASE, FLOOR, ladder, ladders } from './rank.js';
 import { allBans, setBans } from './bans.js';
 import { friends } from './friends.js';
+import { season, standings } from './season.js';
+import { bag, buy, wear, readWear } from './purse.js';
+import { byName } from '../public/cosmetics.js';
 import { mailId } from '../public/login-key.js';
 
 const DAYS = 60, COOKIE = 'bc_session';
@@ -34,11 +37,11 @@ const setCookie = (req, v, age) => `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=L
 const adminKey = (env) => hash('admin ' + (env.ADMIN_EMAIL || '').trim().toLowerCase());
 const isAdmin = async (req, env, user) => !!user?.admin && user.admin === (local(req, env) ? 'dev' : env.ADMIN_EMAIL ? await adminKey(env) : null);
 
-// Who is asking: { id, name, admin, google, mail, pass } or null. google: they signed in with Google this time.
+// Who is asking: { id, name, admin, google, mail, pass, coins, wear } or null. google: they signed in with Google this time.
 export async function whoIs(req, env) {
   const c = cookie(req);
   if (!c || !env.DB) return null;
-  return env.DB.prepare('SELECT u.id, u.name, u.code, u.room, u.mail, u.pass, u.salt, s.admin, s.google FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), Date.now()).first();
+  return env.DB.prepare('SELECT u.id, u.name, u.code, u.room, u.mail, u.pass, u.salt, u.coins, u.wear, s.admin, s.google FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), Date.now()).first();
 }
 // May this visitor sit at a table with other people? That takes an account; against the bots the game runs in their own
 // browser (public/solo.js). When accounts are off, or the database does not answer, nobody is kept out.
@@ -70,7 +73,8 @@ export async function saveResult(env, { match, game, at, uid, won, d }) {
     await env.DB.batch([
       env.DB.prepare('INSERT INTO results (match, user, game, at, won, delta) VALUES (?, ?, ?, ?, ?, ?)').bind(match, uid, game, at, won, d),
       env.DB.prepare(
-        'INSERT INTO ratings (user, game, elo, games, wins) VALUES (?1, ?2, ?3 + ?4, 1, ?5) ON CONFLICT (user, game) DO UPDATE SET elo = MAX(?6, elo + ?4), games = games + 1, wins = wins + ?5',
+        `INSERT INTO ratings (user, game, elo, games, wins, peak, sgames, swins) VALUES (?1, ?2, ?3 + ?4, 1, ?5, ?3 + ?4, 1, ?5)
+          ON CONFLICT (user, game) DO UPDATE SET elo = MAX(?6, elo + ?4), games = games + 1, wins = wins + ?5, peak = MAX(COALESCE(peak, 0), ?6, elo + ?4), sgames = sgames + 1, swins = swins + ?5`,
       ).bind(uid, game, BASE, d, won === 1 ? 1 : 0, FLOOR),
     ]);
   } catch (e) {
@@ -155,14 +159,14 @@ async function login(req, env) {
 }
 
 async function me(req, env, GAMES) {
-  const [user, bans] = await Promise.all([whoIs(req, env), allBans(env, GAMES)]);
+  const [user, bans, now] = await Promise.all([whoIs(req, env), allBans(env, GAMES), season(env)]);
   // size: how many play on each ladder. rules: by which rules, for the page to say so before anybody queues.
   const all = ladders(GAMES), size = Object.fromEntries(all.map(({ key, ranked: { min, max } }) => [key, [min, max]]));
   const rules = Object.fromEntries(all.map(({ key, game, ranked: { min, opts, secs } }) => [key, { o: opts(min, bans[game]), secs }]));
-  const out = { on: true, client: env.GOOGLE_CLIENT_ID || null, dev: local(req, env), user: null, bans, size, rules };
+  const out = { on: true, client: env.GOOGLE_CLIENT_ID || null, dev: local(req, env), user: null, bans, size, rules, season: now };
   if (!user) return json(out);
   const { results } = await env.DB.prepare('SELECT game, elo, games, wins FROM ratings WHERE user = ?').bind(user.id).all();
-  return json({ ...out, user: { name: user.name, admin: await isAdmin(req, env, user), mail: user.mail, pass: !!user.pass, google: !!user.google, ratings: Object.fromEntries(results.map(({ game, ...r }) => [game, r])) } });
+  return json({ ...out, user: { name: user.name, admin: await isAdmin(req, env, user), mail: user.mail, pass: !!user.pass, google: !!user.google, coins: user.coins, wear: readWear(user.wear), ratings: Object.fromEntries(results.map(({ game, ...r }) => [game, r])) } });
 }
 
 // Requests under /api/.
@@ -178,14 +182,27 @@ export async function api(req, env, GAMES) {
     if (what === 'top' && !post) {
       const game = url.searchParams.get('game');
       if (!ladder(GAMES, game)) return no('game', 404);
-      const { results } = await env.DB.prepare('SELECT u.name, r.elo, r.games, r.wins FROM ratings r JOIN users u ON u.id = r.user WHERE r.game = ? ORDER BY r.elo DESC LIMIT 50').bind(game).all();
-      return json(results, 200, { 'Cache-Control': 'public, max-age=20' });
+      await season(env);
+      const { results } = await env.DB.prepare('SELECT u.name, u.wear, r.elo, r.games, r.wins FROM ratings r JOIN users u ON u.id = r.user WHERE r.game = ? ORDER BY r.elo DESC LIMIT 50').bind(game).all();
+      return json(results.map(({ wear: w, ...r }) => ({ ...r, w: byName(readWear(w)) })), 200, { 'Cache-Control': 'public, max-age=20' });
+    }
+    // The season of one game, all its ladders together: who leads now, and how the last one ended.
+    if (what === 'season' && !post) {
+      const game = url.searchParams.get('game');
+      if (!Object.hasOwn(GAMES, game)) return no('game', 404);
+      return json(await standings(env, game, (w) => byName(readWear(w))), 200, { 'Cache-Control': 'public, max-age=20' });
     }
     const user = await whoIs(req, env);
     if (!user) return no(say('Hãy đăng nhập trước.'), 401);
     if (what === 'history' && !post) {
       const { results } = await env.DB.prepare('SELECT game, at, won, delta FROM results WHERE user = ? ORDER BY at DESC LIMIT 30').bind(user.id).all();
       return json(results);
+    }
+    // Coins and what they buy (src/purse.js).
+    if (what === 'bag' && !post) return json(await bag(env, user));
+    if ((what === 'buy' || what === 'wear') && post) {
+      const body = (await req.json().catch(() => null)) || {};
+      return json(what === 'buy' ? await buy(env, user, body.item) : await wear(env, user, body));
     }
     const f = what.match(/^friends(?:\/(info|chat))?$/);
     if (f) return json(await friends(req, env, user, f[1], (code) => env.ROOMS.get(env.ROOMS.idFromName(code))));

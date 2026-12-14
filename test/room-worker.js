@@ -1,6 +1,8 @@
 // The real Worker with a counter beside it, for test/room.mjs. Reading the counters does not wake a room.
 import worker, { Room as RealRoom } from '../src/worker.js';
 export { Lobby, Friends } from '../src/worker.js';
+import { closeSeason } from '../src/season.js';
+import { pay } from '../src/purse.js';
 
 const seen = {}; // room code -> { builds, puts, alarms, fired, left }
 
@@ -41,6 +43,18 @@ export class Room extends RealRoom {
     this.wakeBy(Date.now());
   }
 
+  // The game being played began ms earlier.
+  begun(ms) {
+    this.s.m.at -= ms;
+  }
+  // The same, and it is over now: the player in this seat has won.
+  finish(ms, seat) {
+    this.s.m.at -= ms;
+    Object.assign(this.s.g, { phase: 'over', winner: seat });
+    this.commit();
+    return this.s.pay?.length || 0;
+  }
+
   // What a deploy does: the room starts again, and nobody is told that their connection is gone.
   async cut() {
     for (const ws of this.ctx.getWebSockets()) ws.serializeAttachment(null);
@@ -69,9 +83,13 @@ export default {
       for (const q of (await req.text()).replace(/--.*$/gm, '').split(';')) if (q.trim()) await env.DB.prepare(q).run();
       return new Response('ok');
     }
+    if (what === 'ask') return Response.json((await env.DB.prepare(await req.text()).all()).results);
+    if (what === 'close') return Response.json(await closeSeason(env, +url.searchParams.get('n')).catch((e) => e.message));
+    if (what === 'pay') return Response.json(Object.fromEntries(await pay(env, await req.json())));
     const room = env.ROOMS.get(env.ROOMS.idFromName(code || 'x'));
     if (what === 'clock') return Response.json((await room.clock(+url.searchParams.get('ms'))) ?? null);
-    if (what === 'away' || what === 'late') return Response.json((await room[what](+url.searchParams.get('ms'))) ?? null);
+    if (what === 'away' || what === 'late' || what === 'begun') return Response.json((await room[what](+url.searchParams.get('ms'))) ?? null);
+    if (what === 'finish') return Response.json(await room.finish(+url.searchParams.get('ms'), +url.searchParams.get('seat')));
     if (what === 'cut') return Response.json((await room.cut().catch(() => null)) ?? null);
     if (what === 'age') return Response.json((await room.age(+url.searchParams.get('ms'), url.searchParams.has('old')).catch(() => null)) ?? null);
     return worker.fetch(req, env);

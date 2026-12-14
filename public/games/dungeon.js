@@ -139,6 +139,8 @@ export function act(g, pid, a, isHost) {
 export const outcome = (g) => (g.phase === 'over' ? (g.E.drawGame || !g.E.winner ? [] : [g.E.winner]) : null);
 // Is this player out of the game, free to go?
 export const isOut = (g, pid) => g.E?.players.find((p) => p.id === pid)?.alive === false;
+// What daily quests ask for; the other games note it themselves (deeds.js).
+export const deeds = (g, pid) => ({ dmg: g.E?.players.find((p) => p.id === pid)?.stDmg || 0 });
 // A player walks out. While heroes are picked their seat is simply taken away; later a bot gives any answer the
 // table still waits for, and then their hero falls (see settle). Returns false when nobody is left to play with.
 export function gone(g, pid) {

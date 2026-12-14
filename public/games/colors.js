@@ -4,6 +4,7 @@
 // (harsher deck, stacking always on, 7-0 rule, draw until playable, knocked out at 25 cards).
 import { SIDE_COLS, CHALLENGEABLE, HUNT, isWild, drawN, colName, faceName, valName, buildDeck, classicFaces } from './colors-decks.js';
 import { m, loc, fail } from '../i18n.js';
+import { deed } from './deeds.js';
 
 export const title = 'UNO';
 export const minPlayers = 1;
@@ -208,6 +209,7 @@ function play(g, pi, hi, col, target) {
   const legal = !(wild && CHALLENGEABLE.includes(c.v)) || !p.hand.some((x) => x.c === prevColor);
   g.pile.push(c);
   g.color = wild ? col : c.c;
+  if (wild) deed(p, 'wild');
   g.idle = 0;
   fx(g, { k: 'play', who: pi, card: face(c) });
   let note = m`${p.name} đánh ${faceName(c, wild ? g.color : null)}`; // grows into one sentence, each step wrapping the last
