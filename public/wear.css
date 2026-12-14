@@ -127,7 +127,7 @@ body.felted .mm-loop::before{background:var(--felt)}
   .sh-me>.ghost{min-height:38px;margin-top:8px;padding:4px 12px}
   .sh-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sh-item{padding:9px}
   .sh-table{min-height:0}
-  .sh-do{flex-wrap:wrap;justify-content:center}.sh-do .btn,.sh-do .ghost{flex:1}
+  .sh-do{flex-wrap:wrap;justify-content:center}.sh-do .btn,.sh-do .ghost{flex:1;padding-inline:10px;white-space:nowrap}.sh-item.on .sh-mine{display:none}
 }
 @media (min-width:560px) and (max-width:820px){.sh-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
@@ -158,3 +158,9 @@ body.felted .mm-loop::before{background:var(--felt)}
 .rk-gifts{padding:8px 6px 6px 0}.rk-gifts p{margin:8px 0;max-width:80ch;font-size:15px}
 .rk-gifts ul{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
 .rk-gifts li{display:grid;justify-items:center;gap:4px;padding:12px 6px;border-radius:14px;background:rgba(0,0,0,.28)}.rk-gifts small{color:var(--mut);font-size:13px}
+/* A phone on its side: the box with you in it has to fit into what little height there is. */
+@media (max-height:560px){
+  .sh-side{top:58px}.sh-me{padding:10px!important}.sh-me h3{display:none}
+  .sh-me .sh-table{min-height:0;gap:12px;padding:12px 10px 20px;border-width:3px}.sh-me .sh-hand .sh-card{width:52px}.sh-me .sh-hi{padding:4px 12px;font-size:13px}.sh-me .sh-seat{padding:7px 16px 9px}
+  .sh-me>.ghost{min-height:36px;margin-top:8px;padding:3px 12px}
+}
