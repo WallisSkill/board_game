@@ -63,6 +63,7 @@ body.felted .mm-loop::before{background:var(--felt)}
   :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wt svg{width:11px;height:9px}
   :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf{inset:-2px;--w:2px}
   :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf:is(.l2,.l3,.l4,.l5){--orn:13px;--out:4px}
+  :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf:is(.l4,.l5){animation:none} /* a ring turning all game long costs a phone its battery */
   :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf .crest{top:-13px;width:20px;height:20px;margin-left:-10px}
   :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf .in{inset:4px;padding:1px}
   :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf .run{--w:3px}
