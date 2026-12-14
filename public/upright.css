@@ -9,8 +9,13 @@
   body:has(.playing) .top .where{display:block;margin-right:auto;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body:has(.playing) .top .where i{display:none}
   /* Beside the button a long name takes two lines. */
-  body:has(.playing) .top:has(#rules:not([hidden])) .where{flex:0 1 auto;margin-right:0;white-space:normal;text-wrap:balance;font-size:14px;line-height:1.15;max-height:2.4em}
-  body:has(.playing) .top:has(#rules:not([hidden])) .langs{margin-left:auto}
+  body:has(.playing) .top:has(#exit:not([hidden])) .where{flex:0 1 auto;margin-right:0;white-space:normal;text-wrap:balance;font-size:14px;line-height:1.15;max-height:2.4em}
+  body:has(.playing) .top:has(#exit:not([hidden])) .langs{margin-left:auto}
+  /* Only the language to change to, so that everything has room. */
+  body:has(.playing) .top:has(#exit:not([hidden])) .langs [aria-pressed=true]{display:none}
+  body:has(.playing) .top:has(#exit:not([hidden])){gap:6px}
+  body:has(.playing) #exit{min-height:34px;font-size:13px}
+  @media (max-width:389px){body:has(.playing) .top:has(#exit:not([hidden])) .where{font-size:12.5px}body:has(.playing) #rules{padding-inline:8px}}
   body:has(.playing) #rules{min-height:34px;padding:3px 10px;font-size:13px}
   body:has(.playing) .top .langs{margin-left:0}
   body:has(.playing) .top .langs button{min-height:28px;min-width:30px;padding:0 6px}
@@ -40,7 +45,7 @@
   .band.playing.playing :is(.mt-ctl,.mm-ctl) :is(.mt-help,.mm-help){flex:1 1 180px;max-width:none;font-size:13px;line-height:1.3;padding:5px 10px;border-radius:12px;background:rgba(0,0,0,.45);text-align:left}
   .band.mt .mt-ctl .ghost{background:#3a140e}.band.mm .mm-ctl .ghost{background:#0d323c}
   .band.playing.playing .aims{flex:1 1 100%}
-  .band.mm .mm-ctl:has(.aims) .mm-help{display:none} /* the buttons say it */
+  .band.mm .mm-ctl:has(.aims) .mm-help~.mm-help{display:none} /* the buttons say it */
   /* BANG! can have many: one row that slides, with "End turn" held at its right end. */
   .band.mt.playing.playing .mt-ctl:not(:has(.mt-help)){flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -8px;padding:0 8px}
   .band.mt .mt-ctl:not(:has(.mt-help))>*{flex:none}

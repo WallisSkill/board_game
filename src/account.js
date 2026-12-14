@@ -38,7 +38,7 @@ const isAdmin = async (req, env, user) => !!user?.admin && user.admin === (local
 export async function whoIs(req, env) {
   const c = cookie(req);
   if (!c || !env.DB) return null;
-  return env.DB.prepare('SELECT u.id, u.name, u.code, u.mail, u.pass, u.salt, s.admin, s.google FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), Date.now()).first();
+  return env.DB.prepare('SELECT u.id, u.name, u.code, u.room, u.mail, u.pass, u.salt, s.admin, s.google FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), Date.now()).first();
 }
 // May this visitor sit at a table with other people? That takes an account; against the bots the game runs in their own
 // browser (public/solo.js). When accounts are off, or the database does not answer, nobody is kept out.
@@ -52,6 +52,14 @@ export async function maySit(req, env) {
     return { name: '' };
   }
 }
+// The room this account sits in right now, as Room.holds() tells it, or null. The database only knows where to ask.
+export async function seatOf(env, user) {
+  if (!user.room) return null;
+  const at = await env.ROOMS.get(env.ROOMS.idFromName(user.room)).holds(user.id);
+  if (!at) await env.DB.prepare('UPDATE users SET room = NULL WHERE id = ? AND room = ?').bind(user.id, user.room).run();
+  return at;
+}
+export const sitsIn = (env, uid, code) => env.DB.prepare('UPDATE users SET room = ? WHERE id = ?').bind(code, uid).run();
 export async function eloOf(env, user, game) {
   return (await env.DB.prepare('SELECT elo FROM ratings WHERE user = ? AND game = ?').bind(user, game).first('elo')) ?? BASE;
 }
@@ -181,6 +189,15 @@ export async function api(req, env, GAMES) {
     }
     const f = what.match(/^friends(?:\/(info|chat))?$/);
     if (f) return json(await friends(req, env, user, f[1], (code) => env.ROOMS.get(env.ROOMS.idFromName(code))));
+    // Where am I playing, perhaps on another device? do 'leave': get up there (pass: the room goes on without its host).
+    if (what === 'seat') {
+      const at = await seatOf(env, user);
+      if (!post || !at) return json({ at });
+      const { do: what, pass } = await req.json().catch(() => ({}));
+      if (what !== 'leave') return no('?');
+      await env.ROOMS.get(env.ROOMS.idFromName(at.code)).leaveBy(user.id, false, !!pass);
+      return json({ at: null });
+    }
     if (what === 'password' && post) return await setPass(req, env, user);
     if (what === 'name' && post) {
       const name = cleanName((await req.json().catch(() => ({}))).name);

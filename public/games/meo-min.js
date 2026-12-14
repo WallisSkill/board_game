@@ -752,7 +752,7 @@ function answer(g, i, a) {
 export function act(g, pid, a, isHost) {
   if (a.k === 'again') {
     if (!isHost || g.phase !== 'over') return;
-    const fresh = create({ ...g.o }, g.ps.filter((p) => !p.bot).map((p) => ({ id: p.id, name: p.name })));
+    const fresh = create({ ...g.o }, g.ps.filter((p) => !p.bot && !p.left).map((p) => ({ id: p.id, name: p.name })));
     for (const k of Object.keys(g)) delete g[k];
     return Object.assign(g, fresh);
   }
@@ -1002,7 +1002,7 @@ export function view(g, pid) {
     myTurn,
     ps: g.ps.map((q) => ({
       name: q.name, bot: q.bot, alive: q.alive, n: q.hand.length, worn: !!q.worn, stash: q.stash.length, bucket: !!q.bucket,
-      net: q.net ? q.net.by : null, sacked: q.sacked, dabs: q.hand.filter((c) => c.dab).map((c) => c.k), ghost: q.ghost.length,
+      net: q.net ? q.net.by : null, sacked: q.sacked, dabs: q.hand.filter((c) => c.dab).map((c) => c.k), ghost: q.ghost.length, ...(q.left && !q.alive && { gone: true }),
     })),
     hand,
     stash,

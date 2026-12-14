@@ -148,7 +148,7 @@ body[data-route=home] #rk-pill{left:auto;right:5vw;bottom:calc(clamp(84px,14vh,1
   .home .hm-more{justify-content:center;margin-top:2px;font-size:14px}
   .hm-back h2{position:absolute;opacity:0}
   .hm-games>.hm-back{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;padding:0 12px 10px}
-  .hm-back .rr{flex:1 0 auto}.hm-back a{flex:1}.hm-back a span{flex:1}
+  .hm-back .rr{flex:1 0 auto;max-width:calc(100vw - 24px)}.hm-back a{flex:1;min-width:0}.hm-back a span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .hm-strip{position:sticky;bottom:0;z-index:3;margin:0;padding:10px 12px max(12px,env(safe-area-inset-bottom));grid-auto-columns:minmax(76px,1fr);gap:8px;background:var(--bg)}
   .hm-strip a{height:78px;border-radius:12px}
   .hm-strip b{left:6px;right:2px;bottom:5px;font-size:13.5px}

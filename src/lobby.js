@@ -24,6 +24,11 @@ export const makeLobby = (GAMES) => class Lobby extends DurableObject {
     return this.env.ROOMS.get(this.env.ROOMS.idFromName(code));
   }
 
+  // They have sat down at a table in the meantime.
+  unqueue(uid) {
+    for (const [ws, p] of this.queue) if (p.uid === uid) this.drop(ws, 4005, 'seated', { t: 'err', msg: say('Bạn đã vào một phòng nên thôi tìm trận.') });
+  }
+
   // How many are looking for a match on each ladder.
   counts() {
     const out = {};

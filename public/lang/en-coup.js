@@ -142,4 +142,7 @@ export default {
   'Nói thật!': 'It was true!',
   'Có {0}!': 'Has the {0}!',
   'Nói dối!': 'A lie!',
+  'Muốn làm thì phải nhận mình có {0}. Ai không tin thì Challenge: nói dối mà bị bắt là mất 1 lá, nói thật thì người bắt mất 1 lá.': 'To do this you claim to have the {0}. Anybody may challenge you: caught lying you lose a card, and if it was true the challenger does.',
+  'Còn người của cả hai phe thì không được Coup, Assassinate, Steal hay chặn Foreign Aid của người cùng phe.': 'While both sides are in the game you may not Coup, Assassinate, Steal from or block the Foreign Aid of somebody on your own side.',
+  'Đã nhận là: {0}.': 'Has claimed: {0}.', 'Chưa nhận là nhân vật nào.': 'Has not claimed any character yet.', '{0} lá úp · {1} xu': '{0} {0?card:cards} face down · {1} {1?coin:coins}', 'Lá đã mất': 'Lost',
 };

@@ -228,6 +228,7 @@ const ITEM_ICON = {
 const SUIT = { h: '♥', d: '♦', c: '♣', s: '♠' };
 const rankName = (r) => (r <= 10 ? String(r) : 'JQKA'[r - 11]);
 export const cardStr = (c) => `${rankName(c.r)}${SUIT[c.s]}`;
+export const cardPic = (k) => pic('card', k) || icon(k); // the picture alone
 export const icon = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[art('card', k)] || ICON.back}</svg>`;
 export const evIcon = (k) => pic('event', k) || `<svg viewBox="0 0 64 64" aria-hidden="true">${EV_ICON[k] || EV_ICON.calm}</svg>`;
 export const homeArt = () => (MT_IMG.home ? `<img src="${MT_IMG.home}" alt="">` : evIcon('dusk')); // the front page
@@ -240,13 +241,13 @@ export function cardFace(c, attrs = '', cls = '') {
   const d = CARD[c.k] || { n: c.k, c: 'act', d: '' };
   const red = c.s === 'h' || c.s === 'd';
   const img = pic('card', c.k);
-  return `<button class="mtc ${d.c} ${img ? 'pic' : ''} ${cls}" ${attrs} title="${attr(d.n + ': ' + d.d)}" aria-label="${attr(d.n + ', ' + cardStr(c))}"><span class="cr${red ? ' red' : ''}">${rankName(c.r)}<i>${SUIT[c.s]}</i></span>${img || icon(c.k)}<b>${d.n}</b></button>`;
+  return `<button class="mtc ${d.c} ${img ? 'pic' : ''} ${cls}" data-info="mt:card:${c.k}" ${attrs} title="${attr(d.n + ': ' + d.d)}" aria-label="${attr(d.n + ', ' + cardStr(c))}"><span class="cr${red ? ' red' : ''}">${rankName(c.r)}<i>${SUIT[c.s]}</i></span>${img || icon(c.k)}<b>${d.n}</b></button>`;
 }
 export const cardBack = (label = '') => `<span class="mtback">${pic('card', 'back') || icon('back')}${label ? `<b>${label}</b>` : ''}</span>`;
 // A small chip for a card lying in front of a player. Always the SVG: the pictures are unreadable at 16px.
 export function eqChip(c, attrs = '', cls = '') {
   const d = CARD[c.k] || { n: c.k, c: 'act', d: '' };
-  return `<span class="mteq ${d.c} ${cls}" ${attrs} title="${attr(d.n + ': ' + d.d)}">${icon(c.k)}<span>${d.n}</span></span>`;
+  return `<span class="mteq ${d.c} ${cls}" data-info="mt:card:${c.k}" ${attrs} title="${attr(d.n + ': ' + d.d)}">${icon(c.k)}<span>${d.n}</span></span>`;
 }
 
 // Portraits: same face recipe, different hats, hair and whiskers.

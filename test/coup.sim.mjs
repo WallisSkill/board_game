@@ -45,7 +45,7 @@ function checkView(g, pid) {
   const v = JSON.parse(JSON.stringify(C.view(g, pid))), i = g.ps.findIndex((p) => p.id === pid), P = g.pend;
   assert(keys(Object.keys(v).join()) === TOP, 'unexpected key in view', g);
   for (const q of v.ps) {
-    assert(keys(Object.keys(q).join()) === SEAT, 'unexpected key on a seat', g);
+    assert(keys(Object.keys(q).filter((k) => k !== 'gone' || !q.gone).join()) === SEAT, 'unexpected key on a seat', g);
     assert(g.phase === 'over' || q.cards === null, 'a hidden card on a seat', g);
   }
   assert(same(v.hand.map((c) => c.id), g.ps[i].cards.map((c) => c.id)), 'my hand', g);

@@ -133,9 +133,10 @@ export default {
   'Đèn đang tắt, không thấy gì trong chồng.': 'The lights are out: nobody can see the deck.', 'Bạn đang đội một Tower of Power rồi.': 'You already have a Tower of Power.', 'Thùng rác chưa có gì lấy được.': 'There is nothing worth taking in the bin yet.', 'Không có ai để dùng lá này.': 'There is nobody to use this card on.',
   'Cần 2 hoặc 3 lá giống nhau, hoặc 5 lá khác nhau.': 'You need 2 or 3 of a kind, or 5 different cards.', 'Hãy chọn một lá đang có trong chồng bỏ.': 'Choose a card that is in the discard pile.', 'Hãy gọi tên một lá.': 'Name a card.',
   'Chờ xong lá đang đánh đã.': 'Wait until the card in play is settled.', 'Lượt này đã có hồn ma quậy rồi.': 'A ghost has already acted this turn.', 'Đang chờ xem có ai Nope không.': 'Waiting to see if anyone plays Nope.', 'Bạn không Nope được lúc này.': 'You cannot Nope now.',
-  'Muộn mất rồi, lá đó đã có tác dụng.': 'Too late: that card has already taken effect.', 'Đang chờ người khác chọn.': 'Waiting for someone else to choose.', 'Bạn không giữ Exploding Kitten nào.': 'You are not holding an Exploding Kitten.', '{0}: chờ lúc bàn rảnh tay.': '{0}: wait until the table is free.',
+  'Muộn mất rồi, lá đó đã có tác dụng.': 'Too late: that card has already taken effect.', 'Đang chờ người khác chọn.': 'Waiting for someone else to choose.', 'Bạn không giữ Exploding Kitten nào.': 'You are not holding an Exploding Kitten.', 
 
   // Effects
   'Đánh hụt!': 'Wasted!', 'Hụt!': 'Fizzled!', 'Bị lấy mất!': 'Taken!', 'Exploding Kitten!': 'Exploding Kitten!', 'Giữ được rồi!': 'Got it!', 'Gỡ kịp!': 'Defused!', 'Hết cứu!': 'No way out!', 'Imploding Kitten!': 'Imploding Kitten!', 'Super Skip!': 'Super Skip!', 'Skip!': 'Skip!',
   '×{0} lượt': '×{0} {0?turn:turns}', 'Catomic Bomb!': 'Catomic Bomb!', 'Tối thui!': 'Pitch dark!', 'Gâu gâu!': 'Woof woof!', 'Hòa!': 'A tie!', 'Chớp mắt!': 'Blinked!', 'Sống lại!': 'Back again!',
+  'Lá ma': 'Ghost card', 'Đang giữ {0} lá trong tháp. {1}': 'Holds {0} {0?card:cards} in the tower. {1}', 'Đang giữ một Exploding Kitten trên tay mà không nổ. {0}': 'Holds an Exploding Kitten without exploding. {0}', '{0} đang nhắm. {1}': '{0} is waiting for it. {1}', 'Bị Mark: cả bàn đều thấy lá này': 'Marked: everybody sees this card', '{0}: chờ lúc bàn rảnh tay.': '{0}: wait until the table is quiet.',
 };

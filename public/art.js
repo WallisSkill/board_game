@@ -45,7 +45,7 @@ const WILD_NIGHT = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill
 // cls "dk" draws the night face of a double-sided card.
 export function cardHTML(c, attrs = '', cls = '') {
   const s = SYM[c.v] || (c.v === 'wild' ? '' : c.v), dark = /\bdk\b/.test(cls);
-  return `<button class="card ${c.c} ${cls}" ${attrs} aria-label="${cardLabel(c)}"><i>${s}</i><b>${emblem(c, dark) || (c.v === 'wild' ? (dark ? WILD_NIGHT : WILD) : s)}</b><i>${s}</i></button>`;
+  return `<button class="card ${c.c} ${cls}" data-info="cm:card:${c.c}${c.v}${dark ? ':dk' : ''}" ${attrs} aria-label="${cardLabel(c)}"><i>${s}</i><b>${emblem(c, dark) || (c.v === 'wild' ? (dark ? WILD_NIGHT : WILD) : s)}</b><i>${s}</i></button>`;
 }
 
 const stars = [[40, 30], [90, 60], [150, 24], [200, 50], [360, 30], [240, 90], [30, 90], [120, 100]];

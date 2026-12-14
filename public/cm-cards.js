@@ -15,6 +15,22 @@ export const cardLabel = (c) => (c.c === 'w' ? WVN[c.v] || c.v : t`${VN[c.v] || 
 // What a card matches by, for hints: "số 7", "Draw Two"...
 export const valName = (c) => (c.c === 'w' ? WVN[c.v] : VN[c.v] || t`số ${c.v}`);
 
+// What a card does (reader.js). rules: those of the game it lies in.
+export function cardText(c, { sevenZero = false, stack = true } = {}) {
+  const n = { '+1': 1, '+2': 2, 'w+2': 2, '+4': 4, 'r+4': 4, '+5': 5, '+6': 6, '+10': 10 }[c.v];
+  const pay = n && (stack ? t`Người kế tiếp phải rút ${n} lá và mất lượt, trừ khi đè tiếp được bằng một lá rút bằng hoặc lớn hơn.` : t`Người kế tiếp phải rút ${n} lá và mất lượt.`);
+  if (c.c === 'w') {
+    const any = t`Đánh lúc nào cũng được và bạn chọn màu mới.`;
+    if (c.v === 'wcol' || c.v === 'roul') return `${any} ${t`Người kế tiếp rút tới khi gặp màu đó rồi mất lượt.`}`;
+    if (c.v === 'r+4') return `${any} ${t`Chiều đánh đổi ngược lại.`} ${pay}`;
+    if (c.v === '+4' || c.v === 'w+2') return `${any} ${pay} ${t`Chỉ đúng luật khi bạn không còn lá nào cùng màu đang chơi, người bị phạt có thể thách thức.`}`;
+    return n ? `${any} ${pay}` : any;
+  }
+  const own = { skip: t`Người kế tiếp mất lượt.`, rev: t`Đổi chiều đánh. Khi chỉ còn 2 người thì giống Skip: bạn đánh tiếp.`, skipAll: t`Mọi người khác mất lượt, bạn đánh tiếp.`, flip: t`Cả ván lật sang mặt kia: bài trên tay, chồng rút và chồng bỏ.`, dump: t`Bỏ luôn mọi lá cùng màu trên tay bạn theo lá này.` }[c.v]
+    || pay || (sevenZero && c.v === '7' ? t`Bạn đổi cả tay bài với một người tự chọn.` : sevenZero && c.v === '0' ? t`Mọi người chuyền cả tay bài cho người kế tiếp.` : '');
+  return `${own ? own + ' ' : ''}${t`Đánh được khi cùng màu hoặc cùng số, cùng ký hiệu với lá trên cùng.`}`;
+}
+
 const svg = (inner, extra = '') => `<svg viewBox="0 0 24 24" ${extra}>${inner}</svg>`;
 const st = 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
 // Symbols for the new cards (the classic ones live in art.js).

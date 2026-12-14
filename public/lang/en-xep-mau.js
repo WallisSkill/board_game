@@ -166,4 +166,12 @@ export default {
 
   'Chồng rút hết và được xào lại đủ 7 lần thì ván dừng, ai còn ít lá nhất thắng.': 'Once the draw pile has run out and been reshuffled 7 times, the game stops and the smallest hand wins.',
   '{0} Đã xào bài {1} lần nên ván dừng: {2} còn {3} lá, ít nhất bàn.': '{0} That was reshuffle number {1}, so the game stops: {2} has {3} {3?card:cards} left, the fewest at the table.',
+  // What the cards do
+  'Người kế tiếp phải rút {0} lá và mất lượt, trừ khi đè tiếp được bằng một lá rút bằng hoặc lớn hơn.': 'The next player draws {0} and loses their turn, unless they can stack a draw card that is as big or bigger.', 'Người kế tiếp phải rút {0} lá và mất lượt.': 'The next player draws {0} and loses their turn.',
+  'Đánh lúc nào cũng được và bạn chọn màu mới.': 'Play it at any time and choose the new colour.', 'Người kế tiếp rút tới khi gặp màu đó rồi mất lượt.': 'The next player draws until that colour turns up, then loses their turn.', 'Chiều đánh đổi ngược lại.': 'The direction of play turns round.',
+  'Chỉ đúng luật khi bạn không còn lá nào cùng màu đang chơi, người bị phạt có thể thách thức.': 'Only legal while you hold no card of the colour in play; whoever has to draw may challenge it.', 'Người kế tiếp mất lượt.': 'The next player loses their turn.',
+  'Đổi chiều đánh. Khi chỉ còn 2 người thì giống Skip: bạn đánh tiếp.': 'The direction of play turns round. With 2 players it works like a Skip: you go again.', 'Mọi người khác mất lượt, bạn đánh tiếp.': 'Everybody else loses their turn and you go again.',
+  'Cả ván lật sang mặt kia: bài trên tay, chồng rút và chồng bỏ.': 'Everything turns over to the other side: hands, draw pile and discard pile.', 'Bỏ luôn mọi lá cùng màu trên tay bạn theo lá này.': 'Every other card of that colour in your hand goes with it.',
+  'Bạn đổi cả tay bài với một người tự chọn.': 'Swap your whole hand with a player of your choice.', 'Mọi người chuyền cả tay bài cho người kế tiếp.': 'Everybody passes their whole hand to the next player.',
+  'Đánh được khi cùng màu hoặc cùng số, cùng ký hiệu với lá trên cùng.': 'It can be played on the same colour, number or symbol.',
 };

@@ -408,7 +408,7 @@ function whyNot(g) {
 export function act(g, pid, a, isHost) {
   if (a.k === 'again') {
     if (!isHost || g.phase !== 'over') return;
-    const fresh = create({ ...g.o }, g.ps.filter((p) => !p.bot).map((p) => ({ id: p.id, name: p.name })));
+    const fresh = create({ ...g.o }, g.ps.filter((p) => !p.bot && !p.left).map((p) => ({ id: p.id, name: p.name })));
     for (const k of Object.keys(g)) delete g[k];
     return Object.assign(g, fresh);
   }
@@ -481,8 +481,9 @@ export const isOut = (g, pid) => !!g.ps.find((p) => p.id === pid)?.out;
 // A player walks out: their cards go back to the deck and the others play on.
 export function gone(g, pid) {
   const i = g.ps.findIndex((p) => p.id === pid);
-  if (i < 0 || g.phase !== 'play' || g.ps[i].out) return;
+  if (i < 0) return;
   g.ps[i].left = true;
+  if (g.phase !== 'play' || g.ps[i].out) return;
   if (g.turn === i) g.pending = null;
   else if (g.pending?.by === i) g.pending.canChallenge = false; // no hand left to look at
   knockOut(g, i);
@@ -615,7 +616,7 @@ export function view(g, pid) {
     o: g.o,
     // In "UNO Flip!" everyone sees the turned-down faces of the others' hands (sorted, so the order
     // gives nothing away), but never their own.
-    ps: g.ps.map((p, i) => ({ name: p.name, bot: p.bot, n: p.hand.length, out: !!p.out, ...(g.o.flip && i !== me ? { back: sortHand(p.hand.map(backFace)) } : {}) })),
+    ps: g.ps.map((p, i) => ({ name: p.name, bot: p.bot, n: p.hand.length, out: !!p.out, ...(p.left && { gone: true }), ...(g.o.flip && i !== me ? { back: sortHand(p.hand.map(backFace)) } : {}) })),
     hand: P ? P.hand.map(face) : [],
     ok: P ? P.hand.map((c) => myTurn && canPlay(g, c, P) && (g.drawn == null || g.drawn === c.id)) : [],
     top: face(top(g)),
