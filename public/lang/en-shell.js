@@ -102,4 +102,6 @@ export default {
   'Xào bài đủ {0} lần thì ván dừng, ai còn nhiều máu hơn thắng.': 'After {0} reshuffles the game stops, and whoever has more health wins.',
   'Xào bài đủ {0} lần thì ván dừng, phe nào còn nhiều máu nhất so với lúc đầu thắng.': 'After {0} reshuffles the game stops, and the side that kept the largest share of its starting health wins.',
   'Hết vòng {0} thì ai có máu + khiên nhiều nhất thắng.': 'After round {0} the highest total of health + shields wins.',
+  // Reading a card (reader.js)
+  'Giữ vào một lá bài, nhân vật hay chỗ ngồi để đọc chi tiết.': 'Hold a card, a character or a seat to read all about it.', 'Xem lá bài': 'Read the card', 'Giữ một lá để đọc công dụng.': 'Hold a card to read what it does.', '{0} lá trên tay': '{0} {0?card:cards} in hand', 'Đã gục': 'Down',
 };

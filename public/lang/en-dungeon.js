@@ -224,4 +224,5 @@ export default {
   'Tối đa 40 vòng': 'At most 40 rounds', 'Hết vòng 40 thì ai có máu + khiên nhiều nhất thắng. Tắt thì đánh tới khi còn một người, lâu nhất 200 vòng.': 'After round 40 the highest total of health + shields wins. Switched off, you fight until one is left, for 200 rounds at most.',
   'Hết {0} vòng. {1} nhiều nhất bàn: {2} máu + {3} khiên.': '{0} rounds are over. {1} has the most: {2} health + {3} {3?shield:shields}.', 'Hết {0} vòng mà máu + khiên vẫn ngang nhau. Ván này hòa.': '{0} rounds are over, and health + shields are even. A draw.',
   '{0} máu + {1} khiên': '{0} health + {1} {1?shield:shields}',
+  '{0} máu · {1} thẻ trên tay': '{0} health · {1} {1?card:cards} in hand', 'Khiên: còn {0} trên {1}': 'Shield: {0} of {1} left',
 };

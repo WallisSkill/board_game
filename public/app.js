@@ -1,6 +1,6 @@
 import { ROLES, SPECIAL, icon, CN, cardHTML } from './art.js';
 import { coverView, gamesView, showGame, joinBox, brand, BRAND } from './home.js';
-import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf } from './cm-cards.js';
+import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf, cardLabel, cardText } from './cm-cards.js';
 import { wsFx } from './fx-werewolf.js';
 import { cardFx, cardFxReset } from './fx-cards.js';
 import * as MT from './mien-tay.js';
@@ -10,6 +10,7 @@ import * as CO from './coup.js';
 import { around, seatVars, tableVars, layHand } from './seats.js';
 import { mixCount, capWarn } from './cap.js';
 import { turnOrder } from './turns.js';
+import * as reader from './reader.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
 import { langSwitch } from './lang-switch.js';
@@ -127,11 +128,17 @@ function takeState(m) {
   }
   const view = localize(m.view); // messages from the server become text here, so the screens below only see strings
   const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? view : null); // card animations read UNO views only
+  const asks = (x) => !!(x?.ask && (x.ask.who == null || x.choice)) || !!x?.react?.can || !!x?.react?.asked || !!x?.choice;
+  if (!asks(S.view) && asks(m.view)) reader.close(); // an answer is wanted: the card being read gives way
   if (S.view?.phase !== m.view?.phase || S.view?.step !== m.view?.step) S.ui = {};
   Object.assign(S, { raw: m, room: localize(m.room), view, me: m.me, skew: m.now - Date.now() });
   if (!wasTurn && (m.view?.myTurn || isMyColorTurn(m.view)) && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(150); } catch {}
   render();
   friends.roomReady();
+  if (m.view && !store.get('holdtip', 0)) { // once per device
+    store.set('holdtip', 1);
+    setTimeout(() => S.view && toast('Giữ vào một lá bài, nhân vật hay chỗ ngồi để đọc chi tiết.'), 1500);
+  }
   runFx?.();
 }
 /* ---------- Against the bots ---------- */
@@ -312,7 +319,7 @@ function wsView() {
   const nm = (i) => `<b>${esc(P[i].name)}</b>`;
   const sel = S.ui.sel;
   const picks = (show, off = () => false, extra = () => '') => `<div class="picks">${P.map((p, i) => (!p.alive || !show(p, i) ? '' : `<button class="pick${sel === i ? ' on' : ''}" data-a="sel" data-i="${i}" ${off(p, i) ? 'disabled' : ''}>${esc(p.name)}${extra(i)}</button>`)).join('')}</div>`;
-  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}">${icon(p.role || 'unknown')}<span>${esc(p.name)}${i === me ? ` (${t`bạn`})` : ''}<small>${p.role ? ROLES[p.role].n : t('Chưa rõ')}${p.mark ? ' · ' + esc(p.mark) : ''}${p.gone ? ` · ${t`đã rời bàn`}` : ''}${p.alive ? '' : ` · ${t`đã chết`}`}</small></span></div>`).join('')}</div>`;
+  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}" ${p.role ? `data-info="ws:role:${p.role}"` : ''}>${icon(p.role || 'unknown')}<span>${esc(p.name)}${i === me ? ` (${t`bạn`})` : ''}<small>${p.role ? ROLES[p.role].n : t('Chưa rõ')}${p.mark ? ' · ' + esc(p.mark) : ''}${p.gone ? ` · ${t`đã rời bàn`}` : ''}${p.alive ? '' : ` · ${t`đã chết`}`}</small></span></div>`).join('')}</div>`;
   const log = v.log.length ? `<details><summary>${t`Nhật ký ván (${v.log.length})`}</summary><ol class="log">${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
   const host = isHost();
   const force = (label) => (host ? B('force', label, { cls: 'ghost' }) : '');
@@ -344,11 +351,16 @@ function wsView() {
   } else if (v.phase === 'end') {
     body = scene(...endTitle(v), roster + log, host ? B('lobby', t('Về phòng chờ, chơi ván mới'), { cls: 'btn big' }) : waitHost());
   }
-  const myRole = v.role ? `<span class="me-role">${icon(v.role)}${ROLES[v.role].n}${v.alive ? '' : ` · ${t`đã chết`}`}</span>` : '';
+  const myRole = v.role ? `<span class="me-role" data-info="ws:role:${v.role}">${icon(v.role)}${ROLES[v.role].n}${v.alive ? '' : ` · ${t`đã chết`}`}</span>` : '';
   return shell('ws', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>${t`Còn ${P.filter((p) => p.alive).length}/${P.length} người`}</span>${netBadge()}</div>${body}${v.phase === 'reveal' ? '' : notesHTML(v)}`);
 }
 
 /* ---------- UNO ---------- */
+reader.explain('cm', (kind, k) => {
+  const [face, dk] = k.split(':'), c = { c: face[0], v: face.slice(1) };
+  return { pic: cardHTML(c, 'tabindex="-1"', dk ? 'dk' : ''), name: cardLabel(c), text: cardText(c, S.room?.game === 'xep-mau' ? S.view?.rules : undefined) };
+});
+reader.explain('ws', (kind, k) => ROLES[k] && { pic: `<span class="round">${icon(k)}</span>`, name: ROLES[k].n, sub: ROLES[k].night || '', text: ROLES[k].d });
 const AVA = ['#f2b705', '#ff7a59', '#8fb3ff', '#5ad19a', '#e78fd1', '#ffd166', '#c9cfee', '#ff9a7a', '#9fe0ff', '#d0b3ff'];
 function cmView() {
   const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null && S.ui.swap == null;
@@ -357,7 +369,7 @@ function cmView() {
   const T = turnOrder(v.ps.length, v.phase === 'play' ? v.turn : -1, v.dir, (i) => !v.ps[i].out);
   const opps = order.map((i, k) => { const p = v.ps[i]; return `<div style="${seatVars(k + 1, n)}" class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}">${T.tag(i)}<span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`(máy)`}</small>` : ''}${p.out ? `<span class="ko">${t`Bị loại`}</span>` : ''}<br>${p.back ? `<span class="backs" aria-label="${t`Mặt sau bài của ${esc(p.name)}`}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : v.limit ? t`${p.n}/${v.limit} lá` : t`${p.n} lá`}${v.vuln === i ? ` · ${t`quên hô UNO!`}` : p.n === 1 ? ` · ${t`UNO!`}` : ''}</span></div>`; }).join('');
   const h = v.hand.length, lay = layHand(h, Math.max(76, Math.min(104, innerWidth * 0.14)), { ratio: 1.5, share: 0.62, tight: 0.42 });
-  const hand = v.hand.map((c, i) => cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'disabled'} style="${lay.card(i)}"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk)).join('');
+  const hand = v.hand.map((c, i) => cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'aria-disabled="true"'} style="${lay.card(i)}"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk)).join('');
   const mode = modeOf(v.o), meOut = v.ps[me]?.out;
   const host = isHost();
   return `<section class="band cm playing${dark ? ' night' : ''}${lay.attr}><div class="wrap">
@@ -647,6 +659,7 @@ function onClick(e) {
     // UNO
     case 'play': {
       const c = S.view.hand[i];
+      if (!isMyColorTurn(S.view) || S.ui.pick != null || S.ui.swap != null) return;
       if (!S.view.ok[i] && c.c === 'w' && S.view.hand.length === 1 && S.view.o.noWildLast) return toast('Không được kết thúc bằng lá Wild. Hãy rút bài.');
       if (!S.view.ok[i]) {
         const v = S.view;
@@ -681,6 +694,7 @@ document.addEventListener('keydown', (e) => {
   if (id === 'code') document.querySelector('[data-a="join"]')?.click();
   else if (id === 'name') document.querySelector('[data-a="enter"]')?.click();
 });
+reader.init();
 chat.init({ esc, send });
 // Opens a room for this game and returns its code.
 function newRoom(game) {

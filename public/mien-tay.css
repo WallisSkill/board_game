@@ -103,7 +103,7 @@
 .mt-moves{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%;justify-content:center;max-height:34dvh;overflow-y:auto}
 .mt-moves .ghost{min-height:40px;padding:6px 14px;font-size:14px}
 .ghost.green{border-color:#8fd14f}
-.mtitem:disabled{opacity:.5;cursor:not-allowed}
+.mtitem.off{opacity:.5;cursor:not-allowed}
 .mt-over{max-width:520px}
 .mt-sides{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:10px 0 0}
 .mt-reveal{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}

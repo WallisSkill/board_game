@@ -1,0 +1,28 @@
+/* Reading a card (reader.js) */
+/* A held finger must not mark text in blue or bring up the phone's own menu: not on a card, not beside one during a
+   game, and not on the words that open under it. */
+[data-info],.rd,body[data-phase]:not([data-phase=""]) #app{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[data-info] :is(img,svg),.rd :is(img,svg){-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-user-select:none;user-select:none}
+#app :is(input,textarea,select){-webkit-user-select:text;user-select:text}
+.rd{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:14px;background:rgba(10,3,8,.74);cursor:pointer}
+.rd-box{position:relative;width:min(480px,100%);max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;padding:22px 20px;border-radius:22px;background:#fbf2de;color:#2a1a1c;box-shadow:0 18px 60px rgba(0,0,0,.7);cursor:auto;animation:rdin .16s ease-out}
+@keyframes rdin{from{opacity:0;transform:scale(.95)}}
+.rd-x{position:sticky;top:0;z-index:2;float:right;width:44px;height:44px;margin:-8px -8px 0 8px;padding:0 0 3px;border:0;border-radius:50%;background:#3a2430;color:#fbf2de;font:700 28px/1 "Baloo 2",sans-serif}
+.rd-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:center}
+.rd-row+.rd-row{margin-top:14px;padding-top:14px;border-top:1px solid rgba(42,26,28,.18)}
+.rd-row h2{margin:0 40px 0 0;font:800 26px/1.1 "Baloo 2",sans-serif}.rd-row h3{margin:0;font:800 19px/1.15 "Baloo 2",sans-serif}
+.rd-sub{margin:2px 0 0;color:#7a5a52;font-size:14.5px;font-weight:600}
+.rd-text{margin-top:8px;font-size:17px;line-height:1.5}.rd-text p{margin:0 0 6px}.list .rd-text{font-size:15.5px;margin-top:4px}
+.rd-pic{width:150px;display:grid;justify-items:center}.list .rd-pic{width:84px}
+.rd-pic>*{--cw:150px!important;margin:0!important;transform:none!important;pointer-events:none;box-shadow:0 5px 16px rgba(0,0,0,.35)!important}.list .rd-pic>*{--cw:76px!important}
+.rd-pic>.card{width:128px}.list .rd-pic>.card{width:70px}
+.rd-pic>:is(img,svg){width:100%;height:auto;border-radius:16px;background:#fff6e4}.rd-pic>.round{width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden}.rd-pic>.round :is(img,svg){display:block;width:100%;height:100%;object-fit:cover}
+.holdhint{display:block;margin-top:8px;opacity:.8;font-size:13px}
+@media (max-width:460px){
+  .rd-box:not(.list) .rd-row{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.rd-box:not(.list) .rd-row h2{margin:8px 0 0}.rd-box:not(.list) .rd-text{text-align:left}
+  .rd-box:not(.list) .rd-x{position:absolute;right:20px;top:20px}
+}
+@media (max-height:560px) and (orientation:landscape){.rd-box{width:min(600px,100%);padding:14px 16px}.rd-pic{width:120px}.rd-pic>*{--cw:118px!important}}
+@media (prefers-reduced-motion:reduce){.rd-box{animation:none}}
+.rd-coin{width:84px!important;height:84px;display:grid;place-items:center;box-shadow:none!important}.rd-coin :is(.co-coin,.co-side){width:84px;height:84px;display:block}.rd-coin svg{width:100%;height:100%}
+.rd .dm-lines{font-size:16.5px;line-height:1.45}.rd .dm-lines .dy{width:20px;height:20px}

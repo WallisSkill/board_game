@@ -7,6 +7,7 @@ import { explain } from './dungeon-text.js';
 import { playFx } from './dungeon-fx.js';
 import { capHot, capWarn } from './cap.js';
 import { turnOrder } from './turns.js';
+import { explain as tell, holdHint } from './reader.js';
 import { t, loc, getLang } from './i18n.js';
 import { CLASS, NAME } from './lang/vi-dungeon.js';
 
@@ -70,6 +71,25 @@ const kls = (H) => (getLang() === 'vi' ? CLASS[H.kls] : H.kls);
 const ui = () => (C.S.ui.dm ||= {});
 const shut = (a) => `<button class="dm-x" data-a="${a}" aria-label="${t`Đóng`}">×</button>`;
 
+/* ---------- Reading a card, a hero, what is going on with somebody (reader.js) ---------- */
+const ABOUT = {
+  card: (k) => {
+    const [cid, id] = k.split('/'), d = CH[cid]?.deck.find((x) => x.id === id);
+    return d && { pic: cardFace({ cid, id }, '', '', 'span'), name: d.name, sub: [getLang() === 'vi' && NAME[d.name], CH[cid].name].filter(Boolean).join(' · '), text: lines({ cid, id }) };
+  },
+  hero: (cid) => CH[cid] && { pic: `<span class="round">${heroPic(cid)}</span>`, name: CH[cid].name, sub: kls(CH[cid]), text: CH[cid].note },
+  seat: (j) => {
+    const v = C.S.view, p = v?.ps?.[j];
+    if (!p?.cid || v.phase === 'pick') return null;
+    const now = states(p).map(([, x]) => x);
+    return [
+      { ...ABOUT.hero(p.cid), name: C.esc(p.name), sub: p.alive ? t`${p.hp} máu · ${p.n} thẻ trên tay` : t`Đã gục`, text: `<p><b>${CH[p.cid].name}</b>: ${CH[p.cid].note}</p>${now.map((x) => `<p>${x}.</p>`).join('')}` },
+      ...p.wards.map((w) => ({ ...ABOUT.card(`${w.cid}/${w.id}`), sub: t`Khiên: còn ${w.max - w.dmg} trên ${w.max}` })),
+    ];
+  },
+};
+tell('dm', (kind, k) => ABOUT[kind]?.(k));
+
 /* ---------- Choosing a hero ---------- */
 const STATS = loc({ dmg: 'Sát thương', ward: 'Khiên', heal: 'Hồi máu', bolt: 'Thêm lượt', draw: 'Rút thẻ' });
 const SIGN = { dmg: ['sword', 's-dmg'], ward: ['shield', 's-ward'], heal: ['heart', 's-heal'], bolt: ['bolt', 's-bolt'], draw: ['deck', 's-draw'] };
@@ -92,7 +112,7 @@ function pickView(v) {
   const banned = v.ban.includes(look);
   const hall = [...v.pool, ...v.ban].map((cid) => {
     const i = taken(cid), mine = i === v.me && i >= 0, ban = v.ban.includes(cid);
-    return `<button class="dm-hero${cid === look ? ' on' : ''}${mine ? ' mine' : i >= 0 || ban ? ' gone' : ''}" style="--hc:${CH[cid].hue}" data-a="dm-look" data-c="${cid}" aria-pressed="${cid === look}"><span class="dm-hpic">${heroPic(cid)}</span><b>${CH[cid].name}</b><small>${ban ? t`Cấm trong rank` : i >= 0 ? esc(v.ps[i].name) : kls(CH[cid])}</small></button>`;
+    return `<button class="dm-hero${cid === look ? ' on' : ''}${mine ? ' mine' : i >= 0 || ban ? ' gone' : ''}" style="--hc:${CH[cid].hue}" data-a="dm-look" data-c="${cid}" data-info="dm:hero:${cid}" aria-pressed="${cid === look}"><span class="dm-hpic">${heroPic(cid)}</span><b>${CH[cid].name}</b><small>${ban ? t`Cấm trong rank` : i >= 0 ? esc(v.ps[i].name) : kls(CH[cid])}</small></button>`;
   }).join('');
   const people = v.ps.map((p, i) => `<li class="${p.set ? 'set' : ''}"><span>${esc(p.name)}${i === v.me ? ` (${t`bạn`})` : ''}</span><small>${p.bot ? t('máy, chọn sau cùng') : p.set ? t('đã chốt') : p.cid ? t('đang xem') : t('chưa chọn')}</small></li>`).join('');
   return `<section class="band dm picking"><div class="wrap">
@@ -114,14 +134,19 @@ function pickView(v) {
 }
 
 /* ---------- Seats ---------- */
-function marks(p) {
+// What is going on with a hero: [sign, in words, beside the sign].
+function states(p) {
   const m = [];
-  const add = (k, title, txt = '') => m.push(`<i class="dm-mark" title="${title}">${sym(k)}${txt}</i>`);
+  const add = (k, title, txt = '') => m.push([k, title, txt]);
   if (p.hidden) add('mask', t('Đang ẩn mình, không nhắm vào được'));
   if (p.charm) add('eye', t('Đang bỏ bùa: chọn mục tiêu thay người khác'));
   if (p.echo) add('roar', t('Đòn lan: đánh một người trúng cả bàn'));
   if (p.buff) add('bow', t`Mỗi đòn trong lượt này thêm ${p.buff} sát thương`, '+' + p.buff);
   if (p.form) add(p.form, p.form === 'bear' ? t('Đang ở dạng gấu') : t('Đang ở dạng sói'));
+  return m;
+}
+function marks(p) {
+  const m = states(p).map(([k, title, txt]) => `<i class="dm-mark" title="${title}">${sym(k)}${txt}</i>`);
   return m.length ? `<span class="dm-marks">${m.join('')}</span>` : '';
 }
 // Defense cards stand between a hero and the middle of the table; the number is what they can still take.
@@ -137,7 +162,7 @@ function seat(v, j, k, n, T) {
   const p = v.ps[j], aim = isTarget(v, j);
   const on = v.phase === 'play' && v.turn === j, waits = v.wait?.who === j;
   const cls = ['dms', p.alive ? '' : p.ghost ? 'ghost' : 'dead', on ? 'turn' : '', waits ? 'asked' : '', aim ? 'tgt' : '', v.zoi && v.ps[v.me]?.alive && far(v, j) ? 'far' : ''].join(' ');
-  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)};--hc:${CH[p.cid].hue}" ${aim ? `data-a="dm-choose" data-v="${j}"` : ''}>${T.tag(j)}
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)};--hc:${CH[p.cid].hue}" ${aim ? `data-a="dm-choose" data-v="${j}"` : ''} data-info="dm:seat:${j}">${T.tag(j)}
     ${medal(p.cid, p.hp)}${marks(p)}
     <span class="dm-nm"><b>${C.esc(p.name)}</b><small>${CH[p.cid].name}</small></span>
     <span class="dm-walls">${walls(v, j)}</span>
@@ -157,7 +182,7 @@ const CHOICE_IC = { attack: 'sword', heal: 'heart', draw: 'deck', compliment: 'p
 function askBox(v) {
   const a = v.ask, esc = C.esc;
   if (a.kind === 'choice') return `<div class="dm-ask" role="dialog" aria-label="${t`Đến phiên bạn chọn`}"><p>${esc(a.msg)}</p><div class="dm-choices">${a.options.map((o) => `<button data-a="dm-choose" data-v="${o}">${sym(CHOICE_IC[o])}<b>${CHOICE[o]}</b></button>`).join('')}</div>${bar(v)}</div>`;
-  if (a.kind === 'card') return `<div class="shade"><div class="dlg dm-dlg" role="dialog" aria-label="${t`Chọn thẻ`}"><h2>${esc(a.msg)}</h2><div class="dm-row">${a.reveal.map((c) => cardFace(c, `data-a="dm-choose" data-v="${c.uid}"`, 'sm ok')).join('')}</div>${bar(v)}</div></div>`;
+  if (a.kind === 'card') return `<div class="shade"><div class="dlg dm-dlg" role="dialog" aria-label="${t`Chọn thẻ`}"><h2>${esc(a.msg)}</h2><div class="dm-row">${a.reveal.map((c) => cardFace(c, `data-a="dm-choose" data-v="${c.uid}"`, 'sm ok')).join('')}</div>${holdHint()}${bar(v)}</div></div>`;
   return '';
 }
 function infoBox([cid, id]) {
@@ -239,7 +264,7 @@ export function view() {
   const bolts = v.myTurn ? `<span class="dm-bolts" title="${t`Số thẻ còn được chơi`}">${Array.from({ length: Math.max(P.plays, 1) }, (_, i) => sym('bolt', i < P.plays - P.played ? 'on' : '')).join('')}</span>` : '';
   const self = isTarget(v, me);
   const mineBar = mine
-    ? `<div class="dm-me${P.alive ? '' : P.ghost ? ' ghost' : ' dead'}${v.turn === me && v.phase === 'play' ? ' turn' : ''}${self ? ' tgt' : ''}" data-seat="${me}" style="--hc:${CH[P.cid].hue}" ${self ? `data-a="dm-choose" data-v="${me}"` : ''}>${T.tag(me, true)}
+    ? `<div class="dm-me${P.alive ? '' : P.ghost ? ' ghost' : ' dead'}${v.turn === me && v.phase === 'play' ? ' turn' : ''}${self ? ' tgt' : ''}" data-seat="${me}" style="--hc:${CH[P.cid].hue}" ${self ? `data-a="dm-choose" data-v="${me}"` : ''} data-info="dm:seat:${me}">${T.tag(me, true)}
       ${medal(P.cid, P.hp)}
       <div class="dm-mid"><span class="dm-nm"><b>${CH[P.cid].name}</b><small>${t`Bộ bài ${P.deck} · chồng bỏ ${P.disc}`}</small></span>${marks(P)}<span class="dm-walls">${walls(v, me, true) || `<em>${P.alive ? t('Chưa có khiên') : P.ghost ? t('Bạn đang là hồn ma') : t('Bạn đã bị loại')}</em>`}</span></div>
       <div class="dm-act">${bolts}${v.myTurn && (P.played || !v.hand.length) ? B('dm-end', t('Hết lượt'), { cls: 'btn' }) : ''}${v.myTurn || v.ask ? `<span class="dm-clock" data-dmt="${v.until}" data-late="20000"></span>` : ''}</div>

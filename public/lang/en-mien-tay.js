@@ -444,4 +444,8 @@ export default {
   'Phe luật pháp': 'The law', '{0}/{1} máu': '{0}/{1} health', 'Chồng bài đã hết, xào lại chồng bỏ (lần {0}/{1}).': 'The draw pile is empty: the discard pile is reshuffled ({0}/{1}).',
   'Đã xào bài {0} lần nên so máu: phe luật pháp thắng!': '{0} reshuffles, so health decides: the law wins!', 'Đã xào bài {0} lần nên so máu: Kẻ cướp thắng!': '{0} reshuffles, so health decides: the Outlaws win!',
   'Đã xào bài {0} lần nên so máu: Kẻ phản bội thắng!': '{0} reshuffles, so health decides: the Renegade wins!', 'Đã xào bài {0} lần nên so máu: ngang nhau, ván này hòa.': '{0} reshuffles, so health decides: it is even, a draw.',
+  // Reading a card (reader.js)
+  'Lá tấn công: đánh xong thì bỏ': 'Attack: discarded once played', 'Lá phòng thủ: dùng khi bị tấn công': 'Defence: played when you are attacked', 'Lá hồi máu: dùng xong thì bỏ': 'Healing: discarded once used', 'Lá hành động: đánh xong thì bỏ': 'Action: discarded once played',
+  'Trang bị: đặt trước mặt và nằm đó tới khi bị lấy hay phá': 'Equipment: lies in front of you until somebody takes or destroys it', 'Súng: mỗi người chỉ giữ được một khẩu, đặt súng mới thì bỏ súng cũ': 'Weapon: one per player, a new one replaces the old', 'Lá xanh lá: đặt trước mặt, từ lượt sau mới dùng được, dùng xong thì bỏ': 'Green card: lay it in front of you, use it from your next turn on, then it is discarded',
+  'Đồ nghề (Gold Rush)': 'Equipment (Gold Rush)', 'Sự kiện đang có hiệu lực': 'The event in force', 'cách bạn {0}': 'distance {0}', 'Đang mượn tài của nhân vật này': 'Using the ability of this character', 'Vai chỉ lộ ra khi người này gục hoặc hết ván.': 'The role only shows when this player falls or the game is over.',
 };

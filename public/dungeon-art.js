@@ -78,7 +78,7 @@ export function cardFace(c, attrs = '', cls = '', tag = 'button') {
   let own = '';
   attrs = attrs.replace(/style="([^"]*)"/, (_, x) => ((own = x), ''));
   const d = defOf(c), src = DM_IMG.card?.[`${c.cid}/${c.id}`];
-  return `<${tag} class="dmc ${src ? 'pic' : ''} ${cls}" style="--hc:${CH[c.cid].hue};${own}" ${attrs} title="${attr(d.name)}"><b>${d.name}</b><span class="dmc-art">${src ? pic(src) : sym(d.ic)}</span><span class="dmc-fx">${signs(d.fx)}</span></${tag}>`;
+  return `<${tag} class="dmc ${src ? 'pic' : ''} ${cls}" data-info="dm:card:${c.cid}/${c.id}" style="--hc:${CH[c.cid].hue};${own}" ${attrs} title="${attr(d.name)}"><b>${d.name}</b><span class="dmc-art">${src ? pic(src) : sym(d.ic)}</span><span class="dmc-fx">${signs(d.fx)}</span></${tag}>`;
 }
 export const backFace = (cid, cls = '') => `<span class="dmc dmc-back ${cls}" style="--hc:${CH[cid].hue}">${DM_IMG.back ? pic(DM_IMG.back) : sym(CH[cid].emb)}</span>`;
 

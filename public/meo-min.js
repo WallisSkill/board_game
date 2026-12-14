@@ -5,6 +5,7 @@ import { CARDS, GHOSTS, PACKS, comboOf } from './meo-min-cards.js';
 import { cardFace, ghostCard, backFace, catFace, ghostFace, moveIcon, PIECE, SEATS } from './meo-min-art.js';
 import { playFx } from './meo-min-fx.js';
 import { turnOrder } from './turns.js';
+import { explain, holdHint } from './reader.js';
 import { t, loc } from './i18n.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
@@ -55,6 +56,27 @@ function clocks() {
 const JOB = loc({ pair: 'Đôi', triple: 'Bộ ba', five: 'Bộ năm' });
 const jobName = (c) => JOB[c] || CARDS[c].n;
 
+/* ---------- Reading a card (reader.js) ---------- */
+const ABOUT = {
+  card: (k) => CARDS[k] && { pic: cardFace({ k }), name: CARDS[k].n, text: CARDS[k].d },
+  ghost: (k) => GHOSTS[k] && { pic: ghostCard({ k }), name: GHOSTS[k].n, sub: t`Lá ma`, text: GHOSTS[k].d },
+  // One cat, and everything going on with it.
+  seat: (j) => {
+    const v = C.S.view, p = v?.ps?.[j];
+    if (!p) return null;
+    const bit = (pic, name, text) => ({ pic, name, text });
+    return [
+      { pic: `<span class="round">${p.alive ? catFace(SEATS[j % SEATS.length]) : ghostFace()}</span>`, name: `${C.esc(p.name)}${+j === v.me ? ` (${t`bạn`})` : ''}`, sub: p.alive ? t`${p.n} lá trên tay` : v.o.lives ? t`Hồn ma · ${p.ghost} lá` : t`Đã nổ`, text: v.turn === +j && v.left > 1 ? t`Còn phải chơi ${v.left} lượt` : '' },
+      p.worn && bit(PIECE.belt, CARDS.belt.n, t`Đang giữ ${p.stash} lá trong tháp. ${CARDS.belt.d}`),
+      p.bucket && bit(PIECE.bucket, CARDS.sand.n, t`Đang giữ một Exploding Kitten trên tay mà không nổ. ${CARDS.sand.d}`),
+      p.net != null && bit(PIECE.net, CARDS.net.n, t`${C.esc(v.ps[p.net].name)} đang nhắm. ${CARDS.net.d}`),
+      p.sacked && bit(PIECE.sack, CARDS.sack.n, CARDS.sack.d),
+      ...p.dabs.map((k) => ({ ...ABOUT.card(k), sub: t`Bị Mark: cả bàn đều thấy lá này` })),
+    ];
+  },
+};
+explain('mm', (kind, k) => ABOUT[kind]?.(k));
+
 /* ---------- Seats and the middle ---------- */
 function seat(v, j, k, n, tgs, T) {
   const p = v.ps[j], me = j === v.me, target = tgs?.includes(j);
@@ -68,7 +90,7 @@ function seat(v, j, k, n, tgs, T) {
     ...p.dabs.map((x) => `<i class="mm-bit dab" title="${t`Bị Mark: ${CARDS[x].n}`}">${CARDS[x].n}</i>`),
   ].join('');
   const info = p.alive ? t`${p.n} lá` : v.o.lives ? t`Hồn ma · ${p.ghost} lá` : t`Đã nổ`;
-  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}" ${target ? `data-a="mm-tgt" data-i="${j}"` : ''}>${T.tag(j, me)}
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}" ${target ? `data-a="mm-tgt" data-i="${j}"` : ''} data-info="mm:seat:${j}">${T.tag(j, me)}
     <span class="mm-ava">${p.alive ? catFace(SEATS[j % SEATS.length]) : ghostFace()}</span>
     <span class="mm-nm"><b>${C.esc(p.name)}</b><small>${!p.alive ? '' : p.bot ? `${t`máy`} · ` : me ? `${t`bạn`} · ` : ''}${info}</small></span>
     ${on && v.left > 1 ? `<span class="mm-left" title="${t`Còn phải chơi ${v.left} lượt`}">×${v.left}</span>` : ''}
@@ -122,9 +144,9 @@ function choiceBox(v, U) {
       return box(t('Chạm hai lá để đổi chỗ. Lá bên trái sẽ được rút trước.'), `<div class="mm-row">${o.map((x, i) => `<span class="mm-ord">${cardFace({ k: c.cards[x] }, `data-a="mm-ord" data-i="${i}"`, 'xs' + (U.swap === i ? ' sel' : ''))}<small>${i + 1}</small></span>`).join('')}</div><div class="ctl">${B('mm-order', t('Xong'), { cls: 'btn' })}</div>`);
     }
     case 'swipe':
-      return box(t`Bài của ${nameOf(v, a.t)}: lấy lá nào?`, `<div class="mm-row">${c.cards.map((x) => cardFace(x, `data-a="mm-pick" data-k="swipe" data-id="${x.id}"`, 'xs ok')).join('')}</div>`);
+      return box(t`Bài của ${nameOf(v, a.t)}: lấy lá nào?`, `<div class="mm-row">${c.cards.map((x) => cardFace(x, `data-a="mm-pick" data-k="swipe" data-id="${x.id}"`, 'xs ok')).join('')}</div>${holdHint()}`);
     case 'dive':
-      return box(t('Thùng rác: lấy lại lá nào?'), `<div class="mm-row">${c.cards.map((x) => cardFace(x, `data-a="mm-pick" data-k="dive" data-id="${x.id}"`, 'xs ok')).join('')}</div>`);
+      return box(t('Thùng rác: lấy lại lá nào?'), `<div class="mm-row">${c.cards.map((x) => cardFace(x, `data-a="mm-pick" data-k="dive" data-id="${x.id}"`, 'xs ok')).join('')}</div>${holdHint()}`);
     case 'revive':
       return box(t('Gọi ai sống lại?'), `<div class="ctl">${c.list.map((i) => B('mm-revive', C.esc(v.ps[i].name), { cls: 'btn', data: `data-i="${i}"` })).join('')}</div>`);
     case 'duel': {
@@ -216,7 +238,7 @@ export function view() {
       : `<div class="shade"><div class="dlg mm-over" role="dialog" aria-label="${t`Kết thúc ván`}"><span class="mm-ava champ">${catFace(SEATS[v.winner % SEATS.length], { eyes: 'shut' })}</span><h2>${won ? t('Bạn thắng!') : t`${esc(v.ps[v.winner].name)} thắng!`}</h2><p>${t`Con mèo cuối cùng còn đủ ria mép quanh bàn.`}</p>
         <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : C.waitHost()}${B('mm-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
   }
-  const bin = Object.entries(v.bin).sort((a, b) => b[1] - a[1]).map(([k, x]) => `<li class="f-${CARDS[k].c}"><b>${CARDS[k].n}</b> ×${x}</li>`).join('');
+  const bin = Object.entries(v.bin).sort((a, b) => b[1] - a[1]).map(([k, x]) => `<li class="f-${CARDS[k].c}" data-info="mm:card:${k}"><b>${CARDS[k].n}</b> ×${x}</li>`).join('');
 
   queueMicrotask(() => after(v));
   return `<section class="band mm playing${v.dark ? ' dark' : ''}${lay.attr}><div class="wrap">

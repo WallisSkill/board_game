@@ -45,7 +45,7 @@
   .band.playing.playing :is(.mt-ctl,.mm-ctl) :is(.mt-help,.mm-help){flex:1 1 180px;max-width:none;font-size:13px;line-height:1.3;padding:5px 10px;border-radius:12px;background:rgba(0,0,0,.45);text-align:left}
   .band.mt .mt-ctl .ghost{background:#3a140e}.band.mm .mm-ctl .ghost{background:#0d323c}
   .band.playing.playing .aims{flex:1 1 100%}
-  .band.mm .mm-ctl:has(.aims) .mm-help{display:none} /* the buttons say it */
+  .band.mm .mm-ctl:has(.aims) .mm-help~.mm-help{display:none} /* the buttons say it */
   /* BANG! can have many: one row that slides, with "End turn" held at its right end. */
   .band.mt.playing.playing .mt-ctl:not(:has(.mt-help)){flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -8px;padding:0 8px}
   .band.mt .mt-ctl:not(:has(.mt-help))>*{flex:none}

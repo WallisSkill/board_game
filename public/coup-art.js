@@ -21,14 +21,14 @@ const SIDE = [
   '<path d="M44 4h12l3 12 10 4 11-6 8 8-6 11 4 10 12 3v12l-12 3-4 10 6 11-8 8-11-6-10 4-3 12H44l-3-12-10-4-11 6-8-8 6-11-4-10-12-3V46l12-3 4-10-6-11 8-8 11 6 10-4zm6 28a18 18 0 1 0 0 36 18 18 0 0 0 0-36z" fill-rule="evenodd"/>',
   '<path d="M50 2l9 27 23-17-12 26 28 2-26 13 22 18-28-3 6 28-22-18-22 18 6-28-28 3 22-18L2 40l28-2L18 12l23 17z"/>',
 ];
-export const sideSign = (s) => `<span class="co-side s-${SIDES[s].k}" title="${SIDES[s].n}">${svg(SIDE[s])}</span>`;
+export const sideSign = (s) => `<span class="co-side s-${SIDES[s].k}" data-info="co:side:${s}" title="${SIDES[s].n}">${svg(SIDE[s])}</span>`;
 
 const pic = (k) => (CO_IMG.card[k] ? `<img src="${CO_IMG.card[k]}" alt="" decoding="sync" draggable="false">` : '');
 // The Vietnamese page shows both names, the printed one first.
 const sub = (k) => (getLang() === 'vi' ? `<small>${ROLES[k].vi}</small>` : '');
 export function cardFace(k, attrs = '', cls = '', tag = 'button') {
   const p = pic(k);
-  return `<${tag} class="coc r-${k}${p ? ' pic' : ''} ${cls}" ${attrs} title="${ROLES[k].n}: ${ROLES[k].d}">${p || `<span class="art">${svg(SIGN[k])}</span>`}${p ? `<span class="em">${svg(SIGN[k])}</span>` : ''}<b>${ROLES[k].n}${sub(k)}</b></${tag}>`;
+  return `<${tag} class="coc r-${k}${p ? ' pic' : ''} ${cls}" data-info="co:role:${k}" ${attrs} title="${ROLES[k].n}: ${ROLES[k].d}">${p || `<span class="art">${svg(SIGN[k])}</span>`}${p ? `<span class="em">${svg(SIGN[k])}</span>` : ''}<b>${ROLES[k].n}${sub(k)}</b></${tag}>`;
 }
 export const backFace = (attrs = '', cls = '', tag = 'span') => `<${tag} class="coc co-back ${cls}" ${attrs}>${CO_IMG.back ? `<img src="${CO_IMG.back}" alt="">` : svg('<path d="M50 14l36 36-36 36-36-36zM50 28L28 50l22 22 22-22z" fill-rule="evenodd"/><circle cx="50" cy="50" r="9"/>')}</${tag}>`;
 export const allImgs = () => [...Object.values(CO_IMG.card), CO_IMG.back].filter(Boolean);

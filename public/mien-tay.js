@@ -2,7 +2,8 @@
 import { around, seatVars, tableVars, layHand, moreBtn, moreBox } from './seats.js';
 import { mixCount, capWarn } from './cap.js';
 import { turnOrder } from './turns.js';
-import { CARD, CHAR, EVENT, ITEM, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
+import { explain, holdHint } from './reader.js';
+import { CARD, CHAR, EVENT, ITEM, ROLE, cardFace, cardBack, eqChip, portrait, roleIcon, evIcon, cardPic, itemIcon, itemSvg, cardStr, fxImg, allImgs } from './mien-tay-art.js';
 
 import { t, loc } from './i18n.js';
 
@@ -87,6 +88,33 @@ function moveLabel(v, k, { as, t: who, pick }) {
   return t`Dùng ${ITEM[k].n}`;
 }
 const moveList = (v, k, moves, a) => `<div class="mt-moves">${moves.map((mv, j) => C.B(a, moveLabel(v, k, mv), { cls: 'ghost', data: `data-j="${j}"` })).join('')}</div>`;
+/* ---------- Reading a card, a character, a piece of equipment… (reader.js) ---------- */
+const CLASS = loc({
+  atk: 'Lá tấn công: đánh xong thì bỏ', def: 'Lá phòng thủ: dùng khi bị tấn công', heal: 'Lá hồi máu: dùng xong thì bỏ', act: 'Lá hành động: đánh xong thì bỏ', eq: 'Trang bị: đặt trước mặt và nằm đó tới khi bị lấy hay phá',
+  gun: 'Súng: mỗi người chỉ giữ được một khẩu, đặt súng mới thì bỏ súng cũ', grn: 'Lá xanh lá: đặt trước mặt, từ lượt sau mới dùng được, dùng xong thì bỏ',
+});
+const round = (pic) => `<span class="round">${pic}</span>`;
+const ABOUT = {
+  card: (k) => CARD[k] && { pic: cardPic(k), name: CARD[k].n, sub: CLASS[CARD[k].c], text: CARD[k].d },
+  char: (k) => CHAR[k] && { pic: round(portrait(k)), name: CHAR[k].n, sub: t`Nhân vật`, text: CHAR[k].d },
+  role: (k) => ROLE[k] && { pic: round(roleIcon(k)), name: ROLE[k].n, sub: t`Vai`, text: ROLE[k].d },
+  item: (k) => ITEM[k] && { pic: itemIcon(k), name: ITEM[k].n, sub: t`Đồ nghề (Gold Rush)`, text: ITEM[k].d },
+  event: (k) => EVENT[k] && { pic: evIcon(k), name: EVENT[k].n, sub: t`Sự kiện đang có hiệu lực`, text: EVENT[k].d },
+  // Everything about one person: who they are, what they can do and what lies in front of them.
+  seat: (j) => {
+    const v = C.S.view, p = v?.ps?.[j];
+    if (!p?.ch) return null;
+    const me = +j === v.me, know = [p.alive ? t`${p.hp} trên ${p.max} máu` : t`Đã gục`, p.alive && t`${p.n} lá trên tay`, p.alive && p.d != null && t`cách bạn ${p.d}`, v.o.gold && p.alive && t`${p.gold} vàng`].filter(Boolean).join(' · ');
+    return [
+      { ...ABOUT.char(p.ch), name: `${C.esc(p.name)}${me ? ` (${t`bạn`})` : ''}`, sub: know, text: `<p><b>${CHAR[p.ch].n}</b>: ${CHAR[p.ch].d}</p>` },
+      p.as && { ...ABOUT.char(p.as), sub: t`Đang mượn tài của nhân vật này` },
+      p.role ? ABOUT.role(p.role) : { pic: round(roleIcon('unknown')), name: t`Vai ẩn`, text: t`Vai chỉ lộ ra khi người này gục hoặc hết ván.` },
+      ...p.eq.map((c) => ABOUT.card(c.k)), ...p.items.map(ABOUT.item),
+    ];
+  },
+};
+explain('mt', (kind, k) => ABOUT[kind]?.(k));
+
 // What is being aimed: { t: who can be chosen, a: the action to send, grab: choose a card of theirs too, name }.
 const aimed = (U) => U.aim || null;
 
@@ -98,9 +126,9 @@ function seat(v, j, k, n, U, tgs, T) {
   const cls = ['mts', p.alive ? '' : 'dead', v.phase === 'play' && v.turn === j ? 'turn' : '', v.wait?.who === j ? 'wait' : '', target ? 'tgt' : '', U.pickT === j ? 'picking' : '', me ? 'me' : ''].join(' ');
   const hp = Array.from({ length: p.max }, (_, h) => `<i class="${h < p.hp ? 'on' : ''}"></i>`).join('');
   const roleT = p.role ? ROLE[p.role].n : t('Vai ẩn');
-  const eq = p.eq.map((c) => eqChip(c, '', c.fresh ? 'fresh' : '')).join('') + p.items.map((it) => `<span class="mteq item" title="${ITEM[it].n}: ${ITEM[it].d}">${itemSvg(it)}<span>${ITEM[it].n}</span></span>`).join('');
+  const eq = p.eq.map((c) => eqChip(c, '', c.fresh ? 'fresh' : '')).join('') + p.items.map((it) => `<span class="mteq item" data-info="mt:item:${it}" title="${ITEM[it].n}: ${ITEM[it].d}">${itemSvg(it)}<span>${ITEM[it].n}</span></span>`).join('');
   const info = p.alive ? [t`${p.n} lá`, p.d != null ? t`cách ${p.d}` : '', v.o.gold && (p.gold || me) ? t`${p.gold} vàng` : ''].filter(Boolean).join(' · ') : t`Đã gục · ${ROLE[p.role].n}`;
-  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''}>${T.tag(j, me)}
+  return `<div class="${cls}" data-seat="${j}" style="${seatVars(k, n)}" ${target ? `data-a="mt-tgt" data-i="${j}"` : ''} data-info="mt:seat:${j}">${T.tag(j, me)}
     <div class="who">${portrait(p.ch)}<span class="nm"><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`máy`}</small>` : ''}${me ? ` <small>${t`bạn`}</small>` : ''}<small class="ch" title="${CHAR[p.as || p.ch].d}">${CHAR[p.ch].n}${p.as ? ` (${t`đang dùng tài của ${CHAR[p.as].n}`})` : ''}</small></span><span class="rb" title="${roleT}">${roleIcon(p.role || 'unknown')}</span></div>
     <div class="hp" role="img" aria-label="${t`${p.hp} trên ${p.max} máu`}">${hp}</div>
     <div class="meta">${info}</div>
@@ -132,7 +160,7 @@ function askBox(v) {
     acts = (has('beer') ? btn('beer', t('Uống bia'), 1) : '') + (has('sack') ? btn('sack', SKILL.sack, !has('beer')) : '') + (has('sid') ? btn('sid', t('Bỏ 2 lá (+1 máu)'), !has('beer')) : '') + btn('take', t('Chịu gục'));
   } else if (a.kind === 'kit') {
     q = t`Đầu lượt: chọn lá bạn muốn rút (còn ${a.left} lá).`;
-    acts = `<div class="mt-storepick">${a.cards.map((c) => cardFace(c, `data-a="mt-store" data-id="${c.id}"`, 'sm ok')).join('')}</div>`;
+    acts = `<div class="mt-storepick">${a.cards.map((c) => cardFace(c, `data-a="mt-store" data-id="${c.id}"`, 'sm ok')).join('')}</div>${holdHint()}`;
   } else if (a.kind === 'jesse') {
     q = t('Rút lá đầu tiên từ đâu?');
     acts = btn('deck', t('Chồng bài'), 1) + a.list.map((j) => B('mt-resp', t`Tay ${nameOf(v, j)} (${v.ps[j].n} lá)`, { cls: 'ghost', data: `data-v="hand" data-id="${j}"` })).join('');
@@ -141,7 +169,7 @@ function askBox(v) {
     acts = btn('top', t`Chồng bỏ: ${CARD[v.top.k].n}`, 1) + btn('deck', t('Chồng bài'));
   } else if (a.kind === 'dutch') {
     q = t('Chọn 1 trong 2 lá vừa rút để bỏ, bạn được 1 vàng.');
-    acts = `<div class="mt-storepick">${a.cards.map((c) => cardFace(c, `data-a="mt-store" data-id="${c.id}"`, 'sm ok')).join('')}</div>`;
+    acts = `<div class="mt-storepick">${a.cards.map((c) => cardFace(c, `data-a="mt-store" data-id="${c.id}"`, 'sm ok')).join('')}</div>${holdHint()}`;
   } else if (a.kind === 'pat') {
     q = t('Rút bài như thường, hay lấy 1 lá trên bàn?');
     acts = btn('deck', t('Rút từ chồng bài'), 1) + a.table.map(({ t: j, c }) => B('mt-resp', t`${CARD[c.k].n} của ${j === v.me ? t('bạn') : nameOf(v, j)}`, { cls: 'ghost', data: `data-v="card" data-id="${c.id}"` })).join('');
@@ -157,7 +185,7 @@ function askBox(v) {
     acts = `<div class="mt-copy">${a.list.map((j) => `<button data-a="mt-resp" data-v="pick" data-id="${j}">${portrait(v.ps[j].ch)}<span><b>${CHAR[v.ps[j].ch].n}</b><small>${CHAR[v.ps[j].ch].d}</small></span></button>`).join('')}</div>`;
   } else if (a.kind === 'store') {
     q = t('General Store: chọn 1 lá bạn muốn lấy.');
-    acts = `<div class="mt-storepick">${v.store.map((c) => cardFace(c, `data-a="mt-store" data-id="${c.id}"`, 'sm ok')).join('')}</div>`;
+    acts = `<div class="mt-storepick">${v.store.map((c) => cardFace(c, `data-a="mt-store" data-id="${c.id}"`, 'sm ok')).join('')}</div>${holdHint()}`;
   }
   return `<div class="mt-ask ${a.kind}" role="alertdialog" aria-label="${t`Phản ứng`}"><p>${q}${a.ids?.length > 1 ? ` <small>${t('Hoặc chạm thẳng vào lá bạn muốn dùng.')}</small>` : ''}</p><div class="ctl">${acts}</div></div>`;
 }
@@ -184,7 +212,7 @@ export function view() {
   const T = turnOrder(v.ps.length, v.phase === 'play' ? v.turn : -1, 1, (i) => v.ps[i].alive);
   const seats = [me, ...others].map((j, k) => seat(v, j, k, n, U, tgs, T)).join('');
   const evCard = v.o.events
-    ? `<div class="mtev" title="${v.ev ? EVENT[v.ev].d : ''}">${v.ev ? `${evIcon(v.ev)}<b>${EVENT[v.ev].n}</b><small>${EVENT[v.ev].d}</small>` : `${evIcon('calm')}<b>${t`High Noon`}</b><small>${t`Sự kiện đầu tiên lật ở vòng 2. Còn ${v.evLeft} thẻ.`}</small>`}</div>`
+    ? `<div class="mtev" ${v.ev ? `data-info="mt:event:${v.ev}"` : ''} title="${v.ev ? EVENT[v.ev].d : ''}">${v.ev ? `${evIcon(v.ev)}<b>${EVENT[v.ev].n}</b><small>${EVENT[v.ev].d}</small>` : `${evIcon('calm')}<b>${t`High Noon`}</b><small>${t`Sự kiện đầu tiên lật ở vòng 2. Còn ${v.evLeft} thẻ.`}</small>`}</div>`
     : '';
   const mid = `<div class="mt-mid"><div class="pile">${cardBack()}<small>${t`${v.deck} lá`}</small>${mixCount(v.cap)}</div><div class="pile">${v.top ? cardFace(v.top, 'tabindex="-1" aria-disabled="true"', 'sm') : '<span class="mtslot"></span>'}<small>${t`Chồng bỏ`}</small></div>${evCard}
    ${v.store.length && v.ask?.kind !== 'store' ? `<div class="mt-store"><small>${t`General Store`}</small>${v.store.map((c) => cardFace(c, 'tabindex="-1" aria-disabled="true"', 'xs')).join('')}</div>` : ''}<div class="mt-round">${t`Vòng ${v.round}`}</div></div>`;
@@ -226,17 +254,16 @@ export function view() {
   }
   const shop = v.o.gold
     ? `<div class="mt-shop"><b>${t`Đồ nghề`}</b><span class="chip">${t`Bạn có ${P ? P.gold : 0} vàng`}</span>${v.shop
-        .map(({ k, cost, moves }, i) => `<button class="mtitem${U.shop === i ? ' on' : ''}" data-a="mt-buy" data-i="${i}" ${moves.length ? '' : 'disabled'} title="${ITEM[k].d}">${itemIcon(k)}<span>${ITEM[k].n}<small>${t`${cost} vàng`} · ${ITEM[k].d}</small></span></button>`)
+        .map(({ k, cost, moves }, i) => `<button class="mtitem${U.shop === i ? ' on' : ''}${moves.length ? '' : ' off'}" data-a="mt-buy" data-i="${i}" data-info="mt:item:${k}" ${moves.length ? '' : 'aria-disabled="true"'} title="${ITEM[k].d}">${itemIcon(k)}<span>${ITEM[k].n}<small>${t`${cost} vàng`} · ${ITEM[k].d}</small></span></button>`)
         .join('')}${v.shop[U.shop]?.moves.length ? moveList(v, v.shop[U.shop].k, v.shop[U.shop].moves, 'mt-move') : ''}${v.strips.length ? `<div class="mt-moves">${v.strips.map((s) => B('mt-strip', t`Phá ${ITEM[s.k].n} của ${nameOf(v, s.t)} (${s.cost} vàng)`, { cls: 'ghost', data: `data-i="${s.t}" data-v="${s.k}"` })).join('')}</div>` : ''}</div>`
     : '';
   const mine = P
-    ? `<div class="mt-me"><div>${roleIcon(P.role)}<span><b>${ROLE[P.role].n}</b><small>${ROLE[P.role].d}</small></span></div><div>${portrait(P.ch)}<span><b>${CHAR[P.ch].n}</b><small>${CHAR[P.ch].d}</small></span></div></div>`
+    ? `<div class="mt-me"><div data-info="mt:role:${P.role}">${roleIcon(P.role)}<span><b>${ROLE[P.role].n}</b><small>${ROLE[P.role].d}</small></span></div><div data-info="mt:char:${P.ch}">${portrait(P.ch)}<span><b>${CHAR[P.ch].n}</b><small>${CHAR[P.ch].d}</small></span></div></div>`
     : '';
   const log = `<div class="mt-log" aria-label="${t`Nhật ký ván`}" tabindex="0"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
 
   // Hand fanned at the bottom, as in UNO.
   const lay = layHand(v.hand.length, Math.max(80, Math.min(112, innerWidth * 0.14)));
-  const picking = (v.myTurn && (v.st === 'discard' || U.mode)) || v.ask?.ids;
   const hand = v.hand
     .map((c, i) => {
       let st = '';
@@ -244,8 +271,7 @@ export function view() {
       else if (v.ask) st = v.ask.ids?.includes(c.id) ? 'ok' : '';
       else if (U.mode && v.myTurn) st = c.id === U.sel || U.two?.includes(c.id) ? 'sel' : U.mode === 'skill' && U.sk.ids && !U.sk.ids.includes(c.id) ? 'no' : 'ok';
       else if (v.myTurn && v.st === 'main') st = c.id === U.sel ? 'sel' : v.tg[i] ? 'ok' : 'no';
-      const clickable = v.myTurn || picking;
-      return cardFace(c, `data-a="mt-card" data-id="${c.id}" ${clickable ? '' : 'disabled'} style="${lay.card(i)}"`, st);
+      return cardFace(c, `data-a="mt-card" data-id="${c.id}" style="${lay.card(i)}"`, st);
     })
     .join('');
 
@@ -263,7 +289,7 @@ export function view() {
 
   queueMicrotask(after);
   return `<section class="band mt playing${lay.attr}><div class="wrap">
-   <div class="status"><b>${C.tableName(meta.n)}</b>${P ? `<span class="me-role">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ` · ${t`đã gục`}`}</span>` : ''}<span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng`}</span>${netBadge()}${v.o.gold && P ? moreBtn(t`Đồ nghề · ${P.gold} vàng`, '.mt-shop') : ''}${moreBtn(t`Thông tin`)}</div>
+   <div class="status"><b>${C.tableName(meta.n)}</b>${P ? `<span class="me-role" data-info="mt:role:${P.role}">${roleIcon(P.role)}${ROLE[P.role].n}${P.alive ? '' : ` · ${t`đã gục`}`}</span>` : ''}<span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} tay súng`}</span>${netBadge()}${v.o.gold && P ? moreBtn(t`Đồ nghề · ${P.gold} vàng`, '.mt-shop') : ''}${moreBtn(t`Thông tin`)}</div>
    <div class="mt-table" data-n="${n}" style="${tableVars(n)}"><div class="mt-felt" aria-hidden="true">${T.flow}</div>${mid}${seats}</div>
    <p class="msg mt-msg" aria-live="polite">${esc(last)} ${now}</p>
    ${ctl ? `<div class="ctl mt-ctl">${ctl}</div>` : ''}
@@ -508,6 +534,7 @@ export function click(a, b) {
       return act({ k: 'resp', use: 'pick', id });
     case 'mt-buy': {
       const i = +b.dataset.i, { moves } = v.shop[i];
+      if (!moves.length) return;
       if (moves.length === 1 && moves[0].t == null && !moves[0].as) return act({ k: 'buy', i });
       U.shop = U.shop === i ? null : i;
       return render();

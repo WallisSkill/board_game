@@ -58,7 +58,7 @@ const PUBLIC_FX = ['play', 'waste', 'dab', 'dive'];
 function checkView(g, pid) {
   const v = JSON.parse(JSON.stringify(M.view(g, pid))), i = g.ps.findIndex((p) => p.id === pid), p = g.ps[i], P = g.pend;
   assert(Object.keys(v).sort().join() === TOP, 'unexpected key in view', g);
-  for (const q of v.ps) assert(Object.keys(q).sort().join() === SEAT, 'unexpected key on a seat', g);
+  for (const q of v.ps) assert(Object.keys(q).filter((k) => k !== 'gone' || !q.gone).sort().join() === SEAT, 'unexpected key on a seat', g);
   assert(v.ps.every((q, j) => q.n === g.ps[j].hand.length && same(q.dabs, g.ps[j].hand.filter((c) => c.dab).map((c) => c.k))), 'seat facts', g);
   // Any card object with an id must be one this player holds or was asked to choose from.
   const may = new Set([...(p.sacked ? [] : [...p.hand, ...p.stash]), ...(P?.k === 'swipe' && P.who === i ? [...g.ps[P.t].hand, ...g.ps[P.t].stash] : []), ...(P?.k === 'dive' && P.who === i ? g.discard : [])].map((c) => c.id));
