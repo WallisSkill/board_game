@@ -1,11 +1,12 @@
 // The purse in the browser: coins and the quests of the day, the shop and wardrobe in one page (#tu-do), what the
 // profile shows of it, and the presents at the end of a season. The server decides everything (src/purse.js).
 import { t, loc } from './i18n.js';
-import { SALE, item } from './cosmetics.js';
+import { SALE, LEVEL, item } from './cosmetics.js';
 import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
 import { RANK, LEAST } from './season-rules.js';
-import { backOf, feltOf } from './wear-art.js';
-import { shield, COIN, frameHTML, titleHTML, badgeHTML, hello } from './wear.js';
+import { backOf, feltOf, picture } from './wear-art.js';
+import { MOTIFS } from './motifs.js';
+import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello } from './wear.js';
 import { celebrate } from './win-fx.js';
 
 let C = null; // { S, GAMES, esc, B, toast, render, api, me, confirm, login, notice }
@@ -85,13 +86,19 @@ const ABOUT = loc({
 });
 const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
 const gameName = (g) => C.GAMES[g]?.n || '';
+// A still of a victory effect: its main picture, and pieces of the rest around it.
+function poster(x) {
+  const parts = x.art.split(' + ').map((p) => p.split(' ')).filter(([, m, c]) => c?.startsWith('#')).map(([kind, m, c]) => ({ big: kind === 'emblem', m, c: c.split(';')[0].split(',') })).filter((p) => p.m in MOTIFS).sort((a, b) => b.big - a.big);
+  const bits = [...parts, ...[['star', ['#ffd43b', '#fffbe0']], ['spark', ['#8fd3ff', '#fff']], ['star', ['#ff8fcf', '#fff']]].map(([m, c]) => ({ m, c }))];
+  return [0, 1, 2, 3, 4].map((i) => { const p = i ? bits[(i - 1) % Math.min(bits.length, 3)] : bits[0]; return `<i style='background-image:${picture([p.m, ...p.c])}'></i>`; }).join('');
+}
 const card = (x, cls = '') => `<span class="sh-card ${cls}" style='--cb:${backOf(x)}'></span>`;
 function sample(x) {
   if (x.kind === 'frame') return `<span class="sh-plate worn">${C.esc(user().name)}${frameHTML(x.id)}</span>`;
   if (x.kind === 'back') return card(x);
   if (x.kind === 'felt') return `<span class="sh-felt" style='background:${feltOf(x)}'></span>`;
-  if (x.kind === 'fx') return `<span class="sh-fx fx-${x.look}">${PLAY_ICON}</span>`;
-  if (x.kind === 'hi') return `<span class="sh-hi">${x.name}</span>`;
+  if (x.kind === 'fx') return `<span class="sh-fx">${poster(x)}${PLAY_ICON}</span>`;
+  if (x.kind === 'hi') return bubble(x);
   if (x.kind === 'title') return titleHTML(x.id);
   return badgeHTML(x.id, gameName, 'hd');
 }
@@ -102,14 +109,22 @@ function shelfItem(id) {
   const mine = bag.owned.includes(id), on = bag.wear[x.slot] === id, short = x.price - bag.coins;
   const act = on ? C.B('sh-off', t`Cởi ra`, { cls: 'ghost', data: `data-slot="${x.slot}"` }) : mine ? C.B('sh-on', t`Dùng`, { data: `data-id="${id}"` })
     : short > 0 ? `<small class="sh-short">${t`Còn thiếu ${short} xu`}</small>` : C.B('sh-buy', t`Mua`, { data: `data-id="${id}"` });
-  return `<li class="sh-item k-${x.kind}${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${sample(x)}</button>${x.kind === 'hi' ? '' : `<b>${nameOf(x)}</b>`}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : coinsHTML(x.price)}${act}</div></li>`;
+  return `<li class="sh-item k-${x.kind}${x.level ? ` r${x.level}` : ''}${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${sample(x)}</button>${x.kind === 'hi' ? '' : `<b>${nameOf(x)}</b>`}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : coinsHTML(x.price)}${act}</div></li>`;
 }
 const list = (ids) => `<ul class="sh-grid">${ids.map(shelfItem).join('')}</ul>`;
+let game = null; // whose cards are on the shelf
 function shelfHTML() {
-  const won = bag.owned.filter((id) => id.startsWith(shelf + ':') && !SALE.includes(id)), sale = SALE.filter((id) => id.startsWith(shelf + ':'));
-  if (shelf === 'back') return [...new Set(sale.map((id) => item(id).game))].map((g) => `<h3>${gameName(g)}</h3>${list(sale.filter((id) => item(id).game === g))}`).join('');
+  const own = bag.owned.filter((id) => id.startsWith(shelf + ':')), won = own.filter((id) => !SALE.includes(id));
+  let sale = SALE.filter((id) => id.startsWith(shelf + ':')), pick = '';
   if (!sale.length) return won.length ? list(won) : `<p class="sh-none">${shelf === 'title' ? t`Bạn chưa có danh hiệu nào. Hết mùa, ai đứng đầu một trò sẽ được nhận.` : t`Bạn chưa có huy hiệu nào. Đấu đủ ${LEAST} trận rank một trò trong mùa này là có.`}</p>`;
-  return `${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}<h3>${t`Cửa hàng`}</h3>` : ''}${list(sale)}`;
+  if (shelf === 'back') {
+    const games = [...new Set(sale.map((id) => item(id).game))];
+    if (!games.includes(game)) game = games[0];
+    pick = `<nav class="rk-tabs small sh-games">${games.map((g) => `<button data-a="sh-game" data-k="${g}" ${g === game ? 'aria-current="page"' : ''}>${gameName(g)}</button>`).join('')}</nav>`;
+    sale = sale.filter((id) => item(id).game === game);
+  }
+  // The plain things first, and every level under its own name.
+  return `${pick}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${[1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${list(ids)}` : ''; }).join('')}`;
 }
 // How you would look: what you wear, and over it whatever is being tried on.
 function mirror() {
@@ -117,7 +132,7 @@ function mirror() {
   cards = Object.keys(look).find((s) => s.startsWith('back:'))?.slice(5) || (cards && w['back:' + cards] ? cards : Object.keys(w).find((s) => s.startsWith('back:'))?.slice(5));
   const back = cards && has('back:' + cards), trying = Object.keys(look).length;
   return `<aside class="panel sh-me"><h3>${trying ? t`Xem thử` : t`Bạn bây giờ`}</h3><div class="sh-table"${felt ? ` style='background:${feltOf(felt)}'` : ''}>
-    ${has('hi') ? `<span class="sh-hi">${has('hi').name}</span>` : ''}
+    ${has('hi') ? bubble(has('hi')) : ''}
     <div class="sh-hand">${[0, 1, 2].map(() => (back ? card(back) : '<span class="sh-card none"></span>')).join('')}</div>
     <div class="sh-seat worn"><b>${C.esc(user().name)}</b>${badgeHTML(w.badge, gameName)}${frameHTML(w.frame)}${titleHTML(w.title)}</div></div>
     ${trying ? C.B('sh-clear', t`Thôi xem thử`, { cls: 'ghost' }) : ''}</aside>`;
@@ -180,10 +195,11 @@ export function click(a, b) {
   const { id, slot, k } = b.dataset, x = item(id);
   switch (a) {
     case 'sh-tab': shelf = k; return C.render();
+    case 'sh-game': game = k; return C.render();
     case 'sh-clear': look = {}; return C.render();
     case 'sh-look':
-      if (x.kind === 'fx') celebrate(x.look);
-      else if (x.kind === 'hi') hello(user().name, x.name, { ...bag.wear, ...look });
+      if (x.kind === 'fx') celebrate(x);
+      else if (x.kind === 'hi') hello(user().name, x, { ...bag.wear, ...look });
       if (x.kind !== 'fx') bag.wear[x.slot] === id || look[x.slot] === id ? delete look[x.slot] : (look[x.slot] = id);
       return C.render();
     case 'sh-on': return putOn(id);

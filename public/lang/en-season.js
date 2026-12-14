@@ -64,7 +64,6 @@ export default {
 
   // The shop and the wardrobe
   'Cửa hàng và tủ đồ': 'Shop and wardrobe',
-  'Cửa hàng': 'Shop',
   'Đăng nhập để nhận xu khi chơi với người khác và đổi lấy đồ trang trí.': 'Sign in to earn coins by playing with other people and spend them on looks.',
   'Hôm nay đã kiếm {0}/{1} xu từ các ván': '{0} of {1} coins earned from games today',
   'Loại đồ': 'Kind',
@@ -92,6 +91,9 @@ export default {
   'Mua {0}?': 'Buy {0}?',
   'Giá {0} xu, bạn còn {1} xu. Mua rồi là của bạn mãi.': 'It costs {0} coins and you have {1}. Once bought it is yours for good.',
 
+  'Thường': 'Common', 'Đẹp': 'Fine', 'Hiếm': 'Rare', 'Sử thi': 'Epic', 'Huyền thoại': 'Legendary',
+  'đã có {0}/{1}': '{0} of {1} yours',
+
   // The owner's page
   'Xu của người chơi': 'Players’ coins',
   'Cộng hoặc trừ xu': 'Give or take coins',
@@ -110,20 +112,4 @@ export default {
   'Số xu phải là số nguyên, tối đa {0} mỗi lần.': 'The number of coins must be whole, at most {0} at a time.',
   'Không tìm thấy người chơi này.': 'This player was not found.',
   '{0} chỉ còn {1} xu, không trừ được nhiều hơn.': '{0} has only {1} {1?coin:coins}; you cannot take more.',
-
-  // Things for sale
-  'Dây Leo': 'Vines', 'Băng Giá': 'Frost', 'Hoa Anh Đào': 'Cherry Blossom', 'Lửa Rực': 'Blaze', 'Đèn Neon': 'Neon Lights', 'Rồng Vàng': 'Golden Dragon',
-  'Cầu Vồng': 'Rainbow', 'Tia Sét': 'Lightning Bolt', 'Kẹo Ngọt': 'Sweet Candy',
-  'Sao Cảnh Sát': 'Sheriff’s Star', 'Móng Ngựa': 'Horseshoe', 'Đầu Trâu Sa Mạc': 'Desert Skull',
-  'Dấu Chân Mèo': 'Paw Print', 'Cuộn Len': 'Ball of Yarn', 'Mèo Trăng Rằm': 'Full Moon Cat',
-  'Ấn Vàng': 'Golden Seal', 'Hoa Hồng Đen': 'Black Rose', 'Mặt Nạ Dạ Hội': 'Masquerade',
-  'Nỉ Xanh Cổ Điển': 'Classic Green Felt', 'Nhung Hoàng Gia': 'Royal Velvet', 'Biển Đêm': 'Night Sea', 'Vườn Anh Đào': 'Cherry Garden', 'Trời Sao': 'Starry Sky',
-  'Hoa Giấy': 'Confetti', 'Mưa Vàng': 'Golden Rain', 'Cánh Hoa Bay': 'Flying Petals', 'Pháo Hoa': 'Fireworks', 'Sấm Sét': 'Thunderstorm',
-  'Chào cả nhà!': 'Hello everybody!',
-  'Ai thua thì pha trà nhé.': 'Loser makes the tea.',
-  'Nhẹ tay thôi mọi người ơi.': 'Go easy on me, folks.',
-  'Hôm nay mình không nói dối đâu.': 'No lies from me today.',
-  'Chơi đúng một ván rồi đi ngủ.': 'Just one game, then bed.',
-  'Ngả mũ chào các đối thủ.': 'Hats off to my opponents.',
-  'Trùm tới rồi đây!': 'The boss is here!',
 };

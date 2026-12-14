@@ -1,46 +1,101 @@
-// How the backs of cards and the cloths look (public/cosmetics.js names them). Drawn here as SVG; a picture from
+// How the things to wear look (cosmetics-list.js says what they are made of): the rings of frames, the backs of cards and the
+// cloths on the table, all put together from motifs.js. The higher the level, the more there is of it. A picture from
 // art/cosmetic/ takes the place of a drawing as soon as its file is listed in PICTURES.
+import { MOTIFS, motif, ring, star } from './motifs.js';
+
 const PICTURES = new Set([]); // e.g. 'back-coup-an', 'felt-bien': art/cosmetic/<name>.webp
 const HERE = new URL('.', import.meta.url).href; // also right under /v/<version>/
+const made = new Map();
+const once = (key, make) => made.get(key) ?? (made.set(key, make()), made.get(key));
 const url = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+const svg = (box, inner, more = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" ${more}>${inner}</svg>`;
+const at = (x, y, s, inner, r = 0) => `<g transform="translate(${x} ${y})${r ? ` rotate(${r})` : ''} scale(${s})">${inner}</g>`;
+// Colours in full, so that two digits more make them see-through.
+export const full = (c) => (/^#...$/.test(c) ? '#' + [...c.slice(1)].map((x) => x + x).join('') : c);
+const words = (s) => (s ? s.split(' ').map(full) : []);
+
+// Light from the top left on whatever is inside, as if it were cast in metal.
+const CAST = '<filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="a"/><feSpecularLighting in="a" surfaceScale="3.5" specularConstant=".75" specularExponent="26" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="38"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s"/><feComposite in="SourceGraphic" in2="s" operator="arithmetic" k1="0" k2=".94" k3=".8" k4="0"/></filter>';
+// One motif by itself, as a background. m: [name, body, shine, lines]; flip: the mirror image; cast: in metal.
+export const picture = (m, flip = false, cast = false) => once(`${m.join()} ${flip} ${cast}`, () => url(svg('-37 -37 74 74', `${cast ? CAST : ''}<g transform="scale(${flip ? -1 : 1} 1)"${cast ? ' filter="url(#b)"' : ''}>${motif(m)}</g>`)));
+
+/* ---------- Frames ---------- */
+// What the style sheet needs (wear.css): the ring, what sits on its corners and its top, and the light around it.
+export const frameOf = (x) => once(x.id, () => {
+  const [name, colors, own, glow] = x.art.split('|'), c = words(colors), m = name && [name, ...words(own)];
+  const run = x.level > 3 ? `conic-gradient(from var(--spin),${[...c, ...c, c[0]].join()})` : `linear-gradient(125deg,${[...c, ...c, c[0]].join()})`;
+  return `--ring:${run};${m ? `--m1:${picture(m, false, x.level > 3)};--m2:${picture(m, true, x.level > 3)};` : ''}${glow ? `--glow:${glow};` : ''}`;
+});
 
 /* ---------- The backs of cards, 100 x 140 ---------- */
-const star = (n, r, q, turn = -90) => Array.from({ length: n * 2 }, (_, i) => { const a = ((turn + (i * 180) / n) * Math.PI) / 180, d = i % 2 ? q : r; return `${(Math.cos(a) * d).toFixed(1)},${(Math.sin(a) * d).toFixed(1)}`; }).join(' ');
-const ring = (n, f) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${(i * 360) / n})">${f(i)}</g>`).join('');
-const PAW = '<ellipse cy="9" rx="14" ry="11"/><ellipse cx="-17" cy="-5" rx="5.5" ry="8" transform="rotate(-24 -17 -5)"/><ellipse cx="17" cy="-5" rx="5.5" ry="8" transform="rotate(24 17 -5)"/><ellipse cx="-6.5" cy="-14" rx="5.5" ry="8"/><ellipse cx="6.5" cy="-14" rx="5.5" ry="8"/>';
-// [top colour, bottom colour, line colour, the picture around 0,0, what is strewn over the ground]
-const BACKS = {
-  'xep-mau:cau-vong': ['#2b2d6b', '#151636', '#ffffff', [['#e5383b', 34], ['#ff9f1c', 28], ['#f2b705', 22], ['#22a55b', 16], ['#2f6fe0', 10]].map(([c, r]) => `<path d="M${-r} 12a${r} ${r} 0 0 1 ${2 * r} 0" fill="none" stroke="${c}" stroke-width="6"/>`).join('') + '<g fill="#fff"><circle cx="-31" cy="15" r="7"/><circle cx="-23" cy="12" r="8"/><circle cx="-16" cy="16" r="6"/><circle cx="31" cy="15" r="7"/><circle cx="23" cy="12" r="8"/><circle cx="16" cy="16" r="6"/></g>', '<circle r="1.4"/>'],
-  'xep-mau:set': ['#3a0d5e', '#12021f', '#ffd60a', '<circle r="33" fill="#ffd60a" opacity=".14"/><path d="M8-38L-22 6h17L-10 38 24-8H5z" fill="#ffd60a" stroke="#fff3b0" stroke-width="2" stroke-linejoin="round"/>', '<path d="M2-5l-5 6h3l-1 5 5-7H1z"/>'],
-  'xep-mau:keo': ['#ff8fb8', '#d6336c', '#fff0f6', `<path d="M-3 24h6v30h-6z" fill="#fff0f6"/><circle r="29" fill="#fff0f6"/>${ring(6, () => '<path d="M0 0C10-6 18-16 10-27A29 29 0 0 0-4-28.7C4-20 4-10 0 0z" fill="#f03e7a"/>')}<circle r="29" fill="none" stroke="#fff" stroke-width="3"/>`, '<circle r="2.2"/>'],
-  'mien-tay:sao': ['#7a3b12', '#3d1a06', '#f3c969', `<circle r="34" fill="none" stroke="#f3c969" stroke-width="3"/><polygon points="${star(6, 31, 16)}" fill="#f3c969" stroke="#8a5a14" stroke-width="1.5"/><g fill="#f3c969">${ring(6, () => '<circle cy="-31" r="3.8"/>')}</g><circle r="10" fill="none" stroke="#8a5a14" stroke-width="2"/>`, `<polygon points="${star(5, 3.4, 1.5)}"/>`],
-  'mien-tay:mong': ['#24485a', '#0e2029', '#d9e2e7', '<path d="M-27-24c-9 28 0 54 27 56 27-2 36-28 27-56l-12 3c6 22 1 38-15 40-16-2-21-18-15-40z" fill="#c9d4da" stroke="#5d7683" stroke-width="2" stroke-linejoin="round"/><g fill="#33505d"><circle cx="-23" cy="-8" r="2.3"/><circle cx="-22" cy="7" r="2.3"/><circle cx="-14" cy="20" r="2.3"/><circle cx="23" cy="-8" r="2.3"/><circle cx="22" cy="7" r="2.3"/><circle cx="14" cy="20" r="2.3"/></g>', '<path d="M-3 0h6M0-3v6" stroke-width="1.2"/>'],
-  'mien-tay:xuong': ['#c8733a', '#6d2a13', '#fbe6c8', '<path d="M-12-14C-30-12-42-20-44-36c8 8 18 10 32 8h24c14 2 24 0 32-8-2 16-14 24-32 22l4 12-8 10-4 22-4 4-4-4-4-22-8-10z" fill="#fbe6c8" stroke="#6d2a13" stroke-width="2" stroke-linejoin="round"/><path d="M-12-6l7 3-4 6zM12-6L5-3l4 6zM-2 16h1l-1 8zM2 16H1l1 8z" fill="#4a1a0b"/>', '<path d="M0 4V-3M-3 1v-3h3M3 0v-3H0" fill="none" stroke-width="1.2"/>'],
-  'meo-min:chan': ['#ffb347', '#d9621e', '#fff7e6', `<g fill="#fff7e6" transform="scale(1.45)">${PAW}</g>`, `<g transform="scale(.17)">${PAW}</g>`],
-  'meo-min:len': ['#1f7a74', '#0b3b3f', '#ffe3ec', '<circle r="29" fill="#ff8fab"/><g fill="none" stroke="#d6456d" stroke-width="2.6" stroke-linecap="round"><path d="M-26-11C-10-22 12-22 26-11M-29 0C-12-12 12-12 29 0M-27 11C-12 0 12 0 27 11"/><path d="M-13-25C-4-8-4 10-13 25M0-29C9-10 9 10 0 29"/></g><path d="M20 20c14 6 16 18 2 20s-30-6-44 4" fill="none" stroke="#ff8fab" stroke-width="3.4" stroke-linecap="round"/>', '<circle r="1.8"/>'],
-  'meo-min:trang': ['#27306b', '#0a0d26', '#ffe9a8', '<circle r="33" fill="#ffe9a8"/><circle cx="-13" cy="-14" r="4" fill="#f2cf74"/><circle cx="15" cy="-17" r="3" fill="#f2cf74"/><path d="M-13 33c-3-14-2-23 3-28-3-5-4-11-3-19l8 6h10l8-6c1 8 0 14-3 19 5 5 6 14 3 28 8 1 14-3 13-10 5 9-2 16-13 16z" fill="#141a44"/><path d="M-6-4l4 2M6-4L2-2" stroke="#ffe9a8" stroke-width="1.8" stroke-linecap="round"/>', `<polygon points="${star(4, 4, 1.1)}"/>`],
-  'coup:an': ['#5e1224', '#250610', '#e7b84a', `<g fill="none" stroke="#e7b84a"><circle r="33" stroke-width="2.5"/><circle r="28" stroke-width="1" stroke-dasharray="3 2.5"/></g><path d="M-19 12l-5-24 13 10L0-20l11 18 13-10-5 24z" fill="#e7b84a"/><path d="M-19 15h38v5h-38z" fill="#e7b84a"/><g fill="#e7b84a"><circle cx="-24" cy="-14" r="3"/><circle cy="-22" r="3"/><circle cx="24" cy="-14" r="3"/></g><g fill="#8c1c33"><circle cx="-10" cy="6" r="2.4"/><circle cy="5" r="2.8"/><circle cx="10" cy="6" r="2.4"/></g>`, '<path d="M0-3.5L3.5 0 0 3.5-3.5 0z"/>'],
-  'coup:hong': ['#33343d', '#0b0b10', '#d8b4c0', `<g transform="translate(0 -6)"><path d="M0 20C2 34-2 42-8 48M1 32c8-8 16-6 18-2-6 5-12 6-18 2z" fill="#3f6b4d" stroke="#3f6b4d" stroke-width="3" stroke-linecap="round"/>${ring(5, () => '<path d="M0-4C-17-9-18-27 0-30 18-27 17-9 0-4z" fill="#1a1016" stroke="#b3274e" stroke-width="2"/>')}${ring(3, () => '<path d="M0 0C-9-4-9-14 0-15 9-14 9-4 0 0z" fill="#4a0f22" stroke="#d94a70" stroke-width="1.6"/>')}</g>`, '<path d="M0 4C-4 0-2-4 0-4s4 4 0 8z"/>'],
-  'coup:mat-na': ['#3b1d6e', '#130727', '#f1d48a', '<path d="M-36-8C-26-20-10-18 0-10 10-18 26-20 36-8 36 12 22 22 10 16 5 13 3 8 0 8s-5 5-10 8C-22 22-36 12-36-8z" fill="#f1d48a" stroke="#8a6420" stroke-width="1.5"/><path d="M-27-3c6-6 14-5 18 1-5 7-14 7-18-1zM27-3C21-9 13-8 9-2c5 7 14 7 18-1z" fill="#1a0b33"/><path d="M0-10C-4-26 2-36 0-46 10-38 10-24 0-10zM-6-14c-12-8-14-18-20-24 14 2 22 12 20 24zM6-14c12-8 14-18 20-24C12-36 4-26 6-14z" fill="#c43c6d" stroke="#f1d48a" stroke-width="1"/>', '<path d="M0-4L1-1 4 0 1 1 0 4-1 1-4 0-1-1z"/>'],
+// Pictures that are more than one motif.
+const MADE = {
+  rainbow: () => [['#e5383b', 34], ['#ff9f1c', 28], ['#f2b705', 22], ['#22a55b', 16], ['#2f6fe0', 10]].map(([c, r]) => `<path d="M${-r} 12a${r} ${r} 0 0 1 ${2 * r} 0" fill="none" stroke="${c}" stroke-width="6"/>`).join('') + '<g fill="#fff"><circle cx="-31" cy="15" r="7"/><circle cx="-23" cy="12" r="8"/><circle cx="-16" cy="16" r="6"/><circle cx="31" cy="15" r="7"/><circle cx="23" cy="12" r="8"/><circle cx="16" cy="16" r="6"/></g>',
+  mooncat: (a, b, c) => `<circle r="32" fill="${a}"/><circle cx="-13" cy="-14" r="4" fill="${b}"/><circle cx="16" cy="-17" r="3" fill="${b}"/><path d="M-13 32c-3-14-2-23 3-28-3-5-4-11-3-19l8 6h10l8-6c1 8 0 14-3 19 5 5 6 14 3 28 8 1 14-3 13-10 5 9-2 16-13 16z" transform="translate(0 -5)" fill="${c}"/><path d="M-7-7l5 2M7-7L2-5" stroke="${a}" stroke-width="2" stroke-linecap="round"/>`,
+  catqueen: (a, b, c) => at(0, 9, 0.9, motif(['cat', a, b, c])) + at(0, -24, 0.52, motif(['crown', '#ffd24a', '#ff4f9c', '#7a4a06'])),
 };
-const backSvg = ([a, b, ink, pic, dust]) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><pattern id="p" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><g transform="translate(8 8)" fill="${ink}" stroke="none">${dust}</g></pattern><radialGradient id="h"><stop stop-color="${a}"/><stop offset=".7" stop-color="${a}" stop-opacity=".85"/><stop offset="1" stop-color="${a}" stop-opacity="0"/></radialGradient></defs><rect width="100" height="140" fill="url(#g)"/><rect width="100" height="140" fill="url(#p)" opacity=".28"/><rect x="5" y="5" width="90" height="130" rx="7" fill="none" stroke="${ink}" stroke-width="2.2"/><rect x="9" y="9" width="82" height="122" rx="4" fill="none" stroke="${ink}" stroke-width=".7" opacity=".7"/><circle cx="50" cy="70" r="50" fill="url(#h)"/><g transform="translate(50 70)">${pic}</g></svg>`;
-
-/* ---------- Cloths: a pattern that repeats, under light from above ---------- */
-const tile = (w, h, inner) => url(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>`);
-const FELTS = {
-  xanh: ['#1f7a4d', () => tile(40, 40, '<g fill="none" stroke="#fff" stroke-opacity=".09"><path d="M0 20L20 0l20 20-20 20z"/></g><path d="M20 17c-3-4-7 1 0 6 7-5 3-10 0-6z" fill="#fff" fill-opacity=".1"/>')],
-  'hoang-gia': ['#6b1230', () => tile(56, 56, '<g fill="#e7b84a" fill-opacity=".3"><path d="M28 12c4 6 4 10 0 15-4-5-4-9 0-15zM17 20c6 1 9 4 10 9-6 1-10-2-10-9zM39 20c-6 1-9 4-10 9 6 1 10-2 10-9zM20 31h16v3H20zM26 35h4l-2 8z"/></g><path d="M0 0l56 56M56 0L0 56" stroke="#e7b84a" stroke-opacity=".12"/>')],
-  bien: ['#0f3d63', () => tile(60, 30, '<g fill="none" stroke="#8fd3ff" stroke-opacity=".28" stroke-width="1.5"><path d="M0 30a30 30 0 0 1 60 0M10 30a20 20 0 0 1 40 0M20 30a10 10 0 0 1 20 0M-30 15a30 30 0 0 1 60 0M-20 15a20 20 0 0 1 40 0M-10 15a10 10 0 0 1 20 0M30 15a30 30 0 0 1 60 0M40 15a20 20 0 0 1 40 0M50 15a10 10 0 0 1 20 0"/></g>')],
-  'anh-dao': ['#8d3d63', () => { const bloom = (x, y, s, o) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#ffd6e7" fill-opacity="${o}">${ring(5, () => '<path d="M0 0C-7-5-6-14-2-15L0-13 2-15C6-14 7-5 0 0z"/>')}</g>`; return tile(90, 90, bloom(24, 24, 1, 0.5) + bloom(70, 58, 0.8, 0.4) + bloom(30, 74, 0.5, 0.35) + bloom(72, 14, 0.4, 0.3)); }],
-  sao: ['#191a4a', () => tile(110, 110, `<g fill="#fff"><circle cx="12" cy="20" r="1.2"/><circle cx="50" cy="8" r=".9"/><circle cx="88" cy="30" r="1.4"/><circle cx="30" cy="60" r="1"/><circle cx="70" cy="76" r="1.3"/><circle cx="100" cy="98" r="1"/><circle cx="14" cy="98" r="1.4"/><g transform="translate(58 46)"><polygon points="${star(4, 7, 1.6)}" fill-opacity=".9"/></g><g transform="translate(26 34)"><polygon points="${star(4, 4, 1)}" fill-opacity=".7"/></g><g transform="translate(92 62)"><polygon points="${star(4, 5, 1.2)}" fill-opacity=".6"/></g></g><path d="M12 20l14 14 32 12 34 16" fill="none" stroke="#9db4ff" stroke-opacity=".35"/>`)],
-};
-
-const made = {};
-const once = (key, make) => (made[key] ??= make());
-// CSS values: what goes into --cb (one image) and --felt (a whole background).
-export const backOf = (x) => once(x.id, () => { const name = `back-${x.game}-${x.look}`; return PICTURES.has(name) ? `url("${HERE}art/cosmetic/${name}.webp")` : url(backSvg(BACKS[`${x.game}:${x.look}`])); });
-export const feltOf = (x) => once(x.id, () => {
-  const name = `felt-${x.look}`, [ground, pattern] = FELTS[x.look], light = 'radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.12),rgba(0,0,0,.5) 85%)';
-  return PICTURES.has(name) ? `${light},url("${HERE}art/cosmetic/${name}.webp") center/cover,${ground}` : `${light},${pattern()} center,${ground}`;
+const draw = (name, colors) => (MADE[name] ? MADE[name](...colors) : motif([name, ...colors]));
+const corners = (x, y, inner) => [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sy]) => `<g transform="translate(${sx > 0 ? x : 100 - x} ${sy > 0 ? y : 140 - y}) scale(${sx} ${sy})">${inner}</g>`).join('');
+function backSvg(level, name, [top, low, ink], colors) {
+  const pic = draw(name, colors), tiny = MOTIFS[name] ? motif([name, ink, ink, low]) : `<polygon points="${star(5, 26, 11)}" fill="${ink}"/>`, foil = level > 3 ? 'url(#f)' : ink;
+  const curl = `<path d="M0 26C0 9 9 0 26 0M0 17c6 1 9-2 8-8M17 0c1 6-2 9-8 8M26 0c4 4 8 4 12 0M0 26c4 4 4 8 0 12" fill="none" stroke="${foil}" stroke-width="1.6" stroke-linecap="round"/><circle cx="11" cy="11" r="2.2" fill="${foil}"/>`;
+  const petal = (r, w) => `<path d="M0 ${-r}C${w} ${-r - 7} ${w * 0.6} ${-r - 13} 0 ${-r - 16} ${-w * 0.6} ${-r - 13} ${-w} ${-r - 7} 0 ${-r}z" fill="none" stroke="${foil}" stroke-width="1"/>`;
+  const layers = [
+    `<rect width="100" height="140" fill="url(#g)"/>`,
+    level === 1 ? `<rect width="100" height="140" fill="url(#d)" opacity=".22"/>` : `<rect width="100" height="140" fill="url(#p)" opacity="${level > 3 ? 0.16 : 0.24}"/>`,
+    level > 3 && `<g transform="translate(50 70)" fill="${ink}" opacity="${level > 4 ? 0.2 : 0.14}">${ring(level > 4 ? 32 : 24, '<path d="M0-18L-3-92H3z"/>')}</g>`,
+    `<circle cx="50" cy="70" r="${level > 2 ? 60 : 48}" fill="url(#h)"/>`,
+    `<rect x="4.5" y="4.5" width="91" height="131" rx="7" fill="none" stroke="${foil}" stroke-width="${level > 3 ? 3 : 2.2}"/>`,
+    level > 1 && `<rect x="9" y="9" width="82" height="122" rx="4" fill="none" stroke="${foil}" stroke-width=".8"/>`,
+    level === 2 && corners(17, 17, at(0, 0, 0.17, tiny)),
+    level === 3 && corners(13, 13, `<path d="M0 15A15 15 0 0 0 15 0M0 9A9 9 0 0 0 9 0" fill="none" stroke="${ink}" stroke-width="1.3"/><circle cx="3" cy="3" r="1.8" fill="${ink}"/>`),
+    level > 3 && corners(13, 13, curl),
+    level > 2 && `<g transform="translate(50 70)">${ring(level > 4 ? 16 : 12, petal(30, 5.5))}${level > 4 ? ring(16, petal(38, 4)) : ''}<circle r="${level > 3 ? 31 : 33}" fill="none" stroke="${foil}" stroke-width="1.4" ${level === 3 ? 'stroke-dasharray="3 2.5"' : ''}/></g>`,
+    level > 3 && [22, 118].map((y) => at(50, y, level > 4 ? 0.26 : 0.2, level > 4 ? motif(['gem', colors[0], '#fff', low]) : tiny)).join(''),
+    level > 4 && [[24, 46], [76, 46], [24, 94], [76, 94], [14, 70], [86, 70]].map(([x, y], i) => `<polygon points="${star(4, i > 3 ? 6 : 4.5, 1.2)}" transform="translate(${x} ${y})" fill="${foil}"/>`).join(''),
+    at(50, 70, [0, 0.95, 0.95, 0.78, 0.82, 0.86][level], level > 3 ? `<g filter="url(#s)"><g filter="url(#b)">${pic}</g></g>` : pic),
+  ];
+  return svg('0 0 100 140', `<defs>${level > 3 ? CAST : ''}<linearGradient id="g" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient><radialGradient id="h"><stop stop-color="${top}"/><stop offset=".55" stop-color="${top}" stop-opacity=".8"/><stop offset="1" stop-color="${top}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="f" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="140" spreadMethod="reflect"><stop stop-color="${ink}"/><stop offset=".22" stop-color="#fff"/><stop offset=".4" stop-color="${ink}"/><stop offset=".62" stop-color="${ink}" stop-opacity=".65"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="${ink}"/></linearGradient><filter id="s" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="${ink}" flood-opacity=".7"/></filter>
+    <pattern id="d" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="5.5" cy="5.5" r="1.3" fill="${ink}"/></pattern><pattern id="p" width="19" height="19" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">${at(9.5, 9.5, 0.16, tiny, -45)}</pattern></defs>${layers.filter(Boolean).join('')}`, 'preserveAspectRatio="xMidYMid slice"');
+}
+const file = (name) => `url("${HERE}art/cosmetic/${name}.webp")`;
+export const backOf = (x) => once(x.id, () => {
+  const name = `back-${x.game}-${x.look.split(':')[1]}`, [pic, ground, colors] = x.art.split('|');
+  return PICTURES.has(name) ? file(name) : url(backSvg(x.level, pic, words(ground), words(colors)));
 });
-export const drawn = { BACKS, FELTS }; // for the tests: everything on sale has a look
+
+/* ---------- Cloths ---------- */
+const tile = (w, h, inner) => url(svg(`0 0 ${w} ${h}`, inner, `width="${w}" height="${h}"`));
+const line = (c, o, w = 1.5) => `fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="${w}"`;
+const WEAVE = {
+  lozenge: (c) => tile(40, 40, `<path d="M0 20L20 0l20 20-20 20z" ${line(c, 0.13)}/><path d="M20 15l5 5-5 5-5-5z" fill="${c}" fill-opacity=".13"/>`),
+  dots: (c) => tile(36, 36, `<circle cx="9" cy="9" r="4" fill="${c}" fill-opacity=".2"/><circle cx="27" cy="27" r="4" fill="${c}" fill-opacity=".2"/>`),
+  cross: (c) => tile(32, 32, `<path d="M8 4v8M4 8h8M24 20v8M20 24h8" ${line(c, 0.22, 2)} stroke-linecap="round"/>`),
+  stripe: (c) => tile(34, 10, `<path d="M8 0v10" ${line(c, 0.14, 9)}/><path d="M20 0v10M25 0v10" ${line(c, 0.16, 1.4)}/>`),
+  check: (c) => tile(52, 52, `<path d="M0 0h26v26H0zM26 26h26v26H26z" fill="${c}" fill-opacity=".09"/><path d="M0 0h52v52H0z" ${line(c, 0.08)}/>`),
+  weave: (c) => tile(16, 16, `<path d="M1 4h6M9 12h6M4 9v6M12 1v6" ${line(c, 0.24, 3.4)} stroke-linecap="round"/>`),
+  zig: (c) => tile(40, 24, `<path d="M0 18L10 6l10 12L30 6l10 12" ${line(c, 0.2, 2.4)}/><path d="M0 26L10 14l10 12 10-12 10 12M0 2l10-12L20 2 30-10 40 2" ${line(c, 0.1, 1.4)}/>`),
+  hex: (c) => tile(36, 62.4, `<path d="M18 0v10.4L36 20.8v20.8L18 52v10.4M18 10.4L0 20.8v20.8L18 52" ${line(c, 0.22, 2)}/>`),
+  scale: (c) => tile(40, 40, `<path d="M0 0a20 20 0 0 0 40 0M-20 20a20 20 0 0 0 40 0M20 20a20 20 0 0 0 40 0M8 0a12 12 0 0 0 24 0M-12 20a12 12 0 0 0 24 0M28 20a12 12 0 0 0 24 0" ${line(c, 0.17)}/>`),
+  seigaiha: (c) => tile(60, 30, `<path d="M0 30a30 30 0 0 1 60 0M10 30a20 20 0 0 1 40 0M20 30a10 10 0 0 1 20 0M-30 15a30 30 0 0 1 60 0M-20 15a20 20 0 0 1 40 0M-10 15a10 10 0 0 1 20 0M30 15a30 30 0 0 1 60 0M40 15a20 20 0 0 1 40 0M50 15a10 10 0 0 1 20 0" ${line(c, 0.3)}/>`),
+};
+// Two motifs in turn on a diagonal, small stars between them.
+const strewn = (names, colors, o) => tile(120, 120, `<g opacity="${o}">${at(30, 30, 0.56, motif([names[0], ...colors]), -14)}${at(90, 90, 0.56, motif([names[1] || names[0], ...colors]), 14)}<g fill="${colors[0]}"><polygon points="${star(4, 7, 1.6)}" transform="translate(90 30)"/><polygon points="${star(4, 7, 1.6)}" transform="translate(30 90)"/></g></g>`);
+// The rosette in the middle of a rich one.
+const rosette = (name, [a, b, c], rich) => url(svg('-112 -112 224 224', `<g opacity="${rich ? 0.62 : 0.5}"><g fill="none" stroke="${a}"><circle r="104" stroke-width="2"/><circle r="98" stroke-width=".8"/><circle r="48" stroke-width="1.6"/>${ring(rich ? 24 : 16, `<path d="M0-50C9-64 8-82 0-96-8-82-9-64 0-50z" stroke-width="1.2"/>`)}${rich ? ring(12, '<path d="M0-98C18-84 18-66 0-52-18-66-18-84 0-98z" stroke-width=".8"/><circle cy="-104" r="3.5" stroke-width="1.4"/>') : ''}</g>${ring(8, at(0, -74, rich ? 0.36 : 0.3, motif([rich ? 'gem' : 'spark', a, b, c])))}${at(0, 0, 1.25, motif([name, a, b, c]))}</g>`));
+// A line all along the edge, however the table is shaped: the ellipse follows its box.
+const rim = (a, b, from, w) => `radial-gradient(ellipse closest-side,transparent ${from}%,${a} ${from + 0.6}% ${from + w}%,transparent ${from + w + 0.6}% ${from + w + 2.4}%,${b} ${from + w + 3}% ${from + w + 3.6}%,transparent ${from + w + 4.2}%)`;
+const LIGHT = 'radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.13),rgba(0,0,0,.42) 88%)';
+export const feltOf = (x) => once(x.id, () => {
+  const [name, cloth, colors, second] = x.art.split('|'), [mid, edge] = words(cloth), [a, b = '#ffffff', c = edge] = words(colors), names = words(name), ground = `radial-gradient(ellipse at 50% 42%,${mid},${edge} 92%)`;
+  if (PICTURES.has('felt-' + x.look)) return `${LIGHT},${file('felt-' + x.look)} center/cover,${edge}`;
+  const pattern = WEAVE[names[0]] ? WEAVE[names[0]](a) : strewn(names, [a, b, c], [0, 0, 0.42, 0.4, 0.15, 0.17][x.level]), size = WEAVE[names[0]] ? '' : x.level > 3 ? '/84px' : '/108px';
+  return [
+    LIGHT,
+    x.level > 2 && rim(`${a}88`, `${b}66`, x.level > 4 ? 82 : 86, x.level > 4 ? 2.2 : 1.2),
+    x.level > 3 && `${rosette(names[0], [a, b, c], x.level > 4)} center/auto ${x.level > 4 ? 78 : 64}% no-repeat`,
+    second && `radial-gradient(ellipse at 22% 30%,${second}55,transparent 46%)`, second && `radial-gradient(ellipse at 80% 72%,${a}4d,transparent 48%)`,
+    `${pattern} center${size}`, ground,
+  ].filter(Boolean).join();
+});

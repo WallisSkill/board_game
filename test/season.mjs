@@ -22,14 +22,23 @@ for (const id of SALE) { const x = item(id); assert.ok(x.id === id && x.name && 
 for (const bad of ['', null, 'frame', 'frame:nope', 'badge:s1:coup:tin', 'title:s1:coup:4', 'frame:s0:gold', 'badge:s1:coup:gold:x', '__proto__', 'frame:constructor']) assert.equal(item(bad), null, String(bad));
 assert.equal(item('title:s3:coup:1').name, TITLES.coup[0]);
 assert.ok(!item('frame:s1:gold').price && !item('badge:s1:coup:gem').price);
-// Everything on sale has a look of its own.
+// Everything on sale has a look, and the dearer it is the more of one; 40 to 50 things on every shelf.
 globalThis.matchMedia ??= () => ({ matches: false });
-const { drawn, backOf, feltOf } = await import('../public/wear-art.js'), { LOOKS } = await import('../public/win-fx.js'), css = readFileSync('public/wear.css', 'utf8');
+const { backOf, feltOf, frameOf } = await import('../public/wear-art.js'), { layers } = await import('../public/win-fx.js'), { MOTIFS } = await import('../public/motifs.js');
+const looks = new Set(), shelves = {};
 for (const x of SALE.map(item)) {
-  if (x.kind === 'back') assert.ok(drawn.BACKS[`${x.game}:${x.look}`] && backOf(x).startsWith('url("') && !backOf(x).slice(5, -2).match(/["']/), x.id);
-  if (x.kind === 'felt') assert.ok(drawn.FELTS[x.look] && !feltOf(x).includes("'"), x.id);
-  if (x.kind === 'fx') assert.ok(LOOKS.includes(x.look) && css.includes('.fx-' + x.look), x.id);
-  if (x.kind === 'frame') assert.ok(css.includes(`.wf-${x.look}{`), x.id);
+  (shelves[x.kind] ||= []).push(x);
+  const look = x.kind === 'back' ? backOf(x) : x.kind === 'felt' ? feltOf(x) : x.kind === 'frame' ? frameOf(x) : x.art;
+  assert.ok(look && !/undefined|NaN|'/.test(look), `${x.id}: ${look.slice(0, 200)}`); // ' would end the style attribute it stands in
+  for (const c of look.replace(/url\("[^"]*"\)/g, '').match(/#[0-9a-f]+/gi) || []) assert.ok([4, 7, 9].includes(c.length), `${x.id}: ${c}`);
+  if (x.kind === 'fx') assert.ok(layers(x.art).length >= 1, x.id);
+  else if (x.kind === 'hi') assert.ok(x.art in MOTIFS, x.id);
+  if (x.kind !== 'hi') assert.ok(!looks.has(look), `${x.id} looks like another`);
+  looks.add(look);
+}
+for (const [kind, list] of Object.entries(shelves)) {
+  assert.ok(list.length >= 40 && list.length <= 50, `${kind}: ${list.length}`);
+  for (let l = 1; l < 5; l++) assert.ok(Math.max(...list.filter((x) => x.level === l).map((x) => x.price)) < Math.min(...list.filter((x) => x.level === l + 1).map((x) => x.price)), `${kind} ${l}`);
 }
 assert.deepEqual(atTable({ frame: 'a', 'back:coup': 'b', 'back:xep-mau': 'c' }, 'coup'), { frame: 'a', back: 'b' });
 
@@ -181,7 +190,7 @@ try {
   /* ---------- The shop ---------- */
   await post('/sql', "UPDATE users SET coins = 400 WHERE name = 'An'");
   const errs = async (p, path, body, re) => { const x = await p.api(path, body); assert.equal(p.status, 400, JSON.stringify(x)); assert.match(says(x), re); };
-  await errs(a, 'buy', { item: 'frame:rong' }, /chưa đủ xu/);
+  await errs(a, 'buy', { item: 'frame:ngan-ha' }, /chưa đủ xu/);
   for (const x of ['frame:s1:gem', 'title:s1:coup:1', 'badge:s1:coup:gem', 'frame:nope', null, { x: 1 }, '__proto__']) await errs(a, 'buy', { item: x }, /không bán/);
   await errs(a, 'wear', { slot: 'frame', item: 'frame:la' }, /chưa có món này/);
   await errs(a, 'wear', { slot: 'title', item: 'title:s1:coup:1' }, /chưa có món này/);
@@ -192,12 +201,12 @@ try {
   assert.equal(mine.coins, 400 - item('frame:la').price);
   assert.ok(mine.owned.includes('frame:la'));
   // Two different things at once, with coins for one.
-  await post('/sql', "UPDATE users SET coins = 130 WHERE name = 'An'");
+  await post('/sql', `UPDATE users SET coins = ${item('hi:that').price + 10} WHERE name = 'An'`);
   await Promise.all(['hi:tra', 'hi:that'].map((x) => a.api('buy', { item: x })));
   mine = await a.bag();
-  assert.equal(mine.coins, 10);
   assert.equal(mine.owned.filter((x) => x.startsWith('hi:')).length, 1);
   const hi = mine.owned.find((x) => x.startsWith('hi:'));
+  assert.equal(mine.coins, item('hi:that').price + 10 - item(hi).price);
   assert.deepEqual((await a.api('wear', { slot: 'frame', item: 'frame:la' })).wear, { frame: 'frame:la' });
   assert.deepEqual((await a.api('wear', { slot: 'back:coup', item: hi })).wear, { frame: 'frame:la', hi }, 'the slot is the item’s own');
   await post('/sql', `INSERT INTO owned (user, item, at) VALUES ('${a.uid}', 'back:coup:an', 1), ('${a.uid}', 'back:xep-mau:set', 1)`);

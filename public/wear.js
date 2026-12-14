@@ -3,7 +3,7 @@
 import { t } from './i18n.js';
 import { item } from './cosmetics.js';
 import { RANK } from './season-rules.js';
-import { backOf, feltOf } from './wear-art.js';
+import { backOf, feltOf, frameOf, picture } from './wear-art.js';
 import { celebrate } from './win-fx.js';
 
 /* ---------- Pieces ---------- */
@@ -13,7 +13,9 @@ const CROWN = '<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M2 16L0 4l6 
 const gone = (x) => t`Mùa ${x.season}`;
 export const frameHTML = (id) => {
   const x = item(id);
-  return x ? `<i class="wf ${x.season ? 'wf-s ' + x.rank : 'wf-' + x.look}" aria-hidden="true">${x.season ? `<b>${t`M${x.season}`}</b>` : ''}</i>` : '';
+  if (!x) return '';
+  if (x.season) return `<i class="wf wf-s ${x.rank}" aria-hidden="true"><b>${t`M${x.season}`}</b></i>`;
+  return `<i class="wf l${x.level}" style='${frameOf(x)}' aria-hidden="true">${x.level > 3 ? '<u class="crest"></u>' : ''}${x.level > 4 ? '<u class="in"></u><u class="run"></u>' : ''}</i>`;
 };
 export const titleHTML = (id) => {
   const x = item(id);
@@ -62,18 +64,22 @@ export function news(was, room, me, playing) {
     if (!p.online || greeted.ids.has(p.id)) continue;
     greeted.ids.add(p.id);
     const x = item(p.w?.hi);
-    if (x) hello(p.name, x.name, p.w);
+    if (x) hello(p.name, x, p.w);
   }
   if (!room.won || was?.code !== room.code || was.won) return;
   const won = room.players.filter((p) => room.won.includes(p.id) && item(p.w?.fx)), p = won.find((x) => x.id === me) || won[0];
-  if (p) setTimeout(() => celebrate(item(p.w.fx).look), 700);
+  if (p) setTimeout(() => celebrate(item(p.w.fx)), 700);
 }
-export function hello(name, text, w) {
+// What the words stand in: plain at first, then with a picture beside them, and in gold at the top.
+export const bubble = (x, name = '') => `<span class="hi l${x.level}" style='--pic:${picture([x.art, ...HI[x.level]])}'>${name}<span>${x.name}</span></span>`;
+const HI = [null, ['#f2a33a', '#fff3c4', '#8a4a0a'], ['#e8604c', '#ffe9d8', '#8a2b1a'], ['#ffd75e', '#fff8dc', '#5a2a9c'], ['#ffe08a', '#ffffff', '#8c0f2c'], ['#8c0f2c', '#ffe9a0', '#3a0510']];
+export function hello(name, x, w) {
   let box = document.getElementById('hellos');
   if (!box) document.body.append((box = Object.assign(document.createElement('div'), { id: 'hellos' })));
-  const el = document.createElement('p');
+  const el = document.createElement('p'), who = Object.assign(document.createElement('b'), { textContent: name });
   el.setAttribute('role', 'status');
-  el.append(Object.assign(document.createElement('b'), { textContent: name }), Object.assign(document.createElement('span'), { textContent: text }));
+  el.className = 'l' + x.level;
+  el.innerHTML = bubble(x, who.outerHTML);
   el.insertAdjacentHTML('beforeend', frameHTML(w?.frame));
   box.append(el);
   setTimeout(() => el.remove(), 4200);
