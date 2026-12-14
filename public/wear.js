@@ -4,7 +4,7 @@ import { t } from './i18n.js';
 import { item } from './cosmetics.js';
 import { RANK } from './season-rules.js';
 import { backOf, feltOf, clothOf, frameOf, picture } from './wear-art.js';
-import { celebrate } from './win-fx.js';
+import { celebrate, ready } from './win-fx.js';
 
 /* ---------- Pieces ---------- */
 export const shield = (r, cls = '', title = RANK[r]) => `<span class="rk-badge ${r} ${cls}" title="${title}"><svg viewBox="0 0 40 46" aria-hidden="true"><path class="o" d="M20 1l17 7v15c0 11-7 18-17 22C10 41 3 34 3 23V8z"/><path class="i" d="M20 7l11 5v11c0 8-4 13-11 16C13 36 9 31 9 23V12z"/><path class="s" d="M20 13l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z"/></svg></span>`;
@@ -67,6 +67,7 @@ export function news(was, room, me, playing) {
     const x = item(p.w?.hi);
     if (x) hello(p.name, x, p.w);
   }
+  if (playing && !room.won && room.players.some((p) => p.w?.fx)) ready().catch(() => {}); // fetched by the time somebody wins
   if (!room.won || was?.code !== room.code || was.won) return;
   const won = room.players.filter((p) => room.won.includes(p.id) && item(p.w?.fx)), p = won.find((x) => x.id === me) || won[0];
   if (p) setTimeout(() => celebrate(item(p.w.fx)), 700);

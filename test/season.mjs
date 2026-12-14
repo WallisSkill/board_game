@@ -24,15 +24,15 @@ assert.equal(item('title:s3:coup:1').name, TITLES.coup[0]);
 assert.ok(!item('frame:s1:gold').price && !item('badge:s1:coup:gem').price);
 // Everything on sale has a look, and the dearer it is the more of one; 40 to 50 things on every shelf.
 globalThis.matchMedia ??= () => ({ matches: false });
-const { backOf, feltOf, clothOf, frameOf } = await import('../public/wear-art.js'), { layers } = await import('../public/win-fx.js'), { MOTIFS } = await import('../public/motifs.js');
+const { backOf, feltOf, clothOf, frameOf } = await import('../public/wear-art.js'), { MOTIFS } = await import('../public/motifs.js'), { SCENES } = await import('../public/fx-scenes.js');
 const looks = new Set(), shelves = {};
 for (const x of SALE.map(item)) {
   (shelves[x.kind] ||= []).push(x);
-  const look = x.kind === 'back' ? backOf(x) : x.kind === 'felt' ? feltOf(x) : x.kind === 'frame' ? frameOf(x) : x.art;
+  const look = x.kind === 'back' ? backOf(x) : x.kind === 'felt' ? feltOf(x) : x.kind === 'frame' ? frameOf(x) : x.kind === 'fx' ? x.look : x.art;
   assert.ok(look && !/undefined|NaN|'/.test(look), `${x.id}: ${look.slice(0, 200)}`); // ' would end the style attribute it stands in
   for (const c of look.replace(/url\("[^"]*"\)/g, '').match(/#[0-9a-f]+/gi) || []) assert.ok([4, 7, 9].includes(c.length), `${x.id}: ${c}`);
-  if (x.kind === 'fx') assert.ok(layers(x.art).length >= 1, x.id);
-  else if (x.kind === 'hi') assert.ok(x.art in MOTIFS, x.id);
+  if (x.kind === 'fx') { const S = SCENES[x.look]; assert.ok(S && S.dur >= 4 && S.dur <= 9 && S.still > 0 && S.still < S.dur, x.id); for (const m of S.needs || []) assert.ok(m[0] in MOTIFS, `${x.id}: ${m[0]}`); }
+  if (x.kind === 'hi') assert.ok(x.art in MOTIFS, x.id);
   if (x.kind === 'felt') assert.ok(clothOf(x) !== look && !/undefined|NaN|'/.test(clothOf(x)), x.id);
   if (x.kind !== 'hi') assert.ok(!looks.has(look), `${x.id} looks like another`);
   looks.add(look);
