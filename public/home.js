@@ -5,6 +5,7 @@ import { homeArt as westArt } from './mien-tay-art.js';
 import { homeArt as catArt } from './meo-min-art.js';
 import { homeArt as dungeonArt } from './dungeon-art.js';
 import { homeArt as coupArt } from './coup-art.js';
+import { WIS, BOARDGAME } from './logo.js';
 import { VERSION } from './version.js';
 import { t, loc } from './i18n.js';
 
@@ -61,9 +62,9 @@ const T = loc({
   foot: 'Chưa đăng nhập vẫn chơi được với máy. Luật nào cũng có trong nút Hướng dẫn chơi của từng trò.',
 });
 
-// The name of the place, the same in both languages. The i is a pawn.
+// The name of the place, the same in both languages, in the letters of the logo.
 export const BRAND = 'WiS BoardGame';
-export const brand = `<span class="wis" role="img" aria-label="${BRAND}"><b>W<svg viewBox="0 0 40 92" aria-hidden="true"><circle cx="20" cy="15" r="14"/><path d="M8 33c0-3 24-3 24 0s-3 5-4 5c1 18 4 28 9 37 1 2 3 4 3 9v4c0 3-1 4-4 4H4c-3 0-4-1-4-4v-4c0-5 2-7 3-9 5-9 8-19 9-37-1 0-4-2-4-5z"/></svg>S</b><i>BoardGame</i></span>`;
+export const brand = `<span class="wis" role="img" aria-label="${BRAND}">${WIS}${BOARDGAME}</span>`;
 // The room code has its place in the header of both pages (app.js puts it there).
 export const joinBox = () => `<label for="code">${T.codeLabel}</label><input id="code" class="code" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="${T.code}"><button class="btn" data-a="join">${T.enter}</button>`;
 
