@@ -77,8 +77,8 @@ export function earned(m) {
 const TAB = loc({ frame: 'Khung tên', back: 'Mặt sau lá bài', felt: 'Thảm bàn', fx: 'Hiệu ứng thắng', hi: 'Câu chào', title: 'Danh hiệu', badge: 'Huy hiệu' });
 const ABOUT = loc({
   frame: 'Viền quanh tên và chỗ ngồi của bạn, cả phòng đều thấy.',
-  back: 'Bài úp trên tay bạn mang mặt sau này, chồng bài rút cũng vậy khi tới lượt bạn. Cả bàn đều thấy.',
-  felt: 'Chủ phòng trải thảm nào thì cả bàn thấy thảm đó. Chủ phòng không trải, hoặc khi đấu rank và chơi với máy, bạn thấy thảm của mình. Ma Sói không có bàn nên không hiện.',
+  back: 'Bạn luôn thấy ở chồng bài rút và các lá đang chia. Người khác thấy ở bài úp trên tay bạn. Bàn UNO Flip! để lộ mặt sau nên không hiện.',
+  felt: 'Phủ kín cả bàn chơi. Chủ phòng trải thảm nào thì cả bàn thấy thảm đó. Chủ phòng không trải, hoặc khi đấu rank và chơi với máy, bạn thấy thảm của mình. Ma Sói không có bàn nên không hiện.',
   fx: 'Hiện trên màn hình của cả bàn mỗi khi bạn thắng.',
   hi: 'Cả phòng đọc được khi bạn vừa vào.',
   title: 'Dành cho người đứng đầu mỗi trò khi hết mùa. Không bán, và giữ mãi.',

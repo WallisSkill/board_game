@@ -3,7 +3,7 @@
 import { t } from './i18n.js';
 import { item } from './cosmetics.js';
 import { RANK } from './season-rules.js';
-import { backOf, feltOf, frameOf, picture } from './wear-art.js';
+import { backOf, feltOf, clothOf, frameOf, picture } from './wear-art.js';
 import { celebrate } from './win-fx.js';
 
 /* ---------- Pieces ---------- */
@@ -38,8 +38,9 @@ export function dress(S) {
   const felt = v && (has(who.find((p) => p.id === R.host)?.w, 'felt') || has(who.find((p) => p.id === S.me)?.w, 'felt'));
   document.body.classList.toggle('felted', !!felt);
   style(document.body, '--felt', felt && feltOf(felt));
-  // The pile wears the back of whoever's turn it is, so that everybody's gets seen in every game.
-  const back = v && has(at(v.turn), 'back');
+  style(document.body, '--cloth', felt && clothOf(felt));
+  // The pile, and every card in flight, has the back you have chosen. If you have none, it is that of whoever's turn it is.
+  const back = v && (has(who.find((p) => p.id === S.me)?.w, 'back') || has(at(v.turn), 'back'));
   style(document.body, '--cb', back && backOf(back));
   if (!v) return;
   const seats = R.game === 'ma-soi' ? [...document.querySelectorAll('.roster>div')].map((el, i) => [el, i]) : [...document.querySelectorAll('#app [data-seat],#app .opp[data-p]')].map((el) => [el, +(el.dataset.seat ?? el.dataset.p)]);

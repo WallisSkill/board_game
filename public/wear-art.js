@@ -87,6 +87,7 @@ const rosette = (name, [a, b, c], rich) => url(svg('-112 -112 224 224', `<g opac
 // A line all along the edge, however the table is shaped: the ellipse follows its box.
 const rim = (a, b, from, w) => `radial-gradient(ellipse closest-side,transparent ${from}%,${a} ${from + 0.6}% ${from + w}%,transparent ${from + w + 0.6}% ${from + w + 2.4}%,${b} ${from + w + 3}% ${from + w + 3.6}%,transparent ${from + w + 4.2}%)`;
 const LIGHT = 'radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.13),rgba(0,0,0,.42) 88%)';
+// The table in the middle (--felt), and the rest of the cloth around it, as far as the screen goes (--cloth).
 export const feltOf = (x) => once(x.id, () => {
   const [name, cloth, colors, second] = x.art.split('|'), [mid, edge] = words(cloth), [a, b = '#ffffff', c = edge] = words(colors), names = words(name), ground = `radial-gradient(ellipse at 50% 42%,${mid},${edge} 92%)`;
   if (PICTURES.has('felt-' + x.look)) return `${LIGHT},${file('felt-' + x.look)} center/cover,${edge}`;
@@ -97,5 +98,20 @@ export const feltOf = (x) => once(x.id, () => {
     x.level > 3 && `${rosette(names[0], [a, b, c], x.level > 4)} center/auto ${x.level > 4 ? 78 : 64}% no-repeat`,
     second && `radial-gradient(ellipse at 22% 30%,${second}55,transparent 46%)`, second && `radial-gradient(ellipse at 80% 72%,${a}4d,transparent 48%)`,
     `${pattern} center${size}`, ground,
+  ].filter(Boolean).join();
+});
+// Darker than the middle, so that the seats and the words on it stay easy to read. The richer ones have a quarter of a
+// rosette in every corner, the richest ones light of their own as well.
+export const clothOf = (x) => once('cloth ' + x.id, () => {
+  const [name, cloth, colors, second] = x.art.split('|'), [mid, edge] = words(cloth), [a, b = '#ffffff', c = edge] = words(colors), names = words(name);
+  const shade = 'radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.18),rgba(0,0,0,.58) 95%)', ground = `radial-gradient(ellipse at 50% 38%,${mid},${edge} 82%)`;
+  if (PICTURES.has('felt-' + x.look)) return `${shade},${file('felt-' + x.look)} center/cover,${edge}`;
+  const woven = !!WEAVE[names[0]], pattern = woven ? WEAVE[names[0]](a) : strewn(names, [a, b, c], [0, 0, 0.4, 0.4, 0.26, 0.26][x.level]), big = x.level > 4 ? 460 : 360;
+  const corner = x.level > 3 && rosette(names[0], [a, b, c], x.level > 4);
+  return [
+    shade,
+    ...(corner ? ['left', 'right'].flatMap((h) => ['top', 'bottom'].map((v) => `${corner} ${h} ${-big / 2}px ${v} ${-big / 2}px/${big}px no-repeat`)) : []),
+    second && `radial-gradient(ellipse at 12% 18%,${second}4d,transparent 42%)`, second && `radial-gradient(ellipse at 88% 78%,${a}40,transparent 44%)`,
+    `${pattern} center${woven ? '' : '/132px'}`, ground,
   ].filter(Boolean).join();
 });

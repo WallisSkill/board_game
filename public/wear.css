@@ -1,13 +1,16 @@
 /* Things to wear (wear.js), the shop (shop.js), seasons on the ranked page. */
 
 /* ---------- Backs and cloths ----------
- * --cb is a back (an image), --felt a whole background; unset, the games look as they always did. */
+ * --cb is a back (an image), --felt the cloth on the table and --cloth what is laid around it, whole backgrounds; unset, the games look as they always did. */
 :where(.back,.mtback,.co-back,.mm-back,.fan i){position:relative}
-:is(.back,.mtback,.co-back,.mm-back,.fan i)::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:var(--cb,none) center/cover;pointer-events:none}
+:is(.back,.mtback,.co-back,.mm-back,.fan i,.fx-back)::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:var(--cb,none) center/cover;pointer-events:none}
 .mtback::after{inset:-3px}
 .back>span{position:relative;z-index:1}
 body.felted :is(.cm-felt,.co-felt,.mt-felt,.dm-floor){background:var(--felt)}
 body.felted .mm-loop::before{background:var(--felt)}
+/* The whole screen is laid with it, not only the middle. */
+html body.felted .band:is(.cm,.co,.mt,.mm,.dm).playing.playing{background:var(--cloth)}
+html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted carpet */
 
 /* ---------- Frames ----------
  * An empty box over the edge of what it frames (frameOf in wear-art.js gives --ring, --m1 and its mirror image --m2, --glow).

@@ -728,6 +728,10 @@ rank.init({
     if (name !== wasHere) shop.forget();
     wasHere = name;
     shop.seasonOver(store);
+    if (solo && S.room) { // dealt before it was known whose things to put on the table
+      S.room.players[0].w = atTable(shop.myWear(), S.room.game);
+      render();
+    }
   },
   S, GAMES, esc, B, toast, setToken, fmt,
   render: () => (S.route === 'room' ? render() : keepPlace(render)),
