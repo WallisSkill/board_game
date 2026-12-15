@@ -9,7 +9,7 @@ import * as DM from './dungeon.js';
 import * as CO from './coup.js';
 import { around, seatVars, tableVars, layHand } from './seats.js';
 import { mixCount, capWarn } from './cap.js';
-import { turnOrder } from './turns.js';
+import { turnOrder, rings, ringHTML } from './turns.js';
 import * as reader from './reader.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
@@ -380,12 +380,12 @@ function cmView() {
   const host = isHost();
   return `<section class="band cm playing${dark ? ' night' : ''}${lay.attr}><div class="wrap">
    <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span>` : ''}${netBadge()}</div>
-   <div class="cm-table" data-n="${n}" style="${tableVars(n)}"><div class="cm-felt" aria-hidden="true">${T.flow}</div>${T.tag(me, true)}<div class="opps">${opps}</div>
+   <div class="cm-table" data-n="${n}" style="${tableVars(n)}"><div class="cm-felt" aria-hidden="true">${T.flow}</div>${T.tag(me, true)}${v.phase === 'play' && v.turn === me ? ringHTML('screen') : ''}<div class="opps">${opps}</div>
    <div class="center">
     <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : `<span class="back"><span>${t`Rút`}</span></span>`}<span>${t`${v.deck} lá`}</span>${mixCount(v.cap)}${v.deckBack ? `<span class="peek">${t`Rút · thấy mặt sau`}</span>` : ''}</button>
     <div class="now">${cardHTML(v.top, 'tabindex="-1" aria-disabled="true"', 'lg' + dk)}<span class="chip"><i style="background:var(--${v.color})"></i>${t`Màu ${CN[v.color]}`}</span></div>
    </div></div>
-   <p class="msg" aria-live="polite">${esc(v.msg)} ${v.phase !== 'play' ? '' : v.turn === me ? `<span class="mehint">${t`Đến lượt bạn.`}</span>` : t`Lượt của ${esc(v.ps[v.turn].name)}…`}</p>
+   <p class="msg" aria-live="polite">${esc(v.msg)} ${v.phase !== 'play' ? '' : v.turn === me ? `<span class="mehint">${t`Đến lượt bạn.`}</span>` : `<span class="whose">${t`Lượt của ${esc(v.ps[v.turn].name)}…`}</span>`}</p>
    ${meOut && v.phase === 'play' ? `<div class="outme">${t`Bạn ôm từ ${v.limit} lá nên đã bị loại. Ở lại xem ván kết thúc nhé.`}</div>` : ''}
    <div class="dock">${myTurn && v.pending ? `<div class="pending"><b>${t`Bạn bị phạt rút ${v.pending.n} lá.`}</b> ${v.rules?.stack ?? v.o.stack ? t('Đè bằng lá rút đang sáng, hoặc:') : ''}<div class="ctl">${B('take', t`Rút ${v.pending.n} lá`, { cls: 'btn' })}${v.pending.canChallenge ? B('challenge', t`Thách thức ${esc(v.ps[v.pending.by].name)}`, { cls: 'btn say1' }) : ''}</div></div>` : ''}
    <div class="ctl">${v.vuln === me ? B('say', t('UNO!'), { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me ? B('catch', t`Bắt lỗi ${esc(v.ps[v.vuln].name)} quên hô UNO!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', t('Hô UNO'), { cls: 'btn say1' }) : ''}${v.said && myTurn ? `<span class="chip">${t`Đã hô UNO`}</span>` : ''}${myTurn && v.drawn != null ? B('pass', t('Bỏ lượt'), { cls: 'ghost' }) : ''}</div></div>
@@ -415,6 +415,9 @@ function render() {
   const at = document.querySelector('.more')?.scrollTop || 0;
   $app.innerHTML = html;
   wear.dress(S);
+  rings($app);
+  const glow = wear.ownGlow(S);
+  if (glow) for (const r of $app.querySelectorAll('.turnring.screen,:is(.co-me,.dm-me,.me)>.turnring')) r.style.setProperty('--tc', glow);
   const more = document.querySelector('.more');
   if (!more || document.querySelector('.mt-ask,.mm-ask,.dm-ask,.co-ask')) document.body.classList.remove('more-open');
   else more.scrollTop = at;

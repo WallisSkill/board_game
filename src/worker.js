@@ -150,7 +150,7 @@ export class Room extends DurableObject {
   // at: when the room closes by itself, if its host is away.
   info() {
     const S = this.s;
-    return S?.players.length ? { open: true, at: !S.rank && S.hostOff ? S.hostOff + HOST_AWAY : null, rank: !!S.rank } : { open: false };
+    return S?.players.length ? { open: true, at: !S.rank && S.hostOff ? S.hostOff + HOST_AWAY : null, rank: !!S.rank, playing: !!S.g, full: S.players.length >= this.E.maxPlayers } : { open: false };
   }
   // May this person bring a friend (src/friends.js)? Only somebody who sits here themselves.
   guestPass(uid) {

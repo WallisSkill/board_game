@@ -7,7 +7,7 @@ import { badge, gameOf, isLadder, ladderName, needLogin, login, confirm, inRank 
 
 let C = null; // { S, GAMES, esc, toast, render, newRoom }
 let user = null; // signed in as, or null
-let L = null; // { code, friends: [{ k, name, on, unread }], asks, sent }; null until loaded
+let L = null, got = 0; // { code, friends: [{ k, name, on, play: { g, rk } while in a game, unread }], asks, sent }; null until loaded. got: when
 let ws = null, retry = 0;
 let open = false, who = null, tab = 'chat'; // the panel: the list, or one friend
 let lines = null, info = null; // of the friend on screen; null while loading
@@ -45,6 +45,7 @@ export function signed(name) {
   drawButton();
 }
 async function load() {
+  got = Date.now();
   try {
     take(await api(''));
   } catch {} // tried again when the line is back
@@ -79,7 +80,7 @@ function connect() {
 function receive(x) {
   if (x.t === 'on') {
     const f = one(x.k);
-    if (f) (f.on = x.on), changed();
+    if (f) (f.on = x.on), x.on || delete f.play, changed();
   } else if (x.t === 'friends') {
     if (x.ask) peek(t`${C.esc(x.ask)} muốn kết bạn với bạn.`);
     if (x.yes) peek(t`${C.esc(x.yes)} và bạn đã là bạn bè.`);
@@ -103,6 +104,7 @@ function receive(x) {
 
 /* ---------- The button and short notices ---------- */
 export function drawButton() {
+  invitesNow();
   const n = L ? L.asks.length + L.friends.reduce((a, f) => a + f.unread, 0) : 0;
   $btn.hidden = !C || (needLogin() ? C.S.route === 'room' : !user) || !!C.S.view;
   $btn.setAttribute('aria-expanded', open);
@@ -121,21 +123,51 @@ function peek(html, k) {
   peekTimer = setTimeout(() => el.remove(), 5000);
 }
 
-/* ---------- Invitations ---------- */
+/* ---------- Invitations ----------
+ * All of them in one box at the top, newest first, one per friend. In the middle of a game they wait quietly and come up
+ * once it is over. One goes after 10 minutes, or once its room has closed, started or filled up. */
+const WAIT = 10 * 60e3;
+let invs = [], buzzed = 0, sweeping = null, every = 0; // invs: [{ k, name, room, game, at }]
+const midGame = () => C.S.route === 'room' && !!C.S.view && !C.S.room?.won && !C.S.gone;
+const hereNow = (x) => C.S.route === 'room' && C.S.code === x.room;
 function invited(x) {
-  if (!C.GAMES[x.game] || (C.S.route === 'room' && C.S.code === x.room)) return;
-  let box = document.getElementById('invites');
-  if (!box) document.body.append((box = Object.assign(document.createElement('div'), { id: 'invites' })));
-  box.querySelector(`[data-from="${x.k}"]`)?.remove(); // the same friend again: the newest counts
-  const el = Object.assign(document.createElement('div'), { className: 'frinv' });
-  el.dataset.from = x.k;
-  el.setAttribute('role', 'alert');
-  const ranked = inRank();
-  el.innerHTML = `<p>${t`${`<b>${C.esc(x.name)}</b>`} rủ bạn chơi ${`<b>${C.GAMES[x.game].n}</b>`}`}${ranked ? `<small>${t`Bạn đang đấu rank, rời trận bây giờ là bị tính thua.`}</small>` : ''}</p><div>${ranked ? '' : `<button class="btn" data-a="fr-join" data-room="${C.esc(x.room)}">${t`Vào ngay`}</button>`}<button class="ghost" data-a="fr-later">${t`Để sau`}</button></div>`;
-  box.append(el);
-  if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.([120, 80, 120]); } catch {}
-  setTimeout(() => el.remove(), 5 * 60e3);
+  if (!C.GAMES[x.game] || hereNow(x)) return;
+  invs = [{ k: x.k, name: x.name, room: x.room, game: x.game, at: Date.now() }, ...invs.filter((y) => y.k !== x.k)].slice(0, 5);
+  showInvites(true);
 }
+// Can one still sit down there? When the room cannot be asked, it may.
+async function seats(room) {
+  try {
+    const r = await (await fetch('/api/room/' + room)).json();
+    return r.open && !r.playing && !r.full && !r.rank;
+  } catch { return true; }
+}
+function sweep() {
+  return (sweeping ||= (async () => {
+    const list = invs, now = Date.now(), ok = await Promise.all(list.map((x) => now - x.at < WAIT && !hereNow(x) && seats(x.room))), gone = new Set(list.filter((x, i) => !ok[i]));
+    invs = invs.filter((x) => !gone.has(x));
+  })().finally(() => (sweeping = null)));
+}
+// fresh: one just came in, so the phone may buzz (not more than once in half a minute).
+function showInvites(fresh) {
+  let box = document.getElementById('invites');
+  clearInterval(every);
+  if (!invs.length || midGame()) return void box?.remove(); // kept for later
+  every = setInterval(() => sweep().then(() => showInvites()), 30e3);
+  const ranked = inRank(), html = `<div class="frinv" role="alert"><ul>${invs.map((x) => `<li><p>${t`${`<b>${C.esc(x.name)}</b>`} rủ bạn chơi ${`<b>${C.GAMES[x.game].n}</b>`}`}</p>${ranked ? '' : `<button class="btn" data-a="fr-join" data-room="${C.esc(x.room)}">${t`Vào ngay`}</button>`}</li>`).join('')}</ul>
+   <div>${ranked ? `<small>${t`Bạn đang đấu rank, rời trận bây giờ là bị tính thua.`}</small>` : ''}<button class="ghost" data-a="fr-later">${invs.length > 1 ? t`Để sau cả` : t`Để sau`}</button></div></div>`;
+  if (!box) document.body.append((box = Object.assign(document.createElement('div'), { id: 'invites' })));
+  if (box.dataset.html !== html) (box.innerHTML = html), (box.dataset.html = html);
+  if (fresh && Date.now() - buzzed > 30e3 && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.([120, 80, 120]), (buzzed = Date.now()); } catch {}
+}
+// After every drawing of the page: a game that started hides them, one that is over brings them back.
+function invitesNow() {
+  if (!invs.length) return;
+  const box = document.getElementById('invites');
+  if (midGame()) return void (box && showInvites());
+  if (!box) sweep().then(() => showInvites());
+}
+const playing = (f) => (f.play && C.GAMES[f.play.g] ? `${t`Đang chơi ${C.GAMES[f.play.g].n}`} · ${f.play.rk ? t`đấu rank` : t`chơi thường`}` : '');
 // k: whom to bring along. In a lobby they are invited there; elsewhere a game is chosen and a room opened first.
 function play(k) {
   const { S } = C, f = one(k);
@@ -148,8 +180,9 @@ function play(k) {
 async function send(k, room) {
   const f = one(k);
   try {
-    const { on } = await api('', { do: 'invite', k, room });
-    C.toast(on ? t`Đã rủ ${f.name}.` : t`${f.name} chưa mở trang. Lời mời sẽ hiện nếu bạn ấy mở trang trong 10 phút tới.`);
+    const x = await api('', { do: 'invite', k, room });
+    if (f && (x.play || f.play)) (f.play = x.play), x.play || delete f.play, changed();
+    C.toast(x.play ? t`${f.name} đang chơi dở một ván ${C.GAMES[x.play.g]?.n || ''}. Lời mời sẽ hiện khi ván đó xong.` : x.again ? t`Bạn vừa rủ ${f.name} rồi. Chờ một phút hãy rủ lại nhé.` : x.on ? t`Đã rủ ${f.name}.` : t`${f.name} chưa mở trang. Lời mời sẽ hiện nếu bạn ấy mở trang trong 10 phút tới.`);
   } catch (e) { oops(e); }
 }
 // The room on screen changed; a friend may be waiting to be asked in.
@@ -169,8 +202,9 @@ function lobbyAgain() {
 }
 export function lobbyBox() {
   if (!user || !L) return '<div id="frlobby"></div>';
+  if (Date.now() - got > 30e3) load(); // who is playing what changes; drawn again when it comes
   const here = new Set(C.S.room.players.map((p) => p.k)), rest = L.friends.filter((f) => !here.has(f.k)), on = rest.filter((f) => f.on), off = rest.length - on.length;
-  return `<div id="frlobby"><h3>${t`Rủ bạn bè`}</h3>${on.length ? `<ul class="plist">${on.map((f) => `<li><span class="dot"></span><span>${C.esc(f.name)}</span><button class="btn frgo" data-a="fr-play" data-k="${f.k}">${t`Rủ vào`}</button></li>`).join('')}</ul>` : `<p class="hint">${rest.length ? t`Chưa có bạn nào đang mở trang.` : L.friends.length ? t`Bạn bè của bạn đều ở đây rồi.` : t`Kết bạn một lần, lần sau rủ nhau vào phòng chỉ cần một nút.`}</p>`}
+  return `<div id="frlobby"><h3>${t`Rủ bạn bè`}</h3>${on.length ? `<ul class="plist">${on.map((f) => `<li>${dot(f)}<span>${C.esc(f.name)}${f.play ? `<small class="frplay">${playing(f)}</small>` : ''}</span><button class="${f.play ? 'ghost' : 'btn'} frgo" data-a="fr-play" data-k="${f.k}">${t`Rủ vào`}</button></li>`).join('')}</ul>` : `<p class="hint">${rest.length ? t`Chưa có bạn nào đang mở trang.` : L.friends.length ? t`Bạn bè của bạn đều ở đây rồi.` : t`Kết bạn một lần, lần sau rủ nhau vào phòng chỉ cần một nút.`}</p>`}
    <button class="ghost frall" data-a="fr-open">${off ? t`Tất cả bạn bè · ${rest.length}` : t`Thêm bạn`}</button></div>`;
 }
 // Beside a player's name: ask them to be friends, unless that has happened.
@@ -231,7 +265,7 @@ async function look(k, what = 'chat') {
     if (what === 'chat' && matchMedia('(hover:hover)').matches) document.getElementById('frsay')?.focus(); // no keyboard popping up on phones
   } catch (e) { oops(e); }
 }
-const dot = (f) => `<span class="dot${f.on ? '' : ' off'}" title="${f.on ? t`Đang mở trang` : t`Không mở trang`}"></span>`;
+const dot = (f) => `<span class="dot${f.on ? (f.play ? ' busy' : '') : ' off'}" title="${f.on ? playing(f) || t`Đang mở trang` : t`Không mở trang`}"></span>`;
 const ago = (at, o) => new Date(at).toLocaleString(getLang() === 'vi' ? 'vi-VN' : 'en-GB', o);
 const DAY = { day: '2-digit', month: '2-digit' }, TIME = { hour: '2-digit', minute: '2-digit' };
 
@@ -255,7 +289,7 @@ function listHTML() {
    <div class="frform"><input id="fradd" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="${t`Tên hoặc mã kết bạn`}" aria-label="${t`Tên hoặc mã kết bạn`}"><button class="btn" data-a="fr-add">${t`Thêm`}</button></div>
    <p class="frcode">${t`Mã của bạn: ${`<b>${L.code}</b>`}`}<button class="ghost" data-a="fr-copy">${t`Chép link kết bạn`}</button></p>
    ${L.asks.length ? `<h4>${t`Lời mời kết bạn`}</h4><ul>${L.asks.map((x) => `<li><span>${esc(x.name)}</span><button class="btn" data-a="fr-yes" data-k="${x.k}">${t`Đồng ý`}</button><button class="ghost" data-a="fr-no" data-k="${x.k}">${t`Từ chối`}</button></li>`).join('')}</ul>` : ''}
-   ${list.length ? `<h4>${t`Bạn bè · ${list.length}`}</h4><ul>${list.map((x) => `<li><button class="frname" data-a="fr-look" data-k="${x.k}">${dot(x)}<span>${esc(x.name)}</span>${x.unread ? `<i>${x.unread > 9 ? '9+' : x.unread}</i>` : ''}</button><button class="${x.on ? 'btn' : 'ghost'}" data-a="fr-play" data-k="${x.k}">${t`Rủ chơi`}</button></li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có bạn nào. Gõ tên hoặc mã của bạn bè ở trên, hoặc gửi link kết bạn cho họ.`}</p>`}
+   ${list.length ? `<h4>${t`Bạn bè · ${list.length}`}</h4><ul>${list.map((x) => `<li><button class="frname" data-a="fr-look" data-k="${x.k}">${dot(x)}<span>${esc(x.name)}${x.play ? `<small class="frplay">${playing(x)}</small>` : ''}</span>${x.unread ? `<i>${x.unread > 9 ? '9+' : x.unread}</i>` : ''}</button><button class="${x.on ? 'btn' : 'ghost'}" data-a="fr-play" data-k="${x.k}">${t`Rủ chơi`}</button></li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có bạn nào. Gõ tên hoặc mã của bạn bè ở trên, hoặc gửi link kết bạn cho họ.`}</p>`}
    ${L.sent.length ? `<h4>${t`Đã gửi, chờ trả lời`}</h4><ul>${L.sent.map((x) => `<li><span>${esc(x.name)}</span><button class="ghost" data-a="fr-drop" data-k="${x.k}">${t`Thu lại`}</button></li>`).join('')}</ul>` : ''}
   </div>`;
 }
@@ -319,11 +353,15 @@ export async function click(a, b) {
       bring = { k, code };
       return close();
     }
-    case 'fr-join':
-      b.closest('.frinv').remove();
+    case 'fr-join': {
+      const room = b.dataset.room;
+      invs = invs.filter((x) => x.room !== room);
+      showInvites();
+      if (!(await seats(room))) return C.toast(t`Phòng đó đã bắt đầu chơi, đã đủ người hoặc đã đóng.`);
       close();
-      return void (location.hash = 'phong-' + b.dataset.room);
-    case 'fr-later': return b.closest('.frinv').remove();
+      return void (location.hash = 'phong-' + room);
+    }
+    case 'fr-later': invs = []; return showInvites();
     case 'fr-send': {
       const el = document.getElementById('frsay'), text = el?.value.trim();
       if (!text) return;

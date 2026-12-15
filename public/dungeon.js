@@ -258,7 +258,7 @@ export function view() {
   if (v.ask && v.ask.kind !== 'choice' && v.ask.kind !== 'card') now = `<b class="mehint">${esc(v.ask.msg)}</b>`;
   else if (v.phase === 'play' && v.wait && v.wait.who !== v.me) now = t`Đang chờ ${nameOf(v, v.wait.who)} chọn…`;
   else if (v.myTurn) now = `<span class="mehint">${P.played ? (can ? t`Còn chơi được ${P.plays - P.played} thẻ.` : t('Hết lượt chơi thẻ.')) : t('Đến lượt bạn: chơi ít nhất 1 thẻ.')}</span>`;
-  else if (v.phase === 'play' && !v.ask) now = t`Lượt của ${nameOf(v, v.turn)}…`;
+  else if (v.phase === 'play' && !v.ask) now = `<span class="whose">${t`Lượt của ${nameOf(v, v.turn)}…`}</span>`;
 
   // Your own corner: medallion, shields, piles, and the bolts you still have to spend.
   const bolts = v.myTurn ? `<span class="dm-bolts" title="${t`Số thẻ còn được chơi`}">${Array.from({ length: Math.max(P.plays, 1) }, (_, i) => sym('bolt', i < P.plays - P.played ? 'on' : '')).join('')}</span>` : '';

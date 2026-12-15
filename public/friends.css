@@ -45,9 +45,14 @@ body:is([data-route=home],[data-route=cover]) .top #pals:not([aria-expanded="tru
 
 /* Come and play */
 #invites{position:fixed;z-index:28;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,calc(100vw - 20px));display:grid;gap:8px;pointer-events:none}
-.frinv{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 12px 12px 18px;border-radius:20px;background:#f4ecd2;color:#2a0d12;box-shadow:0 14px 44px rgba(0,0,0,.6);animation:frinv .3s ease-out}
-.frinv p{flex:1 1 170px;margin:0;line-height:1.35;font-size:16px}.frinv small{display:block;font-size:13px}
-.frinv div{display:flex;gap:8px;flex:0 0 auto;margin-left:auto}.frinv .ghost{border-color:rgba(42,13,18,.35)}
+.frinv{pointer-events:auto;display:grid;gap:8px;padding:10px 12px 10px 18px;border-radius:20px;background:#f4ecd2;color:#2a0d12;box-shadow:0 14px 44px rgba(0,0,0,.6);animation:frinv .3s ease-out}
+.frinv ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:40dvh;overflow:auto}
+.frinv li{display:flex;align-items:center;gap:10px}
+.frinv p{flex:1;margin:0;line-height:1.35;font-size:16px}.frinv small{flex:1;font-size:13px;line-height:1.3}
+.frinv li .btn{min-height:40px;padding:4px 14px}
+.frinv>div{display:flex;align-items:center;gap:8px;justify-content:flex-end}.frinv .ghost{border-color:rgba(42,13,18,.35);min-height:36px;padding:3px 14px}
+.dot.busy{background:#ffb52e;box-shadow:0 0 0 3px rgba(255,181,46,.25)}
+.frplay{display:block;font-size:12.5px;line-height:1.3;color:#ffb52e;font-weight:600}
 @keyframes frinv{from{opacity:0;transform:translateY(-24px)}}
 .frgames{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0 4px}
 .frgames .ghost{min-height:52px;padding:6px 12px;line-height:1.2}

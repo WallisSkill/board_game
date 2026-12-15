@@ -190,7 +190,7 @@ export function view() {
   if (v.phase === 'play' && !v.react) {
     if (v.ask && !v.choice) now = t`Đang chờ ${v.ask.who.map((i) => nameOf(v, i)).join(', ')}: ${WAIT[v.ask.k]}…`;
     else if (v.myTurn) now = `<span class="mehint">${v.left > 1 ? t`Đến lượt bạn, còn ${v.left} lượt.` : t('Đến lượt bạn.')}</span>`;
-    else if (!v.ask) now = t`Lượt của ${nameOf(v, v.turn)}…`;
+    else if (!v.ask) now = `<span class="whose">${t`Lượt của ${nameOf(v, v.turn)}…`}</span>`;
   }
 
   // Controls: what the selected cards do, and the buttons for it.

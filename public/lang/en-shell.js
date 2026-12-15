@@ -93,7 +93,7 @@ export default {
   'Ván đang chơi sẽ bỏ dở. Bạn chọn lại luật rồi bắt đầu ván mới.': 'This game will not be finished. You choose the rules again and start a new one.', 'Ván đang chơi sẽ bỏ dở và mọi người về phòng chờ.': 'This game will not be finished, and everybody goes back to the lobby.',
 
   // Whose turn comes next (turns.js)
-  'Kế tiếp': 'Next', 'Kế tiếp: bạn': 'Next: you',
+  'Kế tiếp': 'Next', 'Kế tiếp: bạn': 'Next: you', 'Đang đánh': 'Their turn',
 
   // Games that stop after a while (cap.js, rank-rules.js)
   'Tối đa 7 lần xào bài': 'At most 7 reshuffles', 'Xào đủ {0} lần thì ván dừng': 'The game stops after {0} reshuffles', 'Xào {0}/{1}': 'Reshuffle {0}/{1}',

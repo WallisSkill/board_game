@@ -28,6 +28,12 @@ export const badgeHTML = (id, name = (g) => g, cls = '') => {
 // Beside a name in a list: the title and the badge. The frame goes round the whole line (frameHTML).
 export const nameBits = (w, name) => (w ? titleHTML(w.title) + badgeHTML(w.badge, name) : '');
 
+// The colour of your own frame, from Sử thi up: the light on your own turn takes it (turns.js). Null otherwise.
+export function ownGlow(S) {
+  const x = item(S.room?.players?.find((p) => p.id === S.me)?.w?.frame);
+  return x && !x.season && x.level > 3 ? /--glow:([^;]+)/.exec(frameOf(x))?.[1] || null : null;
+}
+
 /* ---------- At the table ---------- */
 const style = (el, k, v) => (v ? el.style.setProperty(k, v) : el.style.removeProperty(k));
 const PLATE = '.mm-nm,.dm-nm'; // these two games have no box round a seat: the frame goes round the name

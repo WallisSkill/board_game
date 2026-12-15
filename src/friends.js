@@ -6,12 +6,14 @@ import { DurableObject } from 'cloudflare:workers';
 import { m as say } from '../public/i18n.js';
 import { byName } from '../public/cosmetics.js';
 import { prizesOf, readWear } from './purse.js';
+import { seatOf } from './account.js';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE = /^[A-Z2-9]{7}$/; // one longer than any room code people share by hand
 const MANY = 100, ASKS = 30; // friends, and questions without an answer, per person
 const KEEP = 100, LONG = 200; // messages kept per pair, and how long one may be
 const LATER = 10 * 60e3; // an invitation waits this long for somebody who is not here
+const AGAIN = 60e3; // the same friend into the same room once a minute, no more
 
 /* ---------- What is in the database ---------- */
 export async function codeOf(env, user) {
@@ -27,14 +29,23 @@ export async function codeOf(env, user) {
 }
 // The row of two people, whoever asked; null when there is none.
 const rowOf = (env, x, y) => env.DB.prepare('SELECT * FROM friends WHERE (a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1)').bind(x, y).first();
-const byCode = (env, k) => (CODE.test(k) ? env.DB.prepare('SELECT id, name, code FROM users WHERE code = ?').bind(k).first() : null);
+const byCode = (env, k) => (CODE.test(k) ? env.DB.prepare('SELECT id, name, code, room FROM users WHERE code = ?').bind(k).first() : null);
+// The game somebody is in the middle of, { g, rk }, or null. but: a room that does not count (the one they are asked into).
+async function busy(env, u, but) {
+  try {
+    const at = await seatOf(env, u);
+    return at?.playing && at.code !== but ? { g: at.game, rk: at.rank } : null;
+  } catch {
+    return null; // not worth a failed list
+  }
+}
 export async function friendIds(env, uid) {
   const { results } = await env.DB.prepare('SELECT u.id, u.code FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END WHERE (f.a = ?1 OR f.b = ?1) AND f.ok = 1').bind(uid).all();
   return results;
 }
 async function list(env, user) {
   const { results } = await env.DB.prepare(
-    `SELECT u.id, u.name, u.code, f.a, f.ok,
+    `SELECT u.id, u.name, u.code, u.room, f.a, f.ok,
       (SELECT COUNT(*) FROM dms d WHERE f.ok = 1 AND d.pair = f.a || ':' || f.b AND d.at > CASE WHEN f.a = ?1 THEN f.read_a ELSE f.read_b END AND d.who <> ?1) AS unread
      FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END WHERE f.a = ?1 OR f.b = ?1 ORDER BY u.name COLLATE NOCASE`,
   ).bind(user.id).all();
@@ -46,7 +57,13 @@ async function list(env, user) {
     else if (!r.ok) out.asks.push(one);
   }
   const on = new Set(await hub(env).here(results.filter((r) => r.ok === 1).map((r) => r.id)));
-  for (const r of results) if (on.has(r.id)) out.friends.find((f) => f.k === r.code).on = true;
+  // Those who are here and in the middle of a game: which one, and whether it counts for the ladder.
+  await Promise.all(results.filter((r) => on.has(r.id)).map(async (r) => {
+    const f = out.friends.find((x) => x.k === r.code);
+    f.on = true;
+    const p = await busy(env, r);
+    if (p) f.play = p;
+  }));
   return out;
 }
 
@@ -164,9 +181,11 @@ async function invite(env, user, q, room, rooms) {
   if (!r) no(say('Bạn phải đang ở trong phòng thì mới rủ được.'));
   if (r.full) no(say('Phòng đã đủ người.'));
   if (r.playing) no(say('Ván đang diễn ra, chờ ván sau nhé.'));
-  if (!(await hub(env).may(user.id, 'invite ' + q.id, 1, 5e3))) return { ok: true, on: true }; // pressed twice
+  const play = await busy(env, q, room);
+  if (!(await hub(env).may(user.id, `invite ${q.id} ${room}`, 1, AGAIN))) return { ok: true, again: true, ...(play && { play }) };
+  // Somebody who is playing gets it too: their page keeps it quiet until their game is over (public/friends.js).
   const on = await tell(env, q.id, { t: 'invite', k: await codeOf(env, user), name: user.name, room, game: r.game }, LATER);
-  return { ok: true, on };
+  return { ok: true, on, ...(play && { play }) };
 }
 
 /* ---------- Everybody's open pages ---------- */

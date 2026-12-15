@@ -224,7 +224,7 @@ export function view() {
     if (v.ask) now = '';
     else if (v.wait && v.wait.who !== v.me) now = t`Đang chờ ${`<b>${nameOf(v, v.wait.who)}</b>`} ${WAITK[v.wait.kind] || ''}…`;
     else if (v.myTurn) now = `<span class="mehint">${t`Đến lượt bạn.`}</span>`;
-    else now = t`Lượt của ${`<b>${nameOf(v, v.turn)}</b>`}…`;
+    else now = `<span class="whose">${t`Lượt của ${`<b>${nameOf(v, v.turn)}</b>`}…`}</span>`;
   }
   let ctl = '';
   if (v.myTurn && v.st === 'main') {
