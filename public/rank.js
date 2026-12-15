@@ -7,6 +7,7 @@ import { ladderRules, modeInfo } from './rank-rules.js';
 import { RANKS, RANK, rankOf, LEAST, CROWD, TITLES } from './season-rules.js';
 import { shield, frameHTML, nameBits, badgeHTML, titleHTML } from './wear.js';
 import { coinsHTML, profileBox } from './shop.js';
+import { micHTML } from './mic.js';
 
 let C = null; // { S, GAMES, named, esc, B, toast, render, setToken, fmt }
 let me = null; // /api/me: { on, client, dev, user: { name, admin, ratings }, bans, size }; null while loading
@@ -361,7 +362,8 @@ export function profileView() {
      <div class="row">${C.B('rk-name', t`Đổi tên`, { cls: 'btn' })}${C.B('rk-logout', t`Đăng xuất`, { cls: 'ghost' })}${me.user.admin ? `<a class="ghost rk-link" href="#quan-tri">${t`Trang quản trị`}</a>` : ''}</div></div>
     ${profileBox()}
     <div class="panel"><ul class="rk-games">${(Object.keys(me.user.ratings).filter(isLadder).length ? Object.keys(C.GAMES).flatMap((g) => modesOf(g).flatMap((m) => both(g, m))).filter((l) => me.user.ratings[l]) : Object.keys(C.GAMES).map((g) => both(g)[0])).map((k) => { const r = mine(k); return `<li><a href="#rank-${k}">${badge(r.elo)}<span><b>${named(k)}</b><small>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</small></span><strong>${r.elo}</strong></a></li>`; }).join('')}</ul></div>
-    ${passPanel()}</div>
+    ${passPanel()}
+    <div class="panel"><h3>${t`Mic khi nói chuyện`}</h3>${micHTML()}</div></div>
    <div class="panel"><h3>${t`Các trận gần đây`}</h3>${!history ? `<p class="hint">${t`Đang tải…`}</p>` : history.length ? `<ul class="rk-hist">${history.map((x) => `<li><span><b>${isLadder(x.game) ? named(x.game) : ''}</b><small>${when(x.at)}</small></span><em>${how(x)}</em>${lost(x.delta)}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có trận nào.`}</p>`}</div></div>`);
 }
 

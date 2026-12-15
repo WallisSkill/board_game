@@ -6,6 +6,7 @@
 // the voices this player may hear.
 // Nothing is on until asked: coming in only listens, and the microphone is opened when it is switched on.
 import { t, tr } from './i18n.js';
+import { micVol, onMicVol, micHTML, fill } from './mic.js';
 
 const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
 const HEAD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
@@ -29,9 +30,29 @@ const silenced = new Set(); // whom this player does not want to hear
 const loud = new Set(); // who is talking now
 const quietSince = new Map();
 let drawn = ''; // the panel as last drawn
+let raw = null, micIn = null, micGain = null; // the microphone as it comes, and turned up or down before it goes
+
+// How loud each one is for this player, 0..2, kept on this device: by account where there is one, else by name.
+const VOLS = 'bc-voice-vol';
+const kept = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const vols = kept(VOLS, {});
+onMicVol((v) => micGain && (micGain.gain.value = v)); // the knob in mic.js
+const keyOf = (id) => { const p = R?.players.find((x) => x.id === id); return p ? (p.k ? 'k:' + p.k : 'n:' + p.name) : id; };
+const volOf = (id) => vols[keyOf(id)] ?? 1;
 
 export function init(ctx) {
   C = ctx;
+  // The sliders: they change the sound as they move, and the panel is not redrawn under the finger.
+  $box?.addEventListener('input', (e) => {
+    const el = e.target.closest?.('input[data-vol]');
+    if (!el) return;
+    vols[keyOf(el.dataset.vol)] = el.value / 100;
+    keep(VOLS, vols);
+    const P = peers.get(el.dataset.vol);
+    if (P) hearOf(el.dataset.vol, P);
+    el.nextElementSibling.textContent = el.value + '%';
+  });
 }
 
 // Called on every redraw: the room on screen (or none), the room's state and who this player is.
@@ -102,7 +123,17 @@ export function silence(id) {
 async function setMic(want) {
   if (want && !track) {
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      raw = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      let s = raw;
+      if (ac) {
+        // Through a volume knob on its way out.
+        const out = ac.createMediaStreamDestination();
+        micIn = ac.createMediaStreamSource(raw);
+        micGain = ac.createGain();
+        micGain.gain.value = micVol();
+        micIn.connect(micGain).connect(out);
+        s = out.stream;
+      }
       track = s.getAudioTracks()[0];
       meterOf(me, s);
     } catch {
@@ -113,8 +144,10 @@ async function setMic(want) {
   }
   talk = want;
   if (!want && track) {
-    track.stop(); // the browser's own light goes off too
-    track = null;
+    track.stop();
+    raw?.getTracks().forEach((x) => x.stop()); // the browser's own light goes off too
+    micIn?.disconnect();
+    track = raw = micIn = micGain = null;
     meters.get(me)?.src.disconnect();
     meters.delete(me);
     loud.delete(me);
@@ -218,10 +251,7 @@ function peer(id) {
   };
   pc.onicecandidate = (e) => e.candidate && say(id, { ice: e.candidate });
   pc.ontrack = (e) => {
-    const s = e.streams[0] || new MediaStream([e.track]);
-    audio.srcObject = s;
-    audio.play().catch(() => {});
-    meterOf(id, s);
+    play(id, P, e.streams[0] || new MediaStream([e.track]));
   };
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === 'failed' && !P.polite) pc.restartIce();
@@ -241,6 +271,7 @@ function drop(id) {
   meters.delete(id);
   loud.delete(id);
   P.pc?.close();
+  P.src?.disconnect();
   P.audio.srcObject = null;
   P.audio.remove();
 }
@@ -253,8 +284,31 @@ function sendAll() {
 function sendTo(id, P) {
   P.sender?.replaceTrack(talk && track && plan.tell.includes(id) ? track : null).catch(() => {});
 }
+// Each voice plays through its own volume knob (up to twice as loud). The page's own <audio> stays silent: it is
+// only there because some browsers pass nothing on from a line that plays nowhere.
+function play(id, P, s) {
+  P.src?.disconnect(); // a line can bring its voice again
+  P.audio.srcObject = s;
+  P.audio.play().catch(() => {});
+  try {
+    P.src = ac.createMediaStreamSource(s);
+    P.out = ac.createGain();
+    P.src.connect(P.out).connect(ac.destination);
+  } catch {
+    P.src = P.out = null; // no Web Audio: the plain <audio> plays, as loud as it goes
+  }
+  hearOf(id, P);
+  meterOf(id, s);
+}
 function hearOf(id, P) {
-  P.audio.muted = !plan.hear.includes(id) || silenced.has(id);
+  const v = plan.hear.includes(id) && !silenced.has(id) ? volOf(id) : 0;
+  if (P.out) {
+    P.audio.muted = true;
+    P.out.gain.value = v;
+  } else {
+    P.audio.muted = !v;
+    P.audio.volume = Math.min(1, v);
+  }
 }
 
 /* ---------- Through Cloudflare ---------- */
@@ -276,17 +330,13 @@ async function relayStart() {
   pc.ontrack = (e) => {
     const id = mine.mids[e.transceiver.mid];
     if (!id || RL !== mine) return;
-    peers.get(id)?.audio.remove();
+    drop(id);
     const audio = document.createElement('audio');
     audio.autoplay = true;
     $sink.append(audio);
-    const s = new MediaStream([e.track]);
-    audio.srcObject = s;
-    audio.play().catch(() => {});
     const P = { audio, mid: e.transceiver.mid };
     peers.set(id, P);
-    hearOf(id, P);
-    meterOf(id, s);
+    play(id, P, new MediaStream([e.track]));
     draw();
   };
   pc.onconnectionstatechange = () => draw();
@@ -400,9 +450,20 @@ function draw() {
   $box.hidden = !open;
   // Only when something in it changed: a button redrawn under a finger loses the tap. Who talks is marked by mark().
   const h = open ? panel() : '';
-  if (h !== drawn) $box.innerHTML = drawn = h;
+  if (h !== drawn) {
+    $box.innerHTML = drawn = h;
+    // The sliders take their places here, not in the drawing, so that moving one does not redraw the panel.
+    for (const el of $box.querySelectorAll('input[data-vol]')) {
+      el.value = Math.round(volOf(el.dataset.vol) * 100);
+      el.nextElementSibling.textContent = el.value + '%';
+    }
+    fill($box);
+  }
   mark();
 }
+
+// A volume slider for one player's voice, 0 to 200%.
+const slider = (id, label) => `<span class="vc-vol"><input type="range" min="0" max="200" step="10" data-vol="${C.esc(id)}" aria-label="${C.esc(label)}"><output></output></span>`;
 
 function panel() {
   const E = C.esc, head = `<header><b>${t`Kênh thoại`}</b><button class="ghost" data-a="voice" aria-label="${t`Đóng`}">×</button></header>`;
@@ -412,10 +473,11 @@ function panel() {
   const row = (p) => {
     const state = !p.v ? t`chưa vào kênh` : !plan.hear.includes(p.id) ? t`bạn không nghe được lúc này` : (RL ? peers.has(p.id) : peers.get(p.id)?.pc.connectionState === 'connected') ? '' : t`đang kết nối…`;
     const off = silenced.has(p.id);
-    return `<li data-id="${E(p.id)}"${p.v ? '' : ' class="out"'}><span><b>${E(p.name)}</b>${state ? `<small>${state}</small>` : ''}</span>${p.v ? `<button class="ghost${off ? ' off' : ''}" data-a="vc-mute" data-id="${E(p.id)}" aria-pressed="${off}" aria-label="${off ? t`Nghe lại ${p.name}` : t`Tắt tiếng ${p.name}`}">${off ? '🔇' : '🔊'}</button>` : ''}</li>`;
+    return `<li data-id="${E(p.id)}"${p.v ? '' : ' class="out"'}><span><b>${E(p.name)}</b>${state ? `<small>${state}</small>` : ''}</span>${p.v ? `<button class="ghost${off ? ' off' : ''}" data-a="vc-mute" data-id="${E(p.id)}" aria-pressed="${off}" aria-label="${off ? t`Nghe lại ${p.name}` : t`Tắt tiếng ${p.name}`}">${off ? '🔇' : '🔊'}</button>${slider(p.id, t`Âm lượng của ${p.name}`)}` : ''}</li>`;
   };
   return `${head}
     <button class="btn vc-mic${talk ? ' live' : ''}" data-a="vc-mic" aria-pressed="${talk}">${talk ? MIC + t`Đang bật mic` : NOMIC + t`Bật mic để nói`}</button>
+    ${micHTML()}
     ${plan.why ? `<p class="why">${E(tr(plan.why))}</p>` : ''}
     <ul>${people.map(row).join('') || `<li class="out">${t`Chưa có ai khác trong phòng.`}</li>`}</ul>
     <button class="ghost vc-out" data-a="vc-out">${t`Rời kênh thoại`}</button>`;

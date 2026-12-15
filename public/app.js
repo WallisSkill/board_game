@@ -16,6 +16,7 @@ import EN from './lang/en.js';
 import { langSwitch } from './lang-switch.js';
 import * as chat from './chat.js';
 import * as voice from './voice.js';
+import { fill as fillMic } from './mic.js';
 import { checkVersion } from './version.js';
 import { smokeSwap, smokeAgain } from './smoke.js';
 import * as rank from './rank.js';
@@ -419,6 +420,7 @@ function render() {
   if (S.route === 'room') html += rank.early();
   const at = document.querySelector('.more')?.scrollTop || 0;
   $app.innerHTML = html;
+  fillMic($app); // the mic slider on the profile page
   wear.dress(S);
   rings($app);
   const glow = wear.ownGlow(S);
