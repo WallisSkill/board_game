@@ -2,6 +2,8 @@
 // silence someone, go out. Once in, a second button switches the microphone right from the header.
 // The sound goes straight from browser to browser (WebRTC). The room passes on the messages with which two browsers
 // find each other and says who may hear whom (src/voice.js): this browser only sends its voice to those.
+// Big rooms (Ma Sói) go through Cloudflare instead (src/relay.js): one line up, and the room has Cloudflare hand down
+// the voices this player may hear.
 // Nothing is on until asked: coming in only listens, and the microphone is opened when it is switched on.
 import { t, tr } from './i18n.js';
 
@@ -9,7 +11,7 @@ const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:1
 const HEAD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
 const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const NOMIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" opacity=".45"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".45"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-const MAX = 12; // as many as the room lets in (src/voice.js)
+const MAX = 12; // as many as a room lets in, unless it says otherwise (src/voice.js)
 const LOUD = 0.035; // the level (RMS, 0..1) above which somebody is talking
 
 const $btn = document.getElementById('voiceb'), $mic = document.getElementById('micb'), $box = document.getElementById('voice');
@@ -21,7 +23,8 @@ let C = null; // { esc, send, toast }
 let room = null, R = null, me = null, on = false, open = false, talk = false, track = null, ac = null, meterTimer = null, queue = Promise.resolve();
 let plan = { on: [], hear: [], tell: [], why: null };
 let vid = null; // this time in, so that the others can tell a browser that came back from the one before
-const peers = new Map(); // player id -> { pc, polite, making, ignore, their, sender, audio, meter }
+const peers = new Map(); // player id -> { pc, polite, making, ignore, their, sender, audio }; through Cloudflare only { audio }
+let RL = null; // the line to Cloudflare: { pc, tx, mids: { mid: player id } }
 const silenced = new Set(); // whom this player does not want to hear
 const loud = new Set(); // who is talking now
 const quietSince = new Map();
@@ -46,7 +49,9 @@ export function show(code, room_, myId) {
 
 // The connection to the room came back: the room forgot that this browser was in.
 export function hello() {
-  if (on) C.send({ t: 'voice', on: true });
+  if (!on) return;
+  relayStop(); // its session at Cloudflare went with the connection
+  C.send({ t: 'voice', on: true });
 }
 
 export function toggle() {
@@ -73,6 +78,7 @@ export function leave(tell = true) {
   on = false;
   if (tell) C.send({ t: 'voice', on: false });
   for (const id of [...peers.keys()]) drop(id);
+  relayStop();
   setMic(false);
   clearInterval(meterTimer);
   ac?.close().catch(() => {});
@@ -113,7 +119,7 @@ async function setMic(want) {
     meters.delete(me);
     loud.delete(me);
   }
-  for (const [id, P] of peers) sendTo(id, P);
+  sendAll();
   draw();
 }
 
@@ -123,10 +129,22 @@ export function receivePlan(m) {
   if (m.full) return C.toast(m.msg), leave(false);
   if (!plan.why && m.why && talk) C.toast(m.why);
   plan = m;
-  for (const id of [...peers.keys()]) if (!m.on.includes(id)) drop(id);
-  for (const id of m.on) if (!peers.has(id)) peer(id);
-  for (const [id, P] of peers) sendTo(id, P), hearOf(id, P);
+  if (m.relay) {
+    for (const [id, P] of [...peers]) if (P.pc) drop(id);
+    if (!RL) relayStart();
+  } else {
+    relayStop();
+    for (const id of [...peers.keys()]) if (!m.on.includes(id)) drop(id);
+    for (const id of m.on) if (!peers.has(id)) peer(id);
+  }
+  for (const [id, P] of peers) hearOf(id, P);
+  sendAll();
   draw();
+}
+
+// From the room, about the line to Cloudflare. In turn, like the rest.
+export function receiveRelay(m) {
+  queue = queue.then(() => relayed(m)).catch((e) => console.warn('voice', e));
 }
 
 // One at a time: an answer must not overtake the offer it answers.
@@ -222,17 +240,82 @@ function drop(id) {
   meters.get(id)?.src.disconnect();
   meters.delete(id);
   loud.delete(id);
-  P.pc.close();
+  P.pc?.close();
   P.audio.srcObject = null;
   P.audio.remove();
 }
 
 // This player's voice goes to someone only while the microphone is on and the room says they may hear it.
+function sendAll() {
+  if (RL) RL.tx.sender.replaceTrack(talk && track && plan.tell.length ? track : null).catch(() => {});
+  else for (const [id, P] of peers) sendTo(id, P);
+}
 function sendTo(id, P) {
   P.sender?.replaceTrack(talk && track && plan.tell.includes(id) ? track : null).catch(() => {});
 }
 function hearOf(id, P) {
   P.audio.muted = !plan.hear.includes(id) || silenced.has(id);
+}
+
+/* ---------- Through Cloudflare ---------- */
+// One line: the microphone goes up on it, and the voices the room lets this player hear come down it.
+async function relayStart() {
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle' });
+  const mine = (RL = { pc, tx: pc.addTransceiver('audio', { direction: 'sendonly' }), mids: {} });
+  pc.ontrack = (e) => {
+    const id = mine.mids[e.transceiver.mid];
+    if (!id || RL !== mine) return;
+    peers.get(id)?.audio.remove();
+    const audio = document.createElement('audio');
+    audio.autoplay = true;
+    $sink.append(audio);
+    const s = new MediaStream([e.track]);
+    audio.srcObject = s;
+    audio.play().catch(() => {});
+    const P = { audio, mid: e.transceiver.mid };
+    peers.set(id, P);
+    hearOf(id, P);
+    meterOf(id, s);
+    draw();
+  };
+  pc.onconnectionstatechange = () => draw();
+  sendAll();
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise((done) => {
+    // Cloudflare is told every way to reach this browser at once, so wait for them all (or a moment).
+    if (pc.iceGatheringState === 'complete') return done();
+    pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && done());
+    setTimeout(done, 2000);
+  });
+  if (RL === mine) C.send({ t: 'sfu', k: 'pub', sdp: pc.localDescription.sdp, mid: mine.tx.mid });
+}
+
+function relayStop() {
+  if (!RL) return;
+  RL.pc.close();
+  RL = null;
+  for (const id of [...peers.keys()]) drop(id);
+}
+
+async function relayed(m) {
+  const L = RL;
+  if (!on || !L) return;
+  if (m.k === 'answer') return L.pc.setRemoteDescription(dtx({ type: 'answer', sdp: m.sdp }));
+  if (m.k === 'mids') return void Object.assign(L.mids, m.mids);
+  if (m.k === 'gone') {
+    for (const mid of m.mids || []) {
+      const id = L.mids[mid];
+      delete L.mids[mid];
+      if (id && peers.get(id)?.mid === mid) drop(id);
+    }
+    return draw();
+  }
+  if (m.k === 'offer') {
+    Object.assign(L.mids, m.mids);
+    await L.pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+    await L.pc.setLocalDescription(await L.pc.createAnswer());
+    if (RL === L) C.send({ t: 'sfu', k: 'answer', sdp: L.pc.localDescription.sdp });
+  }
 }
 
 /* ---------- Who is talking ---------- */
@@ -311,11 +394,11 @@ function draw() {
 
 function panel() {
   const E = C.esc, head = `<header><b>${t`Kênh thoại`}</b><button class="ghost" data-a="voice" aria-label="${t`Đóng`}">×</button></header>`;
-  const full = (R?.players || []).filter((p) => p.v).length >= MAX;
-  if (!on) return `${head}<p>${t`Nói chuyện bằng giọng với mọi người trong phòng. Vào kênh là chỉ nghe, mic chỉ bật khi bạn bấm.`}</p>${full ? `<p class="why">${t`Kênh thoại đã đủ ${MAX} người.`}</p>` : `<button class="btn" data-a="vc-in">${t`Vào kênh thoại`}</button>`}`;
+  const full = (R?.players || []).filter((p) => p.v).length >= (R?.vcap || MAX);
+  if (!on) return `${head}<p>${t`Nói chuyện bằng giọng với mọi người trong phòng. Vào kênh là chỉ nghe, mic chỉ bật khi bạn bấm.`}</p>${full ? `<p class="why">${t`Kênh thoại đã đủ ${R?.vcap || MAX} người.`}</p>` : `<button class="btn" data-a="vc-in">${t`Vào kênh thoại`}</button>`}`;
   const people = (R?.players || []).filter((p) => p.id !== me);
   const row = (p) => {
-    const state = !p.v ? t`chưa vào kênh` : !plan.hear.includes(p.id) ? t`bạn không nghe được lúc này` : peers.get(p.id)?.pc.connectionState === 'connected' ? '' : t`đang kết nối…`;
+    const state = !p.v ? t`chưa vào kênh` : !plan.hear.includes(p.id) ? t`bạn không nghe được lúc này` : (RL ? peers.has(p.id) : peers.get(p.id)?.pc.connectionState === 'connected') ? '' : t`đang kết nối…`;
     const off = silenced.has(p.id);
     return `<li data-id="${E(p.id)}"${p.v ? '' : ' class="out"'}><span><b>${E(p.name)}</b>${state ? `<small>${state}</small>` : ''}</span>${p.v ? `<button class="ghost${off ? ' off' : ''}" data-a="vc-mute" data-id="${E(p.id)}" aria-pressed="${off}" aria-label="${off ? t`Nghe lại ${p.name}` : t`Tắt tiếng ${p.name}`}">${off ? '🔇' : '🔊'}</button>` : ''}</li>`;
   };

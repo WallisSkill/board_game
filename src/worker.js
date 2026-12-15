@@ -8,6 +8,7 @@ import * as coup from '../public/games/coup.js';
 import { m as say } from '../public/i18n.js';
 import * as chat from './chat.js';
 import * as voice from './voice.js';
+import { Relay, relayed } from './relay.js';
 import { serve } from './assets.js';
 import { api, enabled, whoIs, maySit, eloOf, saveResult, seatOf, sitsIn } from './account.js';
 import { changes, penalty, ladder } from './rank.js';
@@ -131,6 +132,7 @@ export class Room extends DurableObject {
     this.chatTimes = new Map(); // player id -> recent send times; only the last seconds matter, so never stored
     this.voiceSent = new WeakMap(); // WebSocket -> the last voice plan sent there
     this.rtcTimes = new Map(); // player id -> recent signal times
+    this.relay = new Relay(this); // voice through Cloudflare, in big rooms
     for (const ws of ctx.getWebSockets()) {
       const { id, chat } = ws.deserializeAttachment() || {};
       if (id) this.socks.set(ws, id);
@@ -559,9 +561,9 @@ export class Room extends DurableObject {
           return this.syncChat();
         }
         case 'voice': { // in or out of the talk; the room is not changed, only told
-          const on = this.voiced();
-          if (m.on && !on.includes(pid) && on.length >= voice.MAX) return ws.send(JSON.stringify({ t: 'voice', full: true, msg: say`Kênh thoại đã đủ ${voice.MAX} người.` }));
-          this.attach(ws, { voice: !!m.on });
+          const on = this.voiced(), cap = relayed(this.env, this.E) ? this.E.maxPlayers : voice.MAX;
+          if (m.on && !on.includes(pid) && on.length >= cap) return ws.send(JSON.stringify({ t: 'voice', full: true, msg: say`Kênh thoại đã đủ ${cap} người.` }));
+          this.attach(ws, { voice: !!m.on, sfu: null }); // a new way in means a new line
           this.voiceSent.delete(ws); // whoever comes back in is told again
           return this.broadcast();
         }
@@ -570,6 +572,12 @@ export class Room extends DurableObject {
           if (!voice.passes(this.voiced(), pid, m.to, raw, this.rtcTimes.get(pid))) return;
           const out = JSON.stringify({ t: 'rtc', from: pid, d: m.d });
           for (const [w, id] of this.socks) if (id === m.to) try { w.send(out); } catch {}
+          return;
+        }
+        case 'sfu': { // a browser's line to Cloudflare, in big rooms (relay.js)
+          if (!relayed(this.env, this.E) || !ws.deserializeAttachment()?.voice || String(m.sdp || '').length > 20000) return;
+          if (m.k === 'pub') return this.ctx.waitUntil(this.relay.publish(ws, pid, String(m.sdp), m.mid));
+          if (m.k === 'answer') return this.relay.answered(pid, m.sdp);
           return;
         }
         case 'lobby':
@@ -669,6 +677,7 @@ export class Room extends DurableObject {
       host: S.host,
       opts: S.opts,
       players: S.players.map((p) => ({ id: p.id, name: p.name, online: online.has(p.id), ...(talk.has(p.id) && { v: 1 }), ...(p.w && { w: p.w }), ...(seats && { i: seats.findIndex((x) => x.id === p.id) }), ...(!S.rank && p.k && { k: p.k }), ...(S.rank && { elo: p.elo, left: !!p.left, ...(S.rank.over && { won: !!p.won, d: p.d }) }) })),
+      vcap: relayed(this.env, this.E) ? this.E.maxPlayers : voice.MAX, // how many may be in voice
       ...(S.g && S.m?.won && { won: S.m.won }),
       ...(S.rank && { rank: { ladder: this.ladder, over: S.rank.over, until: S.g ? null : S.rank.at + RANK_JOIN } }),
     };
@@ -683,15 +692,16 @@ export class Room extends DurableObject {
 
   // Whom each player in voice may hear and who may hear them, when it changes (a night falls, somebody comes in).
   syncVoice() {
-    const plan = voice.plan(this.s, this.E, this.voiced());
+    const plan = voice.plan(this.s, this.E, this.voiced()), relay = relayed(this.env, this.E);
     for (const [ws, pid] of this.socks) {
-      const msg = plan.get(pid);
+      const msg = plan.get(pid) && { ...plan.get(pid), ...(relay && { relay: 1 }) };
       if (!msg || !ws.deserializeAttachment()?.voice) continue;
       const out = JSON.stringify(msg);
       if (this.voiceSent.get(ws) === out) continue;
       this.voiceSent.set(ws, out);
       try { ws.send(out); } catch {}
     }
+    if (relay) this.relay.sync();
   }
 
   syncChat() {

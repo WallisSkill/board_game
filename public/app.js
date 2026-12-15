@@ -90,6 +90,7 @@ function connect(code, game, again = false) {
     else if (m.t === 'chat') chat.receive(m, S.me);
     else if (m.t === 'voice') voice.receivePlan(m);
     else if (m.t === 'rtc') voice.receiveSignal(m);
+    else if (m.t === 'sfu') voice.receiveRelay(m);
     else if (m.t === 'state') takeState(m);
     else if (m.t === 'err') toast(m.msg);
     else if (m.t === 'coins') shop.earned(m);
