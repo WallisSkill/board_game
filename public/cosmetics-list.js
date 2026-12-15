@@ -194,17 +194,12 @@ export const EFFECTS = loc([
   { look: 'dom-dom', name: 'Rừng Đom Đóm', level: 4 },
   { look: 'bao-tuyet', name: 'Bão Tuyết', level: 4 },
   { look: 'cong', name: 'Công Xòe Đuôi', level: 4 },
-  { look: 'bach-ho', name: 'Bạch Hổ Lôi Đình', level: 4 },
-  { look: 'ky-lan', name: 'Kỳ Lân Ngọc Bích', level: 4 },
-  { look: 'ca-chep', name: 'Cá Chép Hóa Rồng', level: 4 },
   { look: 'rong', name: 'Rồng Vàng Giáng Thế', level: 5 },
   { look: 'phuong', name: 'Phượng Hoàng Tái Sinh', level: 5 },
   { look: 'ngan-ha', name: 'Ngân Hà Bùng Nổ', level: 5 },
   { look: 'dai-tiec', name: 'Đại Tiệc Pháo Hoa', level: 5 },
   { look: 'thien-thach', name: 'Mưa Thiên Thạch', level: 5 },
   { look: 'dang-quang', name: 'Lễ Đăng Quang', level: 5 },
-  { look: 'bang-long', name: 'Băng Long Thức Giấc', level: 5 },
-  { look: 'chu-tuoc', name: 'Chu Tước Lửa Thiêng', level: 5 },
 ], ['name']);
 
 export const GREETINGS = loc([

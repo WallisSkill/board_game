@@ -1,36 +1,11 @@
 // The big ones in the victory effects (fx-scenes.js): a dragon, a phoenix, wings, a galaxy. Each is an actor for the stage in
 // fx-stage.js, put together from small painted pieces - scales, feathers, stars - that move on their own.
-import { TAU, RAD, rnd, pick, lerp, clamp, ramp, inOut, mix, rgba, once, sheet, glow, cloud, art } from './fx-stage.js';
-
-/* ---------- Painted parts ----------
- * The dragon and the phoenix are put together from pieces painted for us (public/art/fx/, loaded by the scene's needs). The
- * gold dragon's pieces make the ice dragon too, and the phoenix's the vermilion bird: only their colour is turned. When a
- * piece is missing (not loaded yet, or offline), the beast is drawn as before, from shapes. */
-export const DRAGON_PARTS = ['fx-rong-dau', 'fx-rong-than', 'fx-rong-vuot', 'fx-rong-duoi'];
-export const PHOENIX_PARTS = ['fx-phuong-long-dai', 'fx-phuong-long-ngan', 'fx-phuong-duoi', 'fx-phuong-dau', 'fx-phuong-than'];
-export const TINTS = { gold: '', ice: 'hue-rotate(168deg) saturate(.75) brightness(1.2)', red: 'hue-rotate(-18deg) saturate(1.25)' };
-const part = (name, tint = '') => {
-  const src = art(name);
-  if (!src?.width || !tint) return src?.width ? src : null;
-  return once(`${name} ${tint}`, () => sheet(src.width, src.height, (g) => { g.filter = tint; g.drawImage(src, 0, 0); }));
-};
-const parts = (names, tint) => { const l = names.map((n) => part(n, TINTS[tint])); return l.every(Boolean) ? l : null; };
-// An image laid along a bent line, like a ribbon: its rows (top to bottom) follow the points of the line, wide as w(q).
-function ribbon(g, img, pts, w) {
-  const n = pts.length - 1, sh = img.height / n;
-  for (let i = 0; i < n; i++) {
-    const [x, y] = pts[i], [x2, y2] = pts[i + 1], l = Math.hypot(x2 - x, y2 - y) || 1, q = i / n, wide = w(q);
-    g.save(); g.translate(x, y); g.rotate(Math.atan2(y2 - y, x2 - x) - Math.PI / 2);
-    g.drawImage(img, 0, i * sh, img.width, sh + 1, -wide / 2, 0, wide, l * 1.15);
-    g.restore();
-  }
-}
+import { TAU, RAD, rnd, pick, lerp, clamp, ramp, inOut, mix, rgba, once, sheet, glow, cloud } from './fx-stage.js';
 
 const path = (d) => once('path ' + d, () => new Path2D(d));
 const across = (g, stops, x0, y0, x1, y1) => { const f = g.createLinearGradient(x0, y0, x1, y1); stops.forEach((c, i) => f.addColorStop(i / (stops.length - 1), c)); return f; };
 
 /* ---------- The dragon ---------- */
-export const ICE = { hi: '#f2fbff', main: '#9ad8ff', mid: '#3f8fe0', low: '#16408a', line: '#0a1a3a', belly: ['#ffffff', '#cdeeff', '#6aa8e0'], fin: ['#3a7aff', '#7ad4ff', '#e8fbff'], eye: '#7af0ff' };
 const GOLD = { hi: '#fff3b0', main: '#ffc531', mid: '#e08a0e', low: '#8c3d06', line: '#4a1a04', belly: ['#fff6d8', '#f2c877', '#b86a1c'], fin: ['#ff3c1a', '#ff8a1f', '#ffe06a'], eye: '#ff3a1a' };
 // One ring of the body, looking towards the head (+x): a row of scales pointing to the tail, and a plate of the belly. Rings
 // are laid over each other from the tail on, so that only the points of the scales show.
@@ -104,9 +79,8 @@ const jawOf = (c) => once(`jaw ${c.main}`, () => sheet(400, 200, (g) => {
 export class Dragon {
   // at: the way it goes, [x, y] in pixels. plan: [[time, which point of it, 2.5 being halfway from the third to the fourth]...]
   // for the head. roar: from when to when.
-  // paint: which colour of the painted pieces to use (TINTS), or nothing for shapes only.
-  constructor(s, { at, plan, wide, long, c = GOLD, roar = [0, 0], paint }) {
-    Object.assign(this, { z: 3, c, wide, long, plan, roar, t: 0, paint });
+  constructor(s, { at, plan, wide, long, c = GOLD, roar = [0, 0] }) {
+    Object.assign(this, { z: 3, c, wide, long, plan, roar, t: 0 });
     const P = [];
     for (let i = 0; i < at.length - 1; i++) {
       const [a, b, d, e] = [at[Math.max(0, i - 1)], at[i], at[i + 1], at[Math.min(at.length - 1, i + 2)]];
@@ -134,8 +108,7 @@ export class Dragon {
     this.head = lerp(a[1], b[1], inOut(k) * 0.6 + k * 0.4);
     const open = ramp(s.t, this.roar[0], this.roar[0] + 0.25) * (1 - ramp(s.t, this.roar[1], this.roar[1] + 0.3));
     this.open = 0.12 + 0.06 * Math.sin(s.t * 5) + open * 0.5;
-    this.parts = this.paint ? parts(DRAGON_PARTS, this.paint) : null;
-    const [hx, hy, ha] = this.spot(this.head), z = this.parts ? this.wide * 3.4 : (this.wide / 62) * 150;
+    const [hx, hy, ha] = this.spot(this.head), z = (this.wide / 62) * 150;
     this.mouth = [hx + Math.cos(ha) * z, hy + Math.sin(ha) * z, ha];
     // Gold dust comes off all along the body.
     for (let n = 0; n < 2; n++) if (Math.random() < 0.8 * s.q) {
@@ -167,7 +140,6 @@ export class Dragon {
     g.restore();
   }
   draw(g, s) {
-    if (this.parts) return this.drawPainted(g, s);
     const { c, wide, long, head, t } = this, seen = (x, y, r) => x > -r && x < s.W + r && y > -r && y < s.H + r, step = wide * 0.235;
     // light under it
     g.globalCompositeOperation = 'lighter';
@@ -207,48 +179,6 @@ export class Dragon {
     s.glow(74, -28, 34 + 8 * Math.sin(t * 9), c.eye, 0.85);
     g.restore();
   }
-  // With the painted pieces: the body is the painted strip of scales laid along the way, a slice at a time, so it bends
-  // and ripples as the shapes did; the head, claws and tail are pictures; the whiskers still wave, drawn as lines.
-  drawPainted(g, s) {
-    const { c, wide, long, head, t } = this, [HEAD, BODY, CLAW, TAIL] = this.parts, seen = (x, y, r) => x > -r && x < s.W + r && y > -r && y < s.H + r;
-    g.globalCompositeOperation = 'lighter';
-    for (let d = head - long * 0.95; d < head; d += wide * 1.1) { const [x, y] = this.spot(d); if (seen(x, y, wide * 3)) s.glow(x, y, wide * 2.2, c.mid, 0.3, false); }
-    g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = 1;
-    // the strip: its fins and scales (rows 9% to 70%), not the belly, which looks like a ladder from so far
-    const step = wide * 0.3, n = Math.floor(long / step), top = BODY.height * 0.09, tall = BODY.height * 0.61, per = (BODY.width / tall) * wide * 1.3; // per: one round of the strip on screen
-    const claw = (x, y, a, swing, far) => { const z = wide * 1.5; g.save(); g.translate(x, y); g.rotate(a); g.translate(0, wide * 0.25); g.rotate(swing); if (far) g.globalAlpha = 0.8; g.drawImage(CLAW, -z * 0.12, -z * 0.12, z, z); g.restore(); };
-    // the tail: its tuft at the very end, pointing back
-    { const [x, y, a] = this.spot(head - long), w = this.girth(0.03) * 2.6; if (seen(x, y, wide * 4)) { g.save(); g.translate(x, y); g.rotate(a + Math.sin(t * 4) * 0.15); g.drawImage(TAIL, -w * 2, -w / 2, w * 2, w); g.restore(); } }
-    for (let i = 0; i <= n; i++) {
-      const d = head - long + i * step, k = i / n, w = this.girth(k), [x, y, a] = this.spot(d);
-      if (!seen(x, y, wide * 2)) continue;
-      const here = (q) => Math.abs(k - q) < 0.5 / n;
-      if (here(0.4) || here(0.74)) claw(x, y, a, -0.5 + Math.sin(t * 4 + k * 9) * 0.35, true);
-      // which part of the strip: it runs with the body, so the scales do not slide along it
-      const u = (((head - d) % per) + per) % per, sx = (u / per) * BODY.width, sw = (step * 1.35 / per) * BODY.width, h = w * 1.3;
-      g.save(); g.translate(x, y); g.rotate(a);
-      g.drawImage(BODY, Math.min(sx, BODY.width - sw), top, sw, tall, -step * 0.68, -h / 2, step * 1.35, h);
-      g.restore();
-      if (here(0.43) || here(0.77)) claw(x, y, a, 0.15 + Math.sin(t * 4 + k * 9 + 2) * 0.4, false);
-    }
-    const [x, y, a] = this.spot(head);
-    if (!seen(x, y, wide * 6)) return;
-    // the painted head: its neck at 6% across and 54% down, the eye at 62%, 40%, the snout at 86%
-    const W = wide * 4.6 * (1 + this.open * 0.12), H = (W * HEAD.height) / HEAD.width, X0 = -W * 0.07, Y0 = -H * 0.54;
-    g.save(); g.translate(x, y); g.rotate(a + Math.sin(t * 3) * 0.05);
-    g.drawImage(HEAD, X0, Y0, W, H);
-    // whiskers from the snout, waving back
-    g.lineCap = 'round';
-    for (const [sx, sy, l, p, wd] of [[0.8, 0.42, 2.6, 0, 0.06], [0.78, 0.46, 2.1, 2, 0.05], [0.7, 0.62, 1.3, 1, 0.07]]) {
-      const v = Math.sin(t * 4.5 + p) * wide * 0.45, d = new Path2D(), X = X0 + sx * W, Y = Y0 + sy * H, L = l * wide;
-      d.moveTo(X, Y); d.bezierCurveTo(X - L * 0.2, Y - wide * 0.6 + v, X - L * 0.6, Y + wide * 0.3 - v, X - L, Y + wide * 0.2 + v * 1.4);
-      g.strokeStyle = rgba(c.line, 0.5); g.lineWidth = wide * (wd + 0.03); g.stroke(d); g.strokeStyle = c.hi; g.lineWidth = wide * wd; g.stroke(d);
-    }
-    g.globalCompositeOperation = 'lighter';
-    s.glow(X0 + W * 0.62, Y0 + H * 0.4, wide * (0.45 + 0.1 * Math.sin(t * 9)), c.eye, 0.8);
-    g.restore();
-  }
 }
 
 /* ---------- Feathers and wings ---------- */
@@ -267,11 +197,11 @@ export const feather = ([base, mid, tip], line = '#ffffff') => once(`feather ${b
 }));
 export const lay = (g, img, x, y, a, len, wid) => { g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2); g.drawImage(img, -wid / 2, -len, wid, len * 1.01); g.restore(); };
 // One wing, growing to the right from 0,0. up: -1 beaten down to 1 raised, open: 0 folded to 1, skins: long, short and cover
-// feathers as in feather(), or imgs: painted long, short and cover feathers. tips: an array that gets the ends of the long feathers.
-export function wing(g, { up, open, size, skins, t = 0, tips, imgs }) {
+// feathers as in feather(). tips: an array that gets the ends of the long feathers.
+export function wing(g, { up, open, size, skins, t = 0, tips }) {
   const u = (up + 1) / 2, [A, B, C] = [lerp(8, -60, u), lerp(26, -36, u), lerp(52, -14, u)].map((a) => a * RAD), L = [0.27, 0.34, 0.3].map((l) => l * size * lerp(0.45, 1, open));
   const E = [Math.cos(A) * L[0], Math.sin(A) * L[0]], K = [E[0] + Math.cos(B) * L[1], E[1] + Math.sin(B) * L[1]], Z = [K[0] + Math.cos(C) * L[2], K[1] + Math.sin(C) * L[2]];
-  const [long, short, cover] = imgs || skins.map((x) => feather(x)), fan = lerp(0.25, 1, open), list = [], between = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)];
+  const [long, short, cover] = skins.map((x) => feather(x)), fan = lerp(0.25, 1, open), list = [], between = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)];
   for (let i = 10; i >= 0; i--) { const k = i / 10, a = C + lerp(84, -4, k ** 0.85) * RAD * fan + Math.sin(t * 5 + i) * 0.015; list.push([long, between(K, Z, k), a, size * (0.56 + 0.2 * Math.sin(k * Math.PI * 0.8)), size * 0.105]); }
   for (let i = 10; i >= 0; i--) { const k = i / 10; list.push([short, between(E, K, k), lerp(B + 98 * RAD, C + 84 * RAD, k) + (1 - fan) * 0.3, size * lerp(0.4, 0.52, k), size * 0.1]); }
   for (let i = 6; i >= 0; i--) { const k = i / 6; list.push([short, between([0, 0], E, k), lerp(A + 116 * RAD, B + 98 * RAD, k), size * lerp(0.26, 0.4, k), size * 0.09]); }
@@ -282,7 +212,6 @@ export function wing(g, { up, open, size, skins, t = 0, tips, imgs }) {
   }
   for (const [img, p, a, l, w] of list) lay(g, img, p[0], p[1], a, l, w);
   if (tips) for (let i = 0; i < 11; i += 2) { const [, p, a, l] = list[i]; tips.push([p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l]); }
-  if (imgs) return; // painted feathers hide the arm well enough
   // the arm itself
   g.lineCap = g.lineJoin = 'round';
   const arm = new Path2D(); arm.moveTo(0, 0); arm.quadraticCurveTo(E[0], E[1], (E[0] + K[0]) / 2, (E[1] + K[1]) / 2); arm.quadraticCurveTo(K[0], K[1], Z[0], Z[1]);
@@ -292,11 +221,9 @@ export function wing(g, { up, open, size, skins, t = 0, tips, imgs }) {
 const FLAME = [['#fff2b0', '#ff9a1e', '#d8180a'], ['#ffe68a', '#ff7414', '#a80e0a'], ['#fffbe0', '#ffcf4a', '#ff6a12']];
 export class Phoenix {
   // plan: (t) => { x, y, up, open }
-  // paint: which colour of the painted pieces to use (TINTS), or nothing for shapes only.
-  constructor(s, { x, y, size, plan, paint }) { Object.assign(this, { z: 3, x, y, size, plan, paint, open: 0, up: -1, tips: [], vy: 0, tails: Array.from({ length: 9 }, (_, i) => ({ a: lerp(-0.62, 0.62, i / 8), l: 1 - Math.abs(i - 4) * 0.085, p: rnd(0, TAU) })) }); }
+  constructor(s, { x, y, size, plan }) { Object.assign(this, { z: 3, x, y, size, plan, open: 0, up: -1, tips: [], vy: 0, tails: Array.from({ length: 9 }, (_, i) => ({ a: lerp(-0.62, 0.62, i / 8), l: 1 - Math.abs(i - 4) * 0.085, p: rnd(0, TAU) })) }); }
   step(dt, s) {
     const p = this.plan(s.t);
-    this.parts = this.paint ? parts(PHOENIX_PARTS, this.paint) : null;
     this.vy = lerp(this.vy, (p.y - this.y) / Math.max(dt, 0.001), 0.15);
     Object.assign(this, p);
     for (const [x, y] of this.tips) if (Math.random() < 0.5 * s.q * p.open) s.light.emit({ x, y, vx: rnd(-50, 50), vy: rnd(10, 110), life: rnd(0.7, 1.7), size: rnd(1.1, 3), color: pick(['#ffd23c', '#ff8a1f', '#ff5a14']), to: '#8c1206', g: -30, wind: 260 });
@@ -312,31 +239,19 @@ export class Phoenix {
     for (const f of this.tails) {
       const len = size * 1.25 * f.l * open, n = 24, L = [], R = [], at = (q) => [Math.sin(f.a) * len * q + Math.sin(t * 3.4 + f.p - q * 4.6) * size * 0.11 * q, size * 0.2 + Math.cos(f.a) * len * q + this.vy * -0.1 * q * q];
       for (let i = 0; i <= n; i++) { const q = i / n, [px, py] = at(q), [nx, ny] = at(q + 0.02), l = Math.hypot(nx - px, ny - py) || 1, w = size * (0.035 * (1 - q) + 0.012 + 0.012 * Math.sin(q * 26 - t * 8)); L.push([px + ((ny - py) / l) * w, py - ((nx - px) / l) * w]); R.push([px - ((ny - py) / l) * w, py + ((nx - px) / l) * w]); }
+      g.fillStyle = across(g, ['#fff0a0', '#ffa51f', '#f03c0c', '#b0120a'], 0, 0, Math.sin(f.a) * len, len); g.beginPath(); for (const p of [...L, ...R.reverse()]) g.lineTo(p[0], p[1]); g.fill();
       const [ex, ey] = at(1), [bx, by] = at(0.9), a = Math.atan2(ey - by, ex - bx);
-      if (this.parts) ribbon(g, this.parts[2], Array.from({ length: n + 1 }, (_, i) => at(i / n)), (q) => size * (0.16 - 0.06 * q));
-      else {
-        g.fillStyle = across(g, ['#fff0a0', '#ffa51f', '#f03c0c', '#b0120a'], 0, 0, Math.sin(f.a) * len, len); g.beginPath(); for (const p of [...L, ...R.reverse()]) g.lineTo(p[0], p[1]); g.fill();
-        for (const o of [-0.5, 0.5, 0]) lay(g, feather(o ? FLAME[1] : FLAME[0]), bx, by, a + o, size * (o ? 0.2 : 0.3), size * 0.1);
-      }
+      for (const o of [-0.5, 0.5, 0]) lay(g, feather(o ? FLAME[1] : FLAME[0]), bx, by, a + o, size * (o ? 0.2 : 0.3), size * 0.1);
       g.globalCompositeOperation = 'lighter'; s.glow(ex, ey, size * 0.1, '#ffd23c', 0.9 * open); g.globalCompositeOperation = 'source-over'; g.globalAlpha = clamp(open * 3);
     }
     for (const side of [-1, 1]) {
       const tips = [];
       g.save(); g.scale(side, 1); g.translate(size * 0.07, -size * 0.1);
-      wing(g, { up: up + Math.sin(t * 2) * 0.03, open, size, skins: FLAME, t, tips, imgs: this.parts && [this.parts[0], this.parts[1], this.parts[1]] });
+      wing(g, { up: up + Math.sin(t * 2) * 0.03, open, size, skins: FLAME, t, tips });
       g.restore();
       for (const [a, b] of tips) this.tips.push([x + side * (a + size * 0.07), y + b - size * 0.1]);
     }
     // body, neck and head
-    if (this.parts) {
-      const [, , , HEAD, BODY] = this.parts, sway = Math.sin(t * 2.2) * size * 0.02, bw = size * 0.4, hw = size * 0.46;
-      g.drawImage(BODY, -bw / 2, -size * 0.26, bw, (bw * BODY.height) / BODY.width);
-      g.translate(sway, -size * 0.2); g.rotate(Math.sin(t * 1.7) * 0.06);
-      g.drawImage(HEAD, -hw / 2, -hw * 0.98, hw, (hw * HEAD.height) / HEAD.width);
-      g.restore();
-      g.globalCompositeOperation = 'lighter'; s.glow(x, y - size * 0.06, size * 0.4, '#ff7a14', 0.3 * open, false);
-      return;
-    }
     g.scale(k, k); g.lineJoin = g.lineCap = 'round';
     const sway = Math.sin(t * 2.2) * 2, neck = new Path2D(`M-8.5-12C-9-20-8-24 ${-5 + sway}-33L${6.5 + sway}-32C6.5-24 8.5-18 8.5-12z`);
     g.fillStyle = across(g, ['#ffd75e', '#ff9a1e', '#f0500c', '#a8120a'], 0, -36, 0, 34); g.fill(neck); g.fill(path('M0-22C12-20 15-2 9 14 6 24 2 30 0 34-2 30-6 24-9 14-15-2-12-20 0-22z'));

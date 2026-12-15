@@ -1,8 +1,7 @@
 // What each victory effect shows. A scene: { needs: motifs to load first, dur: seconds, dim: how dark the page gets behind it,
 // still: the moment shown in the shop, sky: what the dark is made of, run(s): puts everything on the stage }.
 import { TAU, RAD, rnd, pick, lerp, clamp, ramp, out, inOut, actors, shell, Fire, COLORS } from './fx-stage.js';
-import { Dragon, Phoenix, Galaxy, wing, feather, lay, DRAGON_PARTS, PHOENIX_PARTS, ICE } from './fx-beasts.js';
-import { PAINTED } from './fx-paint.js';
+import { Dragon, Phoenix, Galaxy, wing, feather, lay } from './fx-beasts.js';
 import { Crown, Lotus, Peacock, Gathered, sword, meteor, blast, claws, frost, spots } from './fx-things.js';
 import { SMALL, night, while_, falling, stars, twinkles, confetti } from './fx-scenes-small.js';
 
@@ -12,47 +11,40 @@ const burst = (s, x, y, n, v, colors, more = {}) => { for (let i = 0; i < n * s.
 const coins = (s, from, to, n) => s.every(from, to, n, () => s.air.emit({ shape: 'coin', x: rnd(0, s.W), y: -30, vy: rnd(0.25, 0.6) * s.H, g: s.H * 0.5, size: rnd(0.032, 0.065) * s.M, flip: rnd(0.8, 2), vr: rnd(-2, 2), shine: '#ffe9a0', floor: 0.45, life: 3.4 }));
 const MASK = ['mask', '#ffd98a', '#ff4f8a', '#3a1060'], BFLY = ['butterfly', '#6affc8', '#f0ffb0', '#0f4a3a'], BFLY2 = ['butterfly', '#8ad0ff', '#ffffff', '#0c3f7a'], FLAKE = ['snow', '#f2fbff', '#ffffff', '#9fd0ff'];
 
-// The dragon flies in, coils round the middle, roars fire and leaves; o: its colours (painted pieces: fx-beasts.js).
-const dragon = (o) => ({
-  needs: DRAGON_PARTS, dur: 8.2, dim: 0.82, still: 4.5, sky: o.sky,
+export const SCENES = {
+  rong: {
+    dur: 8.2, dim: 0.82, still: 4.5, sky: night('#4a1c08', '#090306'),
     run(s) {
       const { W, H, M } = s, R = M * 0.34, cx = W / 2, cy = H * 0.47, wide = M * 0.125;
-      mist(s, [[0.2, 0.75, 0.6, o.mists[0], 0.5, 0.1], [0.8, 0.7, 0.65, o.mists[1], 0.45, 0.08], [0.5, 0.15, 0.7, o.mists[2], 0.5, 0.1], [0.1, 0.2, 0.45, o.mists[0], 0.35, 0.1], [0.92, 0.2, 0.5, o.mists[1], 0.4, 0.1]], while_(0.1, 8));
-      const d = s.join(new Dragon(s, { wide, long: M * 3.1, roar: [4.05, 5.35], c: o.c, paint: o.paint,
+      mist(s, [[0.2, 0.75, 0.6, '#8a3a10', 0.5, 0.1], [0.8, 0.7, 0.65, '#a8560f', 0.45, 0.08], [0.5, 0.15, 0.7, '#5a1a2a', 0.5, 0.1], [0.1, 0.2, 0.45, '#8a4a10', 0.35, 0.1], [0.92, 0.2, 0.5, '#7a2a10', 0.4, 0.1]], while_(0.1, 8));
+      const d = s.join(new Dragon(s, { wide, long: M * 3.1, roar: [4.05, 5.35],
         at: [[-M * 0.5, H * 0.95], [-M * 0.1, H * 0.86], [cx - R * 1.1, cy + R * 1.25], [cx + R * 0.5, cy + R * 1.15], [cx + R * 1.65, cy + R * 0.1], [cx + R * 0.75, cy - R * 1.02], [cx - R * 0.9, cy - R * 0.95], [cx - R * 1.55, cy - R * 0.02], [cx - R * 0.85, cy + R * 0.62], [cx - R * 0.15, cy + R * 0.3], [cx + R * 0.5, cy + R * 0.02], [W * 0.9 + M * 0.2, -M * 0.12], [W + M * 1.6, -M * 1.3], [W + M * 3.2, -M * 2.6], [W + M * 4, -M * 3.2]],
         plan: [[0.2, 0], [4, 9.1], [5.45, 9.75], [8, 13.9]] }));
-      const fire = s.join(new Fire(o.fire || 0));
-      for (const [t, x] of [[0.9, 0.16], [1.9, 0.86], [3.1, 0.3], [4.1, 0.72], [4.5, 0.12], [6, 0.5]]) s.at(t, () => { bolt(s, x * W, -10, (x + rnd(-0.12, 0.12)) * W, H * rnd(0.6, 0.95), o.bolt, 1.2); flash(s, o.light, 0.22, 0.5); });
-      rays(s, o.rays, 16, () => [cx, cy], while_(3.6, 7.4, 0.8, 1.4));
-      s.at(4.1, () => { s.shake(1); flash(s, o.light, 0.6, 0.7); });
-      for (let i = 0; i < 3; i++) s.at(4.12 + i * 0.28, () => shock(s, d.mouth[0], d.mouth[1], o.rays, M * 0.8, 1.1));
-      s.every(4.1, 5.3, 90, () => { const [x, y, a] = d.mouth, q = a + rnd(-0.22, 0.22), v = rnd(1, 2.1) * M; fire.emit(x, y, Math.cos(q) * v, Math.sin(q) * v, rnd(0.03, 0.06) * M, 0.95); s.light.emit({ x, y, vx: Math.cos(q) * v * 1.3, vy: Math.sin(q) * v * 1.3, life: rnd(0.5, 1.2), size: rnd(1.4, 3), color: o.spark[0], to: o.spark[1], drag: 1, trail: 0.05, g: 120 }); });
-      if (o.coins) s.every(4.3, 7, 26, () => s.air.emit({ shape: 'coin', x: rnd(0, W), y: -30, vy: rnd(0.25, 0.6) * H, g: H * 0.5, size: rnd(0.032, 0.06) * M, flip: rnd(0.8, 2), vr: rnd(-2, 2), shine: '#ffe9a0', floor: 0.45, life: 3.4 }));
+      const fire = s.join(new Fire());
+      for (const [t, x] of [[0.9, 0.16], [1.9, 0.86], [3.1, 0.3], [4.1, 0.72], [4.5, 0.12], [6, 0.5]]) s.at(t, () => { bolt(s, x * W, -10, (x + rnd(-0.12, 0.12)) * W, H * rnd(0.6, 0.95), '#ffd98a', 1.2); flash(s, '#ffcf7a', 0.22, 0.5); });
+      rays(s, '#ffc23c', 16, () => [cx, cy], while_(3.6, 7.4, 0.8, 1.4));
+      s.at(4.1, () => { s.shake(1); flash(s, '#fff0c0', 0.6, 0.7); });
+      for (let i = 0; i < 3; i++) s.at(4.12 + i * 0.28, () => shock(s, d.mouth[0], d.mouth[1], '#ffb52e', M * 0.8, 1.1));
+      s.every(4.1, 5.3, 90, () => { const [x, y, a] = d.mouth, q = a + rnd(-0.22, 0.22), v = rnd(1, 2.1) * M; fire.emit(x, y, Math.cos(q) * v, Math.sin(q) * v, rnd(0.03, 0.06) * M, 0.95); s.light.emit({ x, y, vx: Math.cos(q) * v * 1.3, vy: Math.sin(q) * v * 1.3, life: rnd(0.5, 1.2), size: rnd(1.4, 3), color: '#ffe06a', to: '#ff3a0a', drag: 1, trail: 0.05, g: 120 }); });
+      s.every(4.3, 7, 26, () => s.air.emit({ shape: 'coin', x: rnd(0, W), y: -30, vy: rnd(0.25, 0.6) * H, g: H * 0.5, size: rnd(0.032, 0.06) * M, flip: rnd(0.8, 2), vr: rnd(-2, 2), shine: '#ffe9a0', floor: 0.45, life: 3.4 }));
     },
-});
-const phoenix = (o) => ({
-  needs: PHOENIX_PARTS, dur: 7.8, dim: 0.8, still: 3.15, sky: o.sky,
+  },
+  phuong: {
+    dur: 7.8, dim: 0.8, still: 3.15, sky: night('#4a0f08', '#0a0204'),
     run(s) {
       const { W, H, M } = s, size = Math.min(W * 0.47, H * 0.53), cx = W / 2, fire = s.join(new Fire());
       mist(s, [[0.3, 0.8, 0.7, '#a82a08', 0.5, 0.1], [0.72, 0.78, 0.7, '#c8400c', 0.45, 0.1], [0.5, 0.35, 0.8, '#7a1408', 0.5, 0.05]], while_(0.1, 7.6));
       s.every(0, 6.2, 60, () => fire.emit(rnd(-0.05, 1.05) * W, H + 10, rnd(-20, 20), -rnd(0.05, 0.3) * M, rnd(0.03, 0.07) * M, 1.1));
       s.every(0.1, 1.3, 190, () => { const a = rnd(0, TAU), d = M * rnd(0.35, 0.8), t = 0.75; s.light.emit({ x: cx + Math.cos(a) * d, y: H * 0.72 + Math.sin(a) * d * 0.6, vx: (-Math.cos(a) * d) / t, vy: (-Math.sin(a) * d * 0.6) / t, life: t, size: rnd(1.2, 2.8), color: '#ffb52e', to: '#fff3c0', swirl: 1.2, trail: 0.05 }); });
       s.at(1.35, () => { s.shake(0.9); flash(s, '#ffdf9a', 0.75, 0.8); shock(s, cx, H * 0.72, '#ff8a1f', M * 0.95, 1.2); for (let i = 0; i < 170 * s.q; i++) { const a = rnd(0, TAU), v = rnd(0.2, 1.3) * M; s.light.emit({ x: cx, y: H * 0.72, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.8, life: rnd(0.7, 1.7), size: rnd(1.4, 3.4), color: '#ffd23c', to: '#e0240a', trail: 0.06, g: 60 }); } });
-      const p = s.join(new Phoenix(s, { x: cx, y: H * 0.8, size, paint: o.paint, plan(t) {
+      const p = s.join(new Phoenix(s, { x: cx, y: H * 0.8, size, plan(t) {
         const rise = out(ramp(t, 1.35, 2.5)), go = ramp(t, 5.9, 7.2) ** 2.4, beat = Math.max(0, t - 2.4);
         return { x: cx + Math.sin(t * 0.9) * size * 0.04, y: lerp(H * 0.8, H * 0.4, rise) - go * H * 1.5 - Math.sin(beat * 3.6) * size * 0.045, open: out(ramp(t, 1.35, 2.35)), up: t < 2.4 ? lerp(-0.9, 1, inOut(ramp(t, 1.5, 2.4))) : 0.28 + 0.72 * Math.cos(beat * 3.6) };
       } }), 1.35);
       rays(s, '#ff8a1f', 18, () => [p.x, p.y], while_(1.5, 7, 0.8, 1));
       for (const t of [3.3, 5]) s.at(t, () => { s.shake(0.45); shock(s, p.x, p.y, '#ffb52e', M * 0.9, 1.1); for (let i = 0; i < 60 * s.q; i++) { const a = rnd(0.1, Math.PI - 0.1); fire.emit(p.x + rnd(-0.5, 0.5) * size, p.y + size * 0.1, Math.cos(a) * rnd(0.2, 0.7) * M, Math.sin(a) * rnd(0.2, 0.8) * M, rnd(0.02, 0.05) * M, 0.9); } });
     },
-});
-
-export const SCENES = {
-  ...PAINTED, // beasts that are a painting (fx-paint.js)
-  rong: dragon({ paint: 'gold', sky: night('#4a1c08', '#090306'), mists: ['#8a3a10', '#a8560f', '#5a1a2a'], bolt: '#ffd98a', light: '#fff0c0', rays: '#ffc23c', spark: ['#ffe06a', '#ff3a0a'], coins: true }),
-  'bang-long': dragon({ paint: 'ice', c: ICE, fire: 1, sky: night('#0c2a4a', '#02060e'), mists: ['#1a5a8a', '#2a7ab0', '#123a6a'], bolt: '#bfe8ff', light: '#e0f6ff', rays: '#7ad4ff', spark: ['#ffffff', '#3fa8ff'] }),
-  phuong: phoenix({ paint: 'gold', sky: night('#4a0f08', '#0a0204') }),
-  'chu-tuoc': phoenix({ paint: 'red', sky: night('#4a0610', '#0a0103') }),
+  },
   'ngan-ha': {
     dur: 8, dim: 0.94, still: 3.6, sky: night('#141040', '#020108'),
     run(s) {
