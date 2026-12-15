@@ -148,7 +148,7 @@ async function signal({ from, d = {} }) {
     const offer = d.sdp.type === 'offer', clash = offer && (P.making || pc.signalingState !== 'stable');
     P.ignore = !P.polite && clash;
     if (P.ignore) return;
-    await pc.setRemoteDescription(d.sdp);
+    await pc.setRemoteDescription(dtx(d.sdp));
     if (!offer) return;
     const x = pc.getTransceivers()[0];
     if (x && !P.sender) {
@@ -165,6 +165,14 @@ async function signal({ from, d = {} }) {
       if (!P.ignore) throw e;
     }
   }
+}
+
+// Asks the other side to send nothing while its player is quiet (Opus DTX): at a table of twelve mostly one talks,
+// so the other lines carry next to nothing. The wish travels in the description the other side receives.
+function dtx(d) {
+  const pt = /a=rtpmap:(\d+) opus\/48000/i.exec(d.sdp || '')?.[1];
+  if (!pt || /usedtx=1/.test(d.sdp)) return d;
+  return { type: d.type, sdp: d.sdp.replace(new RegExp(`(a=fmtp:${pt} [^\\r\\n]*)`), '$1;usedtx=1') };
 }
 
 const say = (to, d) => C.send({ t: 'rtc', to, d: { ...d, v: vid } });
