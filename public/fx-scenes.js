@@ -1,7 +1,7 @@
 // What each victory effect shows. A scene: { needs: motifs to load first, dur: seconds, dim: how dark the page gets behind it,
 // still: the moment shown in the shop, sky: what the dark is made of, run(s): puts everything on the stage }.
 import { TAU, RAD, rnd, pick, lerp, clamp, ramp, out, inOut, actors, shell, Fire, COLORS } from './fx-stage.js';
-import { Dragon, Phoenix, Galaxy, wing, feather, lay, DRAGON_PARTS, PHOENIX_PARTS, ICE } from './fx-beasts.js';
+import { Dragon, Phoenix, Galaxy, wing, feather, lay, DRAGON_PARTS, ICE } from './fx-beasts.js';
 import { PAINTED } from './fx-paint.js';
 import { Crown, Lotus, Peacock, Gathered, sword, meteor, blast, claws, frost, spots } from './fx-things.js';
 import { SMALL, night, while_, falling, stars, twinkles, confetti } from './fx-scenes-small.js';
@@ -31,14 +31,14 @@ const dragon = (o) => ({
     },
 });
 const phoenix = (o) => ({
-  needs: PHOENIX_PARTS, dur: 7.8, dim: 0.8, still: 3.15, sky: o.sky,
+  dur: 7.8, dim: 0.8, still: 3.15, sky: o.sky,
     run(s) {
       const { W, H, M } = s, size = Math.min(W * 0.47, H * 0.53), cx = W / 2, fire = s.join(new Fire());
       mist(s, [[0.3, 0.8, 0.7, '#a82a08', 0.5, 0.1], [0.72, 0.78, 0.7, '#c8400c', 0.45, 0.1], [0.5, 0.35, 0.8, '#7a1408', 0.5, 0.05]], while_(0.1, 7.6));
       s.every(0, 6.2, 60, () => fire.emit(rnd(-0.05, 1.05) * W, H + 10, rnd(-20, 20), -rnd(0.05, 0.3) * M, rnd(0.03, 0.07) * M, 1.1));
       s.every(0.1, 1.3, 190, () => { const a = rnd(0, TAU), d = M * rnd(0.35, 0.8), t = 0.75; s.light.emit({ x: cx + Math.cos(a) * d, y: H * 0.72 + Math.sin(a) * d * 0.6, vx: (-Math.cos(a) * d) / t, vy: (-Math.sin(a) * d * 0.6) / t, life: t, size: rnd(1.2, 2.8), color: '#ffb52e', to: '#fff3c0', swirl: 1.2, trail: 0.05 }); });
       s.at(1.35, () => { s.shake(0.9); flash(s, '#ffdf9a', 0.75, 0.8); shock(s, cx, H * 0.72, '#ff8a1f', M * 0.95, 1.2); for (let i = 0; i < 170 * s.q; i++) { const a = rnd(0, TAU), v = rnd(0.2, 1.3) * M; s.light.emit({ x: cx, y: H * 0.72, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.8, life: rnd(0.7, 1.7), size: rnd(1.4, 3.4), color: '#ffd23c', to: '#e0240a', trail: 0.06, g: 60 }); } });
-      const p = s.join(new Phoenix(s, { x: cx, y: H * 0.8, size, paint: o.paint, plan(t) {
+      const p = s.join(new Phoenix(s, { x: cx, y: H * 0.8, size, plan(t) {
         const rise = out(ramp(t, 1.35, 2.5)), go = ramp(t, 5.9, 7.2) ** 2.4, beat = Math.max(0, t - 2.4);
         return { x: cx + Math.sin(t * 0.9) * size * 0.04, y: lerp(H * 0.8, H * 0.4, rise) - go * H * 1.5 - Math.sin(beat * 3.6) * size * 0.045, open: out(ramp(t, 1.35, 2.35)), up: t < 2.4 ? lerp(-0.9, 1, inOut(ramp(t, 1.5, 2.4))) : 0.28 + 0.72 * Math.cos(beat * 3.6) };
       } }), 1.35);

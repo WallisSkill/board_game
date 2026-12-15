@@ -51,16 +51,31 @@ export const load = (list) => Promise.all(list.map(async (m) => {
     const img = new Image();
     img.src = `/art/fx/${m}.webp`;
     if (!(await img.decode().then(() => true, () => false))) return;
-    // Its black becomes see-through: how bright a point is, is how much of it shows, so nothing dark is laid over the page.
+    // Its black background becomes see-through: the dark that reaches the edge of the picture, fading as it gets brighter.
+    // Dark inside the beast (a tiger's stripes, a shadow under a wing) is not reached from the edge, and stays.
     return void loaded.set(key, sheet(img.naturalWidth, img.naturalHeight, (g, w, h) => {
       g.drawImage(img, 0, 0);
-      const d = g.getImageData(0, 0, w, h), p = d.data;
-      for (let i = 0; i < p.length; i += 4) {
-        const top = Math.max(p[i], p[i + 1], p[i + 2]);
-        if (top < 10) { p[i + 3] = 0; continue; }
-        const k = 255 / top;
-        p[i] *= k; p[i + 1] *= k; p[i + 2] *= k;
-        p[i + 3] = Math.min(255, (top - 10) * 1.12);
+      const d = g.getImageData(0, 0, w, h), p = d.data, DARK = 28, out = new Uint8Array(w * h), todo = new Int32Array(w * h);
+      const top = (i) => Math.max(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]);
+      let n = 0;
+      for (let x = 0; x < w; x++) for (const y of [0, h - 1]) todo[n++] = y * w + x;
+      for (let y = 0; y < h; y++) for (const x of [0, w - 1]) todo[n++] = y * w + x;
+      while (n) {
+        const i = todo[--n];
+        if (out[i] || top(i) >= DARK) continue;
+        out[i] = 1;
+        const x = i % w;
+        if (x > 0) todo[n++] = i - 1;
+        if (x < w - 1) todo[n++] = i + 1;
+        if (i >= w) todo[n++] = i - w;
+        if (i < w * (h - 1)) todo[n++] = i + w;
+      }
+      for (let i = 0; i < w * h; i++) {
+        if (!out[i]) continue;
+        const v = top(i), a = (v / DARK) * 255;
+        if (v < 3) { p[i * 4 + 3] = 0; continue; }
+        for (let c = 0; c < 3; c++) p[i * 4 + c] = Math.min(255, (p[i * 4 + c] * 255) / a);
+        p[i * 4 + 3] = a;
       }
       g.putImageData(d, 0, 0);
     }));
