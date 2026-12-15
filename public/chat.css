@@ -83,6 +83,24 @@
 #voice li button{width:42px;min-height:38px;padding:0;font-size:19px}
 #voice li button.off{border-color:#8a3a3a}
 #voice .vc-out{width:100%}
+/* Volume: for each voice, and for this player's own microphone. */
+#voice li{flex-wrap:wrap}
+#voice .vc-vol{flex-basis:100%;display:flex;align-items:center;gap:8px;padding-right:4px}
+#voice .vc-vol input{flex:1;min-width:0;height:28px;accent-color:#5fe39a}
+#voice .vc-vol output{width:44px;text-align:right;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+/* The microphone's own controls (mic.js), in the voice panel and on the profile page. */
+.mic-set{display:grid;gap:8px;margin-top:10px}
+.mic-set label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut)}
+.mic-set label>span:first-child{white-space:nowrap}
+.mic-set .vc-vol{flex:1;display:flex;align-items:center;gap:8px}
+.mic-set .vc-vol input{flex:1;min-width:0;height:28px;accent-color:#5fe39a}
+.mic-set .vc-vol output{width:44px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.mic-try{display:flex;align-items:center;gap:10px}
+.mic-try button{flex:none;min-height:38px;padding:0 16px}
+.mic-lvl{flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.mic-lvl b{display:block;height:100%;width:0;background:linear-gradient(90deg,#5fe39a,#d8f26a 70%,#ff8a5c);transition:width .06s linear}
+.mic-say{margin:0;min-height:1.3em;font-size:13.5px}
+.mic-say:empty{display:none}
 /* Whoever is talking: a green microphone on the corner of their seat (voice.js). */
 #app .talkmic{position:absolute;z-index:6;top:-9px;right:-9px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#2fbf6f;color:#fff;box-shadow:0 0 0 2px #0d2a1a,0 0 12px rgba(95,227,154,.8);pointer-events:none;animation:talkmic 1s ease-in-out infinite}
 #app .talkmic svg{width:15px;height:15px}
