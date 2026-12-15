@@ -148,6 +148,17 @@ try {
   host.send(JSON.stringify({ t: 'start' }));
   await a.next('state', (x) => x.view);
   assert.match(says(await b.do('invite', c.k, { room: 'ABCD' })), /đang diễn ra/);
+  assert.deepEqual(await (await fetch(base + '/api/room/ABCD')).json(), { open: true, at: null, rank: false, playing: true, full: false });
+  // Somebody in the middle of a game: the one who asks hears it, and asks once a minute at most.
+  await c.join('EFGH', 'xep-mau');
+  await c.next('hello');
+  assert.deepEqual((await c.friends()).friends.find((f) => f.k === b.k).play, { g: 'coup', rk: false }, 'the list says what they play');
+  assert.deepEqual(await c.do('invite', b.k, { room: 'EFGH' }), { ok: true, on: true, play: { g: 'coup', rk: false } });
+  assert.equal((await b.next('invite')).room, 'EFGH', 'their page keeps it for after the game');
+  assert.deepEqual(await c.do('invite', b.k, { room: 'EFGH' }), { ok: true, again: true, play: { g: 'coup', rk: false } });
+  await wait(300);
+  assert.ok(!b.got.some((x) => x.t === 'invite'), 'pressed again: nothing more');
+  assert.equal((await b.friends()).friends.find((f) => f.k === c.k).play, undefined, 'in a lobby is not playing');
 
   /* Gone, and no longer friends */
   here.close();

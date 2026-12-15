@@ -173,7 +173,7 @@ export function view() {
   if (v.phase === 'play' && !r) {
     if (v.ask && !v.choice) now = t`Đang chờ ${nameOf(v, v.ask.who)}: ${WAIT[v.ask.k]}…`;
     else if (v.myTurn) now = `<span class="mehint">${t('Đến lượt bạn.')}</span>`;
-    else if (!v.ask) now = t`Lượt của ${nameOf(v, v.turn)}…`;
+    else if (!v.ask) now = `<span class="whose">${t`Lượt của ${nameOf(v, v.turn)}…`}</span>`;
   }
 
   let ctl = '';

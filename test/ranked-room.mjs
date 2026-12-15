@@ -191,7 +191,7 @@ try {
   await b.open('/ws/' + a.code);
   b.send({ t: 'join', token: b.token });
   assert.ok(await b.next(is('gone')), 'no way back in');
-  assert.deepEqual(await c.api('room/' + a.code), { open: true, at: null, rank: true });
+  assert.partialDeepStrictEqual(await c.api('room/' + a.code), { open: true, at: null, rank: true });
   await c.api('room/' + a.code, { token: 'wrong' });
   await c.api('room/' + a.code, { token: c.token });
   await c.next(is('gone'));
@@ -281,7 +281,7 @@ try {
     p.send({ t: 'join', name: p.name, token: p.name.toLowerCase().repeat(20) });
     await p.next(is('hello'));
   }
-  assert.deepEqual(await x.api('room/DELE'), { open: true, at: null, rank: false });
+  assert.partialDeepStrictEqual(await x.api('room/DELE'), { open: true, at: null, rank: false });
   // A room calls people what their account is called, whatever the page says, and follows when that changes.
   await y.api('name', { name: 'Yến' });
   await y.open('/ws/DELE');
