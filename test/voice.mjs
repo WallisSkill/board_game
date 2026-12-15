@@ -47,7 +47,8 @@ import { plan, passes, MAX } from '../src/voice.js';
 const worker = await unstable_startWorker({
   config: 'wrangler.jsonc',
   entrypoint: 'test/room-worker.js',
-  bindings: { GOOGLE_CLIENT_ID: { type: 'plain_text', value: '' } }, // no accounts: anybody may come in
+  // No accounts: anybody may come in. No Cloudflare either, whatever .dev.vars holds: every room talks straight.
+  bindings: { GOOGLE_CLIENT_ID: { type: 'plain_text', value: '' }, REALTIME_APP_ID: { type: 'plain_text', value: '' } },
   dev: { server: { port: 0 }, inspector: false, persist: false, watch: false, logLevel: 'error' },
 });
 const base = (await worker.url).href;

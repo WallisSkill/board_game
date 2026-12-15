@@ -8,7 +8,7 @@
 import { plan, MAX } from './voice.js';
 
 const API = 'https://rtc.live.cloudflare.com/v1/apps/';
-const TRACK = 'mic', WAIT = 10e3;
+const TRACK = 'mic', WAIT = 10e3, RETRY = 3e3;
 
 // Whether this room's voice goes through Cloudflare.
 export const relayed = (env, E) => !!(env.REALTIME_APP_ID && env.REALTIME_APP_SECRET) && E.maxPlayers > MAX;
@@ -30,6 +30,7 @@ export class Relay {
     this.q = new Map(); // player id -> their session's queue
     this.due = new Set(); // players whose voices are to be looked at again
     this.answers = new Map(); // player id -> waiting for their browser's answer
+    this.tries = new Map(); // player id -> times in a row a voice could not be handed to them
   }
 
   job(pid, fn) {
@@ -96,8 +97,10 @@ export class Relay {
     if (add.length) {
       const r = await cf(env, `/sessions/${me.s}/tracks/new`, 'POST', { tracks: add.map(([, s]) => ({ location: 'remote', sessionId: s, trackName: TRACK })) });
       const mids = {}, got = {};
+      let missed = false;
       (r.tracks || []).forEach((t, i) => {
         const id = add.find(([, s]) => s === t.sessionId)?.[0] ?? add[i]?.[0];
+        if (t.errorCode) missed = true; // most often a voice that has not sent anything yet
         if (t.errorCode || !t.mid || !id) return;
         mids[t.mid] = id;
         got[id] = { s: want.get(id), mid: t.mid };
@@ -118,6 +121,10 @@ export class Relay {
         await cf(env, `/sessions/${me.s}/renegotiate`, 'PUT', { sessionDescription: { type: 'answer', sdp } });
       } else if (Object.keys(mids).length) this.send(ws, { k: 'mids', mids });
       Object.assign(pulled, got);
+      // Asked for again in a moment, a few times: a browser that never sends is not asked for forever.
+      const n = (this.tries.get(pid) || 0) + 1;
+      this.tries.set(pid, missed ? n : 0);
+      if (missed && n <= 10) setTimeout(() => this.sync(), RETRY);
     }
     if (room.socks.has(ws) && (gone.length || add.length)) room.attach(ws, { sfu: { ...me, pulled } });
   }

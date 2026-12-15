@@ -190,7 +190,7 @@ async function signal({ from, d = {} }) {
 function dtx(d) {
   const pt = /a=rtpmap:(\d+) opus\/48000/i.exec(d.sdp || '')?.[1];
   if (!pt || /usedtx=1/.test(d.sdp)) return d;
-  return { type: d.type, sdp: d.sdp.replace(new RegExp(`(a=fmtp:${pt} [^\\r\\n]*)`), '$1;usedtx=1') };
+  return { type: d.type, sdp: d.sdp.replace(new RegExp(`(a=fmtp:${pt} [^\\r\\n]*)`, 'g'), '$1;usedtx=1') };
 }
 
 const say = (to, d) => C.send({ t: 'rtc', to, d: { ...d, v: vid } });
@@ -247,7 +247,7 @@ function drop(id) {
 
 // This player's voice goes to someone only while the microphone is on and the room says they may hear it.
 function sendAll() {
-  if (RL) RL.tx.sender.replaceTrack(talk && track && plan.tell.length ? track : null).catch(() => {});
+  if (RL) RL.tx.sender.replaceTrack(talk && track && plan.tell.length ? track : RL.quiet).catch(() => {});
   else for (const [id, P] of peers) sendTo(id, P);
 }
 function sendTo(id, P) {
@@ -261,7 +261,18 @@ function hearOf(id, P) {
 // One line: the microphone goes up on it, and the voices the room lets this player hear come down it.
 async function relayStart() {
   const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle' });
-  const mine = (RL = { pc, tx: pc.addTransceiver('audio', { direction: 'sendonly' }), mids: {} });
+  // Cloudflare only hands on a voice that sends something: with the microphone off, this sends silence, which the
+  // quiet mode (dtx) makes next to nothing.
+  let quiet = null;
+  try {
+    // An empty one sends nothing at all: it needs something playing into it, here a tone turned all the way down.
+    const out = ac.createMediaStreamDestination(), tone = ac.createOscillator(), off = ac.createGain();
+    off.gain.value = 0;
+    tone.connect(off).connect(out);
+    tone.start();
+    quiet = out.stream.getAudioTracks()[0];
+  } catch {}
+  const mine = (RL = { pc, tx: pc.addTransceiver('audio', { direction: 'sendonly' }), mids: {}, quiet });
   pc.ontrack = (e) => {
     const id = mine.mids[e.transceiver.mid];
     if (!id || RL !== mine) return;
@@ -293,6 +304,7 @@ async function relayStart() {
 function relayStop() {
   if (!RL) return;
   RL.pc.close();
+  RL.quiet?.stop();
   RL = null;
   for (const id of [...peers.keys()]) drop(id);
 }
@@ -312,7 +324,7 @@ async function relayed(m) {
   }
   if (m.k === 'offer') {
     Object.assign(L.mids, m.mids);
-    await L.pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+    await L.pc.setRemoteDescription(dtx({ type: 'offer', sdp: m.sdp })); // every new description must ask again
     await L.pc.setLocalDescription(await L.pc.createAnswer());
     if (RL === L) C.send({ t: 'sfu', k: 'answer', sdp: L.pc.localDescription.sdp });
   }
