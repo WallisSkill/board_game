@@ -7,7 +7,7 @@
   .top a.logo{font-size:18px}
   .top #guide{min-height:34px;padding:2px 12px;font-size:13px}
   .langs button{min-height:28px}
-  #chatb{width:34px;min-height:34px}
+  :is(#chatb,#voiceb,#micb){width:34px;min-height:34px}
   .band{padding-block:10px 24px}
   .btn,.ghost{min-height:40px;padding:6px 16px}.big{font-size:16px;padding:8px 20px}
   .toast{top:46px}
