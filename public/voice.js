@@ -1,0 +1,319 @@
+// Talking in a room. A button in the header opens a small panel: come in to listen, switch the microphone on and off,
+// silence someone, go out. Once in, a second button switches the microphone right from the header.
+// The sound goes straight from browser to browser (WebRTC). The room passes on the messages with which two browsers
+// find each other and says who may hear whom (src/voice.js): this browser only sends its voice to those.
+// Nothing is on until asked: coming in only listens, and the microphone is opened when it is switched on.
+import { t, tr } from './i18n.js';
+
+const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+const HEAD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const NOMIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" opacity=".45"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".45"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const MAX = 12; // as many as the room lets in (src/voice.js)
+const LOUD = 0.035; // the level (RMS, 0..1) above which somebody is talking
+
+const $btn = document.getElementById('voiceb'), $mic = document.getElementById('micb'), $box = document.getElementById('voice');
+const $sink = document.createElement('div'); // the players' voices
+$sink.hidden = true;
+document.body.append($sink);
+
+let C = null; // { esc, send, toast }
+let room = null, R = null, me = null, on = false, open = false, talk = false, track = null, ac = null, meterTimer = null, queue = Promise.resolve();
+let plan = { on: [], hear: [], tell: [], why: null };
+let vid = null; // this time in, so that the others can tell a browser that came back from the one before
+const peers = new Map(); // player id -> { pc, polite, making, ignore, their, sender, audio, meter }
+const silenced = new Set(); // whom this player does not want to hear
+const loud = new Set(); // who is talking now
+const quietSince = new Map();
+let drawn = ''; // the panel as last drawn
+
+export function init(ctx) {
+  C = ctx;
+}
+
+// Called on every redraw: the room on screen (or none), the room's state and who this player is.
+export function show(code, room_, myId) {
+  if (code !== room) {
+    if (on) leave(false);
+    room = code;
+    open = false;
+    silenced.clear();
+  }
+  R = room_;
+  me = myId;
+  draw();
+}
+
+// The connection to the room came back: the room forgot that this browser was in.
+export function hello() {
+  if (on) C.send({ t: 'voice', on: true });
+}
+
+export function toggle() {
+  open = !open;
+  draw();
+}
+
+export async function join() {
+  if (on) return;
+  if (!window.RTCPeerConnection) return C.toast('Trình duyệt này không hỗ trợ nói chuyện bằng giọng.');
+  on = true;
+  vid = Math.random().toString(36).slice(2, 10);
+  plan = { on: [], hear: [], tell: [], why: null };
+  try {
+    ac = new AudioContext(); // made on a tap, so that it may play
+  } catch {}
+  meterTimer = setInterval(measure, 120);
+  C.send({ t: 'voice', on: true });
+  draw();
+}
+
+export function leave(tell = true) {
+  if (!on) return;
+  on = false;
+  if (tell) C.send({ t: 'voice', on: false });
+  for (const id of [...peers.keys()]) drop(id);
+  setMic(false);
+  clearInterval(meterTimer);
+  ac?.close().catch(() => {});
+  ac = null;
+  loud.clear();
+  draw();
+}
+
+export async function mic() {
+  if (!on) await join();
+  await setMic(!talk);
+}
+
+export function silence(id) {
+  if (silenced.has(id)) silenced.delete(id);
+  else silenced.add(id);
+  for (const [pid, P] of peers) hearOf(pid, P);
+  draw();
+}
+
+async function setMic(want) {
+  if (want && !track) {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      track = s.getAudioTracks()[0];
+      meterOf(me, s);
+    } catch {
+      C.toast('Chưa dùng được mic. Hãy cho phép trang này dùng micro trong trình duyệt.');
+      want = false;
+    }
+    if (!on) want = false; // went out while the browser asked
+  }
+  talk = want;
+  if (!want && track) {
+    track.stop(); // the browser's own light goes off too
+    track = null;
+    meters.get(me)?.src.disconnect();
+    meters.delete(me);
+    loud.delete(me);
+  }
+  for (const [id, P] of peers) sendTo(id, P);
+  draw();
+}
+
+/* ---------- From the room ---------- */
+export function receivePlan(m) {
+  if (!on) return;
+  if (m.full) return C.toast(m.msg), leave(false);
+  if (!plan.why && m.why && talk) C.toast(m.why);
+  plan = m;
+  for (const id of [...peers.keys()]) if (!m.on.includes(id)) drop(id);
+  for (const id of m.on) if (!peers.has(id)) peer(id);
+  for (const [id, P] of peers) sendTo(id, P), hearOf(id, P);
+  draw();
+}
+
+// One at a time: an answer must not overtake the offer it answers.
+export function receiveSignal(m) {
+  queue = queue.then(() => signal(m)).catch((e) => console.warn('voice', e));
+}
+
+async function signal({ from, d = {} }) {
+  if (!on || !from || from === me) return;
+  let P = peers.get(from);
+  if (P && P.their && P.their !== d.v) {
+    drop(from); // they came back: start again
+    P = null;
+  }
+  P ||= peer(from);
+  P.their = d.v;
+  const pc = P.pc;
+  if (d.sdp) {
+    const offer = d.sdp.type === 'offer', clash = offer && (P.making || pc.signalingState !== 'stable');
+    P.ignore = !P.polite && clash;
+    if (P.ignore) return;
+    await pc.setRemoteDescription(d.sdp);
+    if (!offer) return;
+    const x = pc.getTransceivers()[0];
+    if (x && !P.sender) {
+      x.direction = 'sendrecv';
+      P.sender = x.sender;
+      sendTo(from, P);
+    }
+    await pc.setLocalDescription();
+    say(from, { sdp: pc.localDescription });
+  } else if (d.ice) {
+    try {
+      await pc.addIceCandidate(d.ice);
+    } catch (e) {
+      if (!P.ignore) throw e;
+    }
+  }
+}
+
+const say = (to, d) => C.send({ t: 'rtc', to, d: { ...d, v: vid } });
+
+/* ---------- One line to each other player ---------- */
+// The one with the smaller id offers; the other answers (and gives way when both offer at once).
+function peer(id) {
+  const pc = new RTCPeerConnection({ iceServers: ICE });
+  const audio = document.createElement('audio');
+  audio.autoplay = true;
+  $sink.append(audio);
+  const P = { pc, polite: me > id, making: false, ignore: false, their: null, sender: null, audio };
+  peers.set(id, P);
+  if (me < id) P.sender = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
+  pc.onnegotiationneeded = async () => {
+    try {
+      P.making = true;
+      await pc.setLocalDescription();
+      say(id, { sdp: pc.localDescription });
+    } catch (e) {
+      console.warn('voice', e);
+    } finally {
+      P.making = false;
+    }
+  };
+  pc.onicecandidate = (e) => e.candidate && say(id, { ice: e.candidate });
+  pc.ontrack = (e) => {
+    const s = e.streams[0] || new MediaStream([e.track]);
+    audio.srcObject = s;
+    audio.play().catch(() => {});
+    meterOf(id, s);
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed' && !P.polite) pc.restartIce();
+    draw();
+  };
+  sendTo(id, P);
+  hearOf(id, P);
+  say(id, { hi: 1 });
+  return P;
+}
+
+function drop(id) {
+  const P = peers.get(id);
+  if (!P) return;
+  peers.delete(id);
+  meters.get(id)?.src.disconnect();
+  meters.delete(id);
+  loud.delete(id);
+  P.pc.close();
+  P.audio.srcObject = null;
+  P.audio.remove();
+}
+
+// This player's voice goes to someone only while the microphone is on and the room says they may hear it.
+function sendTo(id, P) {
+  P.sender?.replaceTrack(talk && track && plan.tell.includes(id) ? track : null).catch(() => {});
+}
+function hearOf(id, P) {
+  P.audio.muted = !plan.hear.includes(id) || silenced.has(id);
+}
+
+/* ---------- Who is talking ---------- */
+const meters = new Map(); // player id -> { src, an, buf }
+function meterOf(id, stream) {
+  if (!ac) return;
+  meters.get(id)?.src.disconnect();
+  try {
+    const src = ac.createMediaStreamSource(stream), an = ac.createAnalyser();
+    an.fftSize = 512;
+    src.connect(an);
+    meters.set(id, { src, an, buf: new Float32Array(an.fftSize) });
+  } catch {}
+}
+function measure() {
+  const was = [...loud].join();
+  const now = Date.now();
+  for (const [id, x] of meters) {
+    x.an.getFloatTimeDomainData(x.buf);
+    let sum = 0;
+    for (const v of x.buf) sum += v * v;
+    const heard = id === me ? talk : plan.hear.includes(id) && !silenced.has(id);
+    if (heard && Math.sqrt(sum / x.buf.length) > LOUD) loud.add(id), quietSince.delete(id);
+    else if (loud.has(id) && now - (quietSince.get(id) ?? quietSince.set(id, now).get(id)) > 350) loud.delete(id), quietSince.delete(id);
+  }
+  if ([...loud].join() !== was) draw();
+  else mark();
+}
+
+// The seat of whoever is talking gets a green microphone in its corner. The table is redrawn on every move, so this
+// is done again each time; a mark already there is left alone, so that it does not start its pulse again.
+export function mark() {
+  for (const li of $box.querySelectorAll('li[data-id]')) li.classList.toggle('loud', on && loud.has(li.dataset.id));
+  const want = new Set();
+  if (on && R) for (const id of loud) {
+    const i = R.players.find((p) => p.id === id)?.i;
+    if (i == null || i < 0) continue;
+    const els = R.game === 'ma-soi' ? [document.querySelectorAll('#app .roster>div')[i]] : document.querySelectorAll(`#app [data-seat="${i}"],#app .opp[data-p="${i}"]`);
+    for (const el of els) if (el) want.add(el);
+  }
+  for (const b of document.querySelectorAll('#app .talkmic')) if (!want.has(b.parentElement)) b.remove();
+  for (const el of want) {
+    if (el.querySelector(':scope>.talkmic')) continue;
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.insertAdjacentHTML('beforeend', `<i class="talkmic" aria-hidden="true">${MIC}</i>`);
+  }
+}
+
+/* ---------- Drawing ---------- */
+function draw() {
+  if (!$btn) return;
+  const here = !!room;
+  $btn.hidden = !here;
+  $mic.hidden = !here || !on;
+  if (!here) return Object.assign($box, { hidden: true, innerHTML: (drawn = '') });
+  const others = (R?.players || []).filter((p) => p.v && p.id !== me).length;
+  $btn.innerHTML = HEAD + (on && others ? `<i>${others}</i>` : '');
+  $btn.classList.toggle('on', on);
+  $btn.classList.toggle('loud', on && [...loud].some((id) => id !== me));
+  $btn.setAttribute('aria-expanded', open);
+  $btn.setAttribute('aria-label', on ? t`Kênh thoại, ${others + 1} người đang trong kênh` : t`Kênh thoại`);
+  $btn.title = t`Kênh thoại`;
+  const hush = on && talk && plan.why;
+  $mic.innerHTML = talk && !hush ? MIC : NOMIC;
+  $mic.classList.toggle('live', talk && !hush);
+  $mic.classList.toggle('loud', loud.has(me) && !hush);
+  $mic.title = hush ? tr(plan.why) : talk ? t`Tắt mic` : t`Bật mic`;
+  $mic.setAttribute('aria-label', $mic.title);
+  $mic.setAttribute('aria-pressed', talk);
+  $box.hidden = !open;
+  // Only when something in it changed: a button redrawn under a finger loses the tap. Who talks is marked by mark().
+  const h = open ? panel() : '';
+  if (h !== drawn) $box.innerHTML = drawn = h;
+  mark();
+}
+
+function panel() {
+  const E = C.esc, head = `<header><b>${t`Kênh thoại`}</b><button class="ghost" data-a="voice" aria-label="${t`Đóng`}">×</button></header>`;
+  const full = (R?.players || []).filter((p) => p.v).length >= MAX;
+  if (!on) return `${head}<p>${t`Nói chuyện bằng giọng với mọi người trong phòng. Vào kênh là chỉ nghe, mic chỉ bật khi bạn bấm.`}</p>${full ? `<p class="why">${t`Kênh thoại đã đủ ${MAX} người.`}</p>` : `<button class="btn" data-a="vc-in">${t`Vào kênh thoại`}</button>`}`;
+  const people = (R?.players || []).filter((p) => p.id !== me);
+  const row = (p) => {
+    const state = !p.v ? t`chưa vào kênh` : !plan.hear.includes(p.id) ? t`bạn không nghe được lúc này` : peers.get(p.id)?.pc.connectionState === 'connected' ? '' : t`đang kết nối…`;
+    const off = silenced.has(p.id);
+    return `<li data-id="${E(p.id)}"${p.v ? '' : ' class="out"'}><span><b>${E(p.name)}</b>${state ? `<small>${state}</small>` : ''}</span>${p.v ? `<button class="ghost${off ? ' off' : ''}" data-a="vc-mute" data-id="${E(p.id)}" aria-pressed="${off}" aria-label="${off ? t`Nghe lại ${p.name}` : t`Tắt tiếng ${p.name}`}">${off ? '🔇' : '🔊'}</button>` : ''}</li>`;
+  };
+  return `${head}
+    <button class="btn vc-mic${talk ? ' live' : ''}" data-a="vc-mic" aria-pressed="${talk}">${talk ? MIC + t`Đang bật mic` : NOMIC + t`Bật mic để nói`}</button>
+    ${plan.why ? `<p class="why">${E(tr(plan.why))}</p>` : ''}
+    <ul>${people.map(row).join('') || `<li class="out">${t`Chưa có ai khác trong phòng.`}</li>`}</ul>
+    <button class="ghost vc-out" data-a="vc-out">${t`Rời kênh thoại`}</button>`;
+}

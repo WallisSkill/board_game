@@ -15,6 +15,7 @@ import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
 import { langSwitch } from './lang-switch.js';
 import * as chat from './chat.js';
+import * as voice from './voice.js';
 import { checkVersion } from './version.js';
 import { smokeSwap, smokeAgain } from './smoke.js';
 import * as rank from './rank.js';
@@ -84,8 +85,11 @@ function connect(code, game, again = false) {
     if (m.ver) checkVersion(m.ver); // connections live through a deploy, so every state names the version too
     if (m.t === 'hello') {
       setToken(code, m.token);
+      voice.hello();
     }
     else if (m.t === 'chat') chat.receive(m, S.me);
+    else if (m.t === 'voice') voice.receivePlan(m);
+    else if (m.t === 'rtc') voice.receiveSignal(m);
     else if (m.t === 'state') takeState(m);
     else if (m.t === 'err') toast(m.msg);
     else if (m.t === 'coins') shop.earned(m);
@@ -441,6 +445,7 @@ function render() {
   $guide.dataset.g = gid || '';
   if (fid) document.getElementById(fid)?.focus?.();
   chat.show(S.route === 'room' && S.room && !S.room.solo && !S.gone ? S.code : null);
+  voice.show(S.route === 'room' && S.room && !S.room.solo && !S.gone ? S.code : null, S.room, S.me);
   tickTimer();
   if (S.route === 'room' && S.room?.game === 'ma-soi') wsFx(S.view, S.room.code);
   if (S.route !== 'room' || !S.view) capWarn({}, null);
@@ -650,6 +655,11 @@ function onClick(e) {
     case 'chat': return chat.toggle();
     case 'chat-send': return chat.submit();
     case 'chat-quick': return send({ t: 'chat', text: b.dataset.x });
+    case 'voice': return voice.toggle();
+    case 'vc-in': return voice.join();
+    case 'vc-out': return voice.leave();
+    case 'vc-mic': return voice.mic();
+    case 'vc-mute': return voice.silence(b.dataset.id);
     case 'guide': import('./guide.js').then((g) => (guideMod = g).openGuide(b.dataset.g)); return;
     case 'drop-room': return dropRoom(b.dataset.code);
     case 'leave': return R.players.length > 1 && isHost() ? leaveTable() : goOut(false);
@@ -708,6 +718,7 @@ document.addEventListener('keydown', (e) => {
 });
 reader.init();
 chat.init({ esc, send });
+voice.init({ esc, send: (m) => S.ws?.readyState === 1 && S.ws.send(JSON.stringify(m)), toast }); // quiet: a lost line comes back by itself
 // Opens a room for this game and returns its code.
 function newRoom(game) {
   const code = newCode();
