@@ -43,9 +43,28 @@ export const cloud = (color, seed = 0) => once(`cloud ${color} ${seed}`, () => s
 }));
 // Motifs have to be read from their SVG first. m: [name, body, shine, lines] as in motifs.js.
 const loaded = new Map();
+// A name alone is a painting in public/art/fx/ (fx-paint.js), kept as it is.
 export const load = (list) => Promise.all(list.map(async (m) => {
-  const key = m.join();
+  const key = typeof m === 'string' ? m : m.join();
   if (loaded.has(key)) return;
+  if (typeof m === 'string') {
+    const img = new Image();
+    img.src = `/art/fx/${m}.webp`;
+    if (!(await img.decode().then(() => true, () => false))) return;
+    // Its black becomes see-through: how bright a point is, is how much of it shows, so nothing dark is laid over the page.
+    return void loaded.set(key, sheet(img.naturalWidth, img.naturalHeight, (g, w, h) => {
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, w, h), p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        const top = Math.max(p[i], p[i + 1], p[i + 2]);
+        if (top < 10) { p[i + 3] = 0; continue; }
+        const k = 255 / top;
+        p[i] *= k; p[i + 1] *= k; p[i + 2] *= k;
+        p[i + 3] = Math.min(255, (top - 10) * 1.12);
+      }
+      g.putImageData(d, 0, 0);
+    }));
+  }
   const img = new Image();
   img.src = picture(m, false, true).slice(5, -2);
   await img.decode().catch(() => {});
@@ -53,7 +72,7 @@ export const load = (list) => Promise.all(list.map(async (m) => {
   const tiny = sheet(22, 22, (g) => { g.imageSmoothingQuality = 'high'; g.drawImage(full, 0, 0, 22, 22); });
   loaded.set(key, { full, soft: sheet(120, 120, (g) => { g.imageSmoothingQuality = 'high'; g.drawImage(tiny, 0, 0, 120, 120); }) });
 }));
-export const art = (m) => loaded.get(m.join()); // { full, soft }: soft is out of focus
+export const art = (m) => loaded.get(typeof m === 'string' ? m : m.join()); // { full, soft }: soft is out of focus; a painting: the image
 
 /* ---------- The stage ---------- */
 // An actor: { step(dt, s)?, draw(g, s)?, z, add: adds its light to what is below, from, to: when it is there }.
