@@ -6,7 +6,7 @@ import { BASE, FLOOR, ladder, ladders } from './rank.js';
 import { allBans, setBans } from './bans.js';
 import { friends } from './friends.js';
 import { season, standings } from './season.js';
-import { bag, buy, wear, readWear, purses, grant, streak, freeze } from './purse.js';
+import { bag, buy, wear, readWear, purses, grant, streak, freeze, ranked } from './purse.js';
 import { byName } from '../public/cosmetics.js';
 import { mailId } from '../public/login-key.js';
 import { buyVip, hook, check, offVip, orders, approve, give, onSale } from './vip.js';
@@ -91,6 +91,7 @@ export async function saveResult(env, { match, game, at, uid, won, d }) {
         `INSERT INTO ratings (user, game, elo, games, wins, peak, sgames, swins) VALUES (?1, ?2, ?3 + ?4, 1, ?5, ?3 + ?4, 1, ?5)
           ON CONFLICT (user, game) DO UPDATE SET elo = MAX(?6, elo + ?4), games = games + 1, wins = wins + ?5, peak = MAX(COALESCE(peak, 0), ?6, elo + ?4), sgames = sgames + 1, swins = swins + ?5`,
       ).bind(uid, game, BASE, d, won === 1 ? 1 : 0, FLOOR),
+      ranked(env, uid, at), // a new rank brings its victory effect at once
     ]);
   } catch (e) {
     if (!/UNIQUE|PRIMARY KEY/i.test(e.message)) throw e; // already there

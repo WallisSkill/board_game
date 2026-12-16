@@ -187,6 +187,12 @@ export default {
   'Đại Tiệc Pháo Hoa': 'Grand Fireworks',
   'Mưa Thiên Thạch': 'Meteor Storm',
   'Lễ Đăng Quang': 'The Coronation',
+  // The effects of the ranks, never sold
+  'Lò Rèn Đồng': 'Bronze Forge',
+  'Trăng Bạc': 'Silver Moon',
+  'Cúp Vàng': 'Golden Cup',
+  'Cực Quang Bạch Kim': 'Platinum Aurora',
+  'Kim Cương Tối Thượng': 'Supreme Diamond',
   'Chào cả nhà!': 'Hello everybody!',
   'Có mặt!': 'Present!',
   'Mình đến rồi đây.': 'Here I am.',
