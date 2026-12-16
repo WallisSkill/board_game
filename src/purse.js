@@ -5,6 +5,7 @@ import { WIN, PLAY, fade, dayOf, questsOf, progress } from '../public/quests.js'
 import { item, atTable, RANKED } from '../public/cosmetics.js';
 import { MARKS, ICE, coinsOn, checkIn, standing } from '../public/streak.js';
 import { capOf, isVip, VIP_ITEMS } from '../public/vip.js';
+import { TOP } from '../public/season-rules.js';
 import { codeOf } from './friends.js';
 
 const KEEP = 3; // days
@@ -62,11 +63,13 @@ export async function pay(env, { match, game, at, all, list }) {
 // The victory effects of the ranks (cosmetics.js, RANKED) for whoever has reached them: the best rating they have had on any
 // ladder this season, and the best of every season gone by. Never the rating itself: a new season pulls everybody halfway
 // back to 1000, which lifts the lowest without a match. They go into `owned`, so they stay when the rating falls back and
-// when the season ends (src/season.js gives them out once more before forgetting the best). Everybody when uid is null.
+// when the season ends (src/season.js gives them out once more before forgetting the best). The highest is not a rating: it
+// comes from season.js (crowned) while a season lasts, and from a first place at its end. Everybody when uid is null.
 export const ranked = (env, uid = null, at = Date.now()) => env.DB.prepare(`INSERT OR IGNORE INTO owned (user, item, at)
   SELECT DISTINCT b.user, x.column1, ?2 FROM (SELECT user, MAX(peak) AS e FROM ratings WHERE ?1 IS NULL OR user = ?1 GROUP BY user
     UNION ALL SELECT user, MAX(elo) FROM season_ranks WHERE ?1 IS NULL OR user = ?1 GROUP BY user) b
-  JOIN (VALUES ${RANKED.map((x) => `('${x.id}', ${x.min})`).join(', ')}) x ON x.column2 <= b.e`).bind(uid, at);
+  JOIN (VALUES ${RANKED.filter((x) => !x.top).map((x) => `('${x.id}', ${x.min})`).join(', ')}) x ON x.column2 <= b.e
+  UNION SELECT user, '${RANKED.find((x) => x.top).id}', ?2 FROM season_ranks WHERE tier = '${TOP[1]}' AND (?1 IS NULL OR user = ?1)`).bind(uid, at);
 
 // The streaks of these people, and which of its effects each has already: Map uid -> { n, best, last, ice, won: [looks] }.
 async function streaksOf(env, uids) {

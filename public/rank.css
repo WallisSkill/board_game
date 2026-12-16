@@ -22,6 +22,8 @@
 .rk-badge .o{fill:var(--o)}.rk-badge .i{fill:var(--i)}.rk-badge .s{fill:var(--s)}
 .rk-badge.bronze{--o:#7a4422;--i:#c07a42;--s:#ffe0c2}.rk-badge.silver{--o:#6f7f93;--i:#c3d0de;--s:#fff}
 .rk-badge.gold{--o:#a36b06;--i:#f2b705;--s:#fff6d6}.rk-badge.plat{--o:#16706c;--i:#54cfc2;--s:#eafffb}.rk-badge.gem{--o:#35429c;--i:#7ea2ff;--s:#fff}
+.rk-badge.master{--o:#7a0f2a;--i:#ff4f6e;--s:#ffe0e6}.rk-badge.legend{--o:#4a1470;--i:#c45aff;--s:#fbe8ff}
+.rk-badge.heaven{--o:#d9a93a;--i:#1c1430;--s:#ffe27a;filter:drop-shadow(0 0 4px rgba(255,215,94,.75))}
 .rk-badge.xl{width:92px}
 .rk-elo{display:inline-flex;align-items:center;gap:8px;font:800 26px/1 "Baloo 2",sans-serif}
 .rk-d{font:800 20px/1 "Baloo 2",sans-serif;color:var(--mut)}.rk-d.up{color:#7be08f}.rk-d.down{color:#ff9a85}
