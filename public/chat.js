@@ -86,7 +86,7 @@ function drawButton() {
 
 const badge = (ch) => (ch === 'wolf' ? `<em class="wolf">${t`Bầy sói`}</em>` : ch === 'dead' ? `<em class="dead">${t`Cõi âm`}</em>` : '');
 const nameOf = (l) => C.esc(isMsg(l.name) ? tr(l.name) : l.name);
-const vip = (l) => (l.vip ? ' class="vip"' : ''); // public/vip.js
+const vip = (l) => (l.vip ? ` class="${l.vip === 2 ? 'svip' : 'vip'}"` : ''); // public/vip.js
 
 function drawLines() {
   const el = $box.querySelector('ol');

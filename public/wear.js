@@ -15,17 +15,17 @@ export const frameHTML = (id) => {
   const x = item(id);
   if (!x) return '';
   if (x.season) return `<i class="wf wf-s ${x.rank}" aria-hidden="true"><b>${t`M${x.season}`}</b></i>`;
-  return `<i class="wf l${x.level}${x.vip ? ' wf-vip' : ''}" style='${frameOf(x)}' aria-hidden="true">${x.level > 3 ? '<u class="crest"></u>' : ''}${x.level > 4 ? '<u class="in"></u><u class="run"></u>' : ''}${x.vip ? '<b>VIP</b>' : ''}</i>`;
+  return `<i class="wf l${x.level}${x.vip ? ` wf-vip ${x.tier}` : ''}" style='${frameOf(x)}' aria-hidden="true">${x.level > 3 ? '<u class="crest"></u>' : ''}${x.level > 4 ? '<u class="in"></u><u class="run"></u>' : ''}${x.vip ? `<b>${x.tier.toUpperCase()}</b>` : ''}</i>`;
 };
 export const titleHTML = (id) => {
   const x = item(id);
   return x ? `<em class="wt p${x.place}" title="${gone(x)}">${CROWN}<span>${x.name}</span></em>` : '';
 };
-// The badge of VIP (public/vip.js): a gem.
-const GEM = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 5h18l9 11-18 21L2 16z" fill="#b06c0a"/><path d="M12 7h16l7 9-15 18L5 16z" fill="#ffd24a"/><path d="M5 16h30L20 34zM12 7l4 9h8l4-9z" fill="#fff3b8" opacity=".75"/><path d="M16 16l4-9 4 9z" fill="#fff"/></svg>';
+// The badges of VIP and SVIP (public/vip.js): a gem, of gold or of every colour.
+export const gemSVG = (tier = 'vip', cls = '') => `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true">${tier === 'svip' ? '<defs><linearGradient id="svipg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ac8"/><stop offset=".35" stop-color="#ffe45c"/><stop offset=".65" stop-color="#4fe08a"/><stop offset="1" stop-color="#7a5cff"/></linearGradient></defs><path d="M11 5h18l9 11-18 21L2 16z" fill="#4a1a8a"/><path d="M12 7h16l7 9-15 18L5 16z" fill="url(#svipg)"/>' : '<path d="M11 5h18l9 11-18 21L2 16z" fill="#b06c0a"/><path d="M12 7h16l7 9-15 18L5 16z" fill="#ffd24a"/>'}<path d="M5 16h30L20 34zM12 7l4 9h8l4-9z" fill="#fff3b8" opacity=".6"/><path d="M16 16l4-9 4 9z" fill="#fff"/></svg>`;
 export const badgeHTML = (id, name = (g) => g, cls = '') => {
   const x = item(id);
-  if (x?.vip) return `<span class="wb wv ${cls}" title="${x.name}">${GEM}<b>VIP</b></span>`;
+  if (x?.vip) return `<span class="wb wv ${x.tier} ${cls}" title="${x.name}">${gemSVG(x.tier)}<b>${x.tier.toUpperCase()}</b></span>`;
   return x ? `<span class="wb ${cls}">${shield(x.rank, '', `${name(x.game)} · ${RANK[x.rank]} · ${gone(x)}`)}<b>${x.season}</b></span>` : '';
 };
 // Beside a name in a list: the title and the badge. The frame goes round the whole line (frameHTML).

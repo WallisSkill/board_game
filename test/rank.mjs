@@ -36,6 +36,15 @@ const people = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 
   assert.equal(nextMatch(q([1000, 0], [1000, 0], [1000, 0], [1000, 0], [1020, 5000]), many, HOLD).group.length, 5);
   assert.equal(nextMatch(q([1000, 0], [1000, 0], [1000, 0], [1000, 0], [1900, 5000]), many, HOLD).group.length, 4, 'nobody far away is added');
   assert.equal(nextMatch(q(...Array.from({ length: 9 }, () => [1000, 0])), many, 1).at, 0);
+  // Somebody blocked (src/staff.js) never sits at the same table, whichever of the two blocks the other.
+  const two = { min: 2, max: 2 }, av = (list, avoid) => list.map((p, i) => ({ ...p, avoid: avoid[i] || [] }));
+  assert.equal(nextMatch(av(q([1000, 0], [1000, 0]), [['u1']]), two, 1e6), null, 'only the two of them');
+  assert.equal(nextMatch(av(q([1000, 0], [1000, 0]), [[], ['u0']]), two, 1e6), null, 'the other way round');
+  const third = nextMatch(av(q([1000, 0], [1000, 0], [1300, 0]), [['u1']]), two, 1e6);
+  assert.ok(third && third.group.some((p) => p.uid === 'u2'), 'with somebody else, even further away');
+  const table = nextMatch(av(q([1000, 0], [1000, 0], [1000, 0], [1000, 0], [1000, 0], [1000, 0]), [[], [], ['u3']]), many, 1e6);
+  assert.ok(table.group.length >= 4 && !(table.group.some((p) => p.uid === 'u2') && table.group.some((p) => p.uid === 'u3')), 'a fuller table leaves one of them out');
+  assert.equal(nextMatch(q([1000, 0], [1000, 0]), two, 1).group.length, 2, 'nobody blocks: as before');
   // Any queue: groups have the right size, no one twice, and everybody on it accepts the distance.
   for (let k = 0; k < 3000; k++) {
     const list = q(...Array.from({ length: Math.floor(Math.random() * 14) }, () => [Math.round(700 + Math.random() * 900), Math.round(Math.random() * 60000)])), lim = rnd([four, many, { min: 8, max: 16 }]);

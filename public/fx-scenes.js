@@ -7,6 +7,7 @@ import { Crown, Lotus, Peacock, Gathered, sword, meteor, blast, claws, frost, sp
 import { SMALL, night, while_, falling, stars, twinkles, confetti } from './fx-scenes-small.js';
 import { RANK_SCENES } from './fx-scenes-rank.js';
 import { STREAK } from './fx-scenes-streak.js';
+import { SVIP_SCENES } from './fx-scenes-svip.js';
 import { MORE } from './fx-scenes-more.js';
 
 const { flash, shock, rays, mist, bolt } = actors;
@@ -262,5 +263,6 @@ export const SCENES = {
   ...SMALL,
   ...RANK_SCENES,
   ...STREAK,
+  ...SVIP_SCENES,
   ...MORE,
 };
