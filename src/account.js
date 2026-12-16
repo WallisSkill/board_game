@@ -9,6 +9,8 @@ import { season, standings } from './season.js';
 import { bag, buy, wear, readWear, purses, grant } from './purse.js';
 import { byName } from '../public/cosmetics.js';
 import { mailId } from '../public/login-key.js';
+import { buyVip, hook, check, offVip, orders, approve, give, onSale } from './vip.js';
+import { isVip, PRICE, DAYS as VIP_DAYS, FOREVER } from '../public/vip.js';
 
 const DAYS = 60, COOKIE = 'bc_session';
 const json = (x, status = 200, headers = {}) => new Response(JSON.stringify(x), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
@@ -37,12 +39,25 @@ const setCookie = (req, v, age) => `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=L
 const adminKey = (env) => hash('admin ' + (env.ADMIN_EMAIL || '').trim().toLowerCase());
 const isAdmin = async (req, env, user) => !!user?.admin && user.admin === (local(req, env) ? 'dev' : env.ADMIN_EMAIL ? await adminKey(env) : null);
 
-// Who is asking: { id, name, admin, google, mail, pass, coins, wear } or null. google: they signed in with Google this time.
+// Who is asking: { id, name, admin, google, mail, pass, coins, wear, vip } or null. google: they signed in with Google
+// this time. vip: until when (public/vip.js); once it is over, what only VIP wears comes off.
 export async function whoIs(req, env) {
   const c = cookie(req);
   if (!c || !env.DB) return null;
-  return env.DB.prepare('SELECT u.id, u.name, u.code, u.room, u.mail, u.pass, u.salt, u.coins, u.wear, s.admin, s.google FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), Date.now()).first();
+  const u = await env.DB.prepare('SELECT u.id, u.name, u.code, u.room, u.mail, u.pass, u.salt, u.coins, u.wear, u.vip, s.admin, s.google FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), Date.now()).first();
+  if (u && !isVip(u.vip) && /:vip"/.test(u.wear || '')) {
+    await offVip(env, Date.now(), u.id);
+    u.wear = JSON.stringify(Object.fromEntries(Object.entries(readWear(u.wear)).filter(([, v]) => !String(v).endsWith(':vip'))));
+  }
+  return u;
 }
+// Everybody else's VIP things come off too, now and then: they show on lists of names.
+let swept = 0;
+const sweep = async (env) => {
+  if (Date.now() - swept < 10 * 60e3) return;
+  swept = Date.now();
+  await offVip(env, swept).catch((e) => console.error(e));
+};
 // May this visitor sit at a table with other people? That takes an account; against the bots the game runs in their own
 // browser (public/solo.js). When accounts are off, or the database does not answer, nobody is kept out.
 // Returns null for "no", or { name }: what their account is called, which is their name in every room.
@@ -155,6 +170,8 @@ async function login(req, env) {
       env.DB.prepare('UPDATE users SET mail = ? WHERE id = ?').bind(mail, user.id),
     ]);
   }
+  // The owner of the site is VIP for good.
+  if (admin) await env.DB.prepare('UPDATE users SET vip = ? WHERE id = ?').bind(FOREVER, user.id).run();
   return enter(req, env, user.id, { admin, google: true, fresh });
 }
 
@@ -163,19 +180,22 @@ async function me(req, env, GAMES) {
   // size: how many play on each ladder. rules: by which rules, for the page to say so before anybody queues.
   const all = ladders(GAMES), size = Object.fromEntries(all.map(({ key, ranked: { min, max } }) => [key, [min, max]]));
   const rules = Object.fromEntries(all.map(({ key, game, ranked: { min, opts, secs } }) => [key, { o: opts(min, bans[game]), secs }]));
-  const out = { on: true, client: env.GOOGLE_CLIENT_ID || null, dev: local(req, env), user: null, bans, size, rules, season: now };
+  const out = { on: true, client: env.GOOGLE_CLIENT_ID || null, dev: local(req, env), user: null, bans, size, rules, season: now, ...(onSale(env) && { vip: { price: PRICE, days: VIP_DAYS } }) };
   if (!user) return json(out);
   const { results } = await env.DB.prepare('SELECT game, elo, games, wins, peak, sgames FROM ratings WHERE user = ?').bind(user.id).all();
-  return json({ ...out, user: { name: user.name, admin: await isAdmin(req, env, user), mail: user.mail, pass: !!user.pass, google: !!user.google, coins: user.coins, wear: readWear(user.wear), ratings: Object.fromEntries(results.map(({ game, ...r }) => [game, r])) } });
+  return json({ ...out, user: { name: user.name, admin: await isAdmin(req, env, user), mail: user.mail, pass: !!user.pass, google: !!user.google, coins: user.coins, wear: readWear(user.wear), vip: user.vip, ratings: Object.fromEntries(results.map(({ game, ...r }) => [game, r])) } });
 }
 
 // Requests under /api/.
 export async function api(req, env, GAMES) {
   const url = new URL(req.url), what = url.pathname.slice(5), post = req.method === 'POST';
   if (!enabled(req, env)) return what === 'me' ? json({ on: false }) : no(say('Đấu rank chưa được bật.'), 503);
+  // payOS, not a page: it signs what it sends instead (src/vip.js).
+  if (what === 'vip/payos' && post) return hook(req, env).catch((e) => (console.error(e), json({ ok: false }, 500)));
   // A page on another site cannot act for the player: the cookie is not sent along, and this says so twice.
   if (post && !sameSite(req, env, url)) return no('origin', 403);
   try {
+    await sweep(env);
     if (what === 'me' && !post) return await me(req, env, GAMES);
     if (what === 'login' && post) return await login(req, env);
     if (what === 'queue' && !post) return json(await env.LOBBY.get(env.LOBBY.idFromName('lobby')).counts(), 200, { 'Cache-Control': 'public, max-age=5' });
@@ -204,6 +224,9 @@ export async function api(req, env, GAMES) {
       const body = (await req.json().catch(() => null)) || {};
       return json(what === 'buy' ? await buy(env, user, body.item) : await wear(env, user, body));
     }
+    // VIP: paying for it, and coming back from paying (src/vip.js).
+    if (what === 'vip/buy' && post) return json(await buyVip(env, user, req.headers.get('Origin'))); // checked above: this site
+    if (what === 'vip/check' && post) return json(await check(env, user, ((await req.json().catch(() => null)) || {}).code));
     const f = what.match(/^friends(?:\/(info|chat))?$/);
     if (f) return json(await friends(req, env, user, f[1], (code) => env.ROOMS.get(env.ROOMS.idFromName(code))));
     // Where am I playing, perhaps on another device? do 'leave': get up there (pass: the room goes on without its host).
@@ -225,6 +248,12 @@ export async function api(req, env, GAMES) {
     if (what === 'admin/coins') {
       if (!(await isAdmin(req, env, user))) return no(say('Chỉ quản trị viên vào được trang này.'), 403);
       return json(post ? await grant(env, (await req.json().catch(() => null)) || {}) : await purses(env, url.searchParams.get('q')));
+    }
+    if (what === 'admin/vip') {
+      if (!(await isAdmin(req, env, user))) return no(say('Chỉ quản trị viên vào được trang này.'), 403);
+      if (!post) return json(await orders(env, url.searchParams.get('q')));
+      const body = (await req.json().catch(() => null)) || {};
+      return json(body.k ? await give(env, body) : await approve(env, body));
     }
     if (what === 'admin/bans') {
       if (!(await isAdmin(req, env, user))) return no(say('Chỉ quản trị viên vào được trang này.'), 403);

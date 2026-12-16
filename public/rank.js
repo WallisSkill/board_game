@@ -8,6 +8,7 @@ import { RANKS, RANK, rankOf, LEAST, CROWD, TITLES } from './season-rules.js';
 import { shield, frameHTML, nameBits, badgeHTML, titleHTML } from './wear.js';
 import { coinsHTML, profileBox } from './shop.js';
 import { micHTML } from './mic.js';
+import { isVip, forever } from './vip.js';
 
 let C = null; // { S, GAMES, named, esc, B, toast, render, setToken, fmt }
 let me = null; // /api/me: { on, client, dev, user: { name, admin, ratings }, bans, size }; null while loading
@@ -377,8 +378,9 @@ export function adminView() {
     api('admin/bans').then((x) => { admin = x; if (C.S.route === 'admin') C.render(); }, say);
     return page(`<p class="wait">${t`Đang tải…`}</p>`);
   }
-  const tabs = `<nav class="rk-tabs"><button data-a="rk-shelf" data-g="coins" ${shelf === 'coins' ? 'aria-current="page"' : ''}>${t`Xu của người chơi`}</button>${Object.entries(C.GAMES).map(([k, g]) => `<button data-a="rk-shelf" data-g="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${g.n}${admin.bans[k].length ? `<i>${admin.bans[k].length}</i>` : ''}</button>`).join('')}</nav>`;
+  const tabs = `<nav class="rk-tabs"><button data-a="rk-shelf" data-g="coins" ${shelf === 'coins' ? 'aria-current="page"' : ''}>${t`Xu của người chơi`}</button><button data-a="rk-shelf" data-g="vip" ${shelf === 'vip' ? 'aria-current="page"' : ''}>VIP</button>${Object.entries(C.GAMES).map(([k, g]) => `<button data-a="rk-shelf" data-g="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${g.n}${admin.bans[k].length ? `<i>${admin.bans[k].length}</i>` : ''}</button>`).join('')}</nav>`;
   if (shelf === 'coins') return page(`<div class="rk-head"><h1>${t`Trang quản trị`}</h1>${tabs}</div>${pursesView()}`);
+  if (shelf === 'vip') return page(`<div class="rk-head"><h1>${t`Trang quản trị`}</h1>${tabs}</div>${vipView()}`);
   const ban = admin.bans[shelf], groups = {};
   for (const id of admin.cards[shelf]) (groups[id.slice(0, id.indexOf(':'))] ||= []).push(id);
   hero = groups.spell && (groups.hero.includes('hero:' + hero) ? hero : groups.hero[0].slice(5));
@@ -410,6 +412,53 @@ function pursesView() {
     ${purses.list.length ? `<ul class="rk-purses">${purses.list.map((p) => `<li><span><b>${C.esc(p.name)}</b><small>${t`Mã ${p.k}`}</small></span>${coinsHTML(p.coins)}<div><input id="rkn-${p.k}" inputmode="numeric" maxlength="6" placeholder="100" aria-label="${t`Số xu cho ${C.esc(p.name)}`}"><button class="ghost" data-a="rk-coins" data-k="${p.k}" data-by="-1" aria-label="${t`Trừ xu của ${C.esc(p.name)}`}">−</button><button class="btn" data-a="rk-coins" data-k="${p.k}" data-by="1" aria-label="${t`Cộng xu cho ${C.esc(p.name)}`}">+</button></div></li>`).join('')}</ul>${purses.list.length === 50 ? `<p class="hint">${t`Chỉ hiện 50 người đầu. Gõ tên hoặc mã để tìm tiếp.`}</p>` : ''}` : `<p class="hint">${t`Không tìm thấy ai.`}</p>`}</div>
    <div class="panel"><h3>${t`Các lần chỉnh gần đây`}</h3>${purses.log.length ? `<ul class="rk-hist">${purses.log.map((x) => `<li><span><b>${C.esc(x.name)}</b><small>${when(x.at)}</small></span>${lost(x.coins)}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có lần nào.`}</p>`}</div></div>`;
 }
+// VIP: giving it by hand, and the orders paid through payOS (src/vip.js).
+let vips = null; // /api/admin/vip: { list: orders, now, paid, money }
+const vipDate = (u) => (forever(u) ? t`VIP vĩnh viễn` : t`VIP đến ${new Date(u).toLocaleDateString('vi-VN')}`);
+const vipState = (o) => (o.state === 'paid' ? (o.amount ? t`Đã trả` : t`Quản trị cấp`) : o.state === 'cancel' ? t`Đã hủy` : t`Chờ trả`);
+async function findVips() {
+  try {
+    vips = await api('admin/vip?q=' + encodeURIComponent(looked));
+    if (C.S.route === 'admin') C.render();
+  } catch (e) {
+    say(e);
+  }
+}
+function vipView() {
+  if (!purses) return findPurses(), `<p class="wait">${t`Đang tải…`}</p>`;
+  if (!vips) return findVips(), `<p class="wait">${t`Đang tải…`}</p>`;
+  const pick = (k) => `<select id="rkv-${k}" aria-label="${t`Thời hạn VIP`}"><option value="30">${t`${30} ngày`}</option><option value="7">${t`${7} ngày`}</option><option value="90">${t`${90} ngày`}</option><option value="365">${t`${365} ngày`}</option><option value="forever">${t`Vĩnh viễn`}</option><option value="0">${t`Bỏ VIP`}</option></select>`;
+  return `<div class="rk-cols"><div class="panel"><h3>${t`Cấp VIP`}</h3><form class="rk-find" data-form="purse"><input id="rkwho" maxlength="20" autocomplete="off" placeholder="${t`Tên hoặc mã người chơi`}" aria-label="${t`Tên hoặc mã người chơi`}" value="${C.esc(looked)}"><button class="btn">${t`Tìm`}</button></form>
+    ${purses.list.length ? `<ul class="rk-purses">${purses.list.map((p) => `<li><span><b>${C.esc(p.name)}</b><small>${t`Mã ${p.k}`} · ${isVip(p.vip) ? vipDate(p.vip) : t`Chưa có VIP`}</small></span><div>${pick(p.k)}<button class="btn rk-vgive" data-a="rk-vip" data-k="${p.k}">${t`Cấp`}</button></div></li>`).join('')}</ul>` : `<p class="hint">${t`Không tìm thấy ai.`}</p>`}
+    <p class="hint">${t`Gói bán cho người chơi chỉ có ${30} ngày. Vĩnh viễn chỉ cấp được ở đây.`}</p></div>
+   <div class="panel"><h3>${t`Đơn VIP`}</h3><p>${t`Đang có ${vips.now} người VIP. ${30} ngày qua: ${vips.paid} đơn, ${new Intl.NumberFormat('vi-VN').format(vips.money)} đồng.`}</p>
+    ${vips.list.length ? `<ul class="rk-hist rk-vips">${vips.list.map((o) => `<li><span><b>${C.esc(o.name)}</b><small>${t`Đơn ${o.code}`} · ${when(o.at)}${o.until ? ' · ' + vipDate(o.until) : ''}</small></span><em>${vipState(o)}${o.amount ? ' · ' + new Intl.NumberFormat('vi-VN').format(o.amount) : ''}</em>${o.state !== 'paid' && o.amount ? `<button class="ghost" data-a="rk-vok" data-code="${o.code}">${t`Duyệt`}</button>` : ''}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có đơn nào.`}</p>`}
+    <p class="hint">${t`Chỉ duyệt tay khi bạn đã thấy tiền về tài khoản mà đơn vẫn chờ.`}</p></div></div>`;
+}
+async function giveVip(b) {
+  const { k } = b.dataset, v = document.getElementById('rkv-' + k).value, days = v === 'forever' ? v : +v;
+  b.disabled = true;
+  try {
+    const x = await api('admin/vip', { k, days });
+    C.toast(x.vip ? `${x.name}: ${vipDate(x.vip)}.` : t`${x.name} không còn VIP.`);
+    await Promise.all([findPurses(), findVips(), load()]); // perhaps it is the owner
+  } catch (e) {
+    say(e);
+  }
+  b.disabled = false;
+}
+function approveVip(b) {
+  const code = b.dataset.code;
+  confirm(t`Duyệt đơn ${code}?`, t`Chỉ duyệt khi bạn đã thấy tiền của đơn này về tài khoản. Người chơi sẽ được cộng ${30} ngày VIP.`, t`Duyệt`, async () => {
+    try {
+      const x = await api('admin/vip', { code: +code });
+      C.toast(`${x.name}: ${vipDate(x.until)}.`);
+      await findVips();
+    } catch (e) {
+      say(e);
+    }
+  });
+}
 async function giveCoins(b) {
   const { k, by } = b.dataset, el = document.getElementById('rkn-' + k), n = /^\d{1,6}$/.test(el.value.trim()) ? +el.value : 0;
   if (!n) return C.toast(t`Gõ số xu muốn cộng hoặc trừ.`), el.focus();
@@ -427,7 +476,7 @@ async function giveCoins(b) {
 addEventListener('submit', (e) => {
   if (e.target.dataset.form !== 'purse') return;
   e.preventDefault();
-  findPurses(e.target.querySelector('input').value.trim());
+  findPurses(e.target.querySelector('input').value.trim()).then(() => shelf === 'vip' && findVips());
 });
 let saving = Promise.resolve();
 function toggle(id) {
@@ -536,10 +585,12 @@ export async function click(a, b) {
     case 'rk-logout':
       try { await api('logout', {}); } catch (e) { return say(e); }
       cancel();
-      history = admin = purses = null;
+      history = admin = purses = vips = null;
       return load();
     case 'rk-shelf': shelf = g; return C.render();
     case 'rk-coins': return giveCoins(b);
+    case 'rk-vip': return giveVip(b);
+    case 'rk-vok': return approveVip(b);
     case 'rk-hero': hero = b.dataset.c; return C.render();
     case 'rk-ban': return toggle(b.dataset.id);
   }
