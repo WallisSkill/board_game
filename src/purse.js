@@ -3,6 +3,7 @@
 import { m as say } from '../public/i18n.js';
 import { WIN, PLAY, fade, dayOf, questsOf, progress } from '../public/quests.js';
 import { item, atTable } from '../public/cosmetics.js';
+import { MARKS, ICE, coinsOn, checkIn, standing } from '../public/streak.js';
 import { capOf, isVip, VIP_ITEMS } from '../public/vip.js';
 import { codeOf } from './friends.js';
 
@@ -17,11 +18,13 @@ const rowsOf = async (env, uids, day) => {
 
 // A game is over. at: when; all: everybody with an account who played it; list: those who stayed to the end, { uid, won,
 // did }. Safe to repeat: whoever has been paid for this match is not paid again. Returns a Map uid -> { coins, bonus,
-// quests: [ids just finished], total } of what was paid now.
+// quests: [ids just finished], total, streak? } of what was paid now. streak, when this game checked them in for the
+// day (public/streak.js): { n, coins, iced, prize: the look of an effect just won }.
 export async function pay(env, { match, game, at, all, list }) {
   const uids = list.map((p) => p.uid), day = dayOf(at), rows = await rowsOf(env, uids, day), todo = questsOf(day), out = new Map();
   // VIP has a higher limit for the day (public/vip.js), if it lasted till the end of the game.
   const { results: vips } = await env.DB.prepare(`SELECT id, vip FROM users WHERE id IN (${uids.map(() => '?').join()})`).bind(...uids).all();
+  const ins = await streaksOf(env, uids);
   for (const { uid, won, did } of list) {
     const before = rows.filter((r) => r.user === uid);
     if (before.some((r) => r.match === match)) continue;
@@ -33,18 +36,54 @@ export async function pay(env, { match, game, at, all, list }) {
     const quests = todo.filter((q) => progress(q, before) < q.need && progress(q, after) >= q.need);
     const bonus = quests.reduce((a, q) => a + q.coins, 0);
     const mates = all.filter((x) => x !== uid).join(' ');
+    // The first game of the day checks them in. Two at once may both think they are the first: only the one that finds
+    // the row as it was read moves it, and the streak's coins go with that one's row of pays.
+    const was = ins.get(uid) || null, next = checkIn(was, day), extra = next ? coinsOn(next.n) : 0, mark = next && MARKS.find((x) => x.n === next.n);
     try {
-      const [, sum] = await env.DB.batch([
-        env.DB.prepare('INSERT INTO pays (user, day, match, game, won, coins, bonus, mates, did) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(uid, day, match, game, won, coins, bonus, mates, JSON.stringify(did || {})),
-        env.DB.prepare('UPDATE users SET coins = coins + ? WHERE id = ? RETURNING coins').bind(coins + bonus, uid),
+      const [paid, sum] = await env.DB.batch([
+        ...(next ? [env.DB.prepare('INSERT INTO streaks (user, n, best, last, ice, match) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user) DO UPDATE SET n = excluded.n, best = excluded.best, last = excluded.last, ice = excluded.ice, match = excluded.match WHERE streaks.last = ? AND streaks.ice = ?')
+          .bind(uid, next.n, next.best, day, next.ice, match, was ? was.last : -1, was ? was.ice : -1)] : []),
+        env.DB.prepare('INSERT INTO pays (user, day, match, game, won, coins, bonus, mates, did) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7 + CASE WHEN (SELECT match FROM streaks WHERE user = ?1) = ?3 THEN ?10 ELSE 0 END, ?8, ?9) RETURNING bonus')
+          .bind(uid, day, match, game, won, coins, bonus, mates, JSON.stringify(did || {}), extra),
+        env.DB.prepare('UPDATE users SET coins = coins + (SELECT coins + bonus FROM pays WHERE user = ?1 AND match = ?2) WHERE id = ?1 RETURNING coins').bind(uid, match),
+        ...(mark ? [env.DB.prepare('INSERT OR IGNORE INTO owned (user, item, at) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM streaks WHERE user = ?1 AND match = ?4)').bind(uid, `fx:${mark.look}`, at, match)] : []),
         env.DB.prepare('DELETE FROM pays WHERE user = ? AND day < ?').bind(uid, day - KEEP),
-      ]);
-      out.set(uid, { coins, bonus, quests: quests.map((q) => q.id), total: sum.results[0]?.coins ?? 0 });
+      ]).then((r) => r.slice(next ? 1 : 0));
+      const got = paid.results[0].bonus - bonus;
+      out.set(uid, { coins, bonus: bonus + got, quests: quests.map((q) => q.id), total: sum.results[0]?.coins ?? 0,
+        ...(got > 0 && { streak: { n: next.n, coins: got, iced: next.iced, prize: mark && !was?.won?.includes(mark.look) ? mark.look : null } }) });
     } catch (e) {
       if (!/UNIQUE|PRIMARY KEY/i.test(e.message)) throw e; // paid a moment ago
     }
   }
   return out;
+}
+
+// The streaks of these people, and which of its effects each has already: Map uid -> { n, best, last, ice, won: [looks] }.
+async function streaksOf(env, uids) {
+  const marks = MARKS.map((x) => `fx:${x.look}`), q = (n) => Array(n).fill('?').join();
+  const [st, owned] = await env.DB.batch([
+    env.DB.prepare(`SELECT user, n, best, last, ice FROM streaks WHERE user IN (${q(uids.length)})`).bind(...uids),
+    env.DB.prepare(`SELECT user, item FROM owned WHERE user IN (${q(uids.length)}) AND item IN (${q(marks.length)})`).bind(...uids, ...marks),
+  ]);
+  return new Map(st.results.map((r) => [r.user, { ...r, won: owned.results.filter((o) => o.user === r.user).map((o) => o.item.slice(3)) }]));
+}
+// GET /api/streak: where somebody stands today (public/streak.js standing()).
+export const streak = async (env, user) => standing(await env.DB.prepare('SELECT n, best, last, ice FROM streaks WHERE user = ?').bind(user.id).first(), dayOf(Date.now()));
+// POST /api/streak { ice: true }: buys a freeze, if they hold none. Both or neither: the coins and the freeze.
+export async function freeze(env, user) {
+  if ((await streak(env, user)).ice) no(say('Bạn đã có một lần đóng băng rồi.'));
+  try {
+    const [paid] = await env.DB.batch([
+      env.DB.prepare('UPDATE users SET coins = coins - ?1 WHERE id = ?2 AND NOT EXISTS (SELECT 1 FROM streaks WHERE user = ?2 AND ice > 0)').bind(ICE, user.id),
+      env.DB.prepare("INSERT INTO streaks (user, n, best, last, ice) VALUES (?, 0, 0, 0, 1) ON CONFLICT (user) DO UPDATE SET ice = 1").bind(user.id),
+    ]);
+    if (!paid.meta.changes) no(say('Bạn đã có một lần đóng băng rồi.'));
+  } catch (e) {
+    if (/CHECK/i.test(e.message)) no(say('Bạn chưa đủ xu.'));
+    throw e;
+  }
+  return streak(env, user);
 }
 
 // GET /api/bag: the purse, the wardrobe, today's quests, how past seasons went and until when VIP lasts.
