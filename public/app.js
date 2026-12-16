@@ -347,7 +347,9 @@ function wsView() {
     else if (!v.step) body = `<div class="scene wait"><div class="moon" aria-hidden="true"></div><h2>${t`Đêm thứ ${v.night}`}</h2><p class="say">${t`Trời tối rồi. Úp điện thoại xuống, nhắm mắt chờ. Máy sẽ rung khi tới lượt bạn.`}</p><div class="acts">${force(t('Bỏ qua bước đang chờ'))}</div></div>`;
     else body = nightScene(v, S.ui);
   } else if (v.phase === 'day') {
-    body = scene(t`Ngày thứ ${v.night}`, esc(v.news), `<div class="timer" id="tm"></div>${host ? `<div class="acts" style="margin-top:4px">${B('time', t('−30 giây'), { cls: 'ghost', data: 'data-d="-1"' })}${B('time', t('+30 giây'), { cls: 'ghost', data: 'data-d="1"' })}</div>` : ''}<p class="hint">${t`Hết giờ sẽ tự chuyển sang bỏ phiếu.`}</p>${dayAskPanel(v, S.ui)}${roster}${log}`, force(t('Bỏ phiếu ngay')));
+    // Ending the talk early is the table's call: more than half of the living, each with a button.
+    const k = v.skip, enough = k?.can ? B('skip', `${k.mine ? t`Rút lại` : t`Kết thúc thảo luận sớm`} (${k.n}/${k.need})`, { cls: k.mine ? 'btn' : 'ghost', data: `aria-pressed="${k.mine}"` }) : k ? `<span class="chip">${t`Muốn bỏ phiếu sớm: ${k.n}/${k.need}`}</span>` : '';
+    body = scene(t`Ngày thứ ${v.night}`, esc(v.news), `<div class="timer" id="tm"></div><p class="hint">${t`Hết giờ sẽ tự chuyển sang bỏ phiếu. Hơn nửa số người còn sống bấm Kết thúc thảo luận sớm thì bỏ phiếu ngay.`}</p>${dayAskPanel(v, S.ui)}${roster}${log}`, enough);
   } else if (v.phase === 'vote') {
     const mine = v.myVote;
     body = v.canVote && mine === undefined
@@ -359,10 +361,16 @@ function wsView() {
       : scene(t('Thợ săn'), t`${nm(v.hunter)} là Thợ săn và đang ngắm bắn…`, '', force(t('Bỏ qua')));
   } else if (v.phase === 'verdict') {
     const vl = (v.lastVotes || []).map(([a, b, w]) => `<li>${esc(P[a].name)}${w > 1 ? ` (×${w})` : ''} → ${b === -1 ? t('bỏ trắng') : esc(P[b].name)}</li>`).join('');
-    body = scene(t('Kết quả'), esc(v.news), (vl ? `<ul class="vlist">${vl}</ul>` : '') + log, host ? B('force', v.second ? t('Bỏ phiếu lượt hai') : t('Đi ngủ'), { cls: 'btn big' }) : S.room.rank ? `<p class="hint">${v.second ? t('Sắp tới lượt bỏ phiếu thứ hai…') : t('Trời sắp tối…')}</p>` : `<p class="hint">${v.second ? t('Chờ chủ phòng mở lượt bỏ phiếu thứ hai…') : t('Chờ chủ phòng cho cả làng đi ngủ…')}</p>`);
+    // Night falls by itself after a moment; the host may send everybody to bed sooner.
+    const soon = `<p class="hint">${v.second ? t('Sắp tới lượt bỏ phiếu thứ hai…') : t('Trời sắp tối…')}${v.until && !v.paused ? ` <b data-left="${v.until}"></b>` : ''}</p>`;
+    body = scene(t('Kết quả'), esc(v.news), (vl ? `<ul class="vlist">${vl}</ul>` : '') + log, soon + (host && !S.room.rank ? B('force', v.second ? t('Bỏ phiếu lượt hai') : t('Đi ngủ'), { cls: 'ghost' }) : ''));
   } else if (v.phase === 'end') {
     body = scene(...endTitle(v), roster + log, host ? B('lobby', t('Về phòng chờ, chơi ván mới'), { cls: 'btn big' }) : waitHost());
   }
+  // A pause, asked for and lifted the same way: more than half of the living.
+  const pz = v.pause;
+  if (v.paused) body = scene(t('Ván đang tạm dừng'), t('Đồng hồ đứng yên. Hơn nửa số người còn sống bấm Chơi tiếp thì ván chạy lại.'), roster + log, pz?.can ? B('ws-pause', `${pz.mine ? t`Rút lại` : t`Chơi tiếp`} (${pz.n}/${pz.need})`, { cls: pz.mine ? 'ghost' : 'btn big', data: `aria-pressed="${pz.mine}"` }) : `<span class="chip">${t`Muốn chơi tiếp: ${pz?.n ?? 0}/${pz?.need ?? 0}`}</span>`);
+  else if (pz?.can) body += `<div class="acts ws-pause">${B('ws-pause', `${pz.mine ? t`Rút lại tạm dừng` : t`Tạm dừng ván`} (${pz.n}/${pz.need})`, { cls: 'ghost', data: `aria-pressed="${pz.mine}"` })}</div>`;
   const myRole = v.role ? `<span class="me-role" data-info="ws:role:${v.role}">${icon(v.role)}${ROLES[v.role].n}${v.alive ? '' : ` · ${t`đã chết`}`}</span>` : '';
   return shell('ws', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>${t`Còn ${P.filter((p) => p.alive).length}/${P.length} người`}</span>${netBadge()}</div>${body}${v.phase === 'reveal' ? '' : notesHTML(v)}`);
 }
@@ -553,8 +561,10 @@ function route() {
   if (S.route === 'home') showGame(S.pick); // brings its small picture into sight
 }
 function tickTimer() {
+  for (const x of document.querySelectorAll('[data-left]')) x.textContent = Math.max(0, Math.ceil((+x.dataset.left - (Date.now() + S.skew)) / 1000)) + 's';
   const el = document.getElementById('tm');
   if (!el || !S.view?.dayEnd) return;
+  if (S.view.paused) return void (el.textContent = t`Tạm dừng`);
   const left = Math.max(0, Math.round((S.view.dayEnd - (Date.now() + S.skew)) / 1000));
   el.textContent = fmt(left);
   el.classList.toggle('low', left <= 30);
@@ -679,7 +689,8 @@ function onClick(e) {
     case 'sel': S.ui.sel = S.ui.sel === i ? null : i; return render();
     case 'ready': return act({ k: 'ready' });
     case 'force': return act({ k: 'force' });
-    case 'time': return act({ k: 'time', d: +b.dataset.d });
+    case 'skip': return act({ k: 'skip' });
+    case 'ws-pause': return act({ k: 'pause' });
     case 'vote': case 'shoot': return act({ k: a, i: b.dataset.skip ? -1 : S.ui.sel });
     // UNO
     case 'play': {

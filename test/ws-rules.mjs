@@ -613,5 +613,52 @@ test('dreamer speaks after death, twice', () => {
   check(g.phase === 'day', 'no third dream');
 });
 
+test('the table ends the talk early, pauses and resumes by more than half of the living', () => {
+  const { g, A, night, start } = game(['wolf', ...vill(4)]);
+  start();
+  night('wolf', 0, { i: [4] }); // four alive: three make more than half
+  check(g.phase === 'day', 'day');
+  refused(() => A(0, { k: 'time', d: 1 }));
+  A(1, { k: 'skip' });
+  A(2, { k: 'skip' });
+  check(g.phase === 'day' && V(g, 3).skip.n === 2 && V(g, 3).skip.need === 3, 'two of four is not enough');
+  A(2, { k: 'skip' }); // changed their mind
+  check(V(g, 0).skip.n === 1, 'a vote can be taken back');
+  refused(() => A(4, { k: 'skip' })); // the dead do not count
+  A(2, { k: 'skip' });
+  A(3, { k: 'skip' });
+  check(g.phase === 'vote', 'three of four: to the vote at once');
+
+  // A pause in the vote: nothing moves until more than half agree to go on.
+  A(0, { k: 'pause' });
+  A(1, { k: 'pause' });
+  A(2, { k: 'pause' });
+  check(g.paused && V(g, 0).paused, 'paused');
+  refused(() => A(3, { k: 'vote', i: 0 }));
+  check(W.nextTick(g) === null && !W.tick(g), 'no clock while paused');
+  A(0, { k: 'pause' });
+  A(1, { k: 'pause' });
+  check(g.paused, 'two of four do not resume');
+  A(2, { k: 'pause' });
+  check(!g.paused, 'resumed');
+  for (const i of [0, 1, 2, 3]) A(i, { k: 'vote', i: -1 }); // nobody hanged: the game goes on
+  check(g.phase === 'verdict' && g.until > Date.now(), 'the verdict waits a moment');
+  g.until = 1; // its time is up
+  W.tick(g);
+  check(g.phase === 'night', 'and night falls by itself, without the host');
+});
+
+test('a paused day keeps the time it had left', () => {
+  const { g, A, night, start } = game(['wolf', ...vill(4)]);
+  start();
+  night('wolf', 0, { i: [4] });
+  const left = g.dayEnd - Date.now();
+  for (const i of [0, 1, 2]) A(i, { k: 'pause' });
+  g.paused.at -= 60000; // the pause began a minute ago
+  for (const i of [0, 1, 2]) A(i, { k: 'pause' });
+  check(Math.abs(g.dayEnd - Date.now() - (left + 60000)) < 1000, 'the minute paused is added to the day');
+  check(g.phase === 'day' && !g.skips[0], 'still the same day');
+});
+
 console.log(failed ? `${failed} check(s) failed` : 'All rule scenarios passed');
 process.exit(failed ? 1 : 0);

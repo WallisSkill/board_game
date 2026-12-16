@@ -756,7 +756,10 @@ function finish(g, next) {
     return;
   }
   g.phase = next;
-  if (next === 'day') g.dayEnd = Date.now() + g.dayLen * (cookGone(g) ? 500 : 1000);
+  if (next === 'day') {
+    g.dayEnd = Date.now() + g.dayLen * (cookGone(g) ? 500 : 1000);
+    g.skips = {};
+  }
   if (next === 'vote') {
     g.votes = {};
     if (!voters(g).length) resolveVote(g);
@@ -883,9 +886,16 @@ function dayPower(g, me) {
   return g.phase === 'day' && D && p.alive && D.can(p) && g.silenced !== me && others(g, me).length ? D : null;
 }
 
+// Whatever the table decides together (ending the talk early, a pause) needs more than half of the living players
+// still at the table. Each may change their mind until then.
+const crowd = (g) => alive(g).filter((i) => !g.players[i].gone);
+const carried = (g, votes) => crowd(g).filter((i) => votes?.[i]).length * 2 > crowd(g).length;
+const tally = (g, votes, me) => ({ n: crowd(g).filter((i) => votes?.[i]).length, need: Math.floor(crowd(g).length / 2) + 1, mine: !!votes?.[me], can: crowd(g).includes(me) });
+
 function rulesAct(g, pid, a, isHost) {
   const me = idxOf(g, pid);
   if (me < 0) fail('Bạn không ở trong ván này.');
+  if (g.paused && a.k !== 'pause' && a.k !== 'gone') fail('Ván đang tạm dừng.');
   const P = g.players[me];
   const t = Number.isInteger(a.i) ? a.i : null;
   const okTarget = (cond = () => true) => t != null && g.players[t]?.alive && cond(g.players[t], t);
@@ -907,10 +917,29 @@ function rulesAct(g, pid, a, isHost) {
       g.log.push(m`${nm(g, me)} bỏ làng ra đi, trời tối là không sống nổi ngoài rừng.`);
       if (g.phase === 'reveal' ? g.players.every((p) => p.ready) : g.phase === 'vote' && voters(g).every((i) => g.votes[i] !== undefined)) push(g);
       return;
-    case 'time':
-      if (!isHost || g.phase !== 'day') return;
-      g.dayEnd = Math.max(Date.now(), g.dayEnd + (a.d > 0 ? 30000 : -30000));
+    case 'skip': // enough talk: to the vote, once more than half of the living agree
+      if (g.phase !== 'day' || !crowd(g).includes(me)) fail('Bạn không làm được việc này lúc này.');
+      (g.skips ||= {})[me] = !g.skips[me];
+      if (!carried(g, g.skips)) return;
+      g.log.push(m`Ngày ${g.night}: cả làng đồng ý thôi bàn, bỏ phiếu sớm`);
+      return finish(g, 'vote');
+    case 'pause': { // stopping the clocks, and starting them again, the same way
+      if (g.rank || g.phase === 'end' || !crowd(g).includes(me)) fail('Bạn không làm được việc này lúc này.');
+      (g.pauses ||= {})[me] = !g.pauses[me];
+      if (!carried(g, g.pauses)) return;
+      g.pauses = {};
+      if (!g.paused) {
+        g.paused = { at: Date.now() };
+        g.log.push(m('Cả làng đồng ý tạm dừng ván.'));
+        return;
+      }
+      const gap = Date.now() - g.paused.at; // the time stood still meanwhile
+      if (g.dayEnd) g.dayEnd += gap;
+      if (g.until) g.until += gap;
+      g.paused = null;
+      g.log.push(m('Ván chơi tiếp.'));
       return;
+    }
     case 'night': {
       const s = g.phase === 'night' ? g.steps[g.step] : null;
       if (!s || !actorsOf(g, s).includes(me)) fail('Chưa tới lượt bạn.');
@@ -968,9 +997,16 @@ export const gone = (g, pid) => act(g, pid, { k: 'gone' }, 'server');
 // Only somebody who left is waited for.
 const stuck = (g) => (g.phase === 'night' && !actorsOf(g, g.steps[g.step]).length) || (g.phase === 'hunter' && !!g.players[g.hunter].gone);
 function pace(g) {
-  if (!g.rank) { // friends take their time; nothing but an empty place is passed over
-    if (!stuck(g)) delete g.until;
+  if (!g.rank) {
+    // Friends take their time: nothing but an empty place is passed over, and the verdict, which stays a moment to
+    // be read before night falls by itself.
+    if (g.paused) return;
+    const now = [g.phase, g.night, !!g.second].join();
+    if (g.phase === 'verdict') {
+      if (g.pace !== now) g.until = Date.now() + PACE.verdict;
+    } else if (!stuck(g)) delete g.until;
     else g.until ??= Date.now() + GONE;
+    g.pace = now;
     return;
   }
   const s = g.phase === 'night' ? g.steps[g.step] : null, now = [g.phase, g.night, s, g.hunter, !!g.second, !!g.res].join();
@@ -986,16 +1022,18 @@ const paced = (run) => (g, ...a) => {
 };
 
 export function nextTick(g) {
+  if (g.paused) return null;
   if (g.rank) return g.phase === 'end' ? null : g.until - Date.now();
   return g.phase === 'day' ? g.dayEnd - Date.now() : g.until ? g.until - Date.now() : null;
 }
 function rulesTick(g) {
+  if (g.paused) return false;
   if (g.rank) {
     if (g.phase === 'end' || Date.now() < g.until - 50) return false;
     push(g);
     return true;
   }
-  if (g.until && g.phase !== 'day' && Date.now() >= g.until - 50 && stuck(g)) {
+  if (g.until && g.phase !== 'day' && Date.now() >= g.until - 50 && (stuck(g) || g.phase === 'verdict')) {
     delete g.until;
     push(g);
     return true;
@@ -1063,6 +1101,10 @@ function rulesView(g, pid) {
   };
   // At night only those awake see a clock: one that starts again would tell the village who is being called.
   if (g.rank) v.until = end || (g.phase === 'night' && !acting) ? null : g.until;
+  else if (g.phase === 'verdict') v.until = g.until; // night falls by itself
+  if (g.phase === 'day') v.skip = tally(g, g.skips, me);
+  if (!end && !g.rank) v.pause = tally(g, g.pauses, me);
+  if (g.paused) v.paused = true;
   if (acting) v.ask = askOf(g, s, me);
   const D = dayPower(g, me);
   if (D) v.dayAsk = { id: P.role, title: roleName(P.role), info: [], toggles: [], ...D.ask(g, me) };
