@@ -8,6 +8,7 @@
 //
 // What somebody has on is { slot: item id }; the slot is the kind, and for backs also the game ('back:coup').
 import { loc } from './i18n.js';
+import { MARKS } from './streak.js';
 import { RANK, TITLES } from './season-rules.js';
 import { FRAMES, BACKS, FELTS, EFFECTS, GREETINGS } from './cosmetics-list.js';
 
@@ -29,6 +30,8 @@ for (const [kind, list] of Object.entries(SHELVES)) {
 export const KINDS = ['frame', 'title', 'badge', 'back', 'felt', 'fx', 'hi'];
 // Everything on sale, in the order of the shelves.
 export const SALE = Object.keys(ITEMS);
+// Victory effects for checking in day after day (streak.js): they have no price, so nobody can buy them.
+for (const x of MARKS) ITEMS[`fx:${x.look}`] = { x };
 
 // What an id stands for: { id, kind, slot, name, price?, level?, art?, game?, look?, season?, rank?, place? }, or null.
 export function item(id) {

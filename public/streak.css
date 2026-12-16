@@ -1,0 +1,19 @@
+/* Checking in day after day (shop.js streakBox, public/streak.js). */
+.st{margin:0 0 16px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(255,122,26,.22),rgba(120,30,10,.28));border:1px solid rgba(255,170,60,.45)}
+.st.none{background:rgba(0,0,0,.24);border-color:rgba(255,255,255,.12)}
+.st.today{background:linear-gradient(135deg,rgba(255,150,40,.3),rgba(140,40,10,.34));border-color:#ffb43c}
+.st p{margin:0}.st p+p,.st p+.st-days,.st p+.st-bar,.st .st-days+p,.st .st-bar+p{margin-top:6px}
+.st-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:17px}
+.st-head em{font-style:normal;font-size:13px;font-weight:700;color:#8fe6b0}
+.st-fire{width:22px;height:22px;color:#ff8a1f;flex:none;filter:drop-shadow(0 0 6px rgba(255,140,30,.7))}
+.st.none .st-fire{color:#9a8a80;filter:none}
+.st-hint{font-size:14px;color:var(--mut);line-height:1.4}
+.st-ice{font-size:13.5px;color:#bfe8ff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.st-ice .btn{padding:4px 12px;font-size:13px}
+.st-days{display:flex;flex-wrap:wrap;gap:5px}
+.st-days i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
+.st-days i.on{background:radial-gradient(circle at 40% 35%,#fff3c4,#ffb43c 45%,#e0500a);border-color:#ffcf6a;box-shadow:0 0 8px rgba(255,150,40,.7)}
+.st-bar{display:block;height:9px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.st-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#e0500a,#ffb43c,#fff3c4)}
+.st-shelf{display:flex;align-items:center;gap:8px}.st-shelf small{font:400 13px "Be Vietnam Pro",sans-serif;color:var(--mut)}
+#earned .st-won{display:flex;align-items:center;justify-content:center;gap:6px;color:#ffd98a;font-weight:700}
