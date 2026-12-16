@@ -1,0 +1,72 @@
+# Every pull request into main is tested and built; whatever lands on main is deployed to Cloudflare.
+# The ruleset on main asks for the "test" check, so nothing is merged that does not pass it, and a merge is a deploy.
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN (Workers Scripts: Edit, D1: Edit) and CLOUDFLARE_ACCOUNT_ID.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch: # deploy again by hand, from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: test-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Local database
+        run: npx wrangler d1 migrations apply ban-choi --local
+      - name: Tests
+        run: npm test
+      - name: Build (what would be uploaded, without uploading it)
+        run: npx wrangler deploy --dry-run --outdir dist
+
+  deploy:
+    name: deploy
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://board-game.wis237.online
+    # One deploy at a time, in the order of the merges; none is cut short.
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Database migrations
+        run: npx wrangler d1 migrations apply ban-choi --remote
+      - name: Deploy
+        run: npx wrangler deploy
+      - name: Check the site answers with the new version
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://board-game.wis237.online/version?nocache=$GITHUB_SHA")
+            [ "$code" = 200 ] && exit 0
+            sleep 10
+          done
+          echo "the site does not answer /version"; exit 1
