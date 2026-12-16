@@ -128,7 +128,8 @@ export function login(next) {
   if (me.client) google().then((g) => {
     const box = document.getElementById('gbtn');
     if (!box) return;
-    g.initialize({ client_id: me.client, callback: (r) => enter({ credential: r.credential }), use_fedcm_for_button: true });
+    // The browser's own sign-in sheet (FedCM) where it works; Edge's hangs on its spinner, so there it is Google's window.
+    g.initialize({ client_id: me.client, callback: (r) => enter({ credential: r.credential }), use_fedcm_for_button: !/\bEdg\//.test(navigator.userAgent) });
     box.textContent = '';
     g.renderButton(box, { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: getLang() });
   }, () => { const box = document.getElementById('gbtn'); if (box) box.innerHTML = `<p class="hint">${t`Không tải được nút của Google. Kiểm tra mạng hoặc trình chặn quảng cáo rồi thử lại.`}</p>`; });
