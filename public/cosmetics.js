@@ -14,8 +14,10 @@ import { FRAMES, BACKS, FELTS, EFFECTS, GREETINGS } from './cosmetics-list.js';
 // How rare a thing is: the higher, the richer it looks.
 export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại' });
 const SHELVES = { frame: FRAMES, back: BACKS, felt: FELTS, fx: EFFECTS, hi: GREETINGS };
-// From the cheapest to the dearest of every level; those in between are spread evenly.
-const DEAR = [null, [100, 200], [250, 420], [500, 850], [1000, 1700], [2200, 4000]], WORDS = [null, [30, 70], [90, 150], [180, 300], [400, 700], [1000, 1600]];
+// From the cheapest to the dearest of every level; those in between are spread evenly. The first three come early; somebody
+// who plays every day to the cap and does the quests (about 250 coins) takes one to three weeks for an epic thing and
+// three to seven for a legendary one (test/season.mjs). A greeting costs about half.
+const DEAR = [null, [100, 200], [250, 420], [500, 850], [2000, 5000], [6000, 12000]], WORDS = [null, [30, 70], [90, 150], [180, 300], [1000, 2500], [3000, 6000]];
 const ITEMS = {};
 for (const [kind, list] of Object.entries(SHELVES)) {
   for (const x of list) {

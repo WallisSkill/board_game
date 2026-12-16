@@ -41,6 +41,14 @@ for (const [kind, list] of Object.entries(shelves)) {
   assert.ok(list.length >= 40 && list.length <= 50, `${kind}: ${list.length}`);
   for (let l = 1; l < 5; l++) assert.ok(Math.max(...list.filter((x) => x.level === l).map((x) => x.price)) < Math.min(...list.filter((x) => x.level === l + 1).map((x) => x.price)), `${kind} ${l}`);
 }
+// The best a day brings, to the cap and with every quest done; the dear things are weeks of that, the first ones a day or two.
+const day = CAP + Math.max(...Array.from({ length: 30 }, (_, i) => questsOf(20000 + i).reduce((a, q) => a + q.coins, 0)));
+const days = (kind, l) => shelves[kind].filter((x) => x.level === l).map((x) => x.price / day);
+for (const kind of ['frame', 'back', 'felt', 'fx']) {
+  assert.ok(Math.max(...days(kind, 3)) < 4, `${kind}: rare things within a few days`);
+  assert.ok(Math.min(...days(kind, 4)) >= 7 && Math.max(...days(kind, 4)) <= 21, `${kind}: epic things take one to three weeks`);
+  assert.ok(Math.min(...days(kind, 5)) >= 21 && Math.max(...days(kind, 5)) <= 56, `${kind}: legendary things take three to eight weeks`);
+}
 assert.deepEqual(atTable({ frame: 'a', 'back:coup': 'b', 'back:xep-mau': 'c' }, 'coup'), { frame: 'a', back: 'b' });
 
 const worker = await unstable_startWorker({
