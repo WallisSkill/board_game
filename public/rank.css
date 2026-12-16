@@ -97,6 +97,8 @@
 .rk-end{display:grid;justify-items:center;gap:14px;width:100%}
 .rk-end p{display:flex;align-items:center;gap:14px;margin:0}
 .rk-end>div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.rk-end .rk-gift{flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 14px;border-radius:14px;background:rgba(255,206,74,.14);color:#ffe08a;font-weight:600;text-align:center}
+.rk-gift .rk-badge{width:24px}.rk-gift .ghost{min-height:36px;padding:2px 14px}
 .dm-dlg .rk-d.up{color:#1d7a39}.dm-dlg .rk-d.down{color:#b3261e}
 .rk-shade{z-index:30}
 .rk-shade .dlg p{margin:10px 0 0}

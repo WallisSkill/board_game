@@ -3,6 +3,7 @@
 // Nothing has to run at midnight: whoever opens the site, looks at a ladder or queues after the end brings it about.
 import { RANKS, LEAST, CROWD, DAYS } from '../public/season-rules.js';
 import { BASE } from './rank.js';
+import { ranked } from './purse.js';
 
 const now_ = () => Date.now();
 // The season being played: { n, until }.
@@ -43,6 +44,7 @@ export async function closeSeason(env, n, now = now_()) {
       run(`INSERT OR IGNORE INTO owned (user, item, at) SELECT user, 'title:s' || season || ':' || game || ':' || title, ? FROM season_ranks WHERE season = ? AND title > 0`, now, n),
       run(`INSERT OR IGNORE INTO owned (user, item, at) SELECT user, 'frame:s' || season || ':' || ${byRank('MAX(elo)', (r) => `'${r[1]}'`)}, ? FROM season_ranks WHERE season = ? GROUP BY user, season`, now, n),
       run('UPDATE users SET coins = coins + (SELECT SUM(coins) FROM season_ranks WHERE season = ?1 AND user = users.id) WHERE id IN (SELECT user FROM season_ranks WHERE season = ?1)', n),
+      ranked(env, null, now), // the best of the season is about to be forgotten: whoever reached a rank keeps its effect
       // BASE is written in: a number handed to D1 arrives as a real one, and half of it would have a fraction.
       run(`UPDATE ratings SET elo = ${BASE} + (elo - ${BASE}) / 2, peak = NULL, sgames = 0, swins = 0`),
     ]);
