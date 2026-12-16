@@ -1,7 +1,8 @@
 // The victory effects nobody can buy: each rank from Bronze up has one of its own, given to whoever has reached it in any
 // game, this season or before (cosmetics.js, RANKED). The higher the rank, the greater the show, and every one of them ends
 // on the shield of its rank. What a scene is: see fx-scenes.js.
-import { TAU, rnd, pick, lerp, clamp, ramp, out, inOut, back, mix, rgba, once, sheet, actors, shell } from './fx-stage.js';
+import { TAU, rnd, pick, lerp, clamp, ramp, out, inOut, back, mix, rgba, once, sheet, actors, shell, COLORS } from './fx-stage.js';
+import { Crown, sword, spots } from './fx-things.js';
 import { night, while_, stars, twinkles, confetti, falling, moon } from './fx-scenes-small.js';
 
 const { flash, shock, rays, mist, bolt } = actors;
@@ -20,12 +21,16 @@ export const TIERS = {
   gold: { o: '#a36b06', i: '#f2b705', s: '#fff6d6', light: '#ffc23c' },
   plat: { o: '#16706c', i: '#54cfc2', s: '#eafffb', light: '#5affe0' },
   gem: { o: '#35429c', i: '#7ea2ff', s: '#ffffff', light: '#9ab4ff' },
+  master: { o: '#7a0f2a', i: '#ff4f6e', s: '#ffe0e6', light: '#ff5a7a' },
+  legend: { o: '#4a1470', i: '#c45aff', s: '#fbe8ff', light: '#d88aff' },
+  // the highest: a field of night in a rim of gold
+  heaven: { o: '#d9a93a', i: '#1c1430', s: '#ffe27a', light: '#ffd75e', rim: ['#fffbe0', '#ffd75e', '#a8740e', '#ffe9a0', '#6a4404'] },
 };
 const SHAPE = ['M20 1l17 7v15c0 11-7 18-17 22C10 41 3 34 3 23V8z', 'M20 7l11 5v11c0 8-4 13-11 16C13 36 9 31 9 23V12z', 'M20 13l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z'];
 const crestArt = (tier) => once(`crest ${tier}`, () => sheet(240, 276, (g) => {
   const c = TIERS[tier], [O, I, S] = SHAPE.map((d) => new Path2D(d));
   g.scale(6, 6);
-  g.fillStyle = across(g, [c.s, c.i, c.o, c.i, mix(c.o, '#000000', 0.3)], 3, 1, 37, 45); g.fill(O);
+  g.fillStyle = across(g, c.rim || [c.s, c.i, c.o, c.i, mix(c.o, '#000000', 0.3)], 3, 1, 37, 45); g.fill(O);
   g.lineWidth = 0.9; g.strokeStyle = mix(c.o, '#000000', 0.45); g.stroke(O);
   const f = g.createRadialGradient(16, 14, 1, 20, 23, 21); f.addColorStop(0, mix(c.i, '#ffffff', 0.4)); f.addColorStop(0.55, c.i); f.addColorStop(1, mix(c.o, '#000000', 0.15)); g.fillStyle = f; g.fill(I);
   g.lineWidth = 0.6; g.strokeStyle = mix(c.s, c.i, 0.35); g.stroke(I);
@@ -269,4 +274,145 @@ const kimCuong = {
   },
 };
 
-export const RANK_SCENES = { 'hang-dong': dong, 'hang-bac': bac, 'hang-vang': vang, 'hang-bach-kim': bachKim, 'hang-kim-cuong': kimCuong };
+/* ---------- Master: the sword's breath ---------- */
+// One stroke of a blade through the air: a crescent drawn in a breath, then thinning away. bend: how far it bows.
+const slash = (s, x0, y0, x1, y1, bend, color, wide = 1, dur = 0.9) => s.join({ z: 9, add: true, t: 0, step(dt) { this.t += dt; this.gone = this.t > dur; }, draw(g) {
+  const k = out(clamp(this.t / 0.16)), fade = 1 - ramp(this.t, 0.16, dur), mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend, n = 28;
+  const at = (q) => [lerp(lerp(x0, mx, q), lerp(mx, x1, q), q), lerp(lerp(y0, my, q), lerp(my, y1, q), q)];
+  g.lineCap = 'round';
+  for (const [w, c, a] of [[0.05, color, 0.25], [0.022, color, 0.6], [0.007, '#ffffff', 1]]) {
+    g.strokeStyle = c;
+    for (let i = 0; i < n * k; i++) { const q0 = i / n, q1 = Math.min(k, (i + 1) / n), mid = Math.sin(((q0 + q1) / 2) * Math.PI); g.globalAlpha = a * fade; g.lineWidth = s.M * w * wide * mid * (0.4 + 0.6 * fade) + 0.5; g.beginPath(); g.moveTo(...at(q0)); g.lineTo(...at(q1)); g.stroke(); }
+  }
+} }, s.t);
+const caoThu = {
+  dur: 8.7, dim: 0.9, still: 4.1, sky: night('#3a0612', '#060104'),
+  run(s) {
+    const { W, H, M } = s, cx = W / 2, cy = H * 0.47, h = Math.min(H * 0.42, W * 0.4), born = 2.45, fly = 5.4, ruby = ['#ffffff', '#ffd0da', '#ff4f6e', '#c0102e'];
+    mist(s, [[0.25, 0.3, 0.85, '#6a0a1e', 0.5, 0.06], [0.78, 0.7, 0.85, '#8a1030', 0.45, 0.06], [0.5, 0.95, 0.9, '#3a0410', 0.5, 0.05]], while_(0, 8.5));
+    // blades of wind from every side, quicker and quicker
+    for (const [i, t] of [0.45, 0.8, 1.1, 1.36, 1.58, 1.76, 1.9].entries()) s.at(t, () => {
+      const a = rnd(0, TAU), l = Math.hypot(W, H) * 0.62, x = cx + rnd(-0.25, 0.25) * W, y = cy + rnd(-0.25, 0.25) * H;
+      slash(s, x - Math.cos(a) * l, y - Math.sin(a) * l, x + Math.cos(a) * l, y + Math.sin(a) * l, pick([-0.12, 0.12]), pick(['#ff4f6e', '#ff8aa0', '#ffffff']), 0.8 + i * 0.08);
+      s.shake(0.25 + i * 0.05); burst(s, x, y, 30, M * 0.7, ruby, { g: 200 });
+    });
+    // and the last, a cross through the middle, out of which the shield comes
+    s.at(2.2, () => { for (const k of [-1, 1]) slash(s, cx - W * 0.6, cy - k * H * 0.55, cx + W * 0.6, cy + k * H * 0.55, 0.04 * k, '#ff4f6e', 1.6, 1.4); });
+    s.at(born, () => { s.shake(1); flash(s, '#ffe0e6', 0.75, 0.8); burst(s, cx, cy, 260, M * 1.6, ruby); });
+    for (let i = 0; i < 3; i++) s.at(born + 0.02 + i * 0.2, () => shock(s, cx, cy, ['#ffffff', '#ff4f6e', '#c0102e'][i], M * 1.15, 1.3, 0.12));
+    rays(s, '#ff4f6e', 18, () => [cx, cy], while_(born - 0.1, 8.5, 0.4, 1));
+    Crest(s, 'master', (t) => [cx, cy + Math.sin(t * 1.4) * h * 0.02, h * back(ramp(t, born, born + 0.55)), while_(born, 8.5, 0.1, 0.8)(t), 1, glint(t, 3.3, 6.4)], 7);
+    // eight swords round it, edges out; they spin up and fly off every way
+    s.join({ z: 6, draw(g) {
+      const t = s.t, k = out(ramp(t, born + 0.2, born + 1)), go = ramp(t, fly, fly + 0.9) ** 2; if (k <= 0 || go >= 1) return;
+      const spin = t * 0.5 + ramp(t, fly - 0.9, fly) ** 2 * 3 + go * 4, R = h * (0.95 * k + go * 3), l = h * 0.85;
+      for (let i = 0; i < 8; i++) {
+        const a = spin + (i / 8) * TAU, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R * 0.9;
+        g.save(); g.globalAlpha = k * (1 - go); g.translate(x, y); g.rotate(a + Math.PI / 2); g.drawImage(sword(), -l * 0.111, -l * 0.62, l * 0.222, l); g.restore();
+        g.save(); g.globalCompositeOperation = 'lighter'; s.glow(x + Math.cos(a) * l * 0.6, y + Math.sin(a) * l * 0.55, h * 0.12, '#ff8aa0', k * (1 - go) * (0.5 + 0.5 * Math.sin(t * 4 + i))); g.restore();
+      }
+    } });
+    s.at(fly, () => { s.shake(0.6); flash(s, '#ffd0da', 0.35, 0.6); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + rnd(0, 1); slash(s, cx + Math.cos(a) * h * 0.4, cy + Math.sin(a) * h * 0.4, cx + Math.cos(a) * W, cy + Math.sin(a) * H, 0.05, '#ff8aa0', 0.6, 0.7); } });
+    // red petals on the wind afterwards
+    s.every(born + 0.3, 7.8, 14, () => s.air.emit({ shape: 'petal', color: pick(['#c0102e', '#ff4f6e', '#ff8aa0']), x: W * rnd(0.3, 1.2), y: -20, vx: -rnd(0.1, 0.3) * W, vy: rnd(0.12, 0.3) * H, size: rnd(0.02, 0.045) * M, flip: rnd(0.4, 1.2), vr: rnd(-3, 3), sway: 50, life: 6 }));
+    twinkles(s, born, 8.2, 40, ['#ffffff', '#ffd0da']);
+  },
+};
+
+/* ---------- Legend: the circle of runes ---------- */
+// Signs made of a few strokes each, the same every time.
+const GLYPHS = Array.from({ length: 24 }, (_, i) => { let q = i * 9301 + 49297; const r = () => ((q = (q * 9301 + 49297) % 233280) / 233280); return Array.from({ length: 2 + (i % 3) }, () => [r(), r(), r(), r()]); });
+const rune = (g, i, x, y, size, a) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); for (const [x0, y0, x1, y1] of GLYPHS[i % GLYPHS.length]) { g.moveTo((x0 - 0.5) * size, (y0 - 0.5) * size); g.lineTo((x1 - 0.5) * size, (y1 - 0.5) * size); } g.stroke(); g.restore(); };
+// The circle on the ground, drawn in as it turns. k: how much of it there is, 0 to 1.
+function circle(g, s, x, y, R, flat, k, spin, color) {
+  g.save(); g.translate(x, y); g.scale(1, flat); g.lineCap = 'round';
+  const ring = (r, w, from, a = 1) => { g.globalAlpha = a; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, spin * from, spin * from + TAU * clamp(k * 1.4 - Math.abs(from) * 0.1)); g.stroke(); };
+  for (const [c, w, a] of [[color, s.M * 0.012, 0.35], ['#ffffff', s.M * 0.003, 1]]) {
+    g.strokeStyle = c;
+    ring(R, w * 1.4, 1, a); ring(R * 0.86, w, -1.3, a); ring(R * 0.55, w, 0.8, a); ring(R * 0.2, w, -2, a);
+    // a star of six points between the rings
+    const n = Math.floor(clamp(k * 1.6 - 0.3) * 6); g.globalAlpha = a; g.lineWidth = w; g.beginPath();
+    for (let i = 0; i < n; i++) { const p = -spin * 0.6 + (i / 6) * TAU, q = p + (2 / 6) * TAU; g.moveTo(Math.cos(p) * R * 0.86, Math.sin(p) * R * 0.86); g.lineTo(Math.cos(q) * R * 0.86, Math.sin(q) * R * 0.86); }
+    g.stroke();
+    g.lineWidth = w * 0.8;
+    const m = Math.floor(clamp(k * 1.3 - 0.2) * 30);
+    for (let i = 0; i < m; i++) { const p = spin * 1 + (i / 30) * TAU, r = R * 0.93; rune(g, i, Math.cos(p) * r, Math.sin(p) * r, R * 0.07, p + Math.PI / 2); }
+  }
+  g.restore();
+}
+const huyenThoai = {
+  dur: 8.8, dim: 0.92, still: 4.4, sky: night('#1e0830', '#030008'),
+  run(s) {
+    const { W, H, M } = s, cx = W / 2, gy = H * 0.74, R = Math.min(W * 0.44, H * 0.62), flat = 0.3, h = Math.min(H * 0.4, W * 0.38), rise = 2.9, up = H * 0.4, violet = ['#ffffff', '#f0d0ff', '#d88aff', '#8a3aff'];
+    stars(s, 200, while_(0, 8.6));
+    mist(s, [[0.2, 0.3, 0.85, '#3a0a6a', 0.5, 0.06], [0.8, 0.35, 0.85, '#5a1a8a', 0.45, 0.06], [0.5, 0.9, 0.9, '#2a0a5a', 0.5, 0.05]], while_(0, 8.6));
+    const spinOf = (t) => t * 0.35 + ramp(t, 5.6, 6.4) ** 2 * 2;
+    s.join({ z: 2, add: true, draw(g) { const k = ramp(s.t, 0.3, 2.1), gone = 1 - ramp(s.t, 7.6, 8.6); if (k <= 0 || gone <= 0) return; g.globalAlpha = gone; s.glow(cx, gy, R * 1.1, '#8a3aff', 0.35 * k * gone, false); circle(g, s, cx, gy, R, flat, k, spinOf(s.t), '#c45aff'); } });
+    // six pillars of light out of the points of the star
+    const posts = Array.from({ length: 6 }, (_, i) => (i / 6) * TAU);
+    s.join({ z: 3, add: true, draw(g) {
+      const k = ramp(s.t, 2, 2.5) * (1 - ramp(s.t, 7.4, 8.4)); if (k <= 0) return;
+      for (const p of posts) { const a = p - spinOf(s.t) * 0.6, x = cx + Math.cos(a) * R * 0.86, y = gy + Math.sin(a) * R * 0.86 * flat, w = R * 0.05, l = H * (0.55 + 0.05 * Math.sin(s.t * 3 + p)) * k;
+        const f = g.createLinearGradient(0, y, 0, y - l); f.addColorStop(0, 'rgba(216,138,255,.85)'); f.addColorStop(0.6, 'rgba(160,80,255,.3)'); f.addColorStop(1, 'rgba(160,80,255,0)'); g.globalAlpha = k * (0.75 + 0.25 * Math.sin(s.t * 5 + p)); g.fillStyle = f; g.fillRect(x - w / 2, y - l, w, l); s.glow(x, y, w * 2, '#f0d0ff', k); }
+    } });
+    s.every(2, 7.4, 50, () => { const a = rnd(0, TAU), r = R * Math.sqrt(Math.random()); s.light.emit({ x: cx + Math.cos(a) * r, y: gy + Math.sin(a) * r * flat, vx: rnd(-10, 10), vy: -rnd(0.1, 0.35) * H, life: rnd(1, 2.2), in: 0.2, size: rnd(0.9, 2.4), color: pick(violet), twinkle: 8 }); });
+    // the shield rises out of the middle with a beam behind it, and three rings of signs turn round it
+    s.at(rise, () => { s.shake(0.9); flash(s, '#f0d0ff', 0.7, 0.9); burst(s, cx, gy, 220, M * 1.4, violet); });
+    for (let i = 0; i < 3; i++) s.at(rise + 0.02 + i * 0.2, () => shock(s, cx, gy, ['#ffffff', '#d88aff', '#8a3aff'][i], M * 1.2, 1.3, 0.1));
+    s.join({ z: 1, add: true, draw(g) { const k = ramp(s.t, rise - 0.1, rise + 0.3) * (1 - ramp(s.t, 7.3, 8.3)); if (k <= 0) return; const w = R * (0.32 + 0.03 * Math.sin(s.t * 6)), f = g.createLinearGradient(cx - w, 0, cx + w, 0); f.addColorStop(0, 'rgba(160,80,255,0)'); f.addColorStop(0.4, 'rgba(200,130,255,.4)'); f.addColorStop(0.5, 'rgba(255,240,255,.75)'); f.addColorStop(0.6, 'rgba(200,130,255,.4)'); f.addColorStop(1, 'rgba(160,80,255,0)'); g.globalAlpha = k; g.fillStyle = f; g.fillRect(cx - w, -10, w * 2, gy + 10); } });
+    const yOf = (t) => lerp(gy, up, out(ramp(t, rise, rise + 1.1))) + Math.sin(t * 1.5) * h * 0.02;
+    Crest(s, 'legend', (t) => [cx, yOf(t), h * lerp(0.4, 1, out(ramp(t, rise, rise + 0.9))), while_(rise, 8.6, 0.2, 0.8)(t), 1, glint(t, 4.3, 6.6)], 7);
+    for (const [i, [tilt, r, way]] of [[0.35, 1.05, 1], [-0.5, 1.2, -1], [1.3, 1.35, 1]].entries()) s.join({ z: i === 1 ? 5 : 8, add: true, draw(g) {
+      const k = ramp(s.t, rise + 0.8 + i * 0.25, rise + 1.6 + i * 0.25) * (1 - ramp(s.t, 7.2, 8.2)); if (k <= 0) return;
+      g.save(); g.translate(cx, yOf(s.t)); g.rotate(tilt); g.scale(1, 0.28); g.strokeStyle = '#f0d0ff'; g.lineWidth = s.M * 0.006; g.globalAlpha = k * 0.8;
+      for (let j = 0; j < 16; j++) { const p = way * s.t * 1.1 + (j / 16) * TAU; if (Math.sin(p) < -0.2 && i !== 1) continue; rune(g, j + i * 7, Math.cos(p) * h * r, Math.sin(p) * h * r, h * 0.16, 0); }
+      g.globalAlpha = k * 0.35; g.beginPath(); g.arc(0, 0, h * r, 0, TAU); g.stroke(); g.restore();
+    } });
+    for (const t of [4, 4.6, 5.2]) s.at(t, () => { for (let i = 0; i < 2; i++) { const a = posts[(Math.random() * 6) | 0] - spinOf(t) * 0.6; bolt(s, cx + Math.cos(a) * R * 0.86, gy + Math.sin(a) * R * 0.86 * flat - H * 0.3, cx, yOf(t), '#d88aff', 0.7, 0.4); } });
+    s.at(6.4, () => { s.shake(0.7); flash(s, '#ffffff', 0.5, 0.7); burst(s, cx, up, 240, M * 1.8, violet, { trail: 0.1, drag: 1 }); for (let i = 0; i < 3; i++) shock(s, cx, up, ['#ffffff', '#d88aff', '#8a3aff'][i], Math.hypot(W, H) * 0.6, 1.3 + i * 0.15, 0.1); });
+    rays(s, '#c45aff', 20, () => [cx, yOf(s.t)], while_(rise + 0.4, 8.6, 0.5, 1));
+    twinkles(s, rise, 8.2, 50, ['#ffffff', '#f0d0ff', '#ffd0f8']);
+  },
+};
+
+/* ---------- First under heaven ---------- */
+const thienHa = {
+  dur: 9, dim: 0.95, still: 5.2, sky: night('#2a1c04', '#030200'),
+  run(s) {
+    const { W, H, M } = s, cx = W / 2, sy = H * 0.45, h = Math.min(H * 0.36, W * 0.34), down = 2.7, crown = 3.5, boom = 4.1, gold = ['#ffffff', '#fff3c4', '#ffd75e', '#f0a820'];
+    stars(s, 160, while_(0, 8.8));
+    mist(s, [[0.25, 0.3, 0.85, '#5a3a08', 0.45, 0.06], [0.78, 0.35, 0.85, '#6a4a0a', 0.45, 0.06], [0.5, 0.95, 0.95, '#3a2404', 0.5, 0.05]], while_(0, 8.8));
+    // every rank below it comes to stand in a half circle, then bows
+    const below = ['bronze', 'silver', 'gold', 'plat', 'gem', 'master', 'legend'];
+    for (const [i, tier] of below.entries()) {
+      const a = Math.PI * (0.95 - (i / 6) * 0.9), x = cx + Math.cos(a) * Math.min(W * 0.44, H * 0.7), y = H * 0.92 - Math.sin(a) * H * 0.2, t0 = 0.25 + i * 0.2;
+      s.at(t0, () => { shock(s, x, y, TIERS[tier].light, M * 0.25, 0.6); burst(s, x, y, 24, M * 0.35, [TIERS[tier].light, '#ffffff']); });
+      Crest(s, tier, (t) => { const bow = out(ramp(t, 3, 3.5)); return [x + (cx - x) * 0.04 * bow, y + bow * h * 0.06, h * 0.36 * back(ramp(t, t0, t0 + 0.4)), while_(t0, 8.8, 0.1, 0.8)(t), 1, -1, (cx > x ? 1 : -1) * bow * 0.3]; }, 6);
+    }
+    // the sun goes dark behind where it will stand, ringed in fire
+    s.join({ z: -2, draw(g) {
+      const k = ramp(s.t, 1.6, 2.4) * (1 - ramp(s.t, 8, 8.8)), r = h * 0.95; if (k <= 0) return;
+      g.save(); g.globalCompositeOperation = 'lighter'; s.glow(cx, sy, r * 3.4, '#ffb52e', 0.55 * k, false); s.glow(cx, sy, r * 1.7, '#fff0c0', 0.8 * k, false);
+      for (let i = 0; i < 40; i++) { const a = (i / 40) * TAU + s.t * 0.15, l = r * (1.25 + 0.25 * Math.sin(i * 7.3 + s.t * 3)); g.globalAlpha = k * 0.35; g.strokeStyle = '#ffd75e'; g.lineWidth = s.M * 0.004; g.beginPath(); g.moveTo(cx + Math.cos(a) * r, sy + Math.sin(a) * r); g.lineTo(cx + Math.cos(a) * l, sy + Math.sin(a) * l); g.stroke(); }
+      g.restore(); g.globalAlpha = k; g.fillStyle = '#050302'; g.beginPath(); g.arc(cx, sy, r, 0, TAU); g.fill();
+    } });
+    s.at(2.4, () => { flash(s, '#fff6d6', 0.5, 0.6); s.light.emit({ x: cx + h * 0.67, y: sy - h * 0.67, life: 0.7, size: M * 0.03, color: '#ffffff' }); });
+    // it comes down into the dark sun; then a crown comes down onto it
+    Crest(s, 'heaven', (t) => [cx, lerp(-h, sy + h * 0.05, out(ramp(t, down - 0.6, down))) + Math.sin(t * 1.3) * h * 0.015, h, while_(down - 0.6, 8.8, 0.1, 0.8)(t), 1, glint(t, boom + 0.4, 7)], 8);
+    const c = new Crown(s, { x: cx, y: -h, size: h * 0.62, k: while_(crown - 0.6, 8.8, 0.3, 0.8) });
+    c.z = 9;
+    s.join(c);
+    s.join({ z: -99, step() { c.y = lerp(-h, sy - h * 0.62, out(ramp(s.t, crown - 0.6, crown))) + Math.sin(s.t * 1.3) * h * 0.015; } });
+    s.at(down, () => { s.shake(0.6); shock(s, cx, sy, '#ffd75e', M * 0.9, 1.1); });
+    s.at(boom, () => { s.shake(1); flash(s, '#ffffff', 0.95, 1); burst(s, cx, sy, 420, M * 2.2, gold, { trail: 0.1, drag: 0.9 }); });
+    for (const [i, col] of ['#ffffff', '#ffe27a', '#ffb52e', '#ffd75e', '#fff3c4'].entries()) s.at(boom + 0.02 + i * 0.14, () => shock(s, cx, sy, col, Math.hypot(W, H) * 0.65, 1.4, 0.1));
+    rays(s, '#ffd04a', 24, () => [cx, sy], while_(boom - 0.1, 8.8, 0.4, 1), 1.15);
+    spots(s, ['#ffd75e', '#fff0c0', '#ffb52e', '#fff0c0', '#ffd75e'], while_(boom, 8.6, 0.6));
+    for (let i = 0; i < 12; i++) s.at(boom + 0.3 + i * 0.3, () => shell(s, pick([rnd(0.04, 0.3), rnd(0.7, 0.96)]) * W, rnd(0.08, 0.3) * H, pick(['willow', 'double', 'crackle', 'ring']), pick(['#ffd75e', '#fff3c4', '#ffb52e', ...COLORS.slice(0, 2)]), 1.1));
+    s.every(boom + 0.2, 7.6, 22, () => s.air.emit({ shape: 'coin', x: rnd(0, W), y: -30, vy: rnd(0.25, 0.6) * H, g: H * 0.5, size: rnd(0.03, 0.06) * M, flip: rnd(0.8, 2), vr: rnd(-2, 2), shine: '#ffe9a0', floor: 0.45, life: 3.4 }));
+    s.every(boom, 8.2, 80, () => s.light.emit({ x: rnd(0, W), y: rnd(-0.05, 0.4) * H, vx: rnd(-15, 15), vy: rnd(20, 80), life: rnd(1, 2.4), in: 0.2, size: rnd(0.8, 2.4), color: pick(gold), twinkle: 9 }));
+    confetti(s, boom + 0.2, 70);
+  },
+};
+
+export const RANK_SCENES = { 'hang-dong': dong, 'hang-bac': bac, 'hang-vang': vang, 'hang-bach-kim': bachKim, 'hang-kim-cuong': kimCuong, 'hang-cao-thu': caoThu, 'hang-huyen-thoai': huyenThoai, 'hang-thien-ha': thienHa };

@@ -4,8 +4,11 @@ import { loc } from './i18n.js';
 export const DAYS = 42; // six weeks
 export const LEAST = 5; // matches in one game, on all its ladders together, before its season counts for somebody
 // The ranks: from which rating on, and the coins for having been that high. Paid for every game.
-export const RANKS = [[0, 'iron', 50], [900, 'bronze', 100], [1000, 'silver', 150], [1100, 'gold', 250], [1250, 'plat', 400], [1400, 'gem', 600]];
-export const RANK = loc({ iron: 'Sắt', bronze: 'Đồng', silver: 'Bạc', gold: 'Vàng##hạng', plat: 'Bạch kim', gem: 'Kim cương' });
+export const RANKS = [[0, 'iron', 50], [900, 'bronze', 100], [1000, 'silver', 150], [1100, 'gold', 250], [1250, 'plat', 400], [1400, 'gem', 600], [1600, 'master', 900], [1800, 'legend', 1300]];
+// Above them all, and not by rating alone: whoever stands first in a game's season with at least TOP[0], once it has enough
+// people to name a first (CROWD[0]). Never what rankOf gives.
+export const TOP = [2000, 'heaven', 2000];
+export const RANK = loc({ iron: 'Sắt', bronze: 'Đồng', silver: 'Bạc', gold: 'Vàng##hạng', plat: 'Bạch kim', gem: 'Kim cương', master: 'Cao Thủ', legend: 'Huyền Thoại', heaven: 'Đứng đầu thiên hạ' });
 export const rankOf = (elo) => RANKS.findLast(([min]) => elo >= min)[1];
 // How many people have to have played a game enough before it names a first, a second and a third.
 export const CROWD = [4, 6, 8];

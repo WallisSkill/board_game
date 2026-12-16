@@ -1,7 +1,7 @@
 // Seasons. Every rating counts towards the one being played; when it ends, presents are handed out by the highest rank
 // somebody reached in each game, the standings are kept, and every rating moves halfway back to 1000.
 // Nothing has to run at midnight: whoever opens the site, looks at a ladder or queues after the end brings it about.
-import { RANKS, LEAST, CROWD, DAYS } from '../public/season-rules.js';
+import { RANKS, TOP, LEAST, CROWD, DAYS } from '../public/season-rules.js';
 import { BASE } from './rank.js';
 import { ranked } from './purse.js';
 
@@ -29,6 +29,8 @@ const STANDINGS = `WITH r AS (SELECT user, game AS ladder, ${GAME('game')} AS ga
   s AS (SELECT user, game, SUM(sgames) AS games, SUM(swins) AS wins, MAX(peak) AS elo FROM r GROUP BY user, game HAVING SUM(sgames) >= ${LEAST}),
   b AS (SELECT s.*, (SELECT ladder FROM r WHERE r.user = s.user AND r.game = s.game ORDER BY peak DESC, sgames DESC, ladder LIMIT 1) AS ladder FROM s),
   t AS (SELECT b.*, ROW_NUMBER() OVER (PARTITION BY game ORDER BY elo DESC, wins DESC, games, user) AS place, COUNT(*) OVER (PARTITION BY game) AS many FROM b)`;
+// The first of a game, high enough and among enough people, stands above every rank.
+const ON_TOP = `place = 1 AND many >= ${CROWD[0]} AND elo >= ${TOP[0]}`;
 const TITLE = `CASE ${CROWD.map((n, i) => `WHEN place = ${i + 1} AND many >= ${n} THEN ${i + 1}`).join(' ')} ELSE 0 END`;
 
 // Ends season n. All or nothing, and once only: the next season can be opened a single time, and everything else hangs
@@ -39,10 +41,10 @@ export async function closeSeason(env, n, now = now_()) {
     await env.DB.batch([
       run('INSERT INTO seasons (n, start, until) VALUES (?, ?, ?)', n + 1, now, now + DAYS * 864e5),
       run(`${STANDINGS} INSERT INTO season_ranks (season, game, place, user, ladder, elo, games, wins, tier, coins, title)
-        SELECT ?, game, place, user, ladder, elo, games, wins, ${byRank('elo', (r) => `'${r[1]}'`)}, ${byRank('elo', (r) => r[2])}, ${TITLE} FROM t`, n),
+        SELECT ?, game, place, user, ladder, elo, games, wins, CASE WHEN ${ON_TOP} THEN '${TOP[1]}' ELSE ${byRank('elo', (r) => `'${r[1]}'`)} END, CASE WHEN ${ON_TOP} THEN ${TOP[2]} ELSE ${byRank('elo', (r) => r[2])} END, ${TITLE} FROM t`, n),
       run(`INSERT OR IGNORE INTO owned (user, item, at) SELECT user, 'badge:s' || season || ':' || game || ':' || tier, ? FROM season_ranks WHERE season = ?`, now, n),
       run(`INSERT OR IGNORE INTO owned (user, item, at) SELECT user, 'title:s' || season || ':' || game || ':' || title, ? FROM season_ranks WHERE season = ? AND title > 0`, now, n),
-      run(`INSERT OR IGNORE INTO owned (user, item, at) SELECT user, 'frame:s' || season || ':' || ${byRank('MAX(elo)', (r) => `'${r[1]}'`)}, ? FROM season_ranks WHERE season = ? GROUP BY user, season`, now, n),
+      run(`INSERT OR IGNORE INTO owned (user, item, at) SELECT user, 'frame:s' || season || ':' || CASE WHEN MAX(tier = '${TOP[1]}') THEN '${TOP[1]}' ELSE ${byRank('MAX(elo)', (r) => `'${r[1]}'`)} END, ? FROM season_ranks WHERE season = ? GROUP BY user, season`, now, n),
       run('UPDATE users SET coins = coins + (SELECT SUM(coins) FROM season_ranks WHERE season = ?1 AND user = users.id) WHERE id IN (SELECT user FROM season_ranks WHERE season = ?1)', n),
       ranked(env, null, now), // the best of the season is about to be forgotten: whoever reached a rank keeps its effect
       // BASE is written in: a number handed to D1 arrives as a real one, and half of it would have a fraction.
@@ -54,6 +56,9 @@ export async function closeSeason(env, n, now = now_()) {
     throw e;
   }
 }
+
+// Whoever stands first in a game this season the way TOP asks has its victory effect at once, and keeps it when overtaken.
+export const crowned = (env, at = Date.now()) => env.DB.prepare(`${STANDINGS} INSERT OR IGNORE INTO owned (user, item, at) SELECT user, 'fx:hang-thien-ha', ? FROM t WHERE ${ON_TOP}`).bind(at);
 
 // For the ranked page: who leads this game now, and how the last season ended. wear: what of it goes with a name.
 export async function standings(env, game, wear) {

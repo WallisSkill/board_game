@@ -11,6 +11,7 @@ export default {
   'Tìm trận khác': 'Find another match',
   'Mở khóa hiệu ứng thắng: {0}': 'Victory effect unlocked: {0}',
   'Xem': 'See',
+  'hạng nhất, từ {0} Elo': 'first place, from {0} Elo',
   'Mỗi bậc từ Đồng trở lên còn có một hiệu ứng thắng riêng, không bán ở cửa hàng: chạm bậc ở trò bất kỳ là có ngay và giữ mãi.': 'Every rank from Bronze up also has a victory effect of its own that the shop does not sell: reach the rank in any game and it is yours at once, for good.',
   'Đăng nhập và tìm trận': 'Sign in and find a match',
   'Bảng xếp hạng': 'Ladder',
@@ -26,7 +27,7 @@ export default {
   'Lá số {0}': 'Number {0}',
 
   // Ranks
-  'Sắt': 'Iron', 'Đồng': 'Bronze', 'Bạc': 'Silver', 'Vàng##hạng': 'Gold', 'Bạch kim': 'Platinum', 'Kim cương': 'Diamond',
+  'Sắt': 'Iron', 'Đồng': 'Bronze', 'Bạc': 'Silver', 'Vàng##hạng': 'Gold', 'Bạch kim': 'Platinum', 'Kim cương': 'Diamond', 'Cao Thủ': 'Master', 'Huyền Thoại': 'Legend', 'Đứng đầu thiên hạ': 'First Under Heaven',
 
   // Signing in
   'Đăng nhập': 'Sign in',

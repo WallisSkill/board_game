@@ -4,7 +4,7 @@ import { t, loc, getLang } from './i18n.js';
 import { banned, banNames, heroName, KIND } from './bans.js';
 import { mailId, passKey, MIN } from './login-key.js';
 import { ladderRules, modeInfo } from './rank-rules.js';
-import { RANKS, RANK, rankOf, LEAST, CROWD, TITLES } from './season-rules.js';
+import { RANKS, TOP, RANK, rankOf, LEAST, CROWD, TITLES } from './season-rules.js';
 import { shield, frameHTML, nameBits, badgeHTML, titleHTML } from './wear.js';
 import { coinsHTML, profileBox, untilText, bestElo, toEffects } from './shop.js';
 import { RANKED } from './cosmetics.js';
@@ -281,7 +281,7 @@ function boardHTML(top, g0) {
   if (board === 'ladder') return !top ? wait : top.length ? `<ol class="rk-top">${top.map((p, i) => line(p, i + 1, badge(p.elo))).join('')}</ol>` : `<p class="hint">${t`Chưa ai đấu rank trò này. Trận đầu tiên có thể là của bạn.`}</p>`;
   if (!s) return wait;
   const list = s[board];
-  const rows = list?.length ? `<ol class="rk-top season">${list.map((r) => line(r, r.place, shield(r.tier || rankOf(r.elo)), r.title ? titleHTML(`title:s${board === 'last' ? s.n - 1 : s.n}:${g0}:${r.title}`) : '')).join('')}</ol>` : '';
+  const rows = list?.length ? `<ol class="rk-top season">${list.map((r) => line(r, r.place, shield(r.tier || (r.title === 1 && r.elo >= TOP[0] ? TOP[1] : rankOf(r.elo))), r.title ? titleHTML(`title:s${board === 'last' ? s.n - 1 : s.n}:${g0}:${r.title}`) : '')).join('')}</ol>` : '';
   if (board === 'last') return s.n < 2 ? `<p class="hint">${t`Đây là mùa đầu tiên. Hết mùa, kết quả sẽ ở lại đây.`}</p>` : rows ? `<p class="hint">${t`Kết quả mùa ${s.n - 1}.`}</p>${rows}` : `<p class="hint">${t`Mùa ${s.n - 1} không ai đấu đủ ${LEAST} trận trò này.`}</p>`;
   return `<p class="hint">${t`Điểm cao nhất mỗi người đạt được trong mùa, ở bảng tốt nhất của trò này. Đấu đủ ${LEAST} trận mới có tên.`}</p>${rows || `<p class="hint">${t`Chưa ai đủ ${LEAST} trận. Chỗ đầu bảng còn trống.`}</p>`}`;
 }
@@ -293,7 +293,7 @@ function seasonBox(g0) {
   const days = Math.max(0, Math.ceil((s.until - Date.now()) / 864e5)), mineNow = Object.entries(me.user?.ratings || {}).filter(([l, r]) => gameOf(l) === g0 && r.sgames).map(([, r]) => r);
   const n = mineNow.reduce((a, r) => a + r.sgames, 0), best = Math.max(0, ...mineNow.map((r) => r.peak || 0));
   return `<section class="rk-season"><div><b>${t`Mùa ${s.n}`}</b><span>${days > 1 ? t`còn ${days} ngày` : t`sắp hết mùa`}</span>${me.user ? `<span class="mine">${best ? shield(rankOf(best)) : ''}${n >= LEAST ? t`Mùa này trò này: cao nhất ${best} Elo` : t`Đã đấu ${n}/${LEAST} trận để có quà mùa`}</span>` : ''}<button class="ghost" data-a="rk-gifts" aria-expanded="${gifts}">${t`Quà mùa giải`}</button></div>
-   ${gifts ? `<div class="rk-gifts"><p>${t`Quà tính riêng từng trò, theo Elo cao nhất bạn đạt trong mùa ở bảng tốt nhất của trò đó. Cần đấu ít nhất ${LEAST} trận.`}</p><ul>${RANKS.map(([from, r, coins], i) => `<li>${badgeHTML(`badge:s${s.n}:${g0}:${r}`, (g) => C.GAMES[g].n, 'hd')}<b>${RANK[r]}</b><small>${i ? t`từ ${from} Elo` : t`dưới ${RANKS[1][0]} Elo`}</small>${coinsHTML('+' + coins)}</li>`).join('')}</ul>
+   ${gifts ? `<div class="rk-gifts"><p>${t`Quà tính riêng từng trò, theo Elo cao nhất bạn đạt trong mùa ở bảng tốt nhất của trò đó. Cần đấu ít nhất ${LEAST} trận.`}</p><ul>${RANKS.map(([from, r, coins], i) => `<li>${badgeHTML(`badge:s${s.n}:${g0}:${r}`, (g) => C.GAMES[g].n, 'hd')}<b>${RANK[r]}</b><small>${i ? t`từ ${from} Elo` : t`dưới ${RANKS[1][0]} Elo`}</small>${coinsHTML('+' + coins)}</li>`).join('')}<li>${badgeHTML(`badge:s${s.n}:${g0}:${TOP[1]}`, (g) => C.GAMES[g].n, 'hd')}<b>${RANK[TOP[1]]}</b><small>${t`hạng nhất, từ ${TOP[0]} Elo`}</small>${coinsHTML('+' + TOP[2])}</li></ul>
     <p>${t`Ai cũng có huy hiệu và khung tên ghi hạng cùng số mùa, không bán lại ở mùa sau. Khung theo hạng cao nhất của bạn trong tất cả các trò.`}</p>
     <p>${t`Mỗi bậc từ Đồng trở lên còn có một hiệu ứng thắng riêng, không bán ở cửa hàng: chạm bậc ở trò bất kỳ là có ngay và giữ mãi.`} ${C.B('rk-gift', t`Xem`, { cls: 'ghost' })}</p>
     <p>${t`Đứng đầu trò này được danh hiệu ${TITLES[g0][0]}, hạng nhì ${TITLES[g0][1]}, hạng ba ${TITLES[g0][2]}. Trao hạng nhất khi có từ ${CROWD[0]} người đủ trận, thêm hạng nhì từ ${CROWD[1]} người, thêm hạng ba từ ${CROWD[2]} người.`}</p>
@@ -606,7 +606,7 @@ export function waitView(cls) {
 // knows only the best ratings from before it.
 const unlocked = new Map();
 const giftsOf = (R, elo, key = R.code) => {
-  if (!unlocked.has(key)) unlocked.set(key, RANKED.filter((x) => elo >= x.min && bestElo() < x.min));
+  if (!unlocked.has(key)) unlocked.set(key, RANKED.filter((x) => !x.top && elo >= x.min && bestElo() < x.min));
   return unlocked.get(key);
 };
 // Where a room among friends says "waiting for the host to start a new game".
