@@ -6,9 +6,9 @@ import { mailId, passKey, MIN } from './login-key.js';
 import { ladderRules, modeInfo } from './rank-rules.js';
 import { RANKS, RANK, rankOf, LEAST, CROWD, TITLES } from './season-rules.js';
 import { shield, frameHTML, nameBits, badgeHTML, titleHTML } from './wear.js';
-import { coinsHTML, profileBox } from './shop.js';
+import { coinsHTML, profileBox, untilText } from './shop.js';
 import { micHTML } from './mic.js';
-import { isVip, forever } from './vip.js';
+import { tierOf, forever } from './vip.js';
 
 let C = null; // { S, GAMES, named, esc, B, toast, render, setToken, fmt }
 let me = null; // /api/me: { on, client, dev, user: { name, admin, ratings }, bans, size }; null while loading
@@ -207,7 +207,7 @@ function connect() {
   };
   ws.onclose = (e) => {
     if (q !== me_) return;
-    if (e.code === 4005) return cancel(), C.render(); // sat down in a room on another device
+    if (e.code === 4005 || e.code === 4006) return cancel(), C.render(); // sat down in a room on another device, or banned from ranked play
     if (e.code === 4000) { // looking for a match in another tab
       cancel();
       C.toast(t`Bạn đang tìm trận ở một tab khác.`);
@@ -360,7 +360,7 @@ export function profileView() {
   const how = (x) => (x.won === 1 ? t`Thắng` : x.won === 0 ? t`Thua` : x.won === -1 ? t`Bỏ trận` : t`Không phân thắng bại`);
   return page(`<h1>${t`Hồ sơ`}</h1><div class="rk-cols"><div>
     <div class="panel"><label class="field">${t`Tên hiện trong phòng và trên bảng xếp hạng`}<input id="rkname" maxlength="20" autocomplete="nickname" value="${C.esc(me.user.name)}"></label>
-     <div class="row">${C.B('rk-name', t`Đổi tên`, { cls: 'btn' })}${C.B('rk-logout', t`Đăng xuất`, { cls: 'ghost' })}${me.user.admin ? `<a class="ghost rk-link" href="#quan-tri">${t`Trang quản trị`}</a>` : ''}</div></div>
+     <div class="row">${C.B('rk-name', t`Đổi tên`, { cls: 'btn' })}${C.B('rk-logout', t`Đăng xuất`, { cls: 'ghost' })}${me.user.admin || me.user.mod ? `<a class="ghost rk-link" href="#quan-tri">${t`Trang quản trị`}</a>` : ''}</div></div>
     ${profileBox()}
     <div class="panel"><ul class="rk-games">${(Object.keys(me.user.ratings).filter(isLadder).length ? Object.keys(C.GAMES).flatMap((g) => modesOf(g).flatMap((m) => both(g, m))).filter((l) => me.user.ratings[l]) : Object.keys(C.GAMES).map((g) => both(g)[0])).map((k) => { const r = mine(k); return `<li><a href="#rank-${k}">${badge(r.elo)}<span><b>${named(k)}</b><small>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</small></span><strong>${r.elo}</strong></a></li>`; }).join('')}</ul></div>
     ${passPanel()}
@@ -371,16 +371,23 @@ export function profileView() {
 /* ---------- The owner's page: what ranked matches do without ---------- */
 let shelf = 'ma-soi', hero = null;
 let purses = null; // /api/admin/coins: { list: [{ k, name, coins }], log }, once the page shows them
+// The owner sees all of it; a helper (me.user.mod, src/staff.js) only bans and VIP.
+const owner = () => !!me?.user?.admin;
 export function adminView() {
   if (!me) return page(`<p class="wait">${t`Đang tải…`}</p>`);
-  if (!me.user?.admin) return page(`<h1>${t`Trang quản trị`}</h1><p>${t`Chỉ quản trị viên vào được trang này.`}</p>${on() && !me.user ? C.B('rk-login', t`Đăng nhập`, { cls: 'btn big' }) : ''}`);
-  if (!admin) {
+  if (!me.user?.admin && !me.user?.mod) return page(`<h1>${t`Trang quản trị`}</h1><p>${t`Chỉ quản trị viên vào được trang này.`}</p>${on() && !me.user ? C.B('rk-login', t`Đăng nhập`, { cls: 'btn big' }) : ''}`);
+  if (!owner() && !['vip', 'punish'].includes(shelf)) shelf = 'punish';
+  if (owner() && !admin) {
     api('admin/bans').then((x) => { admin = x; if (C.S.route === 'admin') C.render(); }, say);
     return page(`<p class="wait">${t`Đang tải…`}</p>`);
   }
-  const tabs = `<nav class="rk-tabs"><button data-a="rk-shelf" data-g="coins" ${shelf === 'coins' ? 'aria-current="page"' : ''}>${t`Xu của người chơi`}</button><button data-a="rk-shelf" data-g="vip" ${shelf === 'vip' ? 'aria-current="page"' : ''}>VIP</button>${Object.entries(C.GAMES).map(([k, g]) => `<button data-a="rk-shelf" data-g="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${g.n}${admin.bans[k].length ? `<i>${admin.bans[k].length}</i>` : ''}</button>`).join('')}</nav>`;
-  if (shelf === 'coins') return page(`<div class="rk-head"><h1>${t`Trang quản trị`}</h1>${tabs}</div>${pursesView()}`);
-  if (shelf === 'vip') return page(`<div class="rk-head"><h1>${t`Trang quản trị`}</h1>${tabs}</div>${vipView()}`);
+  const tab = (g, name, n = 0) => `<button data-a="rk-shelf" data-g="${g}" ${shelf === g ? 'aria-current="page"' : ''}>${name}${n ? `<i>${n}</i>` : ''}</button>`;
+  const tabs = `<nav class="rk-tabs">${owner() ? tab('coins', t`Xu của người chơi`) : ''}${tab('vip', 'VIP')}${tab('punish', t`Cấm người chơi`)}${owner() ? tab('mods', t`Quản trị viên`) + Object.entries(C.GAMES).map(([k, g]) => tab(k, g.n, admin.bans[k].length)).join('') : ''}</nav>`;
+  const head = `<div class="rk-head"><h1>${t`Trang quản trị`}</h1>${tabs}</div>${owner() ? '' : `<p class="hint">${t`Bạn là quản trị viên tạm thời đến ${new Date(me.user.mod).toLocaleString('vi-VN')}: được cấm người chơi và cấp VIP.`}</p>`}`;
+  if (shelf === 'coins') return page(head + pursesView());
+  if (shelf === 'vip') return page(head + vipView());
+  if (shelf === 'punish') return page(head + punishView());
+  if (shelf === 'mods') return page(head + modsView());
   const ban = admin.bans[shelf], groups = {};
   for (const id of admin.cards[shelf]) (groups[id.slice(0, id.indexOf(':'))] ||= []).push(id);
   hero = groups.spell && (groups.hero.includes('hero:' + hero) ? hero : groups.hero[0].slice(5));
@@ -412,11 +419,28 @@ function pursesView() {
     ${purses.list.length ? `<ul class="rk-purses">${purses.list.map((p) => `<li><span><b>${C.esc(p.name)}</b><small>${t`Mã ${p.k}`}</small></span>${coinsHTML(p.coins)}<div><input id="rkn-${p.k}" inputmode="numeric" maxlength="6" placeholder="100" aria-label="${t`Số xu cho ${C.esc(p.name)}`}"><button class="ghost" data-a="rk-coins" data-k="${p.k}" data-by="-1" aria-label="${t`Trừ xu của ${C.esc(p.name)}`}">−</button><button class="btn" data-a="rk-coins" data-k="${p.k}" data-by="1" aria-label="${t`Cộng xu cho ${C.esc(p.name)}`}">+</button></div></li>`).join('')}</ul>${purses.list.length === 50 ? `<p class="hint">${t`Chỉ hiện 50 người đầu. Gõ tên hoặc mã để tìm tiếp.`}</p>` : ''}` : `<p class="hint">${t`Không tìm thấy ai.`}</p>`}</div>
    <div class="panel"><h3>${t`Các lần chỉnh gần đây`}</h3>${purses.log.length ? `<ul class="rk-hist">${purses.log.map((x) => `<li><span><b>${C.esc(x.name)}</b><small>${when(x.at)}</small></span>${lost(x.coins)}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có lần nào.`}</p>`}</div></div>`;
 }
-// VIP: giving it by hand, and the orders paid through payOS (src/vip.js).
-let vips = null; // /api/admin/vip: { list: orders, now, paid, money }
-const vipDate = (u) => (forever(u) ? t`VIP vĩnh viễn` : t`VIP đến ${new Date(u).toLocaleDateString('vi-VN')}`);
-const vipState = (o) => (o.state === 'paid' ? (o.amount ? t`Đã trả` : t`Quản trị cấp`) : o.state === 'cancel' ? t`Đã hủy` : t`Chờ trả`);
+// Somebody found on the page: who they are, and what they have.
+const finder = (title) => `<h3>${title}</h3><form class="rk-find" data-form="purse"><input id="rkwho" maxlength="20" autocomplete="off" placeholder="${t`Tên hoặc mã người chơi`}" aria-label="${t`Tên hoặc mã người chơi`}" value="${C.esc(looked)}"><button class="btn">${t`Tìm`}</button></form>`;
+const badges = (p) => {
+  const now = Date.now(), out = [];
+  if (p.owner) out.push(t`Chủ trang`);
+  else if (p.mod > now) out.push(t`Quản trị viên tạm thời`);
+  for (const k of ['svip', 'vip']) if (p[k] > now) out.push(untilText(k, p[k]));
+  if (p.banned > now) out.push(t`Bị khóa tài khoản`);
+  if (p.rank_ban > now) out.push(t`Bị cấm rank`);
+  return out.join(' · ');
+};
+const people = (row) => (purses.list.length ? `<ul class="rk-purses">${purses.list.map((p) => `<li><span><b>${C.esc(p.name)}</b><small>${t`Mã ${p.k}`}${badges(p) ? ' · ' + badges(p) : ''}</small></span><div>${row(p)}</div></li>`).join('')}</ul>` : `<p class="hint">${t`Không tìm thấy ai.`}</p>`);
+const options = (list) => list.map(([v, name]) => `<option value="${v}">${name}</option>`).join('');
+const days = (v) => (v === 'forever' ? v : +v);
+
+// VIP and SVIP: giving them by hand, and the orders paid through payOS (src/vip.js). Helpers give, the owner also for good.
+let vips = null; // /api/admin/vip: { list: orders, now, svip, paid, money }
+const NAME = { vip: 'VIP', svip: 'SVIP' };
+const vipState = (o) => (o.state === 'paid' ? (o.amount ? t`Đã trả` : o.giver ? t`${o.giver} cấp` : t`Quản trị cấp`) : o.state === 'cancel' ? t`Đã hủy` : t`Chờ trả`);
+const vnd = (n) => new Intl.NumberFormat('vi-VN').format(n);
 async function findVips() {
+  if (!owner()) return;
   try {
     vips = await api('admin/vip?q=' + encodeURIComponent(looked));
     if (C.S.route === 'admin') C.render();
@@ -426,21 +450,23 @@ async function findVips() {
 }
 function vipView() {
   if (!purses) return findPurses(), `<p class="wait">${t`Đang tải…`}</p>`;
-  if (!vips) return findVips(), `<p class="wait">${t`Đang tải…`}</p>`;
-  const pick = (k) => `<select id="rkv-${k}" aria-label="${t`Thời hạn VIP`}"><option value="30">${t`${30} ngày`}</option><option value="7">${t`${7} ngày`}</option><option value="90">${t`${90} ngày`}</option><option value="365">${t`${365} ngày`}</option><option value="forever">${t`Vĩnh viễn`}</option><option value="0">${t`Bỏ VIP`}</option></select>`;
-  return `<div class="rk-cols"><div class="panel"><h3>${t`Cấp VIP`}</h3><form class="rk-find" data-form="purse"><input id="rkwho" maxlength="20" autocomplete="off" placeholder="${t`Tên hoặc mã người chơi`}" aria-label="${t`Tên hoặc mã người chơi`}" value="${C.esc(looked)}"><button class="btn">${t`Tìm`}</button></form>
-    ${purses.list.length ? `<ul class="rk-purses">${purses.list.map((p) => `<li><span><b>${C.esc(p.name)}</b><small>${t`Mã ${p.k}`} · ${isVip(p.vip) ? vipDate(p.vip) : t`Chưa có VIP`}</small></span><div>${pick(p.k)}<button class="btn rk-vgive" data-a="rk-vip" data-k="${p.k}">${t`Cấp`}</button></div></li>`).join('')}</ul>` : `<p class="hint">${t`Không tìm thấy ai.`}</p>`}
-    <p class="hint">${t`Gói bán cho người chơi chỉ có ${30} ngày. Vĩnh viễn chỉ cấp được ở đây.`}</p></div>
-   <div class="panel"><h3>${t`Đơn VIP`}</h3><p>${t`Đang có ${vips.now} người VIP. ${30} ngày qua: ${vips.paid} đơn, ${new Intl.NumberFormat('vi-VN').format(vips.money)} đồng.`}</p>
-    ${vips.list.length ? `<ul class="rk-hist rk-vips">${vips.list.map((o) => `<li><span><b>${C.esc(o.name)}</b><small>${t`Đơn ${o.code}`} · ${when(o.at)}${o.until ? ' · ' + vipDate(o.until) : ''}</small></span><em>${vipState(o)}${o.amount ? ' · ' + new Intl.NumberFormat('vi-VN').format(o.amount) : ''}</em>${o.state !== 'paid' && o.amount ? `<button class="ghost" data-a="rk-vok" data-code="${o.code}">${t`Duyệt`}</button>` : ''}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có đơn nào.`}</p>`}
+  if (owner() && !vips) return findVips(), `<p class="wait">${t`Đang tải…`}</p>`;
+  const spans = [[30, t`${30} ngày`], [7, t`${7} ngày`], [90, t`${90} ngày`], [365, t`${365} ngày`], ...(owner() ? [['forever', t`Vĩnh viễn`]] : []), [0, t`Bỏ`]];
+  const give = `<div class="panel">${finder(t`Cấp VIP hoặc SVIP`)}
+    ${people((p) => `<select id="rkt-${p.k}" aria-label="${t`Gói`}">${options([['vip', 'VIP'], ['svip', 'SVIP']])}</select><select id="rkv-${p.k}" aria-label="${t`Thời hạn`}">${options(spans)}</select><button class="btn rk-vgive" data-a="rk-vip" data-k="${p.k}">${t`Cấp`}</button>`)}
+    <p class="hint">${owner() ? t`Người chơi chỉ mua được theo tháng. Vĩnh viễn chỉ cấp được ở đây.` : t`Quản trị viên tạm thời không tự cấp cho mình và không cấp vĩnh viễn được.`}</p></div>`;
+  if (!owner()) return `<div class="rk-cols">${give}</div>`;
+  return `<div class="rk-cols">${give}
+   <div class="panel"><h3>${t`Đơn VIP`}</h3><p>${t`Đang có ${vips.now} người VIP, trong đó ${vips.svip} SVIP. ${30} ngày qua: ${vips.paid} đơn, ${vnd(vips.money)} đồng.`}</p>
+    ${vips.list.length ? `<ul class="rk-hist rk-vips">${vips.list.map((o) => `<li><span><b>${C.esc(o.name)}</b><small>${t`Đơn ${o.code}`} · ${NAME[o.tier] || 'VIP'} · ${when(o.at)}${o.until ? ' · ' + untilText(o.tier || 'vip', o.until) : ''}</small></span><em>${C.esc(vipState(o))}${o.amount ? ' · ' + vnd(o.amount) : ''}</em>${o.state !== 'paid' && o.amount ? `<button class="ghost" data-a="rk-vok" data-code="${o.code}" data-days="${o.days}" data-tier="${o.tier || 'vip'}">${t`Duyệt`}</button>` : ''}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có đơn nào.`}</p>`}
     <p class="hint">${t`Chỉ duyệt tay khi bạn đã thấy tiền về tài khoản mà đơn vẫn chờ.`}</p></div></div>`;
 }
 async function giveVip(b) {
-  const { k } = b.dataset, v = document.getElementById('rkv-' + k).value, days = v === 'forever' ? v : +v;
+  const { k } = b.dataset, tier = document.getElementById('rkt-' + k).value, d = days(document.getElementById('rkv-' + k).value);
   b.disabled = true;
   try {
-    const x = await api('admin/vip', { k, days });
-    C.toast(x.vip ? `${x.name}: ${vipDate(x.vip)}.` : t`${x.name} không còn VIP.`);
+    const x = await api('admin/vip', { k, tier, days: d });
+    C.toast(x[tier] > Date.now() ? `${x.name}: ${untilText(tier, x[tier])}.` : t`${x.name} không còn ${NAME[tier]}.`);
     await Promise.all([findPurses(), findVips(), load()]); // perhaps it is the owner
   } catch (e) {
     say(e);
@@ -448,16 +474,88 @@ async function giveVip(b) {
   b.disabled = false;
 }
 function approveVip(b) {
-  const code = b.dataset.code;
-  confirm(t`Duyệt đơn ${code}?`, t`Chỉ duyệt khi bạn đã thấy tiền của đơn này về tài khoản. Người chơi sẽ được cộng ${30} ngày VIP.`, t`Duyệt`, async () => {
+  const { code, tier } = b.dataset;
+  confirm(t`Duyệt đơn ${code}?`, t`Chỉ duyệt khi bạn đã thấy tiền của đơn này về tài khoản. Người chơi sẽ được cộng ${+b.dataset.days} ngày ${NAME[tier]}.`, t`Duyệt`, async () => {
     try {
       const x = await api('admin/vip', { code: +code });
-      C.toast(`${x.name}: ${vipDate(x.until)}.`);
+      C.toast(`${x.name}: ${untilText(x.tier, x.until)}.`);
       await findVips();
     } catch (e) {
       say(e);
     }
   });
+}
+
+// Bans (src/staff.js): the whole account, or ranked play only.
+let punished = null; // /api/admin/punish: { list, log }
+const KINDS = () => ({ all: t`Khóa tài khoản`, rank: t`Cấm đấu rank`, mod: t`Quản trị viên tạm thời` });
+const till = (u) => (forever(u) ? t`vĩnh viễn` : t`đến ${new Date(u).toLocaleString('vi-VN')}`);
+async function findBans() {
+  try {
+    punished = await api('admin/punish');
+    if (C.S.route === 'admin') C.render();
+  } catch (e) {
+    say(e);
+  }
+}
+function punishView() {
+  if (!purses) return findPurses(), `<p class="wait">${t`Đang tải…`}</p>`;
+  if (!punished) return findBans(), `<p class="wait">${t`Đang tải…`}</p>`;
+  const spans = [[1, t`${1} ngày`], [7, t`${7} ngày`], [30, t`${30} ngày`], ['forever', t`Vĩnh viễn`]];
+  return `<div class="rk-cols"><div class="panel">${finder(t`Cấm người chơi`)}
+    <label class="field">${t`Lý do (người bị cấm sẽ đọc được)`}<input id="rkwhy" maxlength="200" autocomplete="off" placeholder="${t`Ví dụ: chửi bới trong phòng`}"></label>
+    ${people((p) => p.owner ? '' : `<select id="rkk-${p.k}" aria-label="${t`Cấm gì`}">${options([['all', KINDS().all], ['rank', KINDS().rank]])}</select><select id="rkd-${p.k}" aria-label="${t`Thời hạn`}">${options(spans)}</select><button class="btn rk-vgive danger" data-a="rk-ban-user" data-k="${p.k}" data-name="${C.esc(p.name)}">${t`Cấm`}</button>`)}
+    <p class="hint">${t`Khóa tài khoản: bị đăng xuất ngay, không đăng nhập được, vẫn chơi với máy được. Cấm đấu rank: vẫn chơi phòng thường.`}${owner() ? '' : ' ' + t`Bạn không cấm được chủ trang hay quản trị viên khác.`}</p></div>
+   <div class="panel"><h3>${t`Đang bị cấm`}</h3>${punished.list.length ? `<ul class="rk-hist rk-vips">${punished.list.map((u) => ['all', 'rank'].filter((kind) => u[kind === 'all' ? 'banned' : 'rank_ban']).map((kind) => `<li><span><b>${C.esc(u.name)}</b><small>${KINDS()[kind]} ${till(u[kind === 'all' ? 'banned' : 'rank_ban'])}${u[kind === 'all' ? 'ban_why' : 'rank_why'] ? ' · ' + C.esc(u[kind === 'all' ? 'ban_why' : 'rank_why']) : ''}</small></span><button class="ghost" data-a="rk-unban" data-k="${u.k}" data-kind="${kind}">${t`Bỏ cấm`}</button></li>`).join('')).join('')}</ul>` : `<p class="hint">${t`Không có ai bị cấm.`}</p>`}
+    <h3>${t`Gần đây`}</h3>${punished.log.length ? `<ul class="rk-hist">${punished.log.map((x) => `<li><span><b>${C.esc(x.name)}</b><small>${KINDS()[x.kind] || ''} · ${x.until ? till(x.until) : t`bỏ`} · ${t`bởi ${C.esc(x.giver || '?')}`} · ${when(x.at)}</small></span></li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có lần nào.`}</p>`}</div></div>`;
+}
+async function banUser(b, unban) {
+  const { k, kind = document.getElementById('rkk-' + b.dataset.k)?.value } = b.dataset, d = unban ? 0 : days(document.getElementById('rkd-' + k).value);
+  const go = async () => {
+    b.disabled = true;
+    try {
+      const x = await api('admin/punish', { k, kind, days: d, why: document.getElementById('rkwhy')?.value || '' });
+      C.toast(x.until ? `${x.name}: ${KINDS()[kind]} ${till(x.until)}.` : t`Đã bỏ cấm ${x.name}.`);
+      await Promise.all([findPurses(), findBans()]);
+    } catch (e) {
+      say(e);
+    }
+    b.disabled = false;
+  };
+  if (unban) return go();
+  confirm(t`Cấm ${b.dataset.name}?`, `${KINDS()[kind]} ${d === 'forever' ? t`vĩnh viễn` : t`${d} ngày`}.`, t`Cấm`, go);
+}
+
+// Helpers of the owner (src/staff.js): for a day, a week or a month.
+let helpers = null; // /api/admin/mods: { list }
+async function findMods() {
+  try {
+    helpers = await api('admin/mods');
+    if (C.S.route === 'admin') C.render();
+  } catch (e) {
+    say(e);
+  }
+}
+function modsView() {
+  if (!purses) return findPurses(), `<p class="wait">${t`Đang tải…`}</p>`;
+  if (!helpers) return findMods(), `<p class="wait">${t`Đang tải…`}</p>`;
+  const spans = [[1, t`${1} ngày`], [7, t`${7} ngày`], [30, t`${30} ngày`]];
+  return `<div class="rk-cols"><div class="panel">${finder(t`Cho làm quản trị viên tạm thời`)}
+    ${people((p) => (p.owner ? '' : `<select id="rkm-${p.k}" aria-label="${t`Thời hạn`}">${options(spans)}</select><button class="btn rk-vgive" data-a="rk-mod" data-k="${p.k}">${t`Cho quyền`}</button>`))}
+    <p class="hint">${t`Quản trị viên tạm thời được cấm người chơi và cấp VIP, SVIP (không vĩnh viễn, không cho chính mình). Không đổi xu, không cấm lá bài, không cho người khác làm quản trị viên.`}</p></div>
+   <div class="panel"><h3>${t`Quản trị viên tạm thời`}</h3>${helpers.list.length ? `<ul class="rk-hist rk-vips">${helpers.list.map((u) => `<li><span><b>${C.esc(u.name)}</b><small>${t`Mã ${u.k}`} · ${till(u.mod)}</small></span><button class="ghost" data-a="rk-unmod" data-k="${u.k}">${t`Thu hồi`}</button></li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có ai.`}</p>`}</div></div>`;
+}
+async function setMod(b, off) {
+  const { k } = b.dataset;
+  b.disabled = true;
+  try {
+    const x = await api('admin/mods', { k, days: off ? 0 : +document.getElementById('rkm-' + k).value });
+    C.toast(x.mod ? `${x.name}: ${KINDS().mod} ${till(x.mod)}.` : t`${x.name} không còn là quản trị viên.`);
+    await Promise.all([findPurses(), findMods()]);
+  } catch (e) {
+    say(e);
+  }
+  b.disabled = false;
 }
 async function giveCoins(b) {
   const { k, by } = b.dataset, el = document.getElementById('rkn-' + k), n = /^\d{1,6}$/.test(el.value.trim()) ? +el.value : 0;
@@ -585,12 +683,16 @@ export async function click(a, b) {
     case 'rk-logout':
       try { await api('logout', {}); } catch (e) { return say(e); }
       cancel();
-      history = admin = purses = vips = null;
+      history = admin = purses = vips = punished = helpers = null;
       return load();
     case 'rk-shelf': shelf = g; return C.render();
     case 'rk-coins': return giveCoins(b);
     case 'rk-vip': return giveVip(b);
     case 'rk-vok': return approveVip(b);
+    case 'rk-ban-user': return banUser(b, false);
+    case 'rk-unban': return banUser(b, true);
+    case 'rk-mod': return setMod(b, false);
+    case 'rk-unmod': return setMod(b, true);
     case 'rk-hero': hero = b.dataset.c; return C.render();
     case 'rk-ban': return toggle(b.dataset.id);
   }

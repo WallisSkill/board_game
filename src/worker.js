@@ -15,6 +15,8 @@ import { changes, penalty, ladder } from './rank.js';
 import { Friends, codeOf } from './friends.js';
 import { makeLobby } from './lobby.js';
 import { season } from './season.js';
+import { avoidOf, rankText } from './staff.js';
+import { tierOf } from '../public/vip.js';
 import { pay, wearAt } from './purse.js';
 import { SHORTEST } from '../public/quests.js';
 
@@ -67,7 +69,7 @@ export default {
       headers.set('x-room', who?.room || '');
       const other = who?.room && who.room !== m[1] ? await seatOf(env, who).catch(() => null) : null;
       headers.set('x-wear', who?.wear || '');
-      headers.set('x-vip', who?.vip > Date.now() ? '1' : ''); // their name has another colour in the chat
+      headers.set('x-vip', { vip: '1', svip: '2' }[tierOf(who)] || ''); // their name has another colour in the chat
       headers.set('x-other', other ? JSON.stringify(other) : '');
       return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(req, { headers }));
     }
@@ -81,19 +83,22 @@ async function queue(req, env, game) {
   const user = enabled(req, env) && (await whoIs(req, env));
   if (!user) return new Response('Sign in first', { status: 401 });
   const at = await seatOf(env, user).catch(() => null);
-  if (at?.playing && !at.rank) { // a ranked match still running is found by the queue itself
+  const refuse = (msg, code = 4003) => {
     const [client, server] = Object.values(new WebSocketPair());
     server.accept();
-    server.send(JSON.stringify({ t: 'busy', busy: at }));
-    server.close(4003, 'busy');
+    server.send(JSON.stringify(msg));
+    server.close(code, msg.t);
     return new Response(null, { status: 101, webSocket: client });
-  }
+  };
+  if (user.rank_ban > Date.now()) return refuse({ t: 'err', msg: rankText(user) }, 4006); // banned from it (src/staff.js): the page stops looking
+  if (at?.playing && !at.rank) return refuse({ t: 'busy', busy: at }); // a ranked match still running is found by the queue itself
   await season(env).catch((e) => console.error(e)); // a new season changes the rating they come with
   const headers = new Headers(req.headers);
   headers.set('x-uid', user.id);
   headers.set('x-name', encodeURIComponent(user.name));
   headers.set('x-elo', await eloOf(env, user.id, game));
   headers.set('x-game', game);
+  headers.set('x-avoid', (await avoidOf(env, user.id)).join(' ')); // never matched with these (src/staff.js)
   return env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch(new Request(req, { headers }));
 }
 
@@ -378,7 +383,7 @@ export class Room extends DurableObject {
     } else {
       this.s ||= this.fresh(code, game);
       this.ctx.acceptWebSocket(server);
-      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1', name: decodeURIComponent(req.headers.get('x-name') || ''), wear: wearAt(req.headers.get('x-wear'), this.s.game), vip: req.headers.get('x-vip') === '1', uid: req.headers.get('x-uid') || null, k: req.headers.get('x-code') || null, room: req.headers.get('x-room') || null, other: JSON.parse(req.headers.get('x-other') || 'null') });
+      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1', name: decodeURIComponent(req.headers.get('x-name') || ''), wear: wearAt(req.headers.get('x-wear'), this.s.game), vip: +req.headers.get('x-vip') || 0, uid: req.headers.get('x-uid') || null, k: req.headers.get('x-code') || null, room: req.headers.get('x-room') || null, other: JSON.parse(req.headers.get('x-other') || 'null') });
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -523,7 +528,7 @@ export class Room extends DurableObject {
         S.players.push(p);
       } else if (!S.g && name) p.name = cleanName(name);
       if (!S.rank && who.uid) Object.assign(p, { uid: who.uid, k: who.k }); // k: for asking them to be friends
-      if (who.id !== p.id) Object.assign(p, { w: who.wear || null, vip: who.vip ? 1 : 0 }); // what they have on (public/cosmetics.js), VIP (public/vip.js)
+      if (who.id !== p.id) Object.assign(p, { w: who.wear || null, vip: who.vip || 0 }); // what they have on (public/cosmetics.js), VIP (public/vip.js)
       if (m.dev) p.dev = String(m.dev).slice(0, 40);
       if (who.uid && who.room !== S.code) this.ctx.waitUntil(this.moved(who, !!S.rank));
       if (!S.rank && (!S.host || !S.players.some((x) => x.id === S.host))) S.host = p.id;

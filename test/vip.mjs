@@ -6,13 +6,18 @@ import { createHmac } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { unstable_startWorker } from 'wrangler';
 import { CAP, WIN } from '../public/quests.js';
-import { PRICE, DAYS, VIP_CAP, FOREVER, VIP_ITEMS, capOf } from '../public/vip.js';
+import { MONTH, CAPS, PLANS, FOREVER, VIP_ITEMS, capOf, priceOf, saving } from '../public/vip.js';
 import { item } from '../public/cosmetics.js';
 import { post as chatPost } from '../src/chat.js';
 import { signed } from '../src/vip.js';
 
 /* ---------- The rules by themselves ---------- */
-assert.ok(VIP_CAP > CAP && capOf(Date.now() + 1000) === VIP_CAP && capOf(Date.now() - 1) === CAP && capOf(0) === CAP);
+const PRICE = priceOf('vip', 1), DAYS = MONTH, VIP_CAP = CAPS.vip;
+assert.ok(CAPS.svip > VIP_CAP && VIP_CAP > CAP && capOf({ vip: Date.now() + 1000 }) === VIP_CAP && capOf({ vip: Date.now() - 1 }) === CAP && capOf({}) === CAP);
+assert.equal(capOf({ vip: Date.now() + 1000, svip: Date.now() + 1000 }), CAPS.svip);
+for (const tier of ['vip', 'svip']) PLANS[tier].reduce((last, [m, p]) => { assert.ok(p / m < last, `${tier} ${m}: the longer, the cheaper a month`); return p / m; }, Infinity);
+assert.ok(saving('vip', 12) >= 15 && saving('svip', 12) >= 15 && saving('vip', 1) === 0);
+assert.equal(priceOf('vip', 2), null);
 for (const id of Object.keys(VIP_ITEMS)) { const x = item(id); assert.ok(x.vip && x.name && !x.price && x.slot === id.split(':')[0], id); }
 assert.equal(item('frame:vip:x'), null);
 // payOS's own example: the fields by name, nothing URL-encoded, null as nothing.
@@ -51,6 +56,7 @@ class Player {
     return this;
   }
   vip = async () => (await ask(`SELECT vip FROM users WHERE id = '${this.uid}'`))[0].vip;
+  svip = async () => (await ask(`SELECT svip FROM users WHERE id = '${this.uid}'`))[0].svip;
 }
 const says = (x) => x.err?.$ || x.err || '';
 async function errs(p, path, body, re) {
@@ -72,7 +78,7 @@ try {
   for (const [path, body] of [['vip/buy', {}], ['vip/check', { code: 1 }], ['admin/vip']]) { await guest.api(path, body); assert.equal(guest.status, 401, path); }
   const [a, b, c] = await Promise.all(['An', 'Binh', 'Chi'].map((n) => new Player(n).login()));
   const me = await a.api('me');
-  assert.deepEqual(me.vip, { price: PRICE, days: DAYS });
+  assert.deepEqual(me.vip, { plans: PLANS });
   assert.equal(me.user.vip, 0);
   await errs(a, 'wear', { slot: 'frame', item: 'frame:vip' }, /chỉ dành cho người có VIP/);
   await errs(a, 'buy', { item: 'frame:vip' }, /không bán/);
@@ -119,10 +125,10 @@ try {
   // Back from the payment page before the webhook: payOS is asked.
   await ask(`UPDATE vip_orders SET at = at - 3600000`);
   const three = await a.api('vip/buy', {});
-  assert.deepEqual(await a.api('vip/check', { code: three.code }), { state: 'wait', vip: was + DAYS * DAY });
+  assert.deepEqual(await a.api('vip/check', { code: three.code }), { state: 'wait', vip: was + DAYS * DAY, svip: 0 });
   await errs(b, 'vip/check', { code: three.code }, /Không tìm thấy đơn/);
   await payos({ code: three.code, status: 'PAID', amountPaid: PRICE });
-  assert.deepEqual(await a.api('vip/check', { code: three.code }), { state: 'paid', vip: was + 2 * DAYS * DAY });
+  assert.deepEqual(await a.api('vip/check', { code: three.code }), { state: 'paid', vip: was + 2 * DAYS * DAY, svip: 0 });
   await ask(`UPDATE vip_orders SET at = at - 3600000`);
   const four = await a.api('vip/buy', {});
   await payos({ code: four.code, status: 'CANCELLED' });
@@ -201,7 +207,106 @@ try {
   assert.deepEqual(list.list.filter((o) => o.name === 'Chi').map((o) => [o.amount, o.state, o.via]), [[PRICE, 'paid', 'admin'], [0, 'paid', 'admin']]);
   assert.ok(!JSON.stringify(list).includes(a.uid), 'no account ids on the page');
 
-  console.log('OK: VIP is paid once and only when payOS says so, adds up, can be given for good and runs out');
+
+  /* ---------- Several months, and SVIP ---------- */
+  const d = await new Player('Dung').login();
+  for (const body of [{ tier: 'vip', months: 2 }, { tier: 'gold', months: 1 }, { tier: 'svip', months: 0 }]) await errs(d, 'vip/buy', body, /Có lỗi/);
+  const year = await d.api('vip/buy', { tier: 'vip', months: 12 });
+  assert.deepEqual(Object.values((await ask(`SELECT amount, days, tier FROM vip_orders WHERE code = ${year.code}`))[0]), [priceOf('vip', 12), 12 * MONTH, 'vip']);
+  assert.notEqual((await d.api('vip/buy', { tier: 'vip', months: 1 })).code, year.code, 'another plan: another order');
+  await hook(paid(year.code, { amount: priceOf('vip', 1) }));
+  assert.equal(await d.vip(), 0, 'paid for one month, not twelve');
+  await hook(paid(year.code, { amount: priceOf('vip', 12) }));
+  const vipEnd = await d.vip();
+  near(vipEnd, Date.now() + 12 * MONTH * DAY, 'a year');
+  await ask(`UPDATE vip_orders SET at = at - 3600000`);
+  const sv = await d.api('vip/buy', { tier: 'svip', months: 1 }), asked = (await payos()).calls.at(-1).body;
+  assert.ok(asked.description.length <= 9 && asked.description.startsWith('SVIP') && asked.amount === priceOf('svip', 1), asked.description);
+  await hook(paid(sv.code, { amount: priceOf('svip', 1) }));
+  near(await d.svip(), Date.now() + MONTH * DAY, 'a month of SVIP');
+  assert.equal(await d.vip(), vipEnd + MONTH * DAY, 'the VIP they had waits meanwhile');
+  bag = await d.api('bag');
+  assert.equal(bag.cap, CAPS.svip);
+  assert.ok(['frame:svip', 'badge:svip', 'fx:svip', 'frame:vip', 'badge:vip'].every((id) => bag.owned.includes(id)), bag.owned.join());
+  for (const id of ['frame:svip', 'badge:svip', 'fx:svip']) await d.api('wear', { slot: item(id).slot, item: id });
+  assert.deepEqual((await d.api('me')).user.wear, { frame: 'frame:svip', badge: 'badge:svip', fx: 'fx:svip' });
+  await errs(c, 'wear', { slot: 'fx', item: 'fx:svip' }, /chỉ dành cho người có SVIP/);
+  await errs(c, 'wear', { slot: 'fx', item: 'fx:rong' }, /chưa có món này/, 'SVIP of somebody else does not lend anything');
+  await errs(d, 'wear', { slot: 'felt', item: 'felt:hoang-gia' }, /chưa có món này/);
+  // SVIP runs out, VIP goes on: what only SVIP wears comes off, the rest stays.
+  await ask(`UPDATE users SET svip = ${Date.now() - 1000} WHERE id = '${d.uid}'`);
+  assert.deepEqual((await d.api('me')).user.wear, {});
+  await d.api('wear', { slot: 'frame', item: 'frame:vip' });
+  await errs(d, 'wear', { slot: 'frame', item: 'frame:svip' }, /SVIP/);
+  assert.equal((await d.api('bag')).cap, CAPS.vip);
+
+  /* ---------- Never meeting somebody in ranked play ---------- */
+  const e = await new Player('Em').login(), codes = Object.fromEntries((await boss.api('admin/coins')).list.map((p) => [p.name, p.k]));
+  await errs(e, 'blocks', { k: codes.Dung, on: true }, /quyền lợi của VIP/);
+  assert.deepEqual(await e.api('blocks'), { list: [], max: 0 });
+  for (const p of [a, b, c]) await d.api('blocks', { k: codes[p.name], on: true });
+  await errs(d, 'blocks', { k: codes.Em, on: true }, /tối đa/);
+  await errs(d, 'blocks', { k: codes.Dung, on: true }, /tự chặn/);
+  await d.api('blocks', { k: codes.An, on: true }); // again: nothing changes
+  assert.equal((await d.api('blocks')).list.length, 3);
+  const avoid = async (p) => (await fetch(`${base}/avoid?uid=${p.uid}`)).json();
+  assert.deepEqual(await avoid(d), [a.uid, b.uid, c.uid].sort());
+  assert.deepEqual(await avoid(a), [d.uid], 'both ways');
+  assert.deepEqual(await avoid(e), []);
+  await d.api('blocks', { k: codes.Binh, on: false });
+  assert.deepEqual(await avoid(b), []);
+  await ask(`UPDATE users SET vip = ${Date.now() - 1000} WHERE id = '${d.uid}'`);
+  assert.deepEqual([await avoid(d), await avoid(a)], [[], []], 'only while VIP lasts');
+  assert.equal((await d.api('blocks')).list.length, 2, 'kept for when it comes back');
+
+  /* ---------- Bans and helpers ---------- */
+  for (const [path, body] of [['admin/punish'], ['admin/punish', { k: codes.An, kind: 'all', days: 1 }], ['admin/mods'], ['admin/mods', { k: codes.Em, days: 7 }]]) { await e.api(path, body); assert.equal(e.status, 403, path); }
+  near((await boss.api('admin/mods', { k: codes.Em, days: 7 })).mod, Date.now() + 7 * DAY, 'a helper for a week');
+  for (const days of [0.5, 'forever', 365]) await errs(boss, 'admin/mods', { k: codes.Chi, days }, /Có lỗi/);
+  await errs(boss, 'admin/mods', { k: codes.admin, days: 7 }, /mọi quyền/);
+  assert.ok((await e.api('me')).user.mod > Date.now());
+  assert.equal((await boss.api('admin/mods')).list.map((u) => u.name).join(), 'Em');
+  // What a helper may do, and what not.
+  await e.api('admin/coins');
+  assert.equal(e.status, 200, 'find people');
+  for (const [path, body] of [['admin/coins', { k: codes.Em, add: 100 }], ['admin/vip'], ['admin/vip', { code: five.code }], ['admin/mods'], ['admin/mods', { k: codes.Chi, days: 1 }], ['admin/bans']]) { await e.api(path, body); assert.equal(e.status, 403, path); }
+  assert.equal((await e.api('admin/vip', { k: codes.Binh, tier: 'svip', days: 7 })).name, 'Binh');
+  near(await b.svip(), Date.now() + 7 * DAY, 'a helper gives SVIP');
+  await errs(e, 'admin/vip', { k: codes.Binh, days: 'forever' }, /Chỉ chủ trang/);
+  await errs(e, 'admin/vip', { k: codes.Em, days: 30 }, /tự cấp/);
+  assert.equal((await ask(`SELECT g.name FROM vip_orders o JOIN users g ON g.id = o.giver WHERE o.user = '${b.uid}' AND o.tier = 'svip'`))[0].name, 'Em', 'written down who gave it');
+  // Shutting an account: signed out at once, cannot sign in again until it ends.
+  assert.equal((await e.api('admin/punish', { k: codes.An, kind: 'all', days: 1, why: 'chửi bới <b>' })).kind, 'all');
+  assert.equal((await a.api('me')).user, null);
+  const back = await new Player('An').api('login', { dev: 'An', name: 'An' });
+  assert.ok(/bị khóa đến/.test(says(back)) && JSON.stringify(back).includes('chửi bới  b'), JSON.stringify(back));
+  await errs(e, 'admin/punish', { k: codes.admin, kind: 'all', days: 1 }, /không cấm được chủ trang/);
+  await boss.api('admin/mods', { k: codes.Chi, days: 1 });
+  await errs(e, 'admin/punish', { k: codes.Chi, kind: 'rank', days: 1 }, /không cấm được/);
+  await errs(e, 'admin/punish', { k: codes.Em, kind: 'all', days: 1 }, /tự cấm/);
+  await errs(boss, 'admin/punish', { k: codes.admin, kind: 'all', days: 1 }, /tự cấm/);
+  for (const body of [{ k: codes.Binh, kind: 'chat', days: 1 }, { k: codes.Binh, kind: 'rank', days: 3 }]) await errs(e, 'admin/punish', body, /Có lỗi/);
+  // Out of ranked play only: the queue says why and the page stops looking.
+  await e.api('admin/punish', { k: codes.Binh, kind: 'rank', days: 'forever', why: 'bỏ trận' });
+  assert.ok((await b.api('me')).user.rankBan.until >= FOREVER);
+  const ws = new WebSocket(`${base.replace('http', 'ws')}/ws/rank?game=coup`, { headers: { Cookie: b.cookie } }), got = [];
+  ws.onmessage = (m) => got.push(JSON.parse(m.data));
+  const closed = await new Promise((ok) => (ws.onclose = ok));
+  assert.equal(closed.code, 4006);
+  assert.ok(got[0].t === 'err' && /cấm đấu rank vĩnh viễn/.test(got[0].msg.$), JSON.stringify(got));
+  const bans = await boss.api('admin/punish');
+  assert.deepEqual(bans.list.map((u) => [u.name, !!u.banned, !!u.rank_ban]).sort(), [['An', true, false], ['Binh', false, true]]);
+  assert.ok(bans.log.some((x) => x.name === 'An' && x.giver === 'Em' && x.kind === 'all'));
+  // Lifted, and the helper's time is over.
+  await boss.api('admin/punish', { k: codes.An, kind: 'all', days: 0 });
+  await a.login();
+  assert.equal((await a.api('me')).user.name, 'An');
+  await boss.api('admin/mods', { k: codes.Em, days: 0 });
+  await e.api('admin/punish');
+  assert.equal(e.status, 403);
+  assert.ok(!JSON.stringify(await boss.api('admin/punish')).includes(a.uid), 'no account ids on the page');
+
+  console.log('OK: VIP and SVIP are paid once and only when payOS says so, add up and run out; blocks, bans and helpers do what they may');
 } finally {
   await worker.dispose();
 }

@@ -13,7 +13,7 @@ const pick = (n, from) => Array.from(crypto.getRandomValues(new Uint8Array(n)), 
 export const makeLobby = (GAMES) => class Lobby extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.queue = new Map(); // WebSocket -> { uid, name, elo, game: the ladder, at }
+    this.queue = new Map(); // WebSocket -> { uid, name, elo, game: the ladder, at, avoid }
     for (const ws of ctx.getWebSockets()) {
       const p = ws.deserializeAttachment();
       if (p?.in) this.queue.set(ws, p);
@@ -46,7 +46,8 @@ export const makeLobby = (GAMES) => class Lobby extends DurableObject {
       server.send(JSON.stringify({ t: 'match', back: true, ...seat }));
       server.close(4002, 'match');
     } else {
-      const p = { uid, name: decodeURIComponent(h.get('x-name')), elo: +h.get('x-elo'), game, at: Date.now() };
+      // avoid: whom they must not be matched with (src/staff.js)
+      const p = { uid, name: decodeURIComponent(h.get('x-name')), elo: +h.get('x-elo'), game, at: Date.now(), avoid: (h.get('x-avoid') || '').split(' ').filter(Boolean) };
       this.ctx.acceptWebSocket(server);
       server.serializeAttachment(p);
 

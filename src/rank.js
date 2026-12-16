@@ -29,8 +29,16 @@ export const HOLD = 10000;
 const patience = (gap) => (Math.max(0, gap - START) / GROW) * 1000;
 const spread = (list) => Math.max(...list.map((p) => p.elo)) - Math.min(...list.map((p) => p.elo));
 const readyAt = (list) => Math.max(...list.map((p) => p.at)) + patience(spread(list));
+// Somebody at the table blocks another, or is blocked by them (p.avoid: uids, src/staff.js).
+const clash = (list) => list.some((a) => a.avoid?.length && list.some((b) => a.avoid.includes(b.uid)));
+// n neighbours from the i-th on, passing over whoever clashes with those already taken; null when there are too few.
+const neighbours = (list, i, n) => {
+  const group = [];
+  for (let j = i; j < list.length && group.length < n; j++) if (!clash([...group, list[j]])) group.push(list[j]);
+  return group.length === n ? group : null;
+};
 
-// queue: [{ uid, elo, at }], at being when they joined. Returns { at, group } - the first table that will come about,
+// queue: [{ uid, elo, at, avoid? }], at being when they joined; nobody sits with whom they avoid. Returns { at, group } - the first table that will come about,
 // and when - or null while there are too few people. The group is final once `at` has passed.
 export function nextMatch(queue, { min, max }, now) {
   let best = null;
@@ -38,14 +46,16 @@ export function nextMatch(queue, { min, max }, now) {
   for (const { at } of queue) {
     const list = queue.filter((p) => p.at <= at).sort((a, b) => a.elo - b.elo || a.at - b.at);
     for (let i = 0; i + min <= list.length; i++) {
-      const group = list.slice(i, i + min), when = readyAt(group);
+      const group = neighbours(list, i, min);
+      if (!group) continue;
+      const when = readyAt(group);
       if (!best || when < best.at || (when === best.at && spread(group) < spread(best.group))) best = { at: when, group };
     }
   }
   if (!best || min === max || best.at > now) return best;
   const group = best.group.slice();
   for (const rest = queue.filter((p) => !group.includes(p)); group.length < max; ) {
-    const fit = rest.filter((p) => readyAt([...group, p]) <= now).sort((a, b) => spread([...group, a]) - spread([...group, b]) || a.at - b.at)[0];
+    const fit = rest.filter((p) => readyAt([...group, p]) <= now && !clash([...group, p])).sort((a, b) => spread([...group, a]) - spread([...group, b]) || a.at - b.at)[0];
     if (!fit) break;
     group.push(rest.splice(rest.indexOf(fit), 1)[0]);
   }

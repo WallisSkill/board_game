@@ -5,9 +5,9 @@ import { SALE, LEVEL, item } from './cosmetics.js';
 import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
 import { RANK, LEAST } from './season-rules.js';
 import { MARKS, ICE, STEP, MOST, coinsOn, markOf, nextMark } from './streak.js';
-import { DAYS, VIP_CAP, isVip, forever } from './vip.js';
+import { MONTH, CAPS, BLOCKS, tierOf, forever, saving } from './vip.js';
 import { backOf, feltOf } from './wear-art.js';
-import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello } from './wear.js';
+import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello, gemSVG } from './wear.js';
 import { celebrate, poster, stillOf } from './win-fx.js';
 
 let C = null; // { S, GAMES, esc, B, toast, render, api, me, confirm, login, notice }
@@ -22,6 +22,7 @@ export function forget() {
   bag = null;
   asked = false;
   look = {};
+  blocked = null;
 }
 async function load() {
   if (asked || !user()) return;
@@ -35,7 +36,7 @@ async function load() {
 }
 function take(x) {
   bag = { ...bag, ...x };
-  if (user()) Object.assign(user(), { coins: bag.coins, wear: bag.wear, vip: bag.vip });
+  if (user()) Object.assign(user(), { coins: bag.coins, wear: bag.wear, vip: bag.vip, svip: bag.svip });
   C.top();
   C.render();
 }
@@ -141,7 +142,7 @@ const list = (ids) => `<ul class="sh-grid">${ids.map(shelfItem).join('')}</ul>`;
 let game = null; // whose cards are on the shelf
 function shelfHTML() {
   const own = bag.owned.filter((id) => id.startsWith(shelf + ':')), vip = own.filter((id) => item(id)?.vip), won = own.filter((id) => !SALE.includes(id) && !vip.includes(id) && !markOf(id));
-  const vipHTML = vip.length ? `<h3 class="sh-viph">${t`Chỉ dành cho VIP`}</h3>${list(vip)}` : '';
+  const vipHTML = vip.length ? `<h3 class="sh-viph">${t`Chỉ dành cho VIP và SVIP`}</h3>${list(vip)}` : '';
   let sale = SALE.filter((id) => id.startsWith(shelf + ':')), pick = '';
   if (!sale.length) return vip.length || won.length ? vipHTML + (won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : '') : `<p class="sh-none">${shelf === 'title' ? t`Bạn chưa có danh hiệu nào. Hết mùa, ai đứng đầu một trò sẽ được nhận.` : t`Bạn chưa có huy hiệu nào. Đấu đủ ${LEAST} trận rank một trò trong mùa này là có.`}</p>`;
   if (shelf === 'back') {
@@ -178,25 +179,35 @@ export function shopView() {
     <h3>${t`Kiếm xu thế nào?`}</h3>${earnBox()}<p class="hint">${t`Đồ ở đây chỉ để đẹp, không món nào giúp bạn mạnh hơn trong ván. Xu chỉ kiếm được bằng cách chơi.`}</p></div></div>`);
 }
 
-/* ---------- VIP (vip.js): supporting the site with real money ---------- */
-const GEM = '<svg class="sh-gem" viewBox="0 0 40 40" aria-hidden="true"><path d="M11 5h18l9 11-18 21L2 16z" fill="#b06c0a"/><path d="M12 7h16l7 9-15 18L5 16z" fill="#ffd24a"/><path d="M5 16h30L20 34zM12 7l4 9h8l4-9z" fill="#fff3b8" opacity=".75"/></svg>';
+/* ---------- VIP and SVIP (vip.js): supporting the site with real money ---------- */
 const money = (n) => t`${new Intl.NumberFormat('vi-VN').format(n)} đ`;
 const date = (ms) => new Date(ms).toLocaleDateString('vi-VN');
-const sale = () => C.me()?.vip || null; // { price, days } while it is on sale
-// Until when, in words.
-const vipUntil = (u) => (forever(u) ? t`VIP vĩnh viễn` : t`VIP đến ${date(u)}`);
+const sale = () => C.me()?.vip?.plans || null; // PLANS while it is on sale
+const NAME = { vip: 'VIP', svip: 'SVIP' };
+// Until when one of them lasts, in words.
+export const untilText = (tier, until) => (forever(until) ? t`${NAME[tier]} vĩnh viễn` : t`${NAME[tier]} đến ${date(until)}`);
+const months = (n) => t`${n} tháng`;
+let pickTier = 'vip', pickMonths = 1; // what is chosen in the box
+const PERKS = {
+  vip: () => [t`Khung tên và huy hiệu VIP, đeo được khi còn hạn`, t`Tên màu vàng trong khung trò chuyện`, t`Mỗi ngày nhận tối đa ${CAPS.vip} xu từ các ván, thay vì ${CAP}`, t`Chặn ${BLOCKS.vip} người, không bao giờ gặp họ khi đấu rank`],
+  svip: () => [t`Mọi quyền lợi của VIP`, t`Khung SVIP cấp Huyền thoại và huy hiệu SVIP`, t`Hiệu ứng thắng riêng: Vương Miện Cầu Vồng`, t`Tên bảy sắc trong khung trò chuyện`, t`Mỗi ngày nhận tối đa ${CAPS.svip} xu từ các ván`, t`Chặn ${BLOCKS.svip} người khi đấu rank`],
+};
 function vipBox() {
-  const until = user()?.vip, on = isVip(until), x = sale();
-  if (!on && !x) return '';
-  return `<section class="panel sh-vip${on ? ' on' : ''}"><h3>${GEM}${on ? vipUntil(until) : t`Gói VIP`}</h3>
-   ${on ? `<p>${t`Cảm ơn bạn đã ủng hộ trang!`}</p>` : ''}
-   <ul><li>${t`Khung tên và huy hiệu VIP, đeo được khi còn hạn`}</li><li>${t`Tên màu vàng trong khung trò chuyện`}</li><li>${t`Mỗi ngày nhận tối đa ${VIP_CAP} xu từ các ván, thay vì ${CAP}`}</li></ul>
-   <p class="hint">${t`Gói VIP để ủng hộ trang: không giúp mạnh hơn trong ván, không cộng điểm rank. Trả một lần, không tự gia hạn.`}</p>
-   ${x && !forever(until) ? C.B('sh-vip', on ? t`Gia hạn thêm ${x.days} ngày · ${money(x.price)}` : t`Mua VIP ${x.days} ngày · ${money(x.price)}`, { cls: 'btn' }) : ''}</section>`;
+  const u = user(), now = tierOf(u), plans = sale();
+  if (!now && !plans) return '';
+  const lines = ['svip', 'vip'].filter((k) => u?.[k] > Date.now()).map((k) => `<p class="sh-vipline">${gemSVG(k, 'sh-gem')}<b>${untilText(k, u[k])}</b></p>`).join('');
+  const have = u?.[pickTier], plan = plans?.[pickTier].find(([m]) => m === pickMonths) || plans?.[pickTier][0];
+  return `<section class="panel sh-vip ${pickTier}${now ? ' on' : ''}"><h3>${gemSVG(now || pickTier, 'sh-gem')}${t`Gói VIP và SVIP`}</h3>${lines}
+   ${now ? `<p>${t`Cảm ơn bạn đã ủng hộ trang!`}</p>` : ''}
+   <nav class="rk-tabs small sh-vtabs">${['vip', 'svip'].map((k) => `<button data-a="sh-vtier" data-k="${k}" ${k === pickTier ? 'aria-current="page"' : ''}>${NAME[k]}</button>`).join('')}</nav>
+   <ul>${PERKS[pickTier]().map((x) => `<li>${x}</li>`).join('')}</ul>
+   ${plans && !forever(have) ? `<div class="sh-plans">${plans[pickTier].map(([m, price]) => `<button class="sh-plan${m === plan[0] ? ' on' : ''}" data-a="sh-plan" data-k="${m}" aria-pressed="${m === plan[0]}"><b>${months(m)}</b><span>${money(price)}</span>${m > 1 ? `<em>-${saving(pickTier, m)}%</em><small>${t`${money(Math.round(price / m / 1000) * 1000)}/tháng`}</small>` : ''}</button>`).join('')}</div>
+    ${C.B('sh-vip', have > Date.now() ? t`Gia hạn ${NAME[pickTier]} ${months(plan[0])} · ${money(plan[1])}` : t`Mua ${NAME[pickTier]} ${months(plan[0])} · ${money(plan[1])}`, { cls: 'btn' })}` : ''}
+   <p class="hint">${t`Gói VIP để ủng hộ trang: không giúp mạnh hơn trong ván, không cộng điểm rank. Trả một lần, không tự gia hạn.`}${pickTier === 'svip' ? ' ' + t`Đang có VIP mà mua SVIP thì VIP được giữ lại, chạy tiếp khi SVIP hết.` : ''}</p></section>`;
 }
-async function buyVip() {
+async function buyVip(tier, n) {
   try {
-    const x = await C.api('vip/buy', {});
+    const x = await C.api('vip/buy', { tier, months: n });
     location.href = x.url; // payOS's page: the QR to scan, then back here (?vip=<order>)
   } catch (e) {
     C.toast(e.msg || t`Có lỗi xảy ra.`);
@@ -213,9 +224,11 @@ export async function paidBack() {
       const x = await C.api('vip/check', { code });
       if (x.state === 'paid') {
         asked = false;
-        user().vip = x.vip;
+        blocked = null; // more of them allowed now
+        Object.assign(user(), { vip: x.vip, svip: x.svip });
         C.render();
-        return C.toast(t`Cảm ơn bạn! ${vipUntil(x.vip)}.`);
+        const k = tierOf(x);
+        return C.toast(t`Cảm ơn bạn! ${untilText(k, x[k])}.`);
       }
       if (x.state === 'cancel') return C.toast(t`Đã hủy thanh toán.`);
     } catch (e) {
@@ -226,14 +239,43 @@ export async function paidBack() {
   C.toast(t`Chưa thấy tiền về. Nếu bạn đã chuyển khoản, VIP sẽ tự bật trong ít phút.`);
 }
 
+/* ---------- Never meeting somebody in ranked play (src/staff.js) ---------- */
+let blocked = null, blocking = false; // /api/blocks: { list: [{ name, k }], max }
+async function loadBlocks(body) {
+  if (blocking) return;
+  blocking = true;
+  try {
+    blocked = await C.api('blocks', body);
+  } catch (e) {
+    if (body) C.toast(e.msg || t`Có lỗi xảy ra.`);
+    blocked ||= { list: [], max: 0 };
+  }
+  blocking = false;
+  C.render();
+}
+function blocksBox() {
+  if (!blocked) return loadBlocks(), '';
+  const { list, max } = blocked;
+  return `<h3>${t`Chặn khi đấu rank`}</h3><p class="hint">${t`Người trong danh sách này không bao giờ được ghép cùng trận rank với bạn. VIP chặn được ${BLOCKS.vip} người, SVIP ${BLOCKS.svip} người. Mã người chơi xem ở danh sách bạn bè.`}</p>
+   ${max ? `<form class="rk-find" data-form="block"><input id="shblock" maxlength="12" autocomplete="off" placeholder="${t`Mã người chơi`}" aria-label="${t`Mã người chơi`}"><button class="btn">${t`Chặn`}</button></form>` : `<p class="hint"><a href="#tu-do">${t`Mua VIP để dùng quyền này.`}</a></p>`}
+   ${list.length ? `<ul class="rk-purses sh-blocks">${list.map((b, i) => `<li><span><b>${C.esc(b.name)}</b><small>${t`Mã ${b.k}`}${i >= max ? ' · ' + t`chưa có hiệu lực` : ''}</small></span><button class="ghost" data-a="sh-unblock" data-k="${b.k}">${t`Bỏ chặn`}</button></li>`).join('')}</ul>` : ''}`;
+}
+globalThis.addEventListener?.('submit', (e) => { // not when the tests read this file
+  if (e.target.dataset.form !== 'block') return;
+  e.preventDefault();
+  const k = e.target.querySelector('input').value.trim().toUpperCase();
+  if (k) loadBlocks({ k, on: true });
+});
+
 /* ---------- In the profile ---------- */
 export function profileBox() {
   const x = purse();
   if (!x) return `<div class="panel"><p class="hint">${t`Đang tải…`}</p></div>`;
   const badges = x.owned.filter((id) => id.startsWith('badge:')), titles = x.owned.filter((id) => id.startsWith('title:'));
-  const until = x.vip, vip = isVip(until) ? `<p class="sh-vipline">${GEM}<b>${vipUntil(until)}</b></p>` : sale() ? `<p class="sh-vipline">${GEM}<a href="#tu-do">${t`Ủng hộ trang bằng gói VIP ${DAYS} ngày`}</a></p>` : '';
+  const now = tierOf(x), vip = now ? ['svip', 'vip'].filter((k) => x[k] > Date.now()).map((k) => `<p class="sh-vipline">${gemSVG(k, 'sh-gem')}<b>${untilText(k, x[k])}</b></p>`).join('') : sale() ? `<p class="sh-vipline">${gemSVG('vip', 'sh-gem')}<a href="#tu-do">${t`Ủng hộ trang bằng gói VIP hoặc SVIP`}</a></p>` : '';
   return `<div class="panel sh-prof"><div class="sh-purse">${coinsHTML(x.coins)}<a class="btn rk-link" href="#tu-do">${t`Cửa hàng và tủ đồ`}</a></div>${vip}${questsBox()}
    <h3>${t`Huy hiệu và danh hiệu`}</h3>${badges.length || titles.length ? `<p class="sh-prizes">${titles.map(titleHTML).join('')}${badges.map((id) => badgeHTML(id, gameName, 'hd')).join('')}</p>` : `<p class="hint">${t`Hết mùa, mỗi trò bạn đấu đủ ${LEAST} trận rank sẽ để lại một huy hiệu ở đây.`}</p>`}
+   ${blocksBox()}
    ${x.past.length ? `<h3>${t`Các mùa trước`}</h3><ul class="sh-past">${x.past.map((r) => `<li>${shield(r.tier)}<span><b>${t`Mùa ${r.season}`} · ${gameName(r.game)}</b><small>${t`Hạng ${r.place}, cao nhất ${r.elo} Elo`}</small></span>${coinsHTML('+' + r.coins)}</li>`).join('')}</ul>` : ''}</div>`;
 }
 
@@ -291,9 +333,12 @@ export function click(a, b) {
     });
     case 'sh-on': return putOn(id);
     case 'sh-off': return send('wear', { slot, item: null });
+    case 'sh-vtier': pickTier = k; return C.render();
+    case 'sh-plan': pickMonths = +k; return C.render();
+    case 'sh-unblock': return loadBlocks({ k, on: false });
     case 'sh-vip': {
-      const p = sale();
-      return p && C.confirm(t`Mua gói VIP?`, t`${money(p.price)} cho ${p.days} ngày VIP. Bạn sẽ sang trang payOS để quét mã QR bằng ứng dụng ngân hàng, xong sẽ tự quay lại đây.`, t`Thanh toán`, buyVip);
+      const plan = sale()?.[pickTier].find(([m]) => m === pickMonths) || sale()?.[pickTier][0], tier = pickTier;
+      return plan && C.confirm(t`Mua ${NAME[tier]} ${months(plan[0])}?`, t`${money(plan[1])} cho ${plan[0] * MONTH} ngày ${NAME[tier]}. Bạn sẽ sang trang payOS để quét mã QR bằng ứng dụng ngân hàng, xong sẽ tự quay lại đây.`, t`Thanh toán`, () => buyVip(tier, plan[0]));
     }
     case 'sh-buy': return C.confirm(t`Mua ${nameOf(x)}?`, t`Giá ${x.price} xu, bạn còn ${bag.coins} xu. Mua rồi là của bạn mãi.`, t`Mua`, async () => {
       if (await send('buy', { item: id }) && bag.owned.includes(id)) await putOn(id);

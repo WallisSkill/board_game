@@ -9,8 +9,9 @@ import { season, standings } from './season.js';
 import { bag, buy, wear, readWear, purses, grant, streak, freeze } from './purse.js';
 import { byName } from '../public/cosmetics.js';
 import { mailId } from '../public/login-key.js';
-import { buyVip, hook, check, offVip, orders, approve, give, onSale } from './vip.js';
-import { isVip, PRICE, DAYS as VIP_DAYS, FOREVER } from '../public/vip.js';
+import { buyVip, hook, check, offVip, stillWorn, orders, approve, give, onSale } from './vip.js';
+import { PLANS, FOREVER } from '../public/vip.js';
+import { roleOf, punish, punished, shutText, makeMod, mods, blocks } from './staff.js';
 
 const DAYS = 60, COOKIE = 'bc_session';
 const json = (x, status = 200, headers = {}) => new Response(JSON.stringify(x), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
@@ -39,15 +40,20 @@ const setCookie = (req, v, age) => `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=L
 const adminKey = (env) => hash('admin ' + (env.ADMIN_EMAIL || '').trim().toLowerCase());
 const isAdmin = async (req, env, user) => !!user?.admin && user.admin === (local(req, env) ? 'dev' : env.ADMIN_EMAIL ? await adminKey(env) : null);
 
-// Who is asking: { id, name, admin, google, mail, pass, coins, wear, vip } or null. google: they signed in with Google
-// this time. vip: until when (public/vip.js); once it is over, what only VIP wears comes off.
+// Who is asking: { id, name, admin, google, mail, pass, coins, wear, vip, svip, mod, rank_ban, rank_why } or null.
+// google: they signed in with Google this time. vip, svip: until when (public/vip.js); once it is over, what only it wears
+// comes off. mod: until when they help the owner (src/staff.js). An account that is shut is nobody.
 export async function whoIs(req, env) {
-  const c = cookie(req);
+  const c = cookie(req), now = Date.now();
   if (!c || !env.DB) return null;
-  const u = await env.DB.prepare('SELECT u.id, u.name, u.code, u.room, u.mail, u.pass, u.salt, u.coins, u.wear, u.vip, s.admin, s.google FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), Date.now()).first();
-  if (u && !isVip(u.vip) && /:vip"/.test(u.wear || '')) {
-    await offVip(env, Date.now(), u.id);
-    u.wear = JSON.stringify(Object.fromEntries(Object.entries(readWear(u.wear)).filter(([, v]) => !String(v).endsWith(':vip'))));
+  const u = await env.DB.prepare('SELECT u.id, u.name, u.code, u.room, u.mail, u.pass, u.salt, u.coins, u.wear, u.vip, u.svip, u.mod, u.banned, u.rank_ban, u.rank_why, s.admin, s.google FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.until > ?').bind(await hash(c), now).first();
+  if (!u || u.banned > now) return null;
+  if (/:s?vip"/.test(u.wear || '')) {
+    const was = readWear(u.wear), left = stillWorn({ ...u, wear: was }, now);
+    if (Object.keys(left).length < Object.keys(was).length) {
+      await offVip(env, now, u.id);
+      u.wear = JSON.stringify(left);
+    }
   }
   return u;
 }
@@ -122,8 +128,9 @@ function same(a, b) {
 async function passLogin(req, env, { mail, key }) {
   const wrong = () => no(say('Sai Gmail hoặc mật khẩu. Lần đầu thì phải đăng nhập bằng Google rồi đặt mật khẩu trong Hồ sơ.'), 401);
   if (!KEY.test(mail) || !KEY.test(key)) return wrong();
-  const u = await env.DB.prepare('SELECT id, pass, salt, fails, locked FROM users WHERE mail = ?').bind(mail).first();
+  const u = await env.DB.prepare('SELECT id, pass, salt, fails, locked, banned, ban_why FROM users WHERE mail = ?').bind(mail).first();
   if (!u?.pass) return wrong();
+  if (u.banned > Date.now()) return no(shutText(u), 403);
   if (u.locked > Date.now()) return no(say('Thử sai nhiều lần quá. Chờ 15 phút, hoặc đăng nhập bằng Google.'), 429);
   if (!same(await salted(u.salt, key), u.pass)) {
     const full = u.fails + 1 >= TRIES;
@@ -154,7 +161,8 @@ async function login(req, env) {
   const account = dev ? { sub: 'dev:' + dev, email: dev + '@dev.test' } : await googleUser(body.credential, env.GOOGLE_CLIENT_ID), google = account?.sub;
   const admin = dev === 'admin' ? 'dev' : account?.email && env.ADMIN_EMAIL && account.email === env.ADMIN_EMAIL.trim().toLowerCase() ? await adminKey(env) : null;
   if (!google) return no(say('Google không xác nhận được lần đăng nhập này. Hãy thử lại.'), 401);
-  let user = await env.DB.prepare('SELECT id, name, mail FROM users WHERE google = ?').bind(google).first();
+  let user = await env.DB.prepare('SELECT id, name, mail, banned, ban_why FROM users WHERE google = ?').bind(google).first();
+  if (user?.banned > Date.now() && !admin) return no(shutText(user), 403);
   const fresh = !user; // the page then asks what they want to be called
   if (!user) {
     // The name they already use at the tables; the one on their Google account stays private.
@@ -170,8 +178,8 @@ async function login(req, env) {
       env.DB.prepare('UPDATE users SET mail = ? WHERE id = ?').bind(mail, user.id),
     ]);
   }
-  // The owner of the site is VIP for good.
-  if (admin) await env.DB.prepare('UPDATE users SET vip = ? WHERE id = ?').bind(FOREVER, user.id).run();
+  // The owner of the site is VIP and SVIP for good, and can never be shut out.
+  if (admin) await env.DB.prepare('UPDATE users SET vip = ?1, svip = ?1, owner = 1, banned = 0, rank_ban = 0 WHERE id = ?2').bind(FOREVER, user.id).run();
   return enter(req, env, user.id, { admin, google: true, fresh });
 }
 
@@ -180,10 +188,12 @@ async function me(req, env, GAMES) {
   // size: how many play on each ladder. rules: by which rules, for the page to say so before anybody queues.
   const all = ladders(GAMES), size = Object.fromEntries(all.map(({ key, ranked: { min, max } }) => [key, [min, max]]));
   const rules = Object.fromEntries(all.map(({ key, game, ranked: { min, opts, secs } }) => [key, { o: opts(min, bans[game]), secs }]));
-  const out = { on: true, client: env.GOOGLE_CLIENT_ID || null, dev: local(req, env), user: null, bans, size, rules, season: now, ...(onSale(env) && { vip: { price: PRICE, days: VIP_DAYS } }) };
+  const out = { on: true, client: env.GOOGLE_CLIENT_ID || null, dev: local(req, env), user: null, bans, size, rules, season: now, ...(onSale(env) && { vip: { plans: PLANS } }) };
   if (!user) return json(out);
   const { results } = await env.DB.prepare('SELECT game, elo, games, wins, peak, sgames FROM ratings WHERE user = ?').bind(user.id).all();
-  return json({ ...out, user: { name: user.name, admin: await isAdmin(req, env, user), mail: user.mail, pass: !!user.pass, google: !!user.google, coins: user.coins, wear: readWear(user.wear), vip: user.vip, ratings: Object.fromEntries(results.map(({ game, ...r }) => [game, r])) } });
+  // admin: the owner; mod: until when they help (both see the owner's page, each its own part of it).
+  const t = Date.now(), staff = { admin: await isAdmin(req, env, user), ...(user.mod > t && { mod: user.mod }), ...(user.rank_ban > t && { rankBan: { until: user.rank_ban, why: user.rank_why } }) };
+  return json({ ...out, user: { name: user.name, ...staff, mail: user.mail, pass: !!user.pass, google: !!user.google, coins: user.coins, wear: readWear(user.wear), vip: user.vip, svip: user.svip, ratings: Object.fromEntries(results.map(({ game, ...r }) => [game, r])) } });
 }
 
 // Requests under /api/.
@@ -226,8 +236,10 @@ export async function api(req, env, GAMES) {
       return json(what === 'buy' ? await buy(env, user, body.item) : await wear(env, user, body));
     }
     // VIP: paying for it, and coming back from paying (src/vip.js).
-    if (what === 'vip/buy' && post) return json(await buyVip(env, user, req.headers.get('Origin'))); // checked above: this site
+    if (what === 'vip/buy' && post) return json(await buyVip(env, user, req.headers.get('Origin'), (await req.json().catch(() => null)) || {})); // Origin: checked above, this site
     if (what === 'vip/check' && post) return json(await check(env, user, ((await req.json().catch(() => null)) || {}).code));
+    // The people they never want to meet in ranked play (src/staff.js).
+    if (what === 'blocks') return json(await blocks(env, user, post ? (await req.json().catch(() => null)) || {} : null));
     const f = what.match(/^friends(?:\/(info|chat))?$/);
     if (f) return json(await friends(req, env, user, f[1], (code) => env.ROOMS.get(env.ROOMS.idFromName(code))));
     // Where am I playing, perhaps on another device? do 'leave': get up there (pass: the room goes on without its host).
@@ -246,24 +258,20 @@ export async function api(req, env, GAMES) {
       await env.DB.prepare('UPDATE users SET name = ? WHERE id = ?').bind(name, user.id).run();
       return json({ ok: true });
     }
-    if (what === 'admin/coins') {
-      if (!(await isAdmin(req, env, user))) return no(say('Chỉ quản trị viên vào được trang này.'), 403);
-      return json(post ? await grant(env, (await req.json().catch(() => null)) || {}) : await purses(env, url.searchParams.get('q')));
-    }
-    if (what === 'admin/vip') {
-      if (!(await isAdmin(req, env, user))) return no(say('Chỉ quản trị viên vào được trang này.'), 403);
-      if (!post) return json(await orders(env, url.searchParams.get('q')));
-      const body = (await req.json().catch(() => null)) || {};
-      return json(body.k ? await give(env, body) : await approve(env, body));
-    }
-    if (what === 'admin/bans') {
-      if (!(await isAdmin(req, env, user))) return no(say('Chỉ quản trị viên vào được trang này.'), 403);
-      if (post) {
-        const { game, ban } = await req.json().catch(() => ({}));
-        const wrong = await setBans(env, GAMES, game, ban);
+    // The owner's page. Helpers find people, ban them and give VIP; the rest is the owner's (src/staff.js).
+    if (what.startsWith('admin/')) {
+      const role = roleOf(await isAdmin(req, env, user), user), by = { id: user.id, owner: role === 'owner' };
+      const body = post ? (await req.json().catch(() => null)) || {} : null, mine = role === 'owner' || (role === 'mod' && (what === 'admin/punish' || (what === 'admin/coins' && !post) || (what === 'admin/vip' && post && body.k)));
+      if (!mine) return no(say('Chỉ quản trị viên vào được trang này.'), 403);
+      if (what === 'admin/coins') return json(post ? await grant(env, body) : await purses(env, url.searchParams.get('q')));
+      if (what === 'admin/vip') return json(!post ? await orders(env, url.searchParams.get('q')) : body.k ? await give(env, by, body) : await approve(env, body));
+      if (what === 'admin/punish') return json(post ? await punish(env, by, body) : await punished(env));
+      if (what === 'admin/mods') return json(post ? await makeMod(env, by, body) : await mods(env));
+      if (what === 'admin/bans') { // cards ranked play does without
+        const wrong = post && (await setBans(env, GAMES, body.game, body.ban));
         if (wrong) return no(wrong);
+        return json({ bans: await allBans(env, GAMES), cards: Object.fromEntries(Object.entries(GAMES).map(([k, E]) => [k, E.ranked.cards()])) });
       }
-      return json({ bans: await allBans(env, GAMES), cards: Object.fromEntries(Object.entries(GAMES).map(([k, E]) => [k, E.ranked.cards()])) });
     }
     if (what === 'logout' && post) {
       await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(await hash(cookie(req))).run();

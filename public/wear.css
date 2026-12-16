@@ -44,6 +44,9 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 /* The frame of VIP (vip.js) says so in the middle of its lower edge; beside a title, to its left */
 .wf-vip b{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);z-index:3;padding:0 8px;border-radius:99px;background:linear-gradient(180deg,#ffe58a,#e0a514);border:1px solid #fff3b8;color:#4a2903;font:800 12px/16px "Baloo 2",sans-serif;letter-spacing:.06em;box-shadow:0 0 8px rgba(255,210,74,.8)}
 .worn:has(>.wt)>.wf-vip b{left:-6px;transform:none}
+.wf-vip.svip b{background:linear-gradient(90deg,#ff7ac8,#ffb52e,#ffe45c,#4fe08a,#4fb4ff,#b07cff);background-size:200% 100%;border-color:#fff;color:#2a0a3a;box-shadow:0 0 10px rgba(255,122,200,.8),0 0 18px rgba(122,92,255,.6);animation:svipflow 3s linear infinite}
+@keyframes svipflow{to{background-position:200% 0}}
+@media (prefers-reduced-motion:reduce){.wf-vip.svip b{animation:none}}
 
 /* ---------- Titles, badges, coins ---------- */
 .wt{--a:#f2b705;display:inline-flex;align-items:center;gap:5px;padding:1px 9px 2px;border-radius:99px;background:linear-gradient(180deg,#4a3208,#2a1a03);border:1px solid var(--a);color:#ffe9a8;font:700 12.5px/1.4 "Be Vietnam Pro",sans-serif;font-style:normal;white-space:nowrap}
@@ -55,6 +58,7 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .wb.hd b{right:-5px;bottom:-1px;min-width:19px;font:800 13px/17px "Baloo 2",sans-serif!important}
 .wv svg{width:22px;height:22px;filter:drop-shadow(0 0 3px rgba(255,210,74,.6))}.wv.hd svg{width:44px;height:44px}
 .wv b{right:-8px;background:#7a4506;border-color:#ffd24a}.wv.hd b{right:-10px}
+.wv.svip svg{filter:drop-shadow(0 0 4px rgba(255,122,200,.8))}.wv.svip b{right:-12px;background:#4a1a8a;border-color:#ff9ae0}.wv.svip.hd b{right:-14px}
 .coins{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.coins b{font:800 1.12em/1 "Baloo 2",sans-serif;color:#ffe08a}
 .coin{width:1.15em;height:1.15em;flex:none}
 
@@ -167,6 +171,16 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .sh-gem{width:22px;height:22px;flex:none;filter:drop-shadow(0 0 3px rgba(255,210,74,.6))}
 .sh-vipline{display:flex;align-items:center;gap:8px;margin:0 0 14px}.sh-vipline b{color:#ffe08a}
 .sh-viph{color:#ffe08a}
+.sh-vip.svip{border-color:rgba(255,122,200,.5);background:linear-gradient(160deg,rgba(176,124,255,.18),rgba(255,122,200,.08) 45%,transparent 75%)}
+.sh-vip.svip h3{color:#ffc2ea}
+.sh-vtabs{margin:6px 0 4px}
+.sh-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.sh-plan{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.sh-plan b{font-size:15px}.sh-plan span{font-weight:700;color:#ffe08a}.sh-plan small{color:var(--mut);font-size:12px}
+.sh-plan em{position:absolute;top:-8px;right:8px;padding:0 6px;border-radius:99px;background:#e8452a;color:#fff;font:800 11px/16px "Baloo 2",sans-serif;font-style:normal}
+.sh-plan.on{border-color:#ffd24a;box-shadow:0 0 0 1px #ffd24a inset;background:rgba(255,210,74,.1)}
+.sh-vip.svip .sh-plan.on{border-color:#ff9ae0;box-shadow:0 0 0 1px #ff9ae0 inset;background:rgba(255,122,200,.1)}
+.rk-purses.sh-blocks .ghost{width:auto;min-height:36px;padding:0 14px;font-size:14px;line-height:1.2}
 .sh-prizes{display:flex;flex-wrap:wrap;align-items:center;gap:14px 16px}
 .sh-past{list-style:none;margin:0;padding:0;display:grid;gap:4px;text-align:left}
 .sh-past li{display:flex;align-items:center;gap:14px;padding:8px 2px;border-bottom:1px solid var(--line)}.sh-past li>span:nth-child(2){flex:1}.sh-past small{display:block;color:var(--mut);font-size:13px}
