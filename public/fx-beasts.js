@@ -1,11 +1,32 @@
 // The big ones in the victory effects (fx-scenes.js): a dragon, a phoenix, wings, a galaxy. Each is an actor for the stage in
 // fx-stage.js, put together from small painted pieces - scales, feathers, stars - that move on their own.
-import { TAU, RAD, rnd, pick, lerp, clamp, ramp, inOut, mix, rgba, once, sheet, glow, cloud } from './fx-stage.js';
+import { TAU, RAD, rnd, pick, lerp, clamp, ramp, inOut, mix, rgba, once, sheet, glow, cloud, art } from './fx-stage.js';
+
+/* ---------- Painted parts ----------
+ * The dragon is put together from pieces painted for us (public/art/fx/, loaded by the scene's needs); the gold dragon's
+ * pieces make the ice dragon too, only their colour turned. When a piece is missing (not loaded yet, or offline), the
+ * dragon is drawn as before, from shapes. */
+export const DRAGON_PARTS = ['fx-rong-dau', 'fx-rong-than', 'fx-rong-vuot', 'fx-rong-duoi'];
+export const TINTS = { gold: '', ice: 'hue-rotate(168deg) saturate(.75) brightness(1.2)' };
+const part = (name, tint = '') => {
+  const src = art(name);
+  if (!src?.width || !tint) return src?.width ? src : null;
+  return once(`${name} ${tint}`, () => sheet(src.width, src.height, (g) => { g.filter = tint; g.drawImage(src, 0, 0); }));
+};
+const parts = (names, tint) => { const l = names.map((n) => part(n, TINTS[tint])); return l.every(Boolean) ? l : null; };
+// The painted neck is cut straight; faded out towards its end it runs into the body instead.
+const faded = (img) => once(img, () => sheet(img.width, img.height, (g, w) => {
+  g.drawImage(img, 0, 0);
+  const f = g.createLinearGradient(w * 0.05, 0, w * 0.24, 0);
+  f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, '#000');
+  g.globalCompositeOperation = 'destination-in'; g.fillStyle = f; g.fillRect(0, 0, w, img.height);
+}));
 
 const path = (d) => once('path ' + d, () => new Path2D(d));
 const across = (g, stops, x0, y0, x1, y1) => { const f = g.createLinearGradient(x0, y0, x1, y1); stops.forEach((c, i) => f.addColorStop(i / (stops.length - 1), c)); return f; };
 
 /* ---------- The dragon ---------- */
+export const ICE = { hi: '#f2fbff', main: '#9ad8ff', mid: '#3f8fe0', low: '#16408a', line: '#0a1a3a', belly: ['#ffffff', '#cdeeff', '#6aa8e0'], fin: ['#3a7aff', '#7ad4ff', '#e8fbff'], eye: '#7af0ff' };
 const GOLD = { hi: '#fff3b0', main: '#ffc531', mid: '#e08a0e', low: '#8c3d06', line: '#4a1a04', belly: ['#fff6d8', '#f2c877', '#b86a1c'], fin: ['#ff3c1a', '#ff8a1f', '#ffe06a'], eye: '#ff3a1a' };
 // One ring of the body, looking towards the head (+x): a row of scales pointing to the tail, and a plate of the belly. Rings
 // are laid over each other from the tail on, so that only the points of the scales show.
@@ -79,8 +100,9 @@ const jawOf = (c) => once(`jaw ${c.main}`, () => sheet(400, 200, (g) => {
 export class Dragon {
   // at: the way it goes, [x, y] in pixels. plan: [[time, which point of it, 2.5 being halfway from the third to the fourth]...]
   // for the head. roar: from when to when.
-  constructor(s, { at, plan, wide, long, c = GOLD, roar = [0, 0] }) {
-    Object.assign(this, { z: 3, c, wide, long, plan, roar, t: 0 });
+  // paint: which colour of the painted pieces to use (TINTS), or nothing for shapes only.
+  constructor(s, { at, plan, wide, long, c = GOLD, roar = [0, 0], paint }) {
+    Object.assign(this, { z: 3, c, wide, long, plan, roar, t: 0, paint });
     const P = [];
     for (let i = 0; i < at.length - 1; i++) {
       const [a, b, d, e] = [at[Math.max(0, i - 1)], at[i], at[i + 1], at[Math.min(at.length - 1, i + 2)]];
@@ -108,7 +130,8 @@ export class Dragon {
     this.head = lerp(a[1], b[1], inOut(k) * 0.6 + k * 0.4);
     const open = ramp(s.t, this.roar[0], this.roar[0] + 0.25) * (1 - ramp(s.t, this.roar[1], this.roar[1] + 0.3));
     this.open = 0.12 + 0.06 * Math.sin(s.t * 5) + open * 0.5;
-    const [hx, hy, ha] = this.spot(this.head), z = (this.wide / 62) * 150;
+    this.parts = this.paint ? parts(DRAGON_PARTS, this.paint) : null;
+    const [hx, hy, ha] = this.spot(this.head), z = this.parts ? this.wide * 2.1 : (this.wide / 62) * 150;
     this.mouth = [hx + Math.cos(ha) * z, hy + Math.sin(ha) * z, ha];
     // Gold dust comes off all along the body.
     for (let n = 0; n < 2; n++) if (Math.random() < 0.8 * s.q) {
@@ -140,6 +163,7 @@ export class Dragon {
     g.restore();
   }
   draw(g, s) {
+    if (this.parts) return this.drawPainted(g, s);
     const { c, wide, long, head, t } = this, seen = (x, y, r) => x > -r && x < s.W + r && y > -r && y < s.H + r, step = wide * 0.235;
     // light under it
     g.globalCompositeOperation = 'lighter';
@@ -177,6 +201,49 @@ export class Dragon {
     }
     g.globalCompositeOperation = 'lighter';
     s.glow(74, -28, 34 + 8 * Math.sin(t * 9), c.eye, 0.85);
+    g.restore();
+  }
+  // With the painted pieces: the body is the painted strip of scales laid along the way, a slice at a time, so it bends
+  // and ripples as the shapes did; the head, claws and tail are pictures; the whiskers still wave, drawn as lines.
+  drawPainted(g, s) {
+    const { c, wide, long, head, t } = this, [HEAD, BODY, CLAW, TAIL] = this.parts, seen = (x, y, r) => x > -r && x < s.W + r && y > -r && y < s.H + r;
+    g.globalCompositeOperation = 'lighter';
+    for (let d = head - long * 0.95; d < head; d += wide * 1.1) { const [x, y] = this.spot(d); if (seen(x, y, wide * 3)) s.glow(x, y, wide * 2.2, c.mid, 0.3, false); }
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
+    // the strip: its fins and scales (rows 9% to 64%), not the belly, which looks like a ladder from so far
+    const step = wide * 0.3, n = Math.floor(long / step), top = BODY.height * 0.09, tall = BODY.height * 0.55, per = (BODY.width / tall) * wide * 1.3; // per: one round of the strip on screen
+    const claw = (x, y, a, swing, far) => { const z = wide * 1.5; g.save(); g.translate(x, y); g.rotate(a); g.translate(0, wide * 0.25); g.rotate(swing); if (far) g.globalAlpha = 0.8; g.drawImage(CLAW, -z * 0.12, -z * 0.12, z, z); g.restore(); };
+    // the tail: its tuft at the very end, pointing back
+    { const [x, y, a] = this.spot(head - long), w = this.girth(0.03) * 2.6; if (seen(x, y, wide * 4)) { g.save(); g.translate(x, y); g.rotate(a + Math.sin(t * 4) * 0.15); g.drawImage(TAIL, -w * 2, -w / 2, w * 2, w); g.restore(); } }
+    for (let i = 0; i <= n; i++) {
+      const d = head - long + i * step, k = i / n, w = this.girth(k), [x, y, a] = this.spot(d);
+      if (!seen(x, y, wide * 2)) continue;
+      const here = (q) => Math.abs(k - q) < 0.5 / n;
+      if (here(0.4) || here(0.74)) claw(x, y, a, -0.5 + Math.sin(t * 4 + k * 9) * 0.35, true);
+      // which part of the strip: it runs with the body, so the scales do not slide along it
+      const u = (((head - d) % per) + per) % per, sx = (u / per) * BODY.width, sw = (step * 1.35 / per) * BODY.width, h = w * 1.3;
+      g.save(); g.translate(x, y); g.rotate(a);
+      g.drawImage(BODY, Math.min(sx, BODY.width - sw), top, sw, tall, -step * 0.68, -h / 2, step * 1.35, h);
+      g.restore();
+      if (here(0.43) || here(0.77)) claw(x, y, a, 0.15 + Math.sin(t * 4 + k * 9 + 2) * 0.4, false);
+    }
+    const [x, y, a] = this.spot(head);
+    if (!seen(x, y, wide * 6)) return;
+    // the painted head: its neck at 6% across and 54% down, the eye at 62%, 40%, the snout at 86%
+    // as big as to make the neck (42% of its height) a little thicker than the body it grows out of
+    const W = wide * 3.5 * (1 + this.open * 0.08), H = (W * HEAD.height) / HEAD.width, X0 = -W * 0.2, Y0 = -H * 0.54;
+    g.save(); g.translate(x, y); g.rotate(a + Math.sin(t * 3) * 0.05);
+    g.drawImage(faded(HEAD), X0, Y0, W, H);
+    // whiskers from the snout, waving back
+    g.lineCap = 'round';
+    for (const [sx, sy, l, p, wd] of [[0.8, 0.42, 2.6, 0, 0.06], [0.78, 0.46, 2.1, 2, 0.05], [0.7, 0.62, 1.3, 1, 0.07]]) {
+      const v = Math.sin(t * 4.5 + p) * wide * 0.45, d = new Path2D(), X = X0 + sx * W, Y = Y0 + sy * H, L = l * wide;
+      d.moveTo(X, Y); d.bezierCurveTo(X - L * 0.2, Y - wide * 0.6 + v, X - L * 0.6, Y + wide * 0.3 - v, X - L, Y + wide * 0.2 + v * 1.4);
+      g.strokeStyle = rgba(c.line, 0.5); g.lineWidth = wide * (wd + 0.03); g.stroke(d); g.strokeStyle = c.hi; g.lineWidth = wide * wd; g.stroke(d);
+    }
+    g.globalCompositeOperation = 'lighter';
+    s.glow(X0 + W * 0.62, Y0 + H * 0.4, wide * (0.45 + 0.1 * Math.sin(t * 9)), c.eye, 0.8);
     g.restore();
   }
 }
