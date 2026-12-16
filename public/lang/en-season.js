@@ -89,7 +89,7 @@ export default {
   'Bạn chưa có huy hiệu nào. Đấu đủ {0} trận rank một trò trong mùa này là có.': 'You have no badge yet. Play {0} ranked matches of one game this season to get one.',
   'Quà các mùa': 'From past seasons',
   'Kiếm xu thế nào?': 'How do I get coins?',
-  'Đồ ở đây chỉ để đẹp, không món nào giúp bạn mạnh hơn trong ván, và không bán bằng tiền thật.': 'All of this is only for looks. Nothing makes you stronger in a game, and nothing is sold for real money.',
+  'Đồ ở đây chỉ để đẹp, không món nào giúp bạn mạnh hơn trong ván. Xu chỉ kiếm được bằng cách chơi.': 'All of this is only for looks. Nothing makes you stronger in a game. Coins can only be earned by playing.',
   'Huy hiệu và danh hiệu': 'Badges and titles',
   'Hết mùa, mỗi trò bạn đấu đủ {0} trận rank sẽ để lại một huy hiệu ở đây.': 'When a season ends, every game you played {0} ranked matches of leaves a badge here.',
   'Xem tủ đồ': 'Open the wardrobe',

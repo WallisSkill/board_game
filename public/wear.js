@@ -21,8 +21,11 @@ export const titleHTML = (id) => {
   const x = item(id);
   return x ? `<em class="wt p${x.place}" title="${gone(x)}">${CROWN}<span>${x.name}</span></em>` : '';
 };
+// The badge of VIP (public/vip.js): a gem.
+const GEM = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 5h18l9 11-18 21L2 16z" fill="#b06c0a"/><path d="M12 7h16l7 9-15 18L5 16z" fill="#ffd24a"/><path d="M5 16h30L20 34zM12 7l4 9h8l4-9z" fill="#fff3b8" opacity=".75"/><path d="M16 16l4-9 4 9z" fill="#fff"/></svg>';
 export const badgeHTML = (id, name = (g) => g, cls = '') => {
   const x = item(id);
+  if (x?.vip) return `<span class="wb wv ${cls}" title="${x.name}">${GEM}<b>VIP</b></span>`;
   return x ? `<span class="wb ${cls}">${shield(x.rank, '', `${name(x.game)} · ${RANK[x.rank]} · ${gone(x)}`)}<b>${x.season}</b></span>` : '';
 };
 // Beside a name in a list: the title and the badge. The frame goes round the whole line (frameHTML).

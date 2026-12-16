@@ -50,6 +50,8 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .wb .rk-badge{width:22px}.wb.hd .rk-badge{width:44px}
 .wb b{position:absolute;right:-5px;bottom:-3px;min-width:13px;padding:0 3px;border-radius:99px;background:#1d0f18;border:1px solid rgba(255,255,255,.55);color:#fff!important;font:800 9px/12px "Baloo 2",sans-serif!important;text-align:center}
 .wb.hd b{right:-5px;bottom:-1px;min-width:19px;font:800 13px/17px "Baloo 2",sans-serif!important}
+.wv svg{width:22px;height:22px;filter:drop-shadow(0 0 3px rgba(255,210,74,.6))}.wv.hd svg{width:44px;height:44px}
+.wv b{right:-8px;background:#7a4506;border-color:#ffd24a}.wv.hd b{right:-10px}
 .coins{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.coins b{font:800 1.12em/1 "Baloo 2",sans-serif;color:#ffe08a}
 .coin{width:1.15em;height:1.15em;flex:none}
 
@@ -162,6 +164,12 @@ h3.rk-fx{color:#ffe08a}
 
 /* In the profile and beside a friend */
 .sh-purse{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}.sh-purse .coins{font-size:30px}
+/* VIP (vip.js) */
+.sh-vip{border-color:rgba(255,210,74,.45);background:linear-gradient(160deg,rgba(255,210,74,.12),transparent 60%)}
+.sh-vip h3{display:flex;align-items:center;gap:8px;color:#ffe08a}.sh-vip ul{margin:8px 0;padding-left:20px;line-height:1.5}.sh-vip .btn{width:100%;margin-top:6px}
+.sh-gem{width:22px;height:22px;flex:none;filter:drop-shadow(0 0 3px rgba(255,210,74,.6))}
+.sh-vipline{display:flex;align-items:center;gap:8px;margin:0 0 14px}.sh-vipline b{color:#ffe08a}
+.sh-viph{color:#ffe08a}
 .sh-prizes{display:flex;flex-wrap:wrap;align-items:center;gap:14px 16px}
 .sh-past{list-style:none;margin:0;padding:0;display:grid;gap:4px;text-align:left}
 .sh-past li{display:flex;align-items:center;gap:14px;padding:8px 2px;border-bottom:1px solid var(--line)}.sh-past li>span:nth-child(2){flex:1}.sh-past small{display:block;color:var(--mut);font-size:13px}

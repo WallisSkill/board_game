@@ -1,8 +1,9 @@
 // Coins: earned by playing with real people on the server, spent on things to wear (public/cosmetics.js). Games against
 // the bots run in the player's own browser, where anybody can write what they like, so they never bring any.
 import { m as say } from '../public/i18n.js';
-import { WIN, PLAY, CAP, fade, dayOf, questsOf, progress } from '../public/quests.js';
+import { WIN, PLAY, fade, dayOf, questsOf, progress } from '../public/quests.js';
 import { item, atTable, RANKED } from '../public/cosmetics.js';
+import { capOf, isVip, VIP_ITEMS } from '../public/vip.js';
 import { codeOf } from './friends.js';
 
 const KEEP = 3; // days
@@ -18,13 +19,15 @@ const rowsOf = async (env, uids, day) => {
 // did }. Safe to repeat: whoever has been paid for this match is not paid again. Returns a Map uid -> { coins, bonus,
 // quests: [ids just finished], total } of what was paid now.
 export async function pay(env, { match, game, at, all, list }) {
-  const day = dayOf(at), rows = await rowsOf(env, list.map((p) => p.uid), day), todo = questsOf(day), out = new Map();
+  const uids = list.map((p) => p.uid), day = dayOf(at), rows = await rowsOf(env, uids, day), todo = questsOf(day), out = new Map();
+  // VIP has a higher limit for the day (public/vip.js), if it lasted till the end of the game.
+  const { results: vips } = await env.DB.prepare(`SELECT id, vip FROM users WHERE id IN (${uids.map(() => '?').join()})`).bind(...uids).all();
   for (const { uid, won, did } of list) {
     const before = rows.filter((r) => r.user === uid);
     if (before.some((r) => r.match === match)) continue;
     // Somebody new at the table makes it a new company.
     const met = Math.min(...all.filter((x) => x !== uid).map((x) => before.filter((r) => r.mates.includes(x)).length));
-    const left = Math.max(0, CAP - before.reduce((a, r) => a + r.coins, 0));
+    const left = Math.max(0, capOf(vips.find((v) => v.id === uid)?.vip, at) - before.reduce((a, r) => a + r.coins, 0));
     const coins = Math.min(left, Math.round((won === 1 ? WIN : PLAY) * fade(met)));
     const after = [...before, { game, won, did: did || {} }];
     const quests = todo.filter((q) => progress(q, before) < q.need && progress(q, after) >= q.need);
@@ -53,22 +56,22 @@ export const ranked = (env, uid = null, at = Date.now()) => env.DB.prepare(`INSE
     UNION ALL SELECT user, MAX(elo) FROM season_ranks WHERE ?1 IS NULL OR user = ?1 GROUP BY user) b
   JOIN (VALUES ${RANKED.map((x) => `('${x.id}', ${x.min})`).join(', ')}) x ON x.column2 <= b.e`).bind(uid, at);
 
-// GET /api/bag: the purse, the wardrobe, today's quests and how past seasons went.
+// GET /api/bag: the purse, the wardrobe, today's quests, how past seasons went and until when VIP lasts.
 export async function bag(env, user) {
   const day = dayOf(Date.now());
   const [rows, rest] = await Promise.all([
     rowsOf(env, [user.id], day),
     env.DB.batch([
       ranked(env, user.id),
-      env.DB.prepare('SELECT coins, wear FROM users WHERE id = ?').bind(user.id),
+      env.DB.prepare('SELECT coins, wear, vip FROM users WHERE id = ?').bind(user.id),
       env.DB.prepare('SELECT item FROM owned WHERE user = ? ORDER BY at DESC').bind(user.id),
       env.DB.prepare('SELECT season, game, place, ladder, elo, games, wins, tier, coins, title FROM season_ranks WHERE user = ? ORDER BY season DESC, elo DESC').bind(user.id),
     ]),
   ]);
-  const [, [me], owned, past] = rest.map((r) => r.results);
+  const [, [me], owned, past] = rest.map((r) => r.results), now = Date.now();
   return {
-    coins: me.coins, wear: readWear(me.wear), owned: owned.map((x) => x.item), past, day,
-    earned: rows.reduce((a, r) => a + r.coins, 0), quests: questsOf(day).map((q) => ({ id: q.id, n: progress(q, rows) })),
+    coins: me.coins, wear: readWear(me.wear), owned: [...(isVip(me.vip, now) ? Object.keys(VIP_ITEMS) : []), ...owned.map((x) => x.item)], past, day,
+    earned: rows.reduce((a, r) => a + r.coins, 0), cap: capOf(me.vip, now), vip: me.vip, quests: questsOf(day).map((q) => ({ id: q.id, n: progress(q, rows) })),
   };
 }
 // The badges and titles somebody has won, for their friends to see.
@@ -100,23 +103,25 @@ export async function wear(env, user, { slot, item: id }) {
   } else {
     const x = item(id);
     if (x?.kind === 'fx' && x.rank) await ranked(env, user.id).run();
-    const done = x && (await env.DB.prepare(`UPDATE users SET wear = json_set(COALESCE(wear, '{}'), '$."' || ?1 || '"', ?2) WHERE id = ?3 AND EXISTS (SELECT 1 FROM owned WHERE user = ?3 AND item = ?2)`).bind(x.slot, x.id, user.id).run());
-    if (!done?.meta.changes) no(say('Bạn chưa có món này.'));
+    // What VIP wears is theirs while it lasts.
+    const done = x && (await env.DB.prepare(`UPDATE users SET wear = json_set(COALESCE(wear, '{}'), '$."' || ?1 || '"', ?2) WHERE id = ?3 AND (EXISTS (SELECT 1 FROM owned WHERE user = ?3 AND item = ?2) OR (?4 AND vip > ?5))`).bind(x.slot, x.id, user.id, x.vip ? 1 : 0, Date.now()).run());
+    if (!done?.meta.changes) no(x?.vip ? say('Món này chỉ dành cho người có VIP.') : say('Bạn chưa có món này.'));
   }
   return { wear: readWear(await env.DB.prepare('SELECT wear FROM users WHERE id = ?').bind(user.id).first('wear')) };
 }
 
 /* ---------- The owner's page ---------- */
 const MOST = 100000; // at a time
-// GET /api/admin/coins?q=: people by a piece of their name or their whole code, and the latest changes made by hand.
+// GET /api/admin/coins?q=: people by a piece of their name or their whole code (with their coins and until when they are
+// VIP), and the latest changes made by hand.
 export async function purses(env, q) {
   q = String(q || '').trim().slice(0, 20);
   const [people, log] = await env.DB.batch([
-    env.DB.prepare("SELECT id, name, code, coins FROM users WHERE ?1 = '' OR code = upper(?1) OR instr(lower(name), lower(?1)) OR name LIKE ?2 ESCAPE '\\' ORDER BY coins DESC, name LIMIT 50").bind(q, `%${q.replace(/[\\%_]/g, '\\$&')}%`),
+    env.DB.prepare("SELECT id, name, code, coins, vip FROM users WHERE ?1 = '' OR code = upper(?1) OR instr(lower(name), lower(?1)) OR name LIKE ?2 ESCAPE '\\' ORDER BY coins DESC, name LIMIT 50").bind(q, `%${q.replace(/[\\%_]/g, '\\$&')}%`),
     env.DB.prepare('SELECT g.coins, g.at, u.name FROM grants g JOIN users u ON u.id = g.user ORDER BY g.id DESC LIMIT 20'),
   ]);
   const list = [];
-  for (const u of people.results) list.push({ k: await codeOf(env, u), name: u.name, coins: u.coins });
+  for (const u of people.results) list.push({ k: await codeOf(env, u), name: u.name, coins: u.coins, vip: u.vip });
   return { list, log: log.results };
 }
 // POST /api/admin/coins { k, add }: gives somebody coins, or takes some away when add is below zero.
