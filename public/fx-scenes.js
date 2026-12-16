@@ -6,6 +6,7 @@ import { PAINTED } from './fx-paint.js';
 import { Crown, Lotus, Peacock, Gathered, sword, meteor, blast, claws, frost, spots } from './fx-things.js';
 import { SMALL, night, while_, falling, stars, twinkles, confetti } from './fx-scenes-small.js';
 import { STREAK } from './fx-scenes-streak.js';
+import { MORE } from './fx-scenes-more.js';
 
 const { flash, shock, rays, mist, bolt } = actors;
 // A burst of sparks in every direction.
@@ -259,4 +260,5 @@ export const SCENES = {
   },
   ...SMALL,
   ...STREAK,
+  ...MORE,
 };

@@ -90,7 +90,32 @@ function beast(o) {
 const spot = (at, dx, dy) => ({ get x() { return at.x + dx * at.h; }, get y() { return at.y + dy * at.h; }, get h() { return at.h; } });
 const drops = (s, at, n, v) => { for (let i = 0; i < n * s.q; i++) { const a = -Math.PI / 2 + rnd(-1.2, 1.2), q = rnd(0.4, 1) * v; s.light.emit({ x: at.x + rnd(-0.2, 0.2) * at.h, y: at.y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, g: s.H * 1.1, drag: 0.3, life: rnd(0.9, 1.7), size: rnd(1.2, 3), color: pick(['#ffffff', '#bfefff', '#7fd8ff', '#ffe9a0']), trail: 0.05 }); } };
 
+// The gold dragon on film (public/art/fx/fx-than-long.webm or .mp4, made with Wan 2.2 out of the painting fx-rong-vang):
+// the film plays over the stage, which brings the sky, mist, lightning and coins round it (clip.run). Where the film
+// cannot play, the painting itself comes up and roars, as the other painted beasts do.
+const FILM = { glow: '#ffc23c', sky: night('#4a1c08', '#090306'), sparks: ['#ffffff', '#ffe9a0', '#ffc23c', '#ff8a1f'], mists: [[0.2, 0.8, 0.8, '#8a3a10', 0.5, 0.1], [0.8, 0.75, 0.8, '#a8560f', 0.45, 0.1], [0.5, 0.15, 0.7, '#5a1a2a', 0.5, 0.1]] };
+const lightning = (s, times) => { for (const t of times) s.at(t, () => { const x = rnd(0.08, 0.92) * s.W; bolt(s, x, -10, x + rnd(-0.1, 0.1) * s.W, s.H * rnd(0.55, 0.95), '#ffd98a', 1.2); flash(s, '#fff0c0', 0.2, 0.5); }); };
+const filmed = {
+  ...beast({ pic: 'fx-rong-vang', ...FILM, dur: 7.4, roar: 3.4,
+    // it rises from below, stays, and goes up and away
+    keys: [[0.5, 0.5, 1.35, 0.85, 0], [1.5, 0.5, 0.56, 0.97, 0], [2.3, 0.5, 0.48, 1, 0], [2.6, 0.5, 0.48, 1, 0], [5.6, 0.5, 0.48, 1, 0], [7.4, 0.5, -0.9, 1.05, 0]],
+    more(s, at, { roar, go }) { lightning(s, [0.9, 1.8, roar, 4.6]); coins(s, roar + 0.3, go + 1, 22); },
+  }),
+  clip: { name: 'fx-than-long', at: 0.45, h: 0.98, roar: 3.4, run(s) {
+    const { W, H, M } = s, cx = W / 2, cy = H * 0.47, roar = 3.4;
+    mist(s, FILM.mists, while_(0.1, 7.2));
+    s.join({ z: 2, add: true, draw: () => s.glow(cx, cy, M * 0.55, FILM.glow, 0.3 * while_(0.4, 6.8, 1, 0.8)(s.t)) });
+    rays(s, FILM.glow, 18, () => [cx, cy], while_(1, 6.9, 1, 1.2));
+    s.every(0.5, 6.4, 60, () => s.light.emit({ x: cx + rnd(-0.5, 0.5) * M, y: H * rnd(0.6, 1), vy: -rnd(0.1, 0.35) * H, life: rnd(0.8, 1.8), size: rnd(1, 2.6), color: pick(FILM.sparks), wind: 50, twinkle: 5 }));
+    lightning(s, [0.6, 1.5, roar, roar + 0.2, 5]);
+    s.at(roar, () => { s.shake(1); flash(s, '#fff0c0', 0.45, 0.7); burst(s, cx, cy, 240, M * 1.4, FILM.sparks); });
+    for (let i = 0; i < 3; i++) s.at(roar + i * 0.26, () => shock(s, cx, cy, i % 2 ? '#ffffff' : FILM.glow, M * (0.9 + i * 0.2), 1.1));
+    coins(s, roar + 0.3, 6.6, 22);
+  } },
+};
+
 export const PAINTED = {
+  'than-long': filmed,
   'bach-ho': beast({
     pic: 'fx-bach-ho', wide: true, glow: '#9fc8ff', dur: 7.4, roar: 2.9, sky: night('#18224a', '#03040c'),
     sparks: ['#ffffff', '#d8e8ff', '#8fb8ff'],

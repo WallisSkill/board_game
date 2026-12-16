@@ -185,6 +185,7 @@ export const EFFECTS = loc([
   { look: 'dau-lau', name: 'Đầu Lâu Cười', level: 3 },
   { look: 'bom', name: 'Bom Nổ', level: 3 },
   { look: 'ten-lua', name: 'Phi Đội Tên Lửa', level: 3 },
+  { look: 'loc-xoay', name: 'Lốc Xoáy', level: 3 },
   { look: 'vuong-mien', name: 'Vương Miện', level: 4 },
   { look: 'thien-than', name: 'Cánh Thiên Thần', level: 4 },
   { look: 'song-kiem', name: 'Song Kiếm Chiến Thắng', level: 4 },
@@ -197,6 +198,9 @@ export const EFFECTS = loc([
   { look: 'bach-ho', name: 'Bạch Hổ Lôi Đình', level: 4 },
   { look: 'ky-lan', name: 'Kỳ Lân Ngọc Bích', level: 4 },
   { look: 'ca-chep', name: 'Cá Chép Hóa Rồng', level: 4 },
+  { look: 'cuc-quang', name: 'Cực Quang', level: 4 },
+  { look: 'nhat-thuc', name: 'Nhật Thực', level: 4 },
+  { look: 'vong-phep', name: 'Vòng Phép Cổ', level: 4 },
   { look: 'rong', name: 'Rồng Vàng Giáng Thế', level: 5 },
   { look: 'phuong', name: 'Phượng Hoàng Tái Sinh', level: 5 },
   { look: 'ngan-ha', name: 'Ngân Hà Bùng Nổ', level: 5 },
@@ -205,6 +209,8 @@ export const EFFECTS = loc([
   { look: 'dang-quang', name: 'Lễ Đăng Quang', level: 5 },
   { look: 'bang-long', name: 'Băng Long Thức Giấc', level: 5 },
   { look: 'chu-tuoc', name: 'Chu Tước Lửa Thiêng', level: 5 },
+  { look: 'ho-den', name: 'Hố Đen Vũ Trụ', level: 5 },
+  { look: 'than-long', name: 'Thần Long Hiện Thế', level: 5 },
 ], ['name']);
 
 export const GREETINGS = loc([

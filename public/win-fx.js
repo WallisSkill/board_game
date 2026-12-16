@@ -56,7 +56,8 @@ export async function celebrate(x, asked = false) {
   const frame = (t) => {
     if (me !== now || !c.isConnected) return gone();
     if (v && !rolling && stage.t >= S.clip.at) { rolling = true; v.play().catch(() => {}); v.style.opacity = 1; }
-    if (v && rolling && stage.t >= S.dur - 0.5) v.style.opacity = 0;
+    // gone a little before the film runs out, so that it never stands still on its last picture
+    if (v && rolling && (stage.t >= S.dur - 0.5 || v.currentTime >= v.duration - 0.45)) v.style.opacity = 0;
     const gap = (t - last) / 1000;
     last = t;
     // A device that cannot keep up gets fewer sparks from here on.
