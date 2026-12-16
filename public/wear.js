@@ -15,7 +15,7 @@ export const frameHTML = (id) => {
   const x = item(id);
   if (!x) return '';
   if (x.season) return `<i class="wf wf-s ${x.rank}" aria-hidden="true"><b>${t`M${x.season}`}</b></i>`;
-  return `<i class="wf l${x.level}" style='${frameOf(x)}' aria-hidden="true">${x.level > 3 ? '<u class="crest"></u>' : ''}${x.level > 4 ? '<u class="in"></u><u class="run"></u>' : ''}</i>`;
+  return `<i class="wf l${x.level}${x.vip ? ' wf-vip' : ''}" style='${frameOf(x)}' aria-hidden="true">${x.level > 3 ? '<u class="crest"></u>' : ''}${x.level > 4 ? '<u class="in"></u><u class="run"></u>' : ''}${x.vip ? '<b>VIP</b>' : ''}</i>`;
 };
 export const titleHTML = (id) => {
   const x = item(id);
