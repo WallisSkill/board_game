@@ -2,7 +2,7 @@
 // the bots run in the player's own browser, where anybody can write what they like, so they never bring any.
 import { m as say } from '../public/i18n.js';
 import { WIN, PLAY, fade, dayOf, questsOf, progress } from '../public/quests.js';
-import { item, atTable } from '../public/cosmetics.js';
+import { item, atTable, RANKED } from '../public/cosmetics.js';
 import { MARKS, ICE, coinsOn, checkIn, standing } from '../public/streak.js';
 import { capOf, tierOf, covers, VIP_ITEMS } from '../public/vip.js';
 import { codeOf } from './friends.js';
@@ -59,6 +59,15 @@ export async function pay(env, { match, game, at, all, list }) {
   return out;
 }
 
+// The victory effects of the ranks (cosmetics.js, RANKED) for whoever has reached them: the best rating they have had on any
+// ladder this season, and the best of every season gone by. Never the rating itself: a new season pulls everybody halfway
+// back to 1000, which lifts the lowest without a match. They go into `owned`, so they stay when the rating falls back and
+// when the season ends (src/season.js gives them out once more before forgetting the best). Everybody when uid is null.
+export const ranked = (env, uid = null, at = Date.now()) => env.DB.prepare(`INSERT OR IGNORE INTO owned (user, item, at)
+  SELECT DISTINCT b.user, x.column1, ?2 FROM (SELECT user, MAX(peak) AS e FROM ratings WHERE ?1 IS NULL OR user = ?1 GROUP BY user
+    UNION ALL SELECT user, MAX(elo) FROM season_ranks WHERE ?1 IS NULL OR user = ?1 GROUP BY user) b
+  JOIN (VALUES ${RANKED.map((x) => `('${x.id}', ${x.min})`).join(', ')}) x ON x.column2 <= b.e`).bind(uid, at);
+
 // The streaks of these people, and which of its effects each has already: Map uid -> { n, best, last, ice, won: [looks] }.
 async function streaksOf(env, uids) {
   const marks = MARKS.map((x) => `fx:${x.look}`), q = (n) => Array(n).fill('?').join();
@@ -92,12 +101,13 @@ export async function bag(env, user) {
   const [rows, rest] = await Promise.all([
     rowsOf(env, [user.id], day),
     env.DB.batch([
+      ranked(env, user.id),
       env.DB.prepare('SELECT coins, wear, vip, svip FROM users WHERE id = ?').bind(user.id),
       env.DB.prepare('SELECT item FROM owned WHERE user = ? ORDER BY at DESC').bind(user.id),
       env.DB.prepare('SELECT season, game, place, ladder, elo, games, wins, tier, coins, title FROM season_ranks WHERE user = ? ORDER BY season DESC, elo DESC').bind(user.id),
     ]),
   ]);
-  const [[me], owned, past] = rest.map((r) => r.results), now = Date.now(), tier = tierOf(me, now);
+  const [, [me], owned, past] = rest.map((r) => r.results), now = Date.now(), tier = tierOf(me, now);
   return {
     coins: me.coins, wear: readWear(me.wear), owned: [...Object.keys(VIP_ITEMS).filter((id) => covers(tier, VIP_ITEMS[id].tier)), ...owned.map((x) => x.item)], past, day,
     earned: rows.reduce((a, r) => a + r.coins, 0), cap: capOf(me, now), vip: me.vip, svip: me.svip, quests: questsOf(day).map((q) => ({ id: q.id, n: progress(q, rows) })),
@@ -131,6 +141,7 @@ export async function wear(env, user, { slot, item: id }) {
     await env.DB.prepare(`UPDATE users SET wear = json_remove(COALESCE(wear, '{}'), '$."' || ? || '"') WHERE id = ?`).bind(slot, user.id).run();
   } else {
     const x = item(id);
+    if (x?.kind === 'fx' && x.rank) await ranked(env, user.id).run();
     // What VIP wears is theirs while it lasts; SVIP wears that too.
     const done = x && (await env.DB.prepare(`UPDATE users SET wear = json_set(COALESCE(wear, '{}'), '$."' || ?1 || '"', ?2) WHERE id = ?3 AND (EXISTS (SELECT 1 FROM owned WHERE user = ?3 AND item = ?2) OR (?4 <> 'none' AND svip > ?5) OR (?4 = 'vip' AND vip > ?5))`).bind(x.slot, x.id, user.id, x.tier || 'none', Date.now()).run());
     if (!done?.meta.changes) no(x?.tier === 'svip' ? say('Món này chỉ dành cho người có SVIP.') : x?.vip ? say('Món này chỉ dành cho người có VIP.') : say('Bạn chưa có món này.'));

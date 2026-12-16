@@ -4,6 +4,7 @@ export { Lobby, Friends } from '../src/worker.js';
 import { closeSeason } from '../src/season.js';
 import { pay } from '../src/purse.js';
 import { avoidOf } from '../src/staff.js';
+import { saveResult } from '../src/account.js';
 
 const seen = {}; // room code -> { builds, puts, alarms, fired, left }
 
@@ -101,6 +102,7 @@ export default {
     if (what === 'close') return Response.json(await closeSeason(env, +url.searchParams.get('n')).catch((e) => e.message));
     if (what === 'pay') return Response.json(Object.fromEntries(await pay(env, await req.json())));
     if (what === 'avoid') return Response.json((await avoidOf(env, url.searchParams.get('uid'))).sort());
+    if (what === 'result') return Response.json(await saveResult(env, await req.json()) ?? null);
     if (what === 'payos') {
       if (req.method === 'POST') {
         const { code, down, clear, ...x } = await req.json();

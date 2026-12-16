@@ -132,6 +132,13 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .sh-fx svg{position:absolute;right:6px;bottom:6px;width:32px;height:32px;padding:7px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;opacity:.85;transition:opacity .2s,scale .2s}
 .sh-see:hover .sh-fx svg{opacity:1;scale:1.12}
 .k-fx .sh-see{padding:6px}.sh-grid:has(.k-fx){grid-template-columns:repeat(auto-fill,minmax(212px,1fr))}
+/* the victory effects of the ranks: tinted in the colours of their rank, dimmed and locked until it is reached */
+.sh-item.by-rank.bronze{--rk:#c07a42}.sh-item.by-rank.silver{--rk:#c3d0de}.sh-item.by-rank.gold{--rk:#f2b705}.sh-item.by-rank.plat{--rk:#54cfc2}.sh-item.by-rank.gem{--rk:#7ea2ff}
+.sh-item.by-rank{background:linear-gradient(160deg,color-mix(in srgb,var(--rk) 26%,transparent),rgba(255,255,255,.04) 60%);border-color:color-mix(in srgb,var(--rk) 45%,transparent)}
+.sh-item.by-rank.on{border-color:#3fae72}
+.sh-item.locked .sh-fx{filter:grayscale(.55) brightness(.6)}
+.sh-lock{display:inline-flex;align-items:center;gap:4px;color:var(--mut)}.sh-lock>svg{width:18px;height:18px}.sh-lock .rk-badge{width:22px}
+h3.rk-fx{color:#ffe08a}
 .hi{position:relative;display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 9px;padding:9px 16px 10px;border-radius:17px;background:#fff6e6;color:#2a0d12;font-weight:600;font-size:15px;line-height:1.3;text-align:center}
 .hi b{color:#b3411f}
 .hi:is(.l2,.l3,.l4,.l5){padding-left:46px}.hi:is(.l2,.l3,.l4,.l5)::before{content:"";position:absolute;left:9px;top:50%;width:30px;height:30px;margin-top:-15px;background:var(--pic) center/contain no-repeat}
