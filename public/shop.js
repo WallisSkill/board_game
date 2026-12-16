@@ -3,7 +3,7 @@
 import { t, loc } from './i18n.js';
 import { SALE, LEVEL, RANKED, item } from './cosmetics.js';
 import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
-import { RANK, LEAST, rankOf } from './season-rules.js';
+import { RANK, TOP, LEAST, rankOf } from './season-rules.js';
 import { MARKS, ICE, STEP, MOST, coinsOn, markOf, nextMark } from './streak.js';
 import { DAYS, VIP_CAP, isVip, forever } from './vip.js';
 import { backOf, feltOf } from './wear-art.js';
@@ -140,7 +140,7 @@ function shelfItem(id) {
   if (!x) return '';
   const mine = bag.owned.includes(id), on = bag.wear[x.slot] === id, short = x.price - bag.coins, mark = markOf(id), locked = x.kind === 'fx' && x.rank && !mine;
   const act = on ? C.B('sh-off', t`Cởi ra`, { cls: 'ghost', data: `data-slot="${x.slot}"` }) : mine ? C.B('sh-on', t`Dùng`, { data: `data-id="${id}"` })
-    : locked ? `<small class="sh-short">${t`Cần đạt bậc ${RANK[x.rank]}`}</small>` : mark ? `<small class="sh-short">${t`Đạt chuỗi ${mark.n} ngày để nhận`}</small>` : short > 0 ? `<small class="sh-short">${t`Còn thiếu ${short} xu`}</small>` : C.B('sh-buy', t`Mua`, { data: `data-id="${id}"` });
+    : locked ? `<small class="sh-short">${x.top ? t`Cần đứng đầu một trò, từ ${TOP[0]} Elo` : t`Cần đạt bậc ${RANK[x.rank]}`}</small>` : mark ? `<small class="sh-short">${t`Đạt chuỗi ${mark.n} ngày để nhận`}</small>` : short > 0 ? `<small class="sh-short">${t`Còn thiếu ${short} xu`}</small>` : C.B('sh-buy', t`Mua`, { data: `data-id="${id}"` });
   return `<li class="sh-item k-${x.kind}${x.level ? ` r${x.level}` : ''}${x.kind === 'fx' && x.rank ? ` by-rank ${x.rank}` : ''}${locked ? ' locked' : ''}${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${sample(x)}</button>${x.kind === 'hi' ? '' : `<b>${nameOf(x)}</b>`}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : locked ? `<span class="sh-lock">${LOCK}${shield(x.rank)}</span>` : mark ? '' : coinsHTML(x.price)}${act}</div></li>`;
 }
 const list = (ids) => `<ul class="sh-grid">${ids.map(shelfItem).join('')}</ul>`;

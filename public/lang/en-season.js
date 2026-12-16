@@ -79,6 +79,7 @@ export default {
   'Cởi ra': 'Take off', 'Dùng': 'Use', 'Đang dùng': 'In use', 'Đã có': 'Yours', 'Mua': 'Buy',
   'Còn thiếu {0} xu': '{0} {0?coin:coins} short',
   'Cần đạt bậc {0}': 'Reach {0}',
+  'Cần đứng đầu một trò, từ {0} Elo': 'Be first in a game, at {0}+ Elo',
   'Hiệu ứng rank': 'Rank effects',
   'đã mở {0}/{1}': '{0}/{1} unlocked',
   'Không bán. Đạt bậc nào ở trò bất kỳ, mùa này hay mùa trước, là được tặng hiệu ứng của bậc đó và giữ mãi.': 'Not for sale. Reach a rank in any game, this season or an earlier one, and its effect is yours to keep.',
