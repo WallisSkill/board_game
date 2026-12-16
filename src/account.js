@@ -6,7 +6,7 @@ import { BASE, FLOOR, ladder, ladders } from './rank.js';
 import { allBans, setBans } from './bans.js';
 import { friends } from './friends.js';
 import { season, standings } from './season.js';
-import { bag, buy, wear, readWear, purses, grant, ranked } from './purse.js';
+import { bag, buy, wear, readWear, purses, grant, streak, freeze, ranked } from './purse.js';
 import { byName } from '../public/cosmetics.js';
 import { mailId } from '../public/login-key.js';
 import { buyVip, hook, check, offVip, orders, approve, give, onSale } from './vip.js';
@@ -221,6 +221,7 @@ export async function api(req, env, GAMES) {
     }
     // Coins and what they buy (src/purse.js).
     if (what === 'bag' && !post) return json(await bag(env, user));
+    if (what === 'streak') return json(post ? await freeze(env, user) : await streak(env, user)); // checking in, day after day
     if ((what === 'buy' || what === 'wear') && post) {
       const body = (await req.json().catch(() => null)) || {};
       return json(what === 'buy' ? await buy(env, user, body.item) : await wear(env, user, body));

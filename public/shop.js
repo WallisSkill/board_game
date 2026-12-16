@@ -4,6 +4,7 @@ import { t, loc } from './i18n.js';
 import { SALE, LEVEL, RANKED, item } from './cosmetics.js';
 import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
 import { RANK, LEAST, rankOf } from './season-rules.js';
+import { MARKS, ICE, STEP, MOST, coinsOn, markOf, nextMark } from './streak.js';
 import { DAYS, VIP_CAP, isVip, forever } from './vip.js';
 import { backOf, feltOf } from './wear-art.js';
 import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello } from './wear.js';
@@ -26,7 +27,8 @@ async function load() {
   if (asked || !user()) return;
   asked = true;
   try {
-    take(await C.api('bag'));
+    const [x, streak] = await Promise.all([C.api('bag'), C.api('streak')]);
+    take({ ...x, streak });
   } catch {
     setTimeout(() => (asked = false), 5000);
   }
@@ -57,11 +59,26 @@ export function questsBox(cls = '') {
   if (!user()) return '';
   const x = purse();
   if (!x) return '';
-  return `<section class="qs ${cls}"><h3>${t`Nhiệm vụ hôm nay`}<small>${t`đổi sau ${left()}`}</small></h3><ul>${x.quests.map(({ id, n }) => {
+  return `<section class="qs ${cls}">${streakBox(x.streak)}<h3>${t`Nhiệm vụ hôm nay`}<small>${t`đổi sau ${left()}`}</small></h3><ul>${x.quests.map(({ id, n }) => {
     const q = QUESTS.find((y) => y.id === id);
     return q ? `<li class="${n >= q.need ? 'done' : ''}"><span>${q.text}</span>${q.need > 1 && n < q.need ? `<em>${n}/${q.need}</em>` : ''}${n >= q.need ? `<em>${t`Xong`}</em>` : coinsHTML('+' + q.coins)}</li>` : '';
   }).join('')}</ul></section>`;
 }
+
+/* ---------- Checking in, day after day (streak.js) ---------- */
+const FLAME = '<svg class="st-fire" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-3 1.6-4.6 3-6 .2 2 1 3 2.2 3.4C10.4 8 11.4 5 12 2z" fill="currentColor"/><path d="M12 13c.6 2 3 3 3 5.2a3 3 0 0 1-6 0c0-1.6 1.6-2.4 3-5.2z" fill="#ffe9a0"/></svg>';
+function streakBox(st) {
+  if (!st) return '';
+  const { n, today, ice } = st, goal = nextMark(n), from = MARKS.filter((x) => x.n <= n).at(-1)?.n || 0, tomorrow = coinsOn(n + 1);
+  const steps = goal && goal.n - from <= 14 ? `<span class="st-days">${Array.from({ length: goal.n - from }, (_, i) => `<i class="${from + i < n ? 'on' : ''}"></i>`).join('')}</span>`
+    : goal ? `<span class="st-bar"><i style="width:${Math.round(((n - from) / (goal.n - from)) * 100)}%"></i></span>` : '';
+  return `<div class="st${today ? ' today' : ''}${n ? '' : ' none'}"><p class="st-head">${FLAME}<b>${n ? t`Chuỗi ${n} ngày` : t`Điểm danh mỗi ngày`}</b>${today ? `<em>${t`Hôm nay đã điểm danh`}</em>` : ''}</p>
+   <p class="st-hint">${today ? t`Mai chơi tiếp để được ${tomorrow} xu.` : t`Chơi xong 1 ván với người thật hôm nay để điểm danh: +${coinsOn(n + 1)} xu.`}</p>
+   ${steps}${goal ? `<p class="st-hint">${t`Còn ${goal.n - n} ngày nữa để nhận hiệu ứng thắng ${goal.name}.`}</p>` : ''}
+   <p class="st-ice">${ice ? t`Đang có 1 lần đóng băng: lỡ một ngày, chuỗi vẫn giữ.` : `${t`Đóng băng chuỗi: lỡ một ngày mà không mất chuỗi.`} ${C.B('sh-ice', t`Mua · ${ICE} xu`, { cls: 'ghost' })}`}</p></div>`;
+}
+const streakAbout = () => `<p class="hint">${t`Mỗi ngày chơi xong ít nhất 1 ván với người thật (ván có xu) là điểm danh. Ngày thứ n liền nhau được ${STEP} × n xu, tối đa ${MOST} xu một ngày, không tính vào giới hạn ${bag?.cap || CAP} xu. Bỏ một ngày thì chuỗi về 0, trừ khi có đóng băng.`}</p>`;
+
 const earnBox = () => `<p class="hint">${t`Chơi với người thật ở phòng bạn bè hoặc đấu rank: thắng ${WIN} xu, thua ${PLAY} xu, tối đa ${bag?.cap || CAP} xu một ngày, chưa tính nhiệm vụ. Bỏ ván giữa chừng, ván chưa tới một phút rưỡi và ván với máy không có xu. Gặp lại cùng nhóm nhiều ván trong ngày thì xu giảm dần.`}</p>`;
 
 // A game is over and this is what it brought: { coins, bonus, quests, total }.
@@ -70,6 +87,8 @@ export function earned(m) {
   asked = false; // the quests have moved
   if (bag) bag.coins = m.total;
   const lines = m.quests.map((id) => QUESTS.find((q) => q.id === id)).filter(Boolean).map((q) => `<li>${t`Xong nhiệm vụ: ${q.text}`} ${coinsHTML('+' + q.coins)}</li>`);
+  const st = m.streak, prize = st?.prize && markOf('fx:' + st.prize);
+  if (st) lines.unshift(`<li class="st-won">${FLAME}${t`Chuỗi ${st.n} ngày!`} ${coinsHTML('+' + st.coins)}</li>`, ...(st.iced ? [`<li>${t`Đã dùng đóng băng để giữ chuỗi.`}</li>`] : []), ...(prize ? [`<li class="st-won">${t`Quà điểm danh: hiệu ứng thắng ${prize.name}! Vào tủ đồ để dùng.`}</li>`] : []));
   document.getElementById('earned')?.remove();
   const el = Object.assign(document.createElement('div'), { id: 'earned', innerHTML: `<p>${m.coins ? `${t`Ván này`} ${coinsHTML('+' + m.coins)}` : t`Hôm nay bạn đã nhận đủ xu từ các ván như thế này.`}</p>${lines.length ? `<ul>${lines.join('')}</ul>` : ''}` });
   el.setAttribute('role', 'status');
@@ -119,15 +138,15 @@ const nameOf = (x) => x.name && x.kind !== 'title' ? x.name : x.kind === 'title'
 function shelfItem(id) {
   const x = item(id);
   if (!x) return '';
-  const mine = bag.owned.includes(id), on = bag.wear[x.slot] === id, short = x.price - bag.coins, locked = x.kind === 'fx' && x.rank && !mine;
+  const mine = bag.owned.includes(id), on = bag.wear[x.slot] === id, short = x.price - bag.coins, mark = markOf(id), locked = x.kind === 'fx' && x.rank && !mine;
   const act = on ? C.B('sh-off', t`Cởi ra`, { cls: 'ghost', data: `data-slot="${x.slot}"` }) : mine ? C.B('sh-on', t`Dùng`, { data: `data-id="${id}"` })
-    : locked ? `<small class="sh-short">${t`Cần đạt bậc ${RANK[x.rank]}`}</small>` : short > 0 ? `<small class="sh-short">${t`Còn thiếu ${short} xu`}</small>` : C.B('sh-buy', t`Mua`, { data: `data-id="${id}"` });
-  return `<li class="sh-item k-${x.kind}${x.level ? ` r${x.level}` : ''}${x.kind === 'fx' && x.rank ? ` by-rank ${x.rank}` : ''}${locked ? ' locked' : ''}${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${sample(x)}</button>${x.kind === 'hi' ? '' : `<b>${nameOf(x)}</b>`}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : locked ? `<span class="sh-lock">${LOCK}${shield(x.rank)}</span>` : coinsHTML(x.price)}${act}</div></li>`;
+    : locked ? `<small class="sh-short">${t`Cần đạt bậc ${RANK[x.rank]}`}</small>` : mark ? `<small class="sh-short">${t`Đạt chuỗi ${mark.n} ngày để nhận`}</small>` : short > 0 ? `<small class="sh-short">${t`Còn thiếu ${short} xu`}</small>` : C.B('sh-buy', t`Mua`, { data: `data-id="${id}"` });
+  return `<li class="sh-item k-${x.kind}${x.level ? ` r${x.level}` : ''}${x.kind === 'fx' && x.rank ? ` by-rank ${x.rank}` : ''}${locked ? ' locked' : ''}${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${sample(x)}</button>${x.kind === 'hi' ? '' : `<b>${nameOf(x)}</b>`}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : locked ? `<span class="sh-lock">${LOCK}${shield(x.rank)}</span>` : mark ? '' : coinsHTML(x.price)}${act}</div></li>`;
 }
 const list = (ids) => `<ul class="sh-grid">${ids.map(shelfItem).join('')}</ul>`;
 let game = null; // whose cards are on the shelf
 function shelfHTML() {
-  const own = bag.owned.filter((id) => id.startsWith(shelf + ':')), vip = own.filter((id) => item(id)?.vip), won = own.filter((id) => !SALE.includes(id) && !vip.includes(id) && !RANKED.some((r) => r.id === id));
+  const own = bag.owned.filter((id) => id.startsWith(shelf + ':')), vip = own.filter((id) => item(id)?.vip), won = own.filter((id) => !SALE.includes(id) && !vip.includes(id) && !markOf(id) && !RANKED.some((r) => r.id === id));
   const vipHTML = vip.length ? `<h3 class="sh-viph">${t`Chỉ dành cho VIP`}</h3>${list(vip)}` : '';
   let sale = SALE.filter((id) => id.startsWith(shelf + ':')), pick = '';
   if (!sale.length) return vip.length || won.length ? vipHTML + (won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : '') : `<p class="sh-none">${shelf === 'title' ? t`Bạn chưa có danh hiệu nào. Hết mùa, ai đứng đầu một trò sẽ được nhận.` : t`Bạn chưa có huy hiệu nào. Đấu đủ ${LEAST} trận rank một trò trong mùa này là có.`}</p>`;
@@ -144,7 +163,8 @@ function shelfHTML() {
       <p class="hint">${t`Không bán. Đạt bậc nào ở trò bất kỳ, mùa này hay mùa trước, là được tặng hiệu ứng của bậc đó và giữ mãi.`}${best ? ` ${t`Bậc cao nhất của bạn: ${RANK[rankOf(best)]}.`}` : ''}</p>${list(ids)}`;
   }
   // The plain things first, and every level under its own name.
-  return `${pick}${vipHTML}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${[1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${list(ids)}` : ''; }).join('')}`;
+  const streak = shelf === 'fx' ? `<h3 class="st-shelf">${FLAME}${t`Quà điểm danh`}<small>${t`đã có ${MARKS.filter((x) => bag.owned.includes(`fx:${x.look}`)).length}/${MARKS.length}`}</small></h3>${streakAbout()}${list(MARKS.map((x) => `fx:${x.look}`))}` : '';
+  return `${pick}${vipHTML}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${streak}${[1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${list(ids)}` : ''; }).join('')}`;
 }
 // How you would look: what you wear, and over it whatever is being tried on.
 function mirror() {
@@ -272,6 +292,15 @@ export function click(a, b) {
       else if (x.kind === 'hi') hello(user().name, x, { ...bag.wear, ...look });
       if (x.kind !== 'fx') bag.wear[x.slot] === id || look[x.slot] === id ? delete look[x.slot] : (look[x.slot] = id);
       return C.render();
+    case 'sh-ice': return C.confirm(t`Mua đóng băng chuỗi?`, t`Giá ${ICE} xu, bạn còn ${bag.coins} xu. Lỡ một ngày không chơi, chuỗi vẫn giữ và lần đóng băng này mất đi. Mỗi lúc chỉ giữ được một.`, t`Mua`, async () => {
+      try {
+        bag.streak = await C.api('streak', { ice: true });
+        asked = false; // the coins have moved
+        C.render();
+      } catch (e) {
+        C.toast(e.msg || t`Có lỗi xảy ra.`);
+      }
+    });
     case 'sh-on': return putOn(id);
     case 'sh-off': return send('wear', { slot, item: null });
     case 'sh-vip': {
