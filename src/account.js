@@ -5,7 +5,7 @@ import { googleUser } from './google.js';
 import { BASE, FLOOR, ladder, ladders } from './rank.js';
 import { allBans, setBans } from './bans.js';
 import { friends } from './friends.js';
-import { season, standings } from './season.js';
+import { season, standings, crowned } from './season.js';
 import { bag, buy, wear, readWear, purses, grant, streak, freeze, ranked } from './purse.js';
 import { byName } from '../public/cosmetics.js';
 import { mailId } from '../public/login-key.js';
@@ -92,6 +92,7 @@ export async function saveResult(env, { match, game, at, uid, won, d }) {
           ON CONFLICT (user, game) DO UPDATE SET elo = MAX(?6, elo + ?4), games = games + 1, wins = wins + ?5, peak = MAX(COALESCE(peak, 0), ?6, elo + ?4), sgames = sgames + 1, swins = swins + ?5`,
       ).bind(uid, game, BASE, d, won === 1 ? 1 : 0, FLOOR),
       ranked(env, uid, at), // a new rank brings its victory effect at once
+      crowned(env, at),
     ]);
   } catch (e) {
     if (!/UNIQUE|PRIMARY KEY/i.test(e.message)) throw e; // already there

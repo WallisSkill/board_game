@@ -38,7 +38,8 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 /* Won in a season: the metal of the rank, and which season it was. */
 .wf-s{--ring:linear-gradient(135deg,var(--b),var(--a) 25%,var(--b) 50%,var(--a) 75%,var(--b));--a:#59616e;--b:#aab4c2}
 .wf-s.bronze{--a:#7a4422;--b:#e0a06a}.wf-s.silver{--a:#8494a8;--b:#f4f8fc}.wf-s.gold{--a:#b9770a;--b:#ffe486}.wf-s.plat{--a:#1d8f89;--b:#b5fff4}.wf-s.gem{--a:#4757d6;--b:#d3e0ff}
-.wf-s:is(.gold,.plat,.gem){filter:drop-shadow(0 0 5px color-mix(in srgb,var(--b) 60%,transparent))}
+.wf-s.master{--a:#8a1030;--b:#ffb0c0}.wf-s.legend{--a:#5a1a8a;--b:#f0c8ff}.wf-s.heaven{--a:#1c1430;--b:#ffe27a}
+.wf-s:is(.gold,.plat,.gem,.master,.legend,.heaven){filter:drop-shadow(0 0 5px color-mix(in srgb,var(--b) 60%,transparent))}.wf-s.heaven{filter:drop-shadow(0 0 8px #ffd75e)}
 .wf-s::after{content:none}
 .wf-s b{position:absolute;right:8px;bottom:-5px;padding:0 5px;border-radius:99px;background:var(--a);border:1px solid var(--b);color:#fff;font:800 10px/13px "Baloo 2",sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.5)}
 /* The frame of VIP (vip.js) says so in the middle of its lower edge; beside a title, to its left */
@@ -131,7 +132,7 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .sh-see:hover .sh-fx svg{opacity:1;scale:1.12}
 .k-fx .sh-see{padding:6px}.sh-grid:has(.k-fx){grid-template-columns:repeat(auto-fill,minmax(212px,1fr))}
 /* the victory effects of the ranks: tinted in the colours of their rank, dimmed and locked until it is reached */
-.sh-item.by-rank.bronze{--rk:#c07a42}.sh-item.by-rank.silver{--rk:#c3d0de}.sh-item.by-rank.gold{--rk:#f2b705}.sh-item.by-rank.plat{--rk:#54cfc2}.sh-item.by-rank.gem{--rk:#7ea2ff}
+.sh-item.by-rank.bronze{--rk:#c07a42}.sh-item.by-rank.silver{--rk:#c3d0de}.sh-item.by-rank.gold{--rk:#f2b705}.sh-item.by-rank.plat{--rk:#54cfc2}.sh-item.by-rank.gem{--rk:#7ea2ff}.sh-item.by-rank.master{--rk:#ff4f6e}.sh-item.by-rank.legend{--rk:#c45aff}.sh-item.by-rank.heaven{--rk:#ffd75e}
 .sh-item.by-rank{background:linear-gradient(160deg,color-mix(in srgb,var(--rk) 26%,transparent),rgba(255,255,255,.04) 60%);border-color:color-mix(in srgb,var(--rk) 45%,transparent)}
 .sh-item.by-rank.on{border-color:#3fae72}
 .sh-item.locked .sh-fx{filter:grayscale(.55) brightness(.6)}

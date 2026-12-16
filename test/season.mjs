@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { unstable_startWorker } from 'wrangler';
 import { CAP, WIN, PLAY, SHORTEST, QUESTS, questsOf, progress, dayOf, dayEnd, fade } from '../public/quests.js';
 import { SALE, RANKED, item, atTable } from '../public/cosmetics.js';
-import { DAYS, RANKS, TITLES } from '../public/season-rules.js';
+import { DAYS, RANKS, TOP, CROWD, TITLES } from '../public/season-rules.js';
 
 /* ---------- The rules by themselves ---------- */
 for (let d = 20000; d < 20100; d++) {
@@ -23,7 +23,9 @@ for (const bad of ['', null, 'frame', 'frame:nope', 'badge:s1:coup:tin', 'title:
 assert.equal(item('title:s3:coup:1').name, TITLES.coup[0]);
 assert.ok(!item('frame:s1:gold').price && !item('badge:s1:coup:gem').price);
 // The effects of the ranks: one for every rank from Bronze up, in order, and none of them for sale.
-assert.deepEqual(RANKED.map((x) => x.rank), RANKS.slice(1).map((r) => r[1]));
+assert.deepEqual(RANKED.map((x) => x.rank), [...RANKS.slice(1), TOP].map((r) => r[1]));
+assert.ok(RANKED.at(-1).top && RANKED.slice(0, -1).every((x) => !x.top) && item(RANKED.at(-1).id).top);
+assert.ok(item(`frame:s2:${TOP[1]}`) && item(`badge:s2:coup:${TOP[1]}`) && TOP[0] > RANKS.at(-1)[0]);
 for (const x of RANKED) { const y = item(x.id); assert.ok(y.kind === 'fx' && y.slot === 'fx' && y.rank === x.rank && y.min === x.min && y.name && !y.price && !SALE.includes(x.id), x.id); }
 // Everything on sale has a look, and the dearer it is the more of one; 40 to 50 things on every shelf.
 globalThis.matchMedia ??= () => ({ matches: false });
@@ -260,6 +262,27 @@ try {
   await post('/sql', `INSERT INTO season_ranks (season, game, place, user, ladder, elo, games, wins, tier, coins, title) VALUES (1, 'meo-min', 1, '${h.uid}', 'meo-min', 1405, 5, 5, 'gem', 600, 0)`);
   assert.deepEqual(ranks((await h.bag()).owned), ['bronze', 'silver', 'gold', 'plat', 'gem']);
   assert.deepEqual((await h.api('wear', { slot: 'fx', item: 'fx:hang-kim-cuong' })).wear, { fx: 'fx:hang-kim-cuong' });
+
+  // The highest is not a rating: first place in a game with enough people in it, from TOP[0] on. It comes while the season
+  // lasts and stays when somebody overtakes; at the end it is the rank of the season.
+  const four = await Promise.all(['Phong', 'Quý', 'Sơn', 'Tú'].map((n) => new Player(n).login())), [p1, p2, p3, p4] = four;
+  assert.equal(CROWD[0], 4);
+  for (const [i, p] of four.entries()) await post('/sql', `INSERT INTO ratings (user, game, elo, games, wins, peak, sgames, swins) VALUES ('${p.uid}', 'mien-tay', ${[2050, 1990, 1500, 1200][i]}, 9, 5, ${[2050, 2010, 1500, 1200][i]}, ${i === 3 ? 4 : 6}, 3)`);
+  const play = (p, match, d) => post('/result', { match, game: 'mien-tay', at: Date.now(), uid: p.uid, won: d > 0 ? 1 : 0, d });
+  await play(p1, 't1', 5);
+  assert.deepEqual(await has(p1), ['bronze', 'silver', 'gold', 'plat', 'gem', 'master', 'legend'], 'three people are too few to name a first');
+  await play(p4, 't2', -5);
+  assert.deepEqual(await has(p1), ['bronze', 'silver', 'gold', 'plat', 'gem', 'master', 'legend', 'heaven']);
+  assert.deepEqual(ranks((await p2.bag()).owned), ['bronze', 'silver', 'gold', 'plat', 'gem', 'master', 'legend'], 'over 2000, but second');
+  await errs(p2, 'wear', { slot: 'fx', item: 'fx:hang-thien-ha' }, /chưa có món này/);
+  assert.deepEqual((await p1.api('wear', { slot: 'fx', item: 'fx:hang-thien-ha' })).wear, { fx: 'fx:hang-thien-ha' });
+  const nowN = (await guest.api('me')).season.n;
+  assert.equal(await (await fetch(`${base}/close?n=${nowN}`)).json(), true);
+  const ends = await ask(`SELECT user, place, tier, coins FROM season_ranks WHERE season = ${nowN} AND game = 'mien-tay' ORDER BY place`);
+  assert.deepEqual(ends.map((r) => [r.place, r.tier, r.coins]), [[1, TOP[1], TOP[2]], [2, 'legend', 1300], [3, 'gem', 600], [4, 'gold', 250]]);
+  const won = (await p1.bag()).owned;
+  assert.ok(won.includes(`frame:s${nowN}:${TOP[1]}`) && won.includes(`badge:s${nowN}:mien-tay:${TOP[1]}`), JSON.stringify(won));
+  assert.ok((await p2.bag()).owned.includes(`frame:s${nowN}:legend`));
 
   /* ---------- The owner gives and takes coins ---------- */
   const boss = await new Player('admin').login();
