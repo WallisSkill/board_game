@@ -6,6 +6,19 @@ import { pay } from '../src/purse.js';
 
 const seen = {}; // room code -> { builds, puts, alarms, fired, left }
 
+// payOS, for test/vip.mjs (src/vip.js asks env.PAYOS_STUB instead). links: order -> what payOS knows of it.
+const payos = { links: {}, calls: [], down: false };
+async function stub(method, path, body) {
+  payos.calls.push({ method, path, body });
+  if (payos.down) return null;
+  if (method === 'POST' && path === '/v2/payment-requests') {
+    payos.links[body.orderCode] = { ...body, status: 'PENDING', amountPaid: 0 };
+    return { orderCode: body.orderCode, amount: body.amount, status: 'PENDING', checkoutUrl: `https://pay.payos.vn/web/${body.orderCode}` };
+  }
+  const x = method === 'GET' && payos.links[path.match(/^\/v2\/payment-requests\/(\d+)$/)?.[1]];
+  return x ? { orderCode: x.orderCode, amount: x.amount, amountPaid: x.amountPaid, status: x.status, transactions: x.status === 'PAID' ? [{ reference: 'FT' + x.orderCode }] : [] } : null;
+}
+
 export class Room extends RealRoom {
   constructor(ctx, env) {
     super(ctx, env);
@@ -86,12 +99,21 @@ export default {
     if (what === 'ask') return Response.json((await env.DB.prepare(await req.text()).all()).results);
     if (what === 'close') return Response.json(await closeSeason(env, +url.searchParams.get('n')).catch((e) => e.message));
     if (what === 'pay') return Response.json(Object.fromEntries(await pay(env, await req.json())));
+    if (what === 'payos') {
+      if (req.method === 'POST') {
+        const { code, down, clear, ...x } = await req.json();
+        if (code) Object.assign(payos.links[code], x);
+        if (down !== undefined) payos.down = down;
+        if (clear) payos.calls = [];
+      }
+      return Response.json(payos);
+    }
     const room = env.ROOMS.get(env.ROOMS.idFromName(code || 'x'));
     if (what === 'clock') return Response.json((await room.clock(+url.searchParams.get('ms'))) ?? null);
     if (what === 'away' || what === 'late' || what === 'begun') return Response.json((await room[what](+url.searchParams.get('ms'))) ?? null);
     if (what === 'finish') return Response.json(await room.finish(+url.searchParams.get('ms'), +url.searchParams.get('seat')));
     if (what === 'cut') return Response.json((await room.cut().catch(() => null)) ?? null);
     if (what === 'age') return Response.json((await room.age(+url.searchParams.get('ms'), url.searchParams.has('old')).catch(() => null)) ?? null);
-    return worker.fetch(req, env);
+    return worker.fetch(req, Object.assign(Object.create(env), { PAYOS_STUB: stub }));
   },
 };

@@ -4,6 +4,7 @@ import { t, loc } from './i18n.js';
 import { SALE, LEVEL, item } from './cosmetics.js';
 import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
 import { RANK, LEAST } from './season-rules.js';
+import { DAYS, VIP_CAP, isVip, forever } from './vip.js';
 import { backOf, feltOf } from './wear-art.js';
 import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello } from './wear.js';
 import { celebrate, poster, stillOf } from './win-fx.js';
@@ -32,7 +33,7 @@ async function load() {
 }
 function take(x) {
   bag = { ...bag, ...x };
-  if (user()) Object.assign(user(), { coins: bag.coins, wear: bag.wear });
+  if (user()) Object.assign(user(), { coins: bag.coins, wear: bag.wear, vip: bag.vip });
   C.top();
   C.render();
 }
@@ -56,7 +57,7 @@ export function questsBox(cls = '') {
     return q ? `<li class="${n >= q.need ? 'done' : ''}"><span>${q.text}</span>${q.need > 1 && n < q.need ? `<em>${n}/${q.need}</em>` : ''}${n >= q.need ? `<em>${t`Xong`}</em>` : coinsHTML('+' + q.coins)}</li>` : '';
   }).join('')}</ul></section>`;
 }
-const earnBox = () => `<p class="hint">${t`Chơi với người thật ở phòng bạn bè hoặc đấu rank: thắng ${WIN} xu, thua ${PLAY} xu, tối đa ${CAP} xu một ngày, chưa tính nhiệm vụ. Bỏ ván giữa chừng, ván chưa tới một phút rưỡi và ván với máy không có xu. Gặp lại cùng nhóm nhiều ván trong ngày thì xu giảm dần.`}</p>`;
+const earnBox = () => `<p class="hint">${t`Chơi với người thật ở phòng bạn bè hoặc đấu rank: thắng ${WIN} xu, thua ${PLAY} xu, tối đa ${bag?.cap || CAP} xu một ngày, chưa tính nhiệm vụ. Bỏ ván giữa chừng, ván chưa tới một phút rưỡi và ván với máy không có xu. Gặp lại cùng nhóm nhiều ván trong ngày thì xu giảm dần.`}</p>`;
 
 // A game is over and this is what it brought: { coins, bonus, quests, total }.
 export function earned(m) {
@@ -120,9 +121,10 @@ function shelfItem(id) {
 const list = (ids) => `<ul class="sh-grid">${ids.map(shelfItem).join('')}</ul>`;
 let game = null; // whose cards are on the shelf
 function shelfHTML() {
-  const own = bag.owned.filter((id) => id.startsWith(shelf + ':')), won = own.filter((id) => !SALE.includes(id));
+  const own = bag.owned.filter((id) => id.startsWith(shelf + ':')), vip = own.filter((id) => item(id)?.vip), won = own.filter((id) => !SALE.includes(id) && !vip.includes(id));
+  const vipHTML = vip.length ? `<h3 class="sh-viph">${t`Chỉ dành cho VIP`}</h3>${list(vip)}` : '';
   let sale = SALE.filter((id) => id.startsWith(shelf + ':')), pick = '';
-  if (!sale.length) return won.length ? list(won) : `<p class="sh-none">${shelf === 'title' ? t`Bạn chưa có danh hiệu nào. Hết mùa, ai đứng đầu một trò sẽ được nhận.` : t`Bạn chưa có huy hiệu nào. Đấu đủ ${LEAST} trận rank một trò trong mùa này là có.`}</p>`;
+  if (!sale.length) return vip.length || won.length ? vipHTML + (won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : '') : `<p class="sh-none">${shelf === 'title' ? t`Bạn chưa có danh hiệu nào. Hết mùa, ai đứng đầu một trò sẽ được nhận.` : t`Bạn chưa có huy hiệu nào. Đấu đủ ${LEAST} trận rank một trò trong mùa này là có.`}</p>`;
   if (shelf === 'back') {
     const games = [...new Set(sale.map((id) => item(id).game))];
     if (!games.includes(game)) game = games[0];
@@ -130,7 +132,7 @@ function shelfHTML() {
     sale = sale.filter((id) => item(id).game === game);
   }
   // The plain things first, and every level under its own name.
-  return `${pick}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${[1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${list(ids)}` : ''; }).join('')}`;
+  return `${pick}${vipHTML}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${[1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${list(ids)}` : ''; }).join('')}`;
 }
 // How you would look: what you wear, and over it whatever is being tried on.
 function mirror() {
@@ -150,10 +152,58 @@ export function shopView() {
   if (!me.user) return page(`<h1>${t`Cửa hàng và tủ đồ`}</h1><p>${t`Đăng nhập để nhận xu khi chơi với người khác và đổi lấy đồ trang trí.`}</p>${me.on ? C.B('rk-login', t`Đăng nhập`, { cls: 'btn big' }) : ''}`);
   if (!purse()) return page(`<p class="wait">${t`Đang tải…`}</p>`);
   if (shelf === 'fx') setTimeout(stills);
-  return page(`<div class="sh-head"><h1>${t`Cửa hàng và tủ đồ`}</h1><p>${coinsHTML(bag.coins)}<small>${t`Hôm nay đã kiếm ${bag.earned}/${CAP} xu từ các ván`}</small></p></div>
-   <div class="sh-cols"><div class="sh-side">${mirror()}${questsBox('panel')}</div><div class="sh-main"><nav class="rk-tabs small" aria-label="${t`Loại đồ`}">${Object.keys(TAB).map((k) => `<button data-a="sh-tab" data-k="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${TAB[k]}</button>`).join('')}</nav>
+  return page(`<div class="sh-head"><h1>${t`Cửa hàng và tủ đồ`}</h1><p>${coinsHTML(bag.coins)}<small>${t`Hôm nay đã kiếm ${bag.earned}/${bag.cap || CAP} xu từ các ván`}</small></p></div>
+   <div class="sh-cols"><div class="sh-side">${mirror()}${vipBox()}${questsBox('panel')}</div><div class="sh-main"><nav class="rk-tabs small" aria-label="${t`Loại đồ`}">${Object.keys(TAB).map((k) => `<button data-a="sh-tab" data-k="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${TAB[k]}</button>`).join('')}</nav>
     <p class="hint">${ABOUT[shelf]}</p>${shelfHTML()}
-    <h3>${t`Kiếm xu thế nào?`}</h3>${earnBox()}<p class="hint">${t`Đồ ở đây chỉ để đẹp, không món nào giúp bạn mạnh hơn trong ván, và không bán bằng tiền thật.`}</p></div></div>`);
+    <h3>${t`Kiếm xu thế nào?`}</h3>${earnBox()}<p class="hint">${t`Đồ ở đây chỉ để đẹp, không món nào giúp bạn mạnh hơn trong ván. Xu chỉ kiếm được bằng cách chơi.`}</p></div></div>`);
+}
+
+/* ---------- VIP (vip.js): supporting the site with real money ---------- */
+const GEM = '<svg class="sh-gem" viewBox="0 0 40 40" aria-hidden="true"><path d="M11 5h18l9 11-18 21L2 16z" fill="#b06c0a"/><path d="M12 7h16l7 9-15 18L5 16z" fill="#ffd24a"/><path d="M5 16h30L20 34zM12 7l4 9h8l4-9z" fill="#fff3b8" opacity=".75"/></svg>';
+const money = (n) => t`${new Intl.NumberFormat('vi-VN').format(n)} đ`;
+const date = (ms) => new Date(ms).toLocaleDateString('vi-VN');
+const sale = () => C.me()?.vip || null; // { price, days } while it is on sale
+// Until when, in words.
+const vipUntil = (u) => (forever(u) ? t`VIP vĩnh viễn` : t`VIP đến ${date(u)}`);
+function vipBox() {
+  const until = user()?.vip, on = isVip(until), x = sale();
+  if (!on && !x) return '';
+  return `<section class="panel sh-vip${on ? ' on' : ''}"><h3>${GEM}${on ? vipUntil(until) : t`Gói VIP`}</h3>
+   ${on ? `<p>${t`Cảm ơn bạn đã ủng hộ trang!`}</p>` : ''}
+   <ul><li>${t`Khung tên và huy hiệu VIP, đeo được khi còn hạn`}</li><li>${t`Tên màu vàng trong khung trò chuyện`}</li><li>${t`Mỗi ngày nhận tối đa ${VIP_CAP} xu từ các ván, thay vì ${CAP}`}</li></ul>
+   <p class="hint">${t`Gói VIP để ủng hộ trang: không giúp mạnh hơn trong ván, không cộng điểm rank. Trả một lần, không tự gia hạn.`}</p>
+   ${x && !forever(until) ? C.B('sh-vip', on ? t`Gia hạn thêm ${x.days} ngày · ${money(x.price)}` : t`Mua VIP ${x.days} ngày · ${money(x.price)}`, { cls: 'btn' }) : ''}</section>`;
+}
+async function buyVip() {
+  try {
+    const x = await C.api('vip/buy', {});
+    location.href = x.url; // payOS's page: the QR to scan, then back here (?vip=<order>)
+  } catch (e) {
+    C.toast(e.msg || t`Có lỗi xảy ra.`);
+  }
+}
+// Back from payOS's page: how did it go? The money may come a moment after the player.
+export async function paidBack() {
+  const code = new URLSearchParams(location.search).get('vip');
+  if (!/^\d{1,16}$/.test(code || '') || !user()) return;
+  history.replaceState(null, '', location.pathname + '#tu-do');
+  dispatchEvent(new HashChangeEvent('hashchange'));
+  for (let i = 0; i < 6; i++) {
+    try {
+      const x = await C.api('vip/check', { code });
+      if (x.state === 'paid') {
+        asked = false;
+        user().vip = x.vip;
+        C.render();
+        return C.toast(t`Cảm ơn bạn! ${vipUntil(x.vip)}.`);
+      }
+      if (x.state === 'cancel') return C.toast(t`Đã hủy thanh toán.`);
+    } catch (e) {
+      return C.toast(e.msg || t`Có lỗi xảy ra.`);
+    }
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+  C.toast(t`Chưa thấy tiền về. Nếu bạn đã chuyển khoản, VIP sẽ tự bật trong ít phút.`);
 }
 
 /* ---------- In the profile ---------- */
@@ -161,7 +211,8 @@ export function profileBox() {
   const x = purse();
   if (!x) return `<div class="panel"><p class="hint">${t`Đang tải…`}</p></div>`;
   const badges = x.owned.filter((id) => id.startsWith('badge:')), titles = x.owned.filter((id) => id.startsWith('title:'));
-  return `<div class="panel sh-prof"><div class="sh-purse">${coinsHTML(x.coins)}<a class="btn rk-link" href="#tu-do">${t`Cửa hàng và tủ đồ`}</a></div>${questsBox()}
+  const until = x.vip, vip = isVip(until) ? `<p class="sh-vipline">${GEM}<b>${vipUntil(until)}</b></p>` : sale() ? `<p class="sh-vipline">${GEM}<a href="#tu-do">${t`Ủng hộ trang bằng gói VIP ${DAYS} ngày`}</a></p>` : '';
+  return `<div class="panel sh-prof"><div class="sh-purse">${coinsHTML(x.coins)}<a class="btn rk-link" href="#tu-do">${t`Cửa hàng và tủ đồ`}</a></div>${vip}${questsBox()}
    <h3>${t`Huy hiệu và danh hiệu`}</h3>${badges.length || titles.length ? `<p class="sh-prizes">${titles.map(titleHTML).join('')}${badges.map((id) => badgeHTML(id, gameName, 'hd')).join('')}</p>` : `<p class="hint">${t`Hết mùa, mỗi trò bạn đấu đủ ${LEAST} trận rank sẽ để lại một huy hiệu ở đây.`}</p>`}
    ${x.past.length ? `<h3>${t`Các mùa trước`}</h3><ul class="sh-past">${x.past.map((r) => `<li>${shield(r.tier)}<span><b>${t`Mùa ${r.season}`} · ${gameName(r.game)}</b><small>${t`Hạng ${r.place}, cao nhất ${r.elo} Elo`}</small></span>${coinsHTML('+' + r.coins)}</li>`).join('')}</ul>` : ''}</div>`;
 }
@@ -211,6 +262,10 @@ export function click(a, b) {
       return C.render();
     case 'sh-on': return putOn(id);
     case 'sh-off': return send('wear', { slot, item: null });
+    case 'sh-vip': {
+      const p = sale();
+      return p && C.confirm(t`Mua gói VIP?`, t`${money(p.price)} cho ${p.days} ngày VIP. Bạn sẽ sang trang payOS để quét mã QR bằng ứng dụng ngân hàng, xong sẽ tự quay lại đây.`, t`Thanh toán`, buyVip);
+    }
     case 'sh-buy': return C.confirm(t`Mua ${nameOf(x)}?`, t`Giá ${x.price} xu, bạn còn ${bag.coins} xu. Mua rồi là của bạn mãi.`, t`Mua`, async () => {
       if (await send('buy', { item: id }) && bag.owned.includes(id)) await putOn(id);
     }, `<p class="sh-buying">${sample(x)}</p>`);

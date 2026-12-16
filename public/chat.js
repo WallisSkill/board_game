@@ -86,6 +86,7 @@ function drawButton() {
 
 const badge = (ch) => (ch === 'wolf' ? `<em class="wolf">${t`Bầy sói`}</em>` : ch === 'dead' ? `<em class="dead">${t`Cõi âm`}</em>` : '');
 const nameOf = (l) => C.esc(isMsg(l.name) ? tr(l.name) : l.name);
+const vip = (l) => (l.vip ? ' class="vip"' : ''); // public/vip.js
 
 function drawLines() {
   const el = $box.querySelector('ol');
@@ -93,7 +94,7 @@ function drawLines() {
   el.innerHTML = lines.length
     ? lines.map((l, i) => {
         const same = lines[i - 1]?.id === l.id && lines[i - 1].ch === l.ch;
-        return `<li class="${l.id === me ? 'mine ' : ''}${l.ch}${same ? ' same' : ''}${/^(\p{Extended_Pictographic}|\u200d|\ufe0f|\s){1,6}$/u.test(l.text) ? ' emo' : ''}">${same ? '' : `<small>${l.id === me ? '' : nameOf(l)}${badge(l.ch)}</small>`}<span>${C.esc(l.text)}</span></li>`;
+        return `<li class="${l.id === me ? 'mine ' : ''}${l.ch}${same ? ' same' : ''}${/^(\p{Extended_Pictographic}|\u200d|\ufe0f|\s){1,6}$/u.test(l.text) ? ' emo' : ''}">${same ? '' : `<small${vip(l)}>${l.id === me ? '' : nameOf(l)}${badge(l.ch)}</small>`}<span>${C.esc(l.text)}</span></li>`;
       }).join('')
     : `<li class="none">${t`Chưa có tin nhắn nào. Mở lời trước đi!`}</li>`;
   if (atEnd || lines.at(-1)?.id === me) el.scrollTop = el.scrollHeight;
@@ -121,7 +122,7 @@ function peek(l) {
   const el = document.createElement('button');
   el.className = 'chatpeek ' + l.ch;
   el.dataset.a = 'chat';
-  el.innerHTML = `<b>${nameOf(l)}</b> ${C.esc(l.text)}`;
+  el.innerHTML = `<b${vip(l)}>${nameOf(l)}</b> ${C.esc(l.text)}`;
   document.body.append(el);
   clearTimeout(peekTimer);
   peekTimer = setTimeout(() => el.remove(), 4000);

@@ -5,11 +5,13 @@
 //   frame:<look>         round the seat and the name             fx:<look>     what happens when you win
 //   hi:<look>            what is said when you sit down
 // Won in a season, never for sale: frame:s<season>:<rank>, badge:s<season>:<game>:<rank>, title:s<season>:<game>:<place>.
+// Worn only while VIP lasts (vip.js): frame:vip, badge:vip.
 //
 // What somebody has on is { slot: item id }; the slot is the kind, and for backs also the game ('back:coup').
 import { loc } from './i18n.js';
 import { RANK, TITLES } from './season-rules.js';
 import { FRAMES, BACKS, FELTS, EFFECTS, GREETINGS } from './cosmetics-list.js';
+import { VIP_ITEMS } from './vip.js';
 
 // How rare a thing is: the higher, the richer it looks.
 export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại' });
@@ -36,6 +38,10 @@ export function item(id) {
   if (Object.hasOwn(ITEMS, id)) {
     const { x, price } = ITEMS[id], game = kind === 'back' ? a : null;
     return { id, kind, slot: game ? `back:${game}` : kind, look: x.look, level: x.level, art: x.art, ...(game && { game }), get name() { return x.name; }, price };
+  }
+  if (Object.hasOwn(VIP_ITEMS, id)) {
+    const x = VIP_ITEMS[id];
+    return { id, kind, slot: kind, vip: true, level: x.level, art: x.art, look: 'vip', get name() { return x.name; } };
   }
   const season = /^s[1-9]\d{0,3}$/.test(a) ? +a.slice(1) : 0;
   if (!season || more !== undefined) return null;
