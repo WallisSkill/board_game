@@ -111,9 +111,9 @@ const orderOf = (env, code) => (Number.isSafeInteger(code) ? env.DB.prepare('SEL
 export async function hook(req, env) {
   const body = await req.json().catch(() => null), d = body?.data;
   if (!d || typeof d !== 'object' || Array.isArray(d) || typeof body.signature !== 'string') return Response.json({ ok: false }, { status: 400 });
-  if (!onSale(env)) return Response.json({ ok: false }, { status: 503 });
   const order = await orderOf(env, Number(d.orderCode));
-  if (!order || order.state === 'paid') return Response.json({ ok: true });
+  if (!order || order.state === 'paid') return Response.json({ ok: true }); // payOS's test comes here, keys or not
+  if (!onSale(env)) return Response.json({ ok: false }, { status: 503 });
   const good = same(await hmac(env.PAYOS_CHECKSUM_KEY, signed(d)), body.signature.toLowerCase());
   if (good && body.code === '00' && d.code === '00' && +d.amount >= order.amount) await settle(env, order.code, 'payos', d.reference);
   else if (!good) await ask(env, order); // not from payOS, or signed some other way: payOS itself will say
