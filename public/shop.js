@@ -1,9 +1,9 @@
 // The purse in the browser: coins and the quests of the day, the shop and wardrobe in one page (#tu-do), what the
 // profile shows of it, and the presents at the end of a season. The server decides everything (src/purse.js).
 import { t, loc } from './i18n.js';
-import { SALE, LEVEL, item } from './cosmetics.js';
+import { SALE, LEVEL, RANKED, item } from './cosmetics.js';
 import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
-import { RANK, LEAST } from './season-rules.js';
+import { RANK, LEAST, rankOf } from './season-rules.js';
 import { backOf, feltOf } from './wear-art.js';
 import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello } from './wear.js';
 import { celebrate, poster, stillOf } from './win-fx.js';
@@ -43,6 +43,11 @@ function purse() {
   return bag;
 }
 export const myWear = () => user()?.wear || null;
+// The best rating somebody has had on any ladder, as far as this page knows: this season's, and those of the seasons before
+// once the purse has come.
+export const bestElo = () => Math.max(0, ...Object.values(user()?.ratings || {}).map((r) => r.peak || 0), ...(bag?.past || []).map((r) => r.elo));
+// Opens the wardrobe at the victory effects.
+export const toEffects = () => { shelf = 'fx'; location.hash = 'tu-do'; };
 export const coinsHTML = (n) => `<span class="coins">${COIN}<b>${n}</b></span>`;
 
 /* ---------- Quests ---------- */
@@ -83,6 +88,7 @@ const ABOUT = loc({
   title: 'Dành cho người đứng đầu mỗi trò khi hết mùa. Không bán, và giữ mãi.',
   badge: 'Mỗi trò đấu đủ số trận rank trong mùa thì có một huy hiệu ghi hạng và số mùa. Không bán, và giữ mãi.',
 });
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z" fill="currentColor"/></svg>';
 const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
 const gameName = (g) => C.GAMES[g]?.n || '';
 // Stills of the victory effects take a moment to make, so they come in one after the other.
@@ -112,15 +118,15 @@ const nameOf = (x) => x.name && x.kind !== 'title' ? x.name : x.kind === 'title'
 function shelfItem(id) {
   const x = item(id);
   if (!x) return '';
-  const mine = bag.owned.includes(id), on = bag.wear[x.slot] === id, short = x.price - bag.coins;
+  const mine = bag.owned.includes(id), on = bag.wear[x.slot] === id, short = x.price - bag.coins, locked = x.kind === 'fx' && x.rank && !mine;
   const act = on ? C.B('sh-off', t`Cởi ra`, { cls: 'ghost', data: `data-slot="${x.slot}"` }) : mine ? C.B('sh-on', t`Dùng`, { data: `data-id="${id}"` })
-    : short > 0 ? `<small class="sh-short">${t`Còn thiếu ${short} xu`}</small>` : C.B('sh-buy', t`Mua`, { data: `data-id="${id}"` });
-  return `<li class="sh-item k-${x.kind}${x.level ? ` r${x.level}` : ''}${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${sample(x)}</button>${x.kind === 'hi' ? '' : `<b>${nameOf(x)}</b>`}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : coinsHTML(x.price)}${act}</div></li>`;
+    : locked ? `<small class="sh-short">${t`Cần đạt bậc ${RANK[x.rank]}`}</small>` : short > 0 ? `<small class="sh-short">${t`Còn thiếu ${short} xu`}</small>` : C.B('sh-buy', t`Mua`, { data: `data-id="${id}"` });
+  return `<li class="sh-item k-${x.kind}${x.level ? ` r${x.level}` : ''}${x.kind === 'fx' && x.rank ? ` by-rank ${x.rank}` : ''}${locked ? ' locked' : ''}${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${sample(x)}</button>${x.kind === 'hi' ? '' : `<b>${nameOf(x)}</b>`}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : locked ? `<span class="sh-lock">${LOCK}${shield(x.rank)}</span>` : coinsHTML(x.price)}${act}</div></li>`;
 }
 const list = (ids) => `<ul class="sh-grid">${ids.map(shelfItem).join('')}</ul>`;
 let game = null; // whose cards are on the shelf
 function shelfHTML() {
-  const own = bag.owned.filter((id) => id.startsWith(shelf + ':')), won = own.filter((id) => !SALE.includes(id));
+  const own = bag.owned.filter((id) => id.startsWith(shelf + ':')), won = own.filter((id) => !SALE.includes(id) && !RANKED.some((r) => r.id === id));
   let sale = SALE.filter((id) => id.startsWith(shelf + ':')), pick = '';
   if (!sale.length) return won.length ? list(won) : `<p class="sh-none">${shelf === 'title' ? t`Bạn chưa có danh hiệu nào. Hết mùa, ai đứng đầu một trò sẽ được nhận.` : t`Bạn chưa có huy hiệu nào. Đấu đủ ${LEAST} trận rank một trò trong mùa này là có.`}</p>`;
   if (shelf === 'back') {
@@ -128,6 +134,12 @@ function shelfHTML() {
     if (!games.includes(game)) game = games[0];
     pick = `<nav class="rk-tabs small sh-games">${games.map((g) => `<button data-a="sh-game" data-k="${g}" ${g === game ? 'aria-current="page"' : ''}>${gameName(g)}</button>`).join('')}</nav>`;
     sale = sale.filter((id) => item(id).game === game);
+  }
+  // The effects of the ranks first: they cannot be bought, only climbed to.
+  if (shelf === 'fx') {
+    const ids = RANKED.map((x) => x.id), best = bestElo();
+    pick = `<h3 class="rk-fx">${t`Hiệu ứng rank`}<small>${t`đã mở ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>
+      <p class="hint">${t`Không bán. Đạt bậc nào ở trò bất kỳ, mùa này hay mùa trước, là được tặng hiệu ứng của bậc đó và giữ mãi.`}${best ? ` ${t`Bậc cao nhất của bạn: ${RANK[rankOf(best)]}.`}` : ''}</p>${list(ids)}`;
   }
   // The plain things first, and every level under its own name.
   return `${pick}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${[1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${list(ids)}` : ''; }).join('')}`;

@@ -6,7 +6,8 @@ import { mailId, passKey, MIN } from './login-key.js';
 import { ladderRules, modeInfo } from './rank-rules.js';
 import { RANKS, RANK, rankOf, LEAST, CROWD, TITLES } from './season-rules.js';
 import { shield, frameHTML, nameBits, badgeHTML, titleHTML } from './wear.js';
-import { coinsHTML, profileBox } from './shop.js';
+import { coinsHTML, profileBox, bestElo, toEffects } from './shop.js';
+import { RANKED } from './cosmetics.js';
 import { micHTML } from './mic.js';
 
 let C = null; // { S, GAMES, named, esc, B, toast, render, setToken, fmt }
@@ -293,6 +294,7 @@ function seasonBox(g0) {
   return `<section class="rk-season"><div><b>${t`Mùa ${s.n}`}</b><span>${days > 1 ? t`còn ${days} ngày` : t`sắp hết mùa`}</span>${me.user ? `<span class="mine">${best ? shield(rankOf(best)) : ''}${n >= LEAST ? t`Mùa này trò này: cao nhất ${best} Elo` : t`Đã đấu ${n}/${LEAST} trận để có quà mùa`}</span>` : ''}<button class="ghost" data-a="rk-gifts" aria-expanded="${gifts}">${t`Quà mùa giải`}</button></div>
    ${gifts ? `<div class="rk-gifts"><p>${t`Quà tính riêng từng trò, theo Elo cao nhất bạn đạt trong mùa ở bảng tốt nhất của trò đó. Cần đấu ít nhất ${LEAST} trận.`}</p><ul>${RANKS.map(([from, r, coins], i) => `<li>${badgeHTML(`badge:s${s.n}:${g0}:${r}`, (g) => C.GAMES[g].n, 'hd')}<b>${RANK[r]}</b><small>${i ? t`từ ${from} Elo` : t`dưới ${RANKS[1][0]} Elo`}</small>${coinsHTML('+' + coins)}</li>`).join('')}</ul>
     <p>${t`Ai cũng có huy hiệu và khung tên ghi hạng cùng số mùa, không bán lại ở mùa sau. Khung theo hạng cao nhất của bạn trong tất cả các trò.`}</p>
+    <p>${t`Mỗi bậc từ Đồng trở lên còn có một hiệu ứng thắng riêng, không bán ở cửa hàng: chạm bậc ở trò bất kỳ là có ngay và giữ mãi.`} ${C.B('rk-gift', t`Xem`, { cls: 'ghost' })}</p>
     <p>${t`Đứng đầu trò này được danh hiệu ${TITLES[g0][0]}, hạng nhì ${TITLES[g0][1]}, hạng ba ${TITLES[g0][2]}. Trao hạng nhất khi có từ ${CROWD[0]} người đủ trận, thêm hạng nhì từ ${CROWD[1]} người, thêm hạng ba từ ${CROWD[2]} người.`}</p>
     <p>${t`Hết mùa, Elo mọi bảng kéo về gần 1000 một nửa. Ví dụ 1200 còn 1100.`}</p></div>` : ''}</section>`;
 }
@@ -453,11 +455,19 @@ export function waitView(cls) {
    ${me?.rules?.[R.rank.ladder] ? rulesBox(ladderRules(R.game, me.rules[R.rank.ladder], isSolo(R.rank.ladder), me.bans[R.game]), modeInfo(R.game, modeOf(R.rank.ladder)), R.game) : ''}
    <p class="hint">${t`Đủ người là ván bắt đầu ngay. Rời phòng lúc này bị tính là bỏ trận.`}</p></div></div></section>`;
 }
+// The victory effects a match has just brought (src/purse.js, ranked), worked out once for every match, while the page still
+// knows only the best ratings from before it.
+const unlocked = new Map();
+const giftsOf = (R, elo, key = R.code) => {
+  if (!unlocked.has(key)) unlocked.set(key, RANKED.filter((x) => elo >= x.min && bestElo() < x.min));
+  return unlocked.get(key);
+};
 // Where a room among friends says "waiting for the host to start a new game".
 export function endBox() {
   const R = room(), p = R.players.find((x) => x.id === C.S.me);
   if (!R.rank.over || !p) return `<p class="hint">${t`Đang tính điểm…`}</p>`;
-  return `<div class="rk-end"><p>${eloTag(Math.max(100, p.elo + p.d))}${lost(p.d)}</p><div>${C.B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${R.rank.ladder}"` })}${C.B('rk-home', t`Về trang chủ`, { cls: 'ghost' })}</div></div>`;
+  const elo = Math.max(100, p.elo + p.d), got = giftsOf(R, elo);
+  return `<div class="rk-end"><p>${eloTag(elo)}${lost(p.d)}</p>${got.length ? `<p class="rk-gift">${got.map((x) => shield(x.rank)).join('')}<span>${t`Mở khóa hiệu ứng thắng: ${got.map((x) => x.name).join(', ')}`}</span>${C.B('rk-gift', t`Xem`, { cls: 'ghost' })}</p>` : ''}<div>${C.B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${R.rank.ladder}"` })}${C.B('rk-home', t`Về trang chủ`, { cls: 'ghost' })}</div></div>`;
 }
 // The match is over because the others walked out: the game itself has no final screen then.
 export const early = () => (room()?.rank.over && C.S.view && !['over', 'end'].includes(C.S.view.phase) ? `<div class="shade rk-shade"><div class="dlg" role="dialog" aria-label="${t`Kết thúc ván`}"><h2>${room().players.find((p) => p.id === C.S.me)?.won ? t`Bạn thắng!` : t`Kết thúc ván`}</h2><p>${t`Những người còn lại đã bỏ trận.`}</p>${endBox()}</div></div>` : '');
@@ -518,6 +528,7 @@ export async function click(a, b) {
     case 'rk-again': return find(g);
     case 'rk-cancel': cancel(); return C.render();
     case 'rk-home': location.hash = 'tro-choi'; return;
+    case 'rk-gift': return toEffects();
     case 'rk-leave': {
       const p = room()?.players.find((x) => x.id === C.S.me), v = C.S.view;
       const dead = v && (v.alive === false || v.ps?.[v.me]?.alive === false || v.ps?.[v.me]?.out);

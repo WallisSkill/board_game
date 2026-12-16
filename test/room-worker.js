@@ -3,6 +3,7 @@ import worker, { Room as RealRoom } from '../src/worker.js';
 export { Lobby, Friends } from '../src/worker.js';
 import { closeSeason } from '../src/season.js';
 import { pay } from '../src/purse.js';
+import { saveResult } from '../src/account.js';
 
 const seen = {}; // room code -> { builds, puts, alarms, fired, left }
 
@@ -86,6 +87,7 @@ export default {
     if (what === 'ask') return Response.json((await env.DB.prepare(await req.text()).all()).results);
     if (what === 'close') return Response.json(await closeSeason(env, +url.searchParams.get('n')).catch((e) => e.message));
     if (what === 'pay') return Response.json(Object.fromEntries(await pay(env, await req.json())));
+    if (what === 'result') return Response.json(await saveResult(env, await req.json()) ?? null);
     const room = env.ROOMS.get(env.ROOMS.idFromName(code || 'x'));
     if (what === 'clock') return Response.json((await room.clock(+url.searchParams.get('ms'))) ?? null);
     if (what === 'away' || what === 'late' || what === 'begun') return Response.json((await room[what](+url.searchParams.get('ms'))) ?? null);

@@ -5,10 +5,11 @@
 //   frame:<look>         round the seat and the name             fx:<look>     what happens when you win
 //   hi:<look>            what is said when you sit down
 // Won in a season, never for sale: frame:s<season>:<rank>, badge:s<season>:<game>:<rank>, title:s<season>:<game>:<place>.
+// Never for sale either: the victory effect of each rank (RANKED), fx:<look> like the others.
 //
 // What somebody has on is { slot: item id }; the slot is the kind, and for backs also the game ('back:coup').
 import { loc } from './i18n.js';
-import { RANK, TITLES } from './season-rules.js';
+import { RANK, RANKS, TITLES } from './season-rules.js';
 import { FRAMES, BACKS, FELTS, EFFECTS, GREETINGS } from './cosmetics-list.js';
 
 // How rare a thing is: the higher, the richer it looks.
@@ -26,6 +27,17 @@ for (const [kind, list] of Object.entries(SHELVES)) {
   }
 }
 
+// The victory effects of the ranks from Bronze up, each with a scene of its own (fx-scenes-rank.js). Whoever has reached a rank
+// in any game, this season or in one before, has its effect and keeps it (src/purse.js, ranked). min: from which rating on.
+export const RANKED = loc([
+  { look: 'hang-dong', name: 'Lò Rèn Đồng', rank: 'bronze' },
+  { look: 'hang-bac', name: 'Trăng Bạc', rank: 'silver' },
+  { look: 'hang-vang', name: 'Cúp Vàng', rank: 'gold' },
+  { look: 'hang-bach-kim', name: 'Cực Quang Bạch Kim', rank: 'plat' },
+  { look: 'hang-kim-cuong', name: 'Kim Cương Tối Thượng', rank: 'gem' },
+], ['name']).map((x) => Object.assign(x, { id: `fx:${x.look}`, min: RANKS.find((r) => r[1] === x.rank)[0] }));
+const BY_RANK = Object.fromEntries(RANKED.map((x) => [x.id, x]));
+
 export const KINDS = ['frame', 'title', 'badge', 'back', 'felt', 'fx', 'hi'];
 // Everything on sale, in the order of the shelves.
 export const SALE = Object.keys(ITEMS);
@@ -37,6 +49,7 @@ export function item(id) {
     const { x, price } = ITEMS[id], game = kind === 'back' ? a : null;
     return { id, kind, slot: game ? `back:${game}` : kind, look: x.look, level: x.level, art: x.art, ...(game && { game }), get name() { return x.name; }, price };
   }
+  if (Object.hasOwn(BY_RANK, id)) { const x = BY_RANK[id]; return { id, kind, slot: kind, look: x.look, rank: x.rank, min: x.min, get name() { return x.name; } }; }
   const season = /^s[1-9]\d{0,3}$/.test(a) ? +a.slice(1) : 0;
   if (!season || more !== undefined) return null;
   if (kind === 'frame' && Object.hasOwn(RANK, b) && c === undefined) return { id, kind, slot: kind, season, rank: b };

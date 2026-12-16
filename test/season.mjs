@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { unstable_startWorker } from 'wrangler';
 import { CAP, WIN, PLAY, SHORTEST, QUESTS, questsOf, progress, dayOf, dayEnd, fade } from '../public/quests.js';
-import { SALE, item, atTable } from '../public/cosmetics.js';
+import { SALE, RANKED, item, atTable } from '../public/cosmetics.js';
 import { DAYS, RANKS, TITLES } from '../public/season-rules.js';
 
 /* ---------- The rules by themselves ---------- */
@@ -22,6 +22,9 @@ for (const id of SALE) { const x = item(id); assert.ok(x.id === id && x.name && 
 for (const bad of ['', null, 'frame', 'frame:nope', 'badge:s1:coup:tin', 'title:s1:coup:4', 'frame:s0:gold', 'badge:s1:coup:gold:x', '__proto__', 'frame:constructor']) assert.equal(item(bad), null, String(bad));
 assert.equal(item('title:s3:coup:1').name, TITLES.coup[0]);
 assert.ok(!item('frame:s1:gold').price && !item('badge:s1:coup:gem').price);
+// The effects of the ranks: one for every rank from Bronze up, in order, and none of them for sale.
+assert.deepEqual(RANKED.map((x) => x.rank), RANKS.slice(1).map((r) => r[1]));
+for (const x of RANKED) { const y = item(x.id); assert.ok(y.kind === 'fx' && y.slot === 'fx' && y.rank === x.rank && y.min === x.min && y.name && !y.price && !SALE.includes(x.id), x.id); }
 // Everything on sale has a look, and the dearer it is the more of one; 40 to 50 things on every shelf.
 globalThis.matchMedia ??= () => ({ matches: false });
 const { backOf, feltOf, clothOf, frameOf } = await import('../public/wear-art.js'), { MOTIFS } = await import('../public/motifs.js'), { SCENES } = await import('../public/fx-scenes.js');
@@ -37,6 +40,9 @@ for (const x of SALE.map(item)) {
   if (x.kind !== 'hi') assert.ok(!looks.has(look), `${x.id} looks like another`);
   looks.add(look);
 }
+// Each rank has a scene of its own, and the higher the rank the longer it lasts.
+for (const x of RANKED) { const S = SCENES[x.look]; assert.ok(S && S.dur >= 4 && S.dur <= 9 && S.still > 0 && S.still < S.dur, x.id); assert.ok(!SALE.includes(x.id)); for (const m of S.needs || []) assert.ok(m[0] in MOTIFS, `${x.id}: ${m[0]}`); }
+assert.ok(RANKED.every((x, i) => !i || SCENES[x.look].dur > SCENES[RANKED[i - 1].look].dur), 'the higher, the greater');
 for (const [kind, list] of Object.entries(shelves)) {
   assert.ok(list.length >= 40 && list.length <= 50, `${kind}: ${list.length}`);
   for (let l = 1; l < 5; l++) assert.ok(Math.max(...list.filter((x) => x.level === l).map((x) => x.price)) < Math.min(...list.filter((x) => x.level === l + 1).map((x) => x.price)), `${kind} ${l}`);
@@ -105,6 +111,8 @@ try {
   const P = await Promise.all(['An', 'Binh', 'Chi', 'Dung', 'Em', 'Giang'].map((n) => new Player(n).login()));
   const [a, b, c, d, e, f] = P;
   const name = (uid) => P.find((p) => p.uid === uid)?.name;
+  // What somebody owns apart from the effects of the ranks, and those by rank.
+  const plain = (list) => list.filter((x) => !RANKED.some((r) => r.id === x)).sort(), ranks = (list) => RANKED.filter((x) => list.includes(x.id)).map((x) => x.rank);
 
   /* ---------- A season ends ---------- */
   const first = (await guest.api('me')).season;
@@ -139,9 +147,14 @@ try {
   ]);
   assert.deepEqual((await ask('SELECT name, coins FROM users ORDER BY name')).map((r) => [r.name, r.coins]), [['An', 400], ['Binh', 600], ['Chi', 150], ['Dung', 50], ['Em', 0], ['Giang', 250]]);
   const bag = await b.bag();
-  assert.deepEqual(bag.owned.sort(), ['badge:s1:coup:gem', 'frame:s1:gem', 'title:s1:coup:1']);
+  assert.deepEqual(plain(bag.owned), ['badge:s1:coup:gem', 'frame:s1:gem', 'title:s1:coup:1']);
   assert.equal(bag.past.length, 1);
-  assert.deepEqual((await e.bag()).owned, []);
+  assert.deepEqual(plain((await e.bag()).owned), []);
+  // Every rank reached, kept now that the season has forgotten it; a rank's effect asks for no number of matches.
+  const reached = await ask('SELECT user, item FROM owned');
+  assert.deepEqual(Object.fromEntries(P.map((p) => [p.name, ranks(reached.filter((r) => r.user === p.uid).map((r) => r.item))])), {
+    An: ['bronze', 'silver', 'gold', 'plat'], Binh: ['bronze', 'silver', 'gold', 'plat', 'gem'], Chi: ['bronze', 'silver'], Dung: [], Em: ['bronze', 'silver', 'gold', 'plat'], Giang: ['bronze', 'silver', 'gold'],
+  });
   const now = Object.fromEntries((await ask('SELECT user, game, elo, peak, sgames FROM ratings')).map((r) => [name(r.user) + ' ' + r.game, [r.elo, r.peak, r.sgames]]));
   assert.deepEqual(now['Binh coup.reform'], [1225, null, 0]);
   assert.deepEqual(now['Chi solo-coup'], [850, null, 0]);
@@ -203,7 +216,7 @@ try {
   for (const x of ['frame:s1:gem', 'title:s1:coup:1', 'badge:s1:coup:gem', 'frame:nope', null, { x: 1 }, '__proto__']) await errs(a, 'buy', { item: x }, /không bán/);
   await errs(a, 'wear', { slot: 'frame', item: 'frame:la' }, /chưa có món này/);
   await errs(a, 'wear', { slot: 'title', item: 'title:s1:coup:1' }, /chưa có món này/);
-  assert.deepEqual((await a.bag()).owned.sort(), ['badge:s1:coup:plat', 'frame:s1:plat']);
+  assert.deepEqual(plain((await a.bag()).owned), ['badge:s1:coup:plat', 'frame:s1:plat']);
   // Pressed many times at once: bought once, paid once.
   await Promise.all(Array.from({ length: 5 }, () => a.api('buy', { item: 'frame:la' })));
   let mine = await a.bag();
@@ -225,6 +238,28 @@ try {
   await errs(a, 'wear', { slot: "x') --", item: null }, /lỗi/);
   await a.api('wear', { slot: 'frame', item: 'frame:s1:plat' });
   assert.equal((await a.api('me')).user.wear.frame, 'frame:s1:plat');
+
+  /* ---------- The effects of the ranks ---------- */
+  // Given the moment a match takes somebody there, and kept when they fall back.
+  const k = await new Player('Khoa').login(), h = await new Player('Hoa').login();
+  const result = (match, d) => post('/result', { match, game: 'xep-mau', at: Date.now(), uid: k.uid, won: d > 0 ? 1 : 0, d });
+  const has = async (p) => ranks((await ask(`SELECT item FROM owned WHERE user = '${p.uid}'`)).map((r) => r.item));
+  assert.deepEqual(await has(k), []);
+  await result('r1', 16);
+  assert.deepEqual(await has(k), ['bronze', 'silver']);
+  await result('r2', 120);
+  assert.deepEqual(await has(k), ['bronze', 'silver', 'gold']);
+  await result('r3', -400);
+  assert.deepEqual(await has(k), ['bronze', 'silver', 'gold'], 'falling back takes nothing away');
+  assert.deepEqual((await k.api('wear', { slot: 'fx', item: 'fx:hang-vang' })).wear, { fx: 'fx:hang-vang' });
+  await errs(k, 'wear', { slot: 'fx', item: 'fx:hang-bach-kim' }, /chưa có món này/);
+  for (const x of RANKED) await errs(k, 'buy', { item: x.id }, /không bán/);
+  await errs(d, 'wear', { slot: 'fx', item: 'fx:hang-dong' }, /chưa có món này/);
+  // A season long gone counts too: the purse finds it.
+  assert.deepEqual(ranks((await h.bag()).owned), []);
+  await post('/sql', `INSERT INTO season_ranks (season, game, place, user, ladder, elo, games, wins, tier, coins, title) VALUES (1, 'meo-min', 1, '${h.uid}', 'meo-min', 1405, 5, 5, 'gem', 600, 0)`);
+  assert.deepEqual(ranks((await h.bag()).owned), ['bronze', 'silver', 'gold', 'plat', 'gem']);
+  assert.deepEqual((await h.api('wear', { slot: 'fx', item: 'fx:hang-kim-cuong' })).wear, { fx: 'fx:hang-kim-cuong' });
 
   /* ---------- The owner gives and takes coins ---------- */
   const boss = await new Player('admin').login();
