@@ -756,6 +756,7 @@ rank.init({
     if (name !== wasHere) shop.forget();
     wasHere = name;
     shop.seasonOver(store);
+    shop.paidBack(); // back from paying for VIP
     if (solo && S.room) { // dealt before it was known whose things to put on the table
       S.room.players[0].w = atTable(shop.myWear(), S.room.game);
       render();

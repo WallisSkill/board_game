@@ -67,6 +67,7 @@ export default {
       headers.set('x-room', who?.room || '');
       const other = who?.room && who.room !== m[1] ? await seatOf(env, who).catch(() => null) : null;
       headers.set('x-wear', who?.wear || '');
+      headers.set('x-vip', who?.vip > Date.now() ? '1' : ''); // their name has another colour in the chat
       headers.set('x-other', other ? JSON.stringify(other) : '');
       return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(req, { headers }));
     }
@@ -377,7 +378,7 @@ export class Room extends DurableObject {
     } else {
       this.s ||= this.fresh(code, game);
       this.ctx.acceptWebSocket(server);
-      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1', name: decodeURIComponent(req.headers.get('x-name') || ''), wear: wearAt(req.headers.get('x-wear'), this.s.game), uid: req.headers.get('x-uid') || null, k: req.headers.get('x-code') || null, room: req.headers.get('x-room') || null, other: JSON.parse(req.headers.get('x-other') || 'null') });
+      this.attach(server, { code, game: this.s.game, member: req.headers.get('x-member') === '1', name: decodeURIComponent(req.headers.get('x-name') || ''), wear: wearAt(req.headers.get('x-wear'), this.s.game), vip: req.headers.get('x-vip') === '1', uid: req.headers.get('x-uid') || null, k: req.headers.get('x-code') || null, room: req.headers.get('x-room') || null, other: JSON.parse(req.headers.get('x-other') || 'null') });
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -522,7 +523,7 @@ export class Room extends DurableObject {
         S.players.push(p);
       } else if (!S.g && name) p.name = cleanName(name);
       if (!S.rank && who.uid) Object.assign(p, { uid: who.uid, k: who.k }); // k: for asking them to be friends
-      if (who.id !== p.id) p.w = who.wear || null; // what they have on (public/cosmetics.js)
+      if (who.id !== p.id) Object.assign(p, { w: who.wear || null, vip: who.vip ? 1 : 0 }); // what they have on (public/cosmetics.js), VIP (public/vip.js)
       if (m.dev) p.dev = String(m.dev).slice(0, 40);
       if (who.uid && who.room !== S.code) this.ctx.waitUntil(this.moved(who, !!S.rank));
       if (!S.rank && (!S.host || !S.players.some((x) => x.id === S.host))) S.host = p.id;
