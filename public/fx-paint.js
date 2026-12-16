@@ -101,13 +101,14 @@ const filmed = {
     keys: [[0.5, 0.5, 1.35, 0.85, 0], [1.5, 0.5, 0.56, 0.97, 0], [2.3, 0.5, 0.48, 1, 0], [2.6, 0.5, 0.48, 1, 0], [5.6, 0.5, 0.48, 1, 0], [7.4, 0.5, -0.9, 1.05, 0]],
     more(s, at, { roar, go }) { lightning(s, [0.9, 1.8, roar, 4.6]); coins(s, roar + 0.3, go + 1, 22); },
   }),
-  clip: { name: 'fx-than-long', at: 0.45, h: 0.98, roar: 3.4, run(s) {
-    const { W, H, M } = s, cx = W / 2, cy = H * 0.47, roar = 3.4;
+  // in the film it opens its jaws 1.5 seconds in, and roars for a second
+  clip: { name: 'fx-than-long', at: 0.45, h: 0.98, run(s) {
+    const { W, H, M } = s, cx = W / 2, cy = H * 0.47, roar = 2;
     mist(s, FILM.mists, while_(0.1, 7.2));
     s.join({ z: 2, add: true, draw: () => s.glow(cx, cy, M * 0.55, FILM.glow, 0.3 * while_(0.4, 6.8, 1, 0.8)(s.t)) });
     rays(s, FILM.glow, 18, () => [cx, cy], while_(1, 6.9, 1, 1.2));
     s.every(0.5, 6.4, 60, () => s.light.emit({ x: cx + rnd(-0.5, 0.5) * M, y: H * rnd(0.6, 1), vy: -rnd(0.1, 0.35) * H, life: rnd(0.8, 1.8), size: rnd(1, 2.6), color: pick(FILM.sparks), wind: 50, twinkle: 5 }));
-    lightning(s, [0.6, 1.5, roar, roar + 0.2, 5]);
+    lightning(s, [0.7, 1.4, roar, roar + 0.25, 4.4]);
     s.at(roar, () => { s.shake(1); flash(s, '#fff0c0', 0.45, 0.7); burst(s, cx, cy, 240, M * 1.4, FILM.sparks); });
     for (let i = 0; i < 3; i++) s.at(roar + i * 0.26, () => shock(s, cx, cy, i % 2 ? '#ffffff' : FILM.glow, M * (0.9 + i * 0.2), 1.1));
     coins(s, roar + 0.3, 6.6, 22);
