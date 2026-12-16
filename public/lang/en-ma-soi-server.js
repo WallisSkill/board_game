@@ -214,4 +214,8 @@ export default {
   'Bạn không làm được việc này lúc này.': 'You cannot do this right now.',
   'Bạn không bỏ phiếu được lúc này.': 'You cannot vote right now.',
   'Không hiểu thao tác này.': 'That move was not understood.',
+  'Ván đang tạm dừng.': 'The game is paused.',
+  'Ngày {0}: cả làng đồng ý thôi bàn, bỏ phiếu sớm': 'Day {0}: the village agreed to stop talking and vote early',
+  'Cả làng đồng ý tạm dừng ván.': 'The village agreed to pause the game.',
+  'Ván chơi tiếp.': 'The game goes on.',
 };
