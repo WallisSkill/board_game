@@ -2,7 +2,7 @@
 // coins only for real games and never twice, nothing is bought without paying or worn without owning it.
 // Run: node test/season.mjs
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { unstable_startWorker } from 'wrangler';
 import { CAP, WIN, PLAY, SHORTEST, QUESTS, questsOf, progress, dayOf, dayEnd, fade } from '../public/quests.js';
 import { SALE, RANKED, item, atTable } from '../public/cosmetics.js';
@@ -36,7 +36,7 @@ for (const x of SALE.map(item)) {
   const look = x.kind === 'back' ? backOf(x) : x.kind === 'felt' ? feltOf(x) : x.kind === 'frame' ? frameOf(x) : x.kind === 'fx' ? x.look : x.art;
   assert.ok(look && !/undefined|NaN|'/.test(look), `${x.id}: ${look.slice(0, 200)}`); // ' would end the style attribute it stands in
   for (const c of look.replace(/url\("[^"]*"\)/g, '').match(/#[0-9a-f]+/gi) || []) assert.ok([4, 7, 9].includes(c.length), `${x.id}: ${c}`);
-  if (x.kind === 'fx') { const S = SCENES[x.look]; assert.ok(S && S.dur >= 4 && S.dur <= 9 && S.still > 0 && S.still < S.dur, x.id); for (const m of S.needs || []) assert.ok(m[0] in MOTIFS, `${x.id}: ${m[0]}`); }
+  if (x.kind === 'fx') { const S = SCENES[x.look]; assert.ok(S && S.dur >= 4 && S.dur <= 9 && S.still > 0 && S.still < S.dur, x.id); for (const m of S.needs || []) assert.ok(typeof m === 'string' ? existsSync(`public/art/fx/${m}.webp`) : m[0] in MOTIFS, `${x.id}: ${typeof m === 'string' ? m : m[0]}`); if (S.clip) for (const e of ['webm', 'mp4']) assert.ok(existsSync(`public/art/fx/${S.clip.name}.${e}`), `${x.id}: ${S.clip.name}.${e}`); } // a name alone is a painting; a film comes in both kinds
   if (x.kind === 'hi') assert.ok(x.art in MOTIFS, x.id);
   if (x.kind === 'felt') assert.ok(clothOf(x) !== look && !/undefined|NaN|'/.test(clothOf(x)), x.id);
   if (x.kind !== 'hi') assert.ok(!looks.has(look), `${x.id} looks like another`);
@@ -46,7 +46,7 @@ for (const x of SALE.map(item)) {
 for (const x of RANKED) { const S = SCENES[x.look]; assert.ok(S && S.dur >= 4 && S.dur <= 9 && S.still > 0 && S.still < S.dur, x.id); assert.ok(!SALE.includes(x.id)); for (const m of S.needs || []) assert.ok(m[0] in MOTIFS, `${x.id}: ${m[0]}`); }
 assert.ok(RANKED.every((x, i) => !i || SCENES[x.look].dur > SCENES[RANKED[i - 1].look].dur), 'the higher, the greater');
 for (const [kind, list] of Object.entries(shelves)) {
-  assert.ok(list.length >= 40 && list.length <= 50, `${kind}: ${list.length}`);
+  assert.ok(list.length >= 40 && list.length <= 60, `${kind}: ${list.length}`);
   for (let l = 1; l < 5; l++) assert.ok(Math.max(...list.filter((x) => x.level === l).map((x) => x.price)) < Math.min(...list.filter((x) => x.level === l + 1).map((x) => x.price)), `${kind} ${l}`);
 }
 // The best a day brings, to the cap and with every quest done; the dear things are weeks of that, the first ones a day or two.

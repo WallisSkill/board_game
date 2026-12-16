@@ -43,9 +43,43 @@ export const cloud = (color, seed = 0) => once(`cloud ${color} ${seed}`, () => s
 }));
 // Motifs have to be read from their SVG first. m: [name, body, shine, lines] as in motifs.js.
 const loaded = new Map();
+// A name alone is a painting in public/art/fx/ (fx-paint.js), kept as it is.
 export const load = (list) => Promise.all(list.map(async (m) => {
-  const key = m.join();
+  const key = typeof m === 'string' ? m : m.join();
   if (loaded.has(key)) return;
+  if (typeof m === 'string') {
+    const img = new Image();
+    img.src = `/art/fx/${m}.webp`;
+    if (!(await img.decode().then(() => true, () => false))) return;
+    // Its black background becomes see-through: the dark that reaches the edge of the picture, fading as it gets brighter.
+    // Dark inside the beast (a tiger's stripes, a shadow under a wing) is not reached from the edge, and stays.
+    return void loaded.set(key, sheet(img.naturalWidth, img.naturalHeight, (g, w, h) => {
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, w, h), p = d.data, DARK = 28, out = new Uint8Array(w * h), todo = new Int32Array(w * h);
+      const top = (i) => Math.max(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]);
+      let n = 0;
+      for (let x = 0; x < w; x++) for (const y of [0, h - 1]) todo[n++] = y * w + x;
+      for (let y = 0; y < h; y++) for (const x of [0, w - 1]) todo[n++] = y * w + x;
+      while (n) {
+        const i = todo[--n];
+        if (out[i] || top(i) >= DARK) continue;
+        out[i] = 1;
+        const x = i % w;
+        if (x > 0) todo[n++] = i - 1;
+        if (x < w - 1) todo[n++] = i + 1;
+        if (i >= w) todo[n++] = i - w;
+        if (i < w * (h - 1)) todo[n++] = i + w;
+      }
+      for (let i = 0; i < w * h; i++) {
+        if (!out[i]) continue;
+        const v = top(i), a = (v / DARK) * 255;
+        if (v < 3) { p[i * 4 + 3] = 0; continue; }
+        for (let c = 0; c < 3; c++) p[i * 4 + c] = Math.min(255, (p[i * 4 + c] * 255) / a);
+        p[i * 4 + 3] = a;
+      }
+      g.putImageData(d, 0, 0);
+    }));
+  }
   const img = new Image();
   img.src = picture(m, false, true).slice(5, -2);
   await img.decode().catch(() => {});
@@ -53,7 +87,7 @@ export const load = (list) => Promise.all(list.map(async (m) => {
   const tiny = sheet(22, 22, (g) => { g.imageSmoothingQuality = 'high'; g.drawImage(full, 0, 0, 22, 22); });
   loaded.set(key, { full, soft: sheet(120, 120, (g) => { g.imageSmoothingQuality = 'high'; g.drawImage(tiny, 0, 0, 120, 120); }) });
 }));
-export const art = (m) => loaded.get(m.join()); // { full, soft }: soft is out of focus
+export const art = (m) => loaded.get(typeof m === 'string' ? m : m.join()); // { full, soft }: soft is out of focus; a painting: the image
 
 /* ---------- The stage ---------- */
 // An actor: { step(dt, s)?, draw(g, s)?, z, add: adds its light to what is below, from, to: when it is there }.
