@@ -41,6 +41,9 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .wf-s:is(.gold,.plat,.gem){filter:drop-shadow(0 0 5px color-mix(in srgb,var(--b) 60%,transparent))}
 .wf-s::after{content:none}
 .wf-s b{position:absolute;right:8px;bottom:-5px;padding:0 5px;border-radius:99px;background:var(--a);border:1px solid var(--b);color:#fff;font:800 10px/13px "Baloo 2",sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.5)}
+/* The frame of VIP (vip.js) says so in the middle of its lower edge; beside a title, to its left */
+.wf-vip b{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);z-index:3;padding:0 8px;border-radius:99px;background:linear-gradient(180deg,#ffe58a,#e0a514);border:1px solid #fff3b8;color:#4a2903;font:800 12px/16px "Baloo 2",sans-serif;letter-spacing:.06em;box-shadow:0 0 8px rgba(255,210,74,.8)}
+.worn:has(>.wt)>.wf-vip b{left:-6px;transform:none}
 
 /* ---------- Titles, badges, coins ---------- */
 .wt{--a:#f2b705;display:inline-flex;align-items:center;gap:5px;padding:1px 9px 2px;border-radius:99px;background:linear-gradient(180deg,#4a3208,#2a1a03);border:1px solid var(--a);color:#ffe9a8;font:700 12.5px/1.4 "Be Vietnam Pro",sans-serif;font-style:normal;white-space:nowrap}
@@ -61,6 +64,7 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 :where(.mm-nm,.dm-nm)>.wt{bottom:-16px}
 :where(.opp)>.wt{bottom:-15px}
 :is(.mm-nm,.dm-nm)>.wf-s b{right:-15px;bottom:3px} /* beside the name, not on it */
+:is(.mm-nm,.dm-nm)>.wf-vip b{left:auto;right:-34px;bottom:2px;transform:none}
 @media (max-width:760px),(max-height:560px){
   :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wt{left:-5px;bottom:auto;top:-7px;transform:none;padding:3px 4px;border-radius:50%}
   :is(.mm-nm,.dm-nm)>.wt{left:-17px;top:1px}
