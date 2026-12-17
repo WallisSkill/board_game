@@ -224,29 +224,29 @@ h3.rk-fx{color:#ffe08a}
 }
 
 /* ---------- Names (cosmetics-list.js NAMES, wear.js nameTag) ---------- */
-.wn{--n2:var(--n1);--n3:var(--n2);--ng:var(--n1);position:relative;font-weight:700;background-image:linear-gradient(90deg,var(--n1),var(--n2),var(--n3));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-.wn.n-mau,.wn.n-neon{background:none;-webkit-text-fill-color:var(--n1);color:var(--n1)}
-.wn.n-mau{text-shadow:0 1px 1px rgba(0,0,0,.45)}
-.wn.n-glow{filter:drop-shadow(0 0 3px var(--ng)) drop-shadow(0 1px 1px rgba(0,0,0,.5))}
-.wn.n-shine{background-image:linear-gradient(100deg,var(--n1) 0 38%,var(--n2) 45%,#fff 50%,var(--n2) 55%,var(--n1) 62% 100%);background-size:300% 100%;animation:wnshine 3.2s linear infinite;filter:drop-shadow(0 0 2px color-mix(in srgb,var(--ng) 70%,transparent))}
-.wn.n-neon{text-shadow:0 0 2px #fff,0 0 5px var(--ng),0 0 10px var(--ng),0 0 16px var(--ng);animation:wnneon 5s steps(1) infinite}
-.wn.n-wave,.wn.n-rainbow,.wn.n-galaxy{background-size:300% 100%;animation:wnflow 4s linear infinite}
-.wn.n-wave{background-image:linear-gradient(90deg,var(--n1),var(--n2),var(--n3),var(--n1));filter:drop-shadow(0 0 4px color-mix(in srgb,var(--ng) 80%,transparent))}
-.wn.n-fire{background-image:linear-gradient(0deg,var(--n3) 0%,var(--n2) 45%,var(--n1) 75%,var(--n2) 100%);background-size:100% 220%;animation:wnfire .9s ease-in-out infinite alternate}
-.wn.n-pulse{background-image:linear-gradient(180deg,var(--n1),var(--n2) 55%,var(--n3));animation:wnpulse 2.2s ease-in-out infinite}
-.wn.n-glitch{background-image:linear-gradient(90deg,var(--n1),var(--n1));animation:wnglitch 3s steps(1) infinite;filter:drop-shadow(1px 0 0 var(--n2)) drop-shadow(-1px 0 0 var(--n3))}
-.wn.n-rainbow{background-image:linear-gradient(90deg,#ff5f6d,#ffb347,#fff36b,#5cf08a,#4fc3ff,#a77bff,#ff7ac8,#ff5f6d);animation-duration:3s;filter:drop-shadow(0 0 3px rgba(255,255,255,.55))}
-.wn.n-galaxy{background-image:radial-gradient(circle at 15% 35%,#fff 0 .06em,transparent .1em),radial-gradient(circle at 55% 70%,#fff 0 .05em,transparent .09em),radial-gradient(circle at 85% 25%,#fff 0 .06em,transparent .1em),linear-gradient(90deg,var(--n2),var(--n3),var(--n1),var(--n2));background-size:1.6em 1.2em,2.1em 1.3em,1.4em 1em,300% 100%;animation:wngal 6s linear infinite;filter:drop-shadow(0 0 4px var(--ng))}
-.wn.l5{filter:drop-shadow(0 0 3px var(--ng)) drop-shadow(0 0 9px color-mix(in srgb,var(--ng) 55%,transparent))}
-.wn.l5.n-glitch{filter:drop-shadow(1px 0 0 var(--n2)) drop-shadow(-1px 0 0 var(--n3)) drop-shadow(0 0 6px var(--ng))}
+.nfx{--n2:var(--n1);--n3:var(--n2);--ng:var(--n1);position:relative;font-weight:700;background-image:linear-gradient(90deg,var(--n1),var(--n2),var(--n3));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.nfx.n-mau,.nfx.n-neon{background:none;-webkit-text-fill-color:var(--n1);color:var(--n1)}
+.nfx.n-mau{text-shadow:0 1px 1px rgba(0,0,0,.45)}
+.nfx.n-glow{filter:drop-shadow(0 0 3px var(--ng)) drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.nfx.n-shine{background-image:linear-gradient(100deg,var(--n1) 0 38%,var(--n2) 45%,#fff 50%,var(--n2) 55%,var(--n1) 62% 100%);background-size:300% 100%;animation:wnshine 3.2s linear infinite;filter:drop-shadow(0 0 2px color-mix(in srgb,var(--ng) 70%,transparent))}
+.nfx.n-neon{text-shadow:0 0 2px #fff,0 0 5px var(--ng),0 0 10px var(--ng),0 0 16px var(--ng);animation:wnneon 5s steps(1) infinite}
+.nfx.n-wave,.nfx.n-rainbow,.nfx.n-galaxy{background-size:300% 100%;animation:wnflow 4s linear infinite}
+.nfx.n-wave{background-image:linear-gradient(90deg,var(--n1),var(--n2),var(--n3),var(--n1));filter:drop-shadow(0 0 4px color-mix(in srgb,var(--ng) 80%,transparent))}
+.nfx.n-fire{background-image:linear-gradient(0deg,var(--n3) 0%,var(--n2) 45%,var(--n1) 75%,var(--n2) 100%);background-size:100% 220%;animation:wnfire .9s ease-in-out infinite alternate}
+.nfx.n-pulse{background-image:linear-gradient(180deg,var(--n1),var(--n2) 55%,var(--n3));animation:wnpulse 2.2s ease-in-out infinite}
+.nfx.n-glitch{background-image:linear-gradient(90deg,var(--n1),var(--n1));animation:wnglitch 3s steps(1) infinite;filter:drop-shadow(1px 0 0 var(--n2)) drop-shadow(-1px 0 0 var(--n3))}
+.nfx.n-rainbow{background-image:linear-gradient(90deg,#ff5f6d,#ffb347,#fff36b,#5cf08a,#4fc3ff,#a77bff,#ff7ac8,#ff5f6d);animation-duration:3s;filter:drop-shadow(0 0 3px rgba(255,255,255,.55))}
+.nfx.n-galaxy{background-image:radial-gradient(circle at 15% 35%,#fff 0 .06em,transparent .1em),radial-gradient(circle at 55% 70%,#fff 0 .05em,transparent .09em),radial-gradient(circle at 85% 25%,#fff 0 .06em,transparent .1em),linear-gradient(90deg,var(--n2),var(--n3),var(--n1),var(--n2));background-size:1.6em 1.2em,2.1em 1.3em,1.4em 1em,300% 100%;animation:wngal 6s linear infinite;filter:drop-shadow(0 0 4px var(--ng))}
+.nfx.l5{filter:drop-shadow(0 0 3px var(--ng)) drop-shadow(0 0 9px color-mix(in srgb,var(--ng) 55%,transparent))}
+.nfx.l5.n-glitch{filter:drop-shadow(1px 0 0 var(--n2)) drop-shadow(-1px 0 0 var(--n3)) drop-shadow(0 0 6px var(--ng))}
 /* SVIP (vip.js): every colour of its badge, a light running over them, and a crown */
-.wn.n-royal{background-image:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.9) 50%,transparent 58%),linear-gradient(90deg,var(--n1),var(--n2),#5affe0,var(--n3),var(--n1));background-size:250% 100%,300% 100%;animation:wnroyal 3.6s linear infinite}
+.nfx.n-royal{background-image:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.9) 50%,transparent 58%),linear-gradient(90deg,var(--n1),var(--n2),#5affe0,var(--n3),var(--n1));background-size:250% 100%,300% 100%;animation:wnroyal 3.6s linear infinite}
 /* Stars beside the name, from Sử thi up: in a space of their own, where a list that cuts long names leaves them be */
-.wn:is(.l4,.l5){margin-right:.7em}
-:is(.plist,.rk-top,.rk-players) .nm:has(.wn:is(.l4,.l5)){padding-block:.35em;margin-block:-.35em}
-.wn:is(.l4,.l5)::after,.wn.l5::before{content:"✦";position:absolute;right:-.7em;top:-.15em;font-size:.62em;line-height:1;-webkit-text-fill-color:#fff;color:#fff;background:none;text-shadow:0 0 4px var(--ng),0 0 8px var(--ng);animation:wntw 1.9s ease-in-out infinite;pointer-events:none}
-.wn.n-royal::after{content:"♛";font-size:.7em;top:-.2em}
-.wn.l5::before{content:"✧";top:auto;right:-.45em;bottom:-.05em;font-size:.5em;animation-delay:-.95s}
+.nfx:is(.l4,.l5){margin-right:.7em}
+:is(.plist,.rk-top,.rk-players) .nm:has(.nfx:is(.l4,.l5)){padding-block:.35em;margin-block:-.35em}
+.nfx:is(.l4,.l5)::after,.nfx.l5::before{content:"✦";position:absolute;right:-.7em;top:-.15em;font-size:.62em;line-height:1;-webkit-text-fill-color:#fff;color:#fff;background:none;text-shadow:0 0 4px var(--ng),0 0 8px var(--ng);animation:wntw 1.9s ease-in-out infinite;pointer-events:none}
+.nfx.n-royal::after{content:"♛";font-size:.7em;top:-.2em}
+.nfx.l5::before{content:"✧";top:auto;right:-.45em;bottom:-.05em;font-size:.5em;animation-delay:-.95s}
 @keyframes wnshine{from{background-position:100% 0}to{background-position:-50% 0}}
 @keyframes wnroyal{from{background-position:150% 0,0 0}to{background-position:-100% 0,-300% 0}}
 @keyframes wnflow{to{background-position:-300% 0}}
@@ -256,4 +256,25 @@ h3.rk-fx{color:#ffe08a}
 @keyframes wnneon{0%,100%{opacity:1}91%{opacity:.55}92%{opacity:1}94%{opacity:.4}95%{opacity:1}}
 @keyframes wnglitch{0%,100%{translate:0}86%{translate:1px 0}88%{translate:-2px 0}90%{translate:0}93%{translate:1px -1px}95%{translate:0}}
 @keyframes wntw{0%,100%{opacity:.2;scale:.6}50%{opacity:1;scale:1.1}}
-@media (prefers-reduced-motion:reduce){.wn,.wn::before,.wn::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.nfx,.nfx::before,.nfx::after{animation:none!important}}
+/* The light of a name over the whole box it stands in (wear.js auraHTML): a glow of its colours, from Hiếm a light that runs
+   across, from Sử thi stars all over, and in a legendary one everything brighter, with a light round the edge. */
+:has(>.nfxa){isolation:isolate} /* under the letters, over the box's own colour */
+.nfxa{--n2:var(--n1);--n3:var(--n2);--ng:var(--n1);position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;overflow:hidden;opacity:.5;
+  background:radial-gradient(75% 140% at 30% 50%,color-mix(in srgb,var(--ng) 50%,transparent),transparent 72%)}
+.nfxa.l2{opacity:.55;background:linear-gradient(100deg,color-mix(in srgb,var(--n1) 45%,transparent),transparent 50%,color-mix(in srgb,var(--n2) 45%,transparent))}
+.nfxa:is(.l3,.l4,.l5){opacity:.7;box-shadow:inset 0 0 16px color-mix(in srgb,var(--ng) 65%,transparent);
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.45) 50%,transparent 62%) 0 0/250% 100%,linear-gradient(90deg,color-mix(in srgb,var(--n1) 40%,transparent),color-mix(in srgb,var(--n2) 40%,transparent),color-mix(in srgb,var(--n3) 40%,transparent),color-mix(in srgb,var(--n1) 40%,transparent)) 0 0/300% 100%;
+  animation:nfxsweep 4s linear infinite}
+.nfxa.l5{opacity:.85;box-shadow:inset 0 0 26px var(--ng),inset 0 0 6px #fff}
+.nfxa.n-fire{background:linear-gradient(0deg,color-mix(in srgb,var(--n3) 75%,transparent),color-mix(in srgb,var(--n2) 45%,transparent) 45%,transparent 90%) 0 0/100% 200%;animation:nfxfire 1s ease-in-out infinite alternate}
+.nfxa.n-rainbow{background:linear-gradient(90deg,#ff5f6d,#ffb347,#fff36b,#5cf08a,#4fc3ff,#a77bff,#ff7ac8,#ff5f6d) 0 0/300% 100%;opacity:.5;animation:nfxflow 4s linear infinite}
+.nfxa.n-galaxy{background:linear-gradient(90deg,color-mix(in srgb,var(--n2) 60%,transparent),color-mix(in srgb,var(--n3) 45%,transparent),color-mix(in srgb,var(--n2) 60%,transparent)) 0 0/300% 100%;animation:nfxflow 7s linear infinite}
+.nfxa:is(.l4,.l5)::before,.nfxa.l5::after{content:"";position:absolute;inset:0;animation:nfxtw 2.6s ease-in-out infinite;
+  background:radial-gradient(circle at 8% 30%,#fff 0 1px,transparent 2.5px),radial-gradient(circle at 22% 75%,#fff 0 1.5px,transparent 3px),radial-gradient(circle at 38% 20%,#fff 0 1px,transparent 2.5px),radial-gradient(circle at 55% 80%,#fff 0 1px,transparent 2.5px),radial-gradient(circle at 70% 25%,#fff 0 1.5px,transparent 3px),radial-gradient(circle at 86% 65%,#fff 0 1px,transparent 2.5px),radial-gradient(circle at 95% 22%,#fff 0 1px,transparent 2.5px)}
+.nfxa.l5::after{transform:scaleX(-1) translateY(8%);animation-delay:-1.3s}
+@keyframes nfxsweep{from{background-position:120% 0,0 0}to{background-position:-120% 0,-300% 0}}
+@keyframes nfxflow{to{background-position:-300% 0}}
+@keyframes nfxfire{from{background-position:0 0}to{background-position:0 30%;opacity:.9}}
+@keyframes nfxtw{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.nfxa,.nfxa::before,.nfxa::after{animation:none!important}}
