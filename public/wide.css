@@ -14,7 +14,22 @@
   .band.playing.playing{height:calc(100dvh - var(--toph,64px));min-height:0;display:flex;flex-direction:column;padding-top:clamp(6px,1.6vh,16px)}
   .band.playing.playing>.wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
   .band.playing.playing>.wrap>*{flex-shrink:0}
-  .band.playing.playing>.wrap>:is(.mt-table,.cm-table,.mm-table,.dm-table,.co-table){flex:1 1 0;height:auto;min-height:240px}
+  /* width: a table centred with auto margins would otherwise shrink to nothing in the column (UNO's does) */
+  .band.playing.playing>.wrap>:is(.mt-table,.cm-table,.mm-table,.dm-table,.co-table){flex:1 1 0;height:auto;min-height:240px;width:100%}
+  /* Seats stand half over the edge of the table: room for your own below BANG's, for the top one above Hầm Ngục's */
+  .band.playing.playing>.wrap>.mt-table{margin-bottom:56px}
+  .band.playing.playing>.wrap>.dm-table{margin-top:44px}
+  /* Your hand: the cards sit pushed down, so only what shows of them is kept free, not their whole box */
+  .band.mt.playing.playing,.band.mm.playing.playing{--hcw:clamp(80px,14vw,112px);padding-bottom:calc(var(--hcw)*.84 + 16px)}
+  .band.dm.playing.playing{--hcw:clamp(84px,15vw,118px);padding-bottom:calc(var(--hcw)*1.12 + 16px)}
+  .band.playing.playing :is(.mt-hand .mtc,.mm-hand .mmc,.dm-hand .dmc){--cw:var(--hcw)} /* the games' own sheets come later */
+  /* Hầm Ngục, choosing a hero: the heroes and the one you look at each scroll inside their own side */
+  .band.dm.picking{height:calc(100dvh - var(--toph,64px));min-height:0;display:flex;flex-direction:column;padding-block:clamp(10px,2vh,24px)}
+  .band.dm.picking>.wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
+  .band.dm.picking>.wrap>*{flex-shrink:0}
+  .band.dm.picking>.wrap>.dm-pick{flex:1 1 0;min-height:0;align-items:stretch}
+  .band.dm.picking :is(.dm-hall,.dm-sheet){min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+  .band.dm.picking .dm-hall{grid-auto-rows:max-content} /* a hero keeps its height and the hall scrolls, rather than squeeze */
 }
 /* Ma Sói on a computer: the scene keeps to the screen, a long list of players scrolls inside it, and its buttons stay at
    its foot. */
@@ -37,4 +52,26 @@
   .band.lobby .cols>.panel{min-height:0;overflow:auto;overscroll-behavior:contain}
   .band.lobby .cols>.panel>.acts{position:sticky;bottom:calc(-1*var(--pp,24px));margin-bottom:calc(-1*var(--pp,24px));padding-block:12px var(--pp,24px);background:linear-gradient(rgba(0,0,0,0),var(--panel-bg,#1a1530) 35%);z-index:3}
   .band.lobby .wrows{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:18px}
+}
+/* A short screen (a laptop, under the browser's own bars): smaller cards in the hand, and Hầm Ngục a little tighter. */
+@media (min-width:761px) and (min-height:561px) and (max-height:760px){
+  .band.mt.playing.playing,.band.mm.playing.playing{--hcw:min(clamp(80px,14vw,112px),15vh)}
+  .band.dm.playing.playing{--hcw:min(clamp(84px,15vw,118px),15vh)}
+  .band.dm.playing.playing>.wrap>.dm-table{margin-top:30px;min-height:200px}
+  .band.mm.playing.playing .mms{--av:58px}
+  .band.mm.playing.playing .mm-mid .mmc.sm{--cw:62px}.band.mm.playing.playing .mm-slot{width:62px}
+}
+/* A phone on its side: the table already fills the screen and your hand lies over its foot, so no room is kept below it
+   (that was for the log, now behind Thông tin); and the button takes its place in the status line without covering it. */
+@media (max-height:560px) and (orientation:landscape){
+  .band.playing.playing{padding-bottom:max(4px,env(safe-area-inset-bottom))}
+  .band.playing.playing>.wrap>:is(.mt-table,.cm-table,.mm-table){height:calc(100dvh - var(--toph,38px) - 8px - max(4px,env(safe-area-inset-bottom)))} /* the header as it is, not as guessed */
+  .band.dm.picking{height:calc(100dvh - var(--toph,38px));min-height:0;display:flex;flex-direction:column;padding-block:4px}
+  .band.dm.picking>.wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
+  .band.dm.picking>.wrap>*{flex-shrink:0}
+  .band.dm.picking>.wrap>.dm-pick{flex:1 1 0;min-height:0;align-items:stretch}
+  .band.dm.picking :is(.dm-hall,.dm-sheet){min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+  .band.dm.picking .dm-hall{grid-auto-rows:max-content}
+  .band.playing.playing .status>span{overflow:hidden;text-overflow:ellipsis}
+  .band.playing.playing .status .morebtn{min-height:28px;padding:2px 10px;font-size:12px}
 }
