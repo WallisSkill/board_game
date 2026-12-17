@@ -1,6 +1,7 @@
 // Room chat: a button in the header and a panel beside the table (a sheet on phones). It lives outside #app, which
 // is redrawn on every move, so half-typed messages stay put. The server decides who may speak and who may read.
 import { t, tr, isMsg } from './i18n.js';
+import { nameTag } from './wear.js';
 
 const $btn = document.getElementById('chatb'), $box = document.getElementById('chat');
 const QUICK = ['👍', '😂', '😱', '🤔', '😭', '🔥'];
@@ -85,8 +86,8 @@ function drawButton() {
 }
 
 const badge = (ch) => (ch === 'wolf' ? `<em class="wolf">${t`Bầy sói`}</em>` : ch === 'dead' ? `<em class="dead">${t`Cõi âm`}</em>` : '');
-const nameOf = (l) => C.esc(isMsg(l.name) ? tr(l.name) : l.name);
-const vip = (l) => (l.vip ? ` class="${l.vip === 2 ? 'svip' : 'vip'}"` : ''); // public/vip.js
+const nameOf = (l) => nameTag(C.esc(isMsg(l.name) ? tr(l.name) : l.name), l.nf); // nf: their name effect (wear.js)
+const vip = (l) => (l.vip && !l.nf ? ` class="${l.vip === 2 ? 'svip' : 'vip'}"` : ''); // public/vip.js
 
 function drawLines() {
   const el = $box.querySelector('ol');

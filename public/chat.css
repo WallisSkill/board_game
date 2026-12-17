@@ -22,10 +22,10 @@
 @media (prefers-reduced-motion:reduce){#chat small.svip,.chatpeek b.svip{animation:none}}
 #chat em{font-style:normal;margin-left:6px;padding:0 7px;border-radius:999px;font-size:11.5px}
 #chat em.wolf{background:#c43c3c;color:#fff}#chat em.dead{background:#5b6488;color:#fff}
-#chat li span{display:inline-block;text-align:left;padding:7px 12px;border-radius:16px;background:rgba(255,255,255,.1);overflow-wrap:anywhere;line-height:1.4}
-#chat li.mine span{background:var(--acc);color:#2a0d12}
-#chat li.wolf span{background:#5c1c22;color:#ffe3dc}#chat li.dead span{background:#2b3152;color:#d9def7}
-#chat li.emo span{background:none;padding:0 4px;font-size:32px;line-height:1.2}
+#chat li>span{display:inline-block;text-align:left;padding:7px 12px;border-radius:16px;background:rgba(255,255,255,.1);overflow-wrap:anywhere;line-height:1.4}
+#chat li.mine>span{background:var(--acc);color:#2a0d12}
+#chat li.wolf>span{background:#5c1c22;color:#ffe3dc}#chat li.dead>span{background:#2b3152;color:#d9def7}
+#chat li.emo>span{background:none;padding:0 4px;font-size:32px;line-height:1.2}
 #chat li.none{max-width:none;align-self:center;margin:auto;color:var(--mut);text-align:center}
 .chatform{padding:8px 12px 12px;border-top:1px solid var(--line)}
 .chatform.wolf{background:#3a1217}.chatform.dead{background:#1c2140}

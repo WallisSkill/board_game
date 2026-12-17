@@ -140,7 +140,7 @@ export async function buy(env, user, id) {
 // POST /api/wear { slot, item }: puts on something they own, or takes off what is there (item null).
 export async function wear(env, user, { slot, item: id }) {
   if (id == null) {
-    if (!/^(frame|title|badge|felt|fx|hi|back:[a-z-]{2,12})$/.test(slot)) no(say('Có lỗi xảy ra.'));
+    if (!/^(frame|name|title|badge|felt|fx|hi|back:[a-z-]{2,12})$/.test(slot)) no(say('Có lỗi xảy ra.'));
     await env.DB.prepare(`UPDATE users SET wear = json_remove(COALESCE(wear, '{}'), '$."' || ? || '"') WHERE id = ?`).bind(slot, user.id).run();
   } else {
     const x = item(id);

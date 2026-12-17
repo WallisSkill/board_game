@@ -5,6 +5,8 @@ export default {
   'Khung SVIP': 'SVIP frame',
   'Huy hiệu SVIP': 'SVIP badge',
   'Vương Miện Cầu Vồng': 'Rainbow Crown',
+  'Tên Hoàng Kim VIP': 'VIP Golden Name', 'Tên Thất Sắc SVIP': 'SVIP Seven-Colour Name',
+  'Hiệu ứng tên VIP ánh vàng': 'A golden VIP name effect', 'Hiệu ứng tên SVIP bảy sắc có vương miện': 'A seven-colour SVIP name effect with a crown',
   'Món này chỉ dành cho người có VIP.': 'This is only for VIP members.',
   '{0} đ': '{0} VND',
   'Cảm ơn bạn đã ủng hộ trang!': 'Thank you for supporting the site!',

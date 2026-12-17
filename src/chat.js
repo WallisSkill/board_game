@@ -23,7 +23,7 @@ export function post(S, E, p, text, recent, now = Date.now()) {
   if (recent.length >= BURST) fail(say('Bạn nhắn nhanh quá, chờ vài giây nhé.'));
   recent.push(now);
   S.chatN = (S.chatN || 0) + 1;
-  S.chat = [...(S.chat || []).slice(1 - KEEP), { n: S.chatN, id: p.id, name: p.name, ch: to, text: line, ...(p.vip && { vip: p.vip }) }];
+  S.chat = [...(S.chat || []).slice(1 - KEEP), { n: S.chatN, id: p.id, name: p.name, ch: to, text: line, ...(p.vip && { vip: p.vip }), ...(p.w?.name && { nf: p.w.name }) }];
   return true;
 }
 

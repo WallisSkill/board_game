@@ -28,6 +28,28 @@ export const badgeHTML = (id, name = (g) => g, cls = '') => {
   if (x?.vip) return `<span class="wb wv ${x.tier} ${cls}" title="${x.name}">${gemSVG(x.tier)}<b>${x.tier.toUpperCase()}</b></span>`;
   return x ? `<span class="wb ${cls}">${shield(x.rank, '', `${name(x.game)} · ${RANK[x.rank]} · ${gone(x)}`)}<b>${x.season}</b></span>` : '';
 };
+// How the letters of a name look (cosmetics-list.js NAMES, wear.css .wn): its classes and colours, or null.
+function nameLook(id) {
+  const x = item(id);
+  if (x?.kind !== 'name') return null;
+  const [style, colours = '', glow] = x.art.split('|'), vars = colours.split(' ').map((c, i) => [`--n${i + 1}`, c]);
+  if (glow) vars.push(['--ng', glow]);
+  return { cls: ['wn', `n-${style}`, `l${x.level}`], vars };
+}
+// text: already escaped. With a name effect, or a class, it comes in a <span>.
+export function nameTag(text, id, cls = '') {
+  const x = nameLook(id);
+  if (!x && !cls) return text;
+  return `<span class="${[cls, ...(x?.cls || [])].filter(Boolean).join(' ')}"${x ? ` style="${x.vars.map(([k, v]) => `${k}:${v}`).join(';')}"` : ''}>${text}</span>`;
+}
+// The same on a name already on the page.
+export function nameOn(el, id) {
+  const x = nameLook(id);
+  if (!el || !x) return;
+  el.classList.remove(...[...el.classList].filter((c) => /^(wn|n-|l\d)/.test(c)));
+  el.classList.add(...x.cls);
+  for (const [k, v] of x.vars) el.style.setProperty(k, v);
+}
 // Beside a name in a list: the title and the badge. The frame goes round the whole line (frameHTML).
 export const nameBits = (w, name) => (w ? titleHTML(w.title) + badgeHTML(w.badge, name) : '');
 
@@ -40,6 +62,7 @@ export function ownGlow(S) {
 /* ---------- At the table ---------- */
 const style = (el, k, v) => (v ? el.style.setProperty(k, v) : el.style.removeProperty(k));
 const PLATE = '.mm-nm,.dm-nm'; // these two games have no box round a seat: the frame goes round the name
+const NAME = '.rn,.co-nm>b,.dm-nm>b,.mm-nm>b,.nm>b,.opp>span>b'; // the name itself, in each game
 export function dress(S) {
   const R = S.route === 'room' && !S.gone ? S.room : null, v = R && S.view, who = R?.players || [];
   const at = (i) => who.find((p) => p.i === i)?.w, has = (w, k) => w?.[k] && item(w[k]);
@@ -57,6 +80,7 @@ export function dress(S) {
     const w = at(i), own = has(w, 'back');
     el.style.setProperty('--cb', own ? backOf(own) : 'initial'); // not the one of whoever's turn it is
     if (!w || el.matches('.co-me,.dm-me')) continue; // your own corner shows no name
+    nameOn(el.querySelector(NAME), w.name);
     const plate = el.querySelector(PLATE) || el;
     plate.insertAdjacentHTML('beforeend', frameHTML(w.frame) + titleHTML(w.title));
     if (w.frame || w.title) plate.classList.add('worn');
@@ -90,6 +114,7 @@ export function hello(name, x, w) {
   const el = document.createElement('p'), who = Object.assign(document.createElement('b'), { textContent: name });
   el.setAttribute('role', 'status');
   el.className = 'l' + x.level;
+  nameOn(who, w?.name);
   el.innerHTML = bubble(x, who.outerHTML);
   el.insertAdjacentHTML('beforeend', frameHTML(w?.frame));
   box.append(el);
