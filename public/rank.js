@@ -5,7 +5,7 @@ import { banned, banNames, heroName, KIND } from './bans.js';
 import { mailId, passKey, MIN } from './login-key.js';
 import { ladderRules, modeInfo } from './rank-rules.js';
 import { RANKS, TOP, RANK, rankOf, LEAST, CROWD, TITLES } from './season-rules.js';
-import { shield, frameHTML, nameBits, badgeHTML, titleHTML, nameTag } from './wear.js';
+import { shield, frameHTML, nameBits, badgeHTML, titleHTML, nameTag, auraHTML } from './wear.js';
 import { coinsHTML, profileBox, untilText, bestElo, toEffects } from './shop.js';
 import { RANKED } from './cosmetics.js';
 import { micHTML } from './mic.js';
@@ -276,7 +276,7 @@ export function rankView(game) {
     ${C.B('rk-find', me.user ? t`Tìm trận` : t`Đăng nhập và tìm trận`, { cls: 'btn big', data: `data-g="${game}"` })}${q ? `<p class="hint">${t`Bạn đang tìm trận ${named(q.game)}. Bấm Tìm trận thì chuyển sang đây.`}</p>` : ''}`}</div>
    <div class="panel"><h3>${t`Bảng xếp hạng`}</h3><nav class="rk-tabs small" aria-label="${t`Bảng xếp hạng`}">${[['ladder', t`Bảng này`], ['now', t`Mùa này`], ['last', t`Mùa trước`]].map(([k, n]) => `<button data-a="rk-board" data-k="${k}" ${k === board ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</nav>${boardHTML(top, g0)}</div></div>`);
 }
-const line = (p, i, shown, more = nameBits(p.w, (g) => C.GAMES[g]?.n || '')) => `<li class="${p.w?.frame ? 'worn' : ''}"><i>${i}</i>${shown}<span class="nm">${nameTag(C.esc(p.name), p.w?.name)}</span>${more}<small>${t`${p.games} trận, thắng ${p.wins}`}</small><b>${p.elo}</b>${frameHTML(p.w?.frame)}</li>`;
+const line = (p, i, shown, more = nameBits(p.w, (g) => C.GAMES[g]?.n || '')) => `<li class="${p.w?.frame || p.w?.name ? 'worn' : ''}"><i>${i}</i>${shown}<span class="nm">${nameTag(C.esc(p.name), p.w?.name)}</span>${more}<small>${t`${p.games} trận, thắng ${p.wins}`}</small><b>${p.elo}</b>${frameHTML(p.w?.frame)}${auraHTML(p.w?.name)}</li>`;
 function boardHTML(top, g0) {
   const wait = `<p class="hint">${t`Đang tải…`}</p>`, s = seasons[g0];
   if (board === 'ladder') return !top ? wait : top.length ? `<ol class="rk-top">${top.map((p, i) => line(p, i + 1, badge(p.elo))).join('')}</ol>` : `<p class="hint">${t`Chưa ai đấu rank trò này. Trận đầu tiên có thể là của bạn.`}</p>`;
@@ -599,7 +599,7 @@ export const inRank = () => !!room();
 export function waitView(cls) {
   const R = room();
   return `<section class="band ${cls}"><div class="wrap"><div class="scene rk-wait"><h2>${t`Đã ghép xong trận ${me?.size ? named(R.rank.ladder) : C.GAMES[R.game].n}`}</h2><p class="say">${t`Chờ mọi người vào phòng…`} <b data-rkuntil="${R.rank.until}"></b></p>
-   <ul class="rk-players">${R.players.map((p) => `<li class="${p.online ? 'on' : ''}${p.w?.frame ? ' worn' : ''}">${badge(p.elo)}<span class="nm">${nameTag(C.esc(p.name), p.w?.name)}${p.id === C.S.me ? ` (${t`bạn`})` : ''}</span>${nameBits(p.w, (g) => C.GAMES[g]?.n || '')}<b>${p.elo}</b>${frameHTML(p.w?.frame)}</li>`).join('')}</ul>
+   <ul class="rk-players">${R.players.map((p) => `<li class="${p.online ? 'on' : ''}${p.w?.frame || p.w?.name ? ' worn' : ''}">${badge(p.elo)}<span class="nm">${nameTag(C.esc(p.name), p.w?.name)}${p.id === C.S.me ? ` (${t`bạn`})` : ''}</span>${nameBits(p.w, (g) => C.GAMES[g]?.n || '')}<b>${p.elo}</b>${frameHTML(p.w?.frame)}${auraHTML(p.w?.name)}</li>`).join('')}</ul>
    ${me?.rules?.[R.rank.ladder] ? rulesBox(ladderRules(R.game, me.rules[R.rank.ladder], isSolo(R.rank.ladder), me.bans[R.game]), modeInfo(R.game, modeOf(R.rank.ladder)), R.game) : ''}
    <p class="hint">${t`Đủ người là ván bắt đầu ngay. Rời phòng lúc này bị tính là bỏ trận.`}</p></div></div></section>`;
 }

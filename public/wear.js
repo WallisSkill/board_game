@@ -28,13 +28,13 @@ export const badgeHTML = (id, name = (g) => g, cls = '') => {
   if (x?.vip) return `<span class="wb wv ${x.tier} ${cls}" title="${x.name}">${gemSVG(x.tier)}<b>${x.tier.toUpperCase()}</b></span>`;
   return x ? `<span class="wb ${cls}">${shield(x.rank, '', `${name(x.game)} · ${RANK[x.rank]} · ${gone(x)}`)}<b>${x.season}</b></span>` : '';
 };
-// How the letters of a name look (cosmetics-list.js NAMES, wear.css .wn): its classes and colours, or null.
+// How the letters of a name look (cosmetics-list.js NAMES, wear.css .nfx): its classes and colours, or null.
 function nameLook(id) {
   const x = item(id);
   if (x?.kind !== 'name') return null;
   const [style, colours = '', glow] = x.art.split('|'), vars = colours.split(' ').map((c, i) => [`--n${i + 1}`, c]);
   if (glow) vars.push(['--ng', glow]);
-  return { cls: ['wn', `n-${style}`, `l${x.level}`], vars };
+  return { cls: ['nfx', `n-${style}`, `l${x.level}`], vars };
 }
 // text: already escaped. With a name effect, or a class, it comes in a <span>.
 export function nameTag(text, id, cls = '') {
@@ -42,11 +42,16 @@ export function nameTag(text, id, cls = '') {
   if (!x && !cls) return text;
   return `<span class="${[cls, ...(x?.cls || [])].filter(Boolean).join(' ')}"${x ? ` style="${x.vars.map(([k, v]) => `${k}:${v}`).join(';')}"` : ''}>${text}</span>`;
 }
+// The light of a name, over the whole box it stands in (a seat, a line of a list): put inside that box, last.
+export function auraHTML(id) {
+  const x = nameLook(id);
+  return x ? `<i class="nfxa ${x.cls.slice(1).join(' ')}" style="${x.vars.map(([k, v]) => `${k}:${v}`).join(';')}" aria-hidden="true"></i>` : '';
+}
 // The same on a name already on the page.
 export function nameOn(el, id) {
   const x = nameLook(id);
   if (!el || !x) return;
-  el.classList.remove(...[...el.classList].filter((c) => /^(wn|n-|l\d)/.test(c)));
+  el.classList.remove(...[...el.classList].filter((c) => /^(nfx|n-\w+|l\d)$/.test(c)));
   el.classList.add(...x.cls);
   for (const [k, v] of x.vars) el.style.setProperty(k, v);
 }
@@ -81,6 +86,11 @@ export function dress(S) {
     el.style.setProperty('--cb', own ? backOf(own) : 'initial'); // not the one of whoever's turn it is
     if (!w || el.matches('.co-me,.dm-me')) continue; // your own corner shows no name
     nameOn(el.querySelector(NAME), w.name);
+    if (w.name && item(w.name)) {
+      const box = el.querySelector(PLATE) || el;
+      if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+      box.insertAdjacentHTML('beforeend', auraHTML(w.name));
+    }
     const plate = el.querySelector(PLATE) || el;
     plate.insertAdjacentHTML('beforeend', frameHTML(w.frame) + titleHTML(w.title));
     if (w.frame || w.title) plate.classList.add('worn');

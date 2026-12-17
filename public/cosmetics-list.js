@@ -261,7 +261,7 @@ export const GREETINGS = loc([
   { look: 'tan-the', name: 'Bầu trời rực lửa, trận chiến cuối cùng bắt đầu.', level: 5, art: 'sun' },
 ], ['name']);
 
-// How the letters of a name look: style|its colours|glow. The style is a class of wear.css (.wn.n-<style>):
+// How the letters of a name look: style|its colours|glow. The style is a class of wear.css (.nfx.n-<style>):
 //   mau one colour, duo and tri a gradient, glow one that shines, shine a light running over metal, neon a tube that
 //   flickers, wave colours that flow, fire flames, pulse a light that breathes, glitch a broken screen, rainbow, galaxy.
 // From Sử thi up, stars twinkle beside it (two of them for a legendary one).

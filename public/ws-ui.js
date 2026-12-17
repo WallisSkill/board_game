@@ -76,9 +76,9 @@ export function lobbyHTML(R, host) {
   const groups = Object.entries(SIDES).map(([s, S0]) => {
     const list = PICKABLE.filter((r) => ROLES[r].side === s);
     const k = list.reduce((a, r) => a + (roles[r] || 0), 0);
-    return `<details class="wside ${s}" data-side="${s}" ${sideOpen[s] ? 'open' : ''} ${list.some((r) => matches(r, roles)) ? '' : 'hidden'}><summary><b>${S0.n}</b><span>${t`${k} vai`}</span></summary><p class="hint">${S0.d}</p>${list.map(row).join('')}${
+    return `<details class="wside ${s}" data-side="${s}" ${sideOpen[s] ? 'open' : ''} ${list.some((r) => matches(r, roles)) ? '' : 'hidden'}><summary><b>${S0.n}</b><span>${t`${k} vai`}</span></summary><p class="hint">${S0.d}</p><div class="wrows">${list.map(row).join('')}${
       s === 'village' ? `<div class="wr on">${icon('villager')}<div class="wtext"><span><b>${ROLES.villager.n}</b> <span class="ww v">+1</span></span><small>${t`Tự động lấp các chỗ còn trống.`}</small></div><div class="wc"><b class="vcount">${Math.max(0, n - used)}</b></div></div>` : ''
-    }</details>`;
+    }</div></details>`;
   });
   const warn = problems(roles, n);
   return `<p class="hint">${t`Bộ vai gợi ý theo số người:`}</p><div class="seg wpre" role="group" aria-label="${t`Bộ vai gợi ý`}">${Object.keys(PRESETS).map((k) => `<button data-a="wpreset" data-n="${k}" ${dis}>${t`${k} người`}</button>`).join('')}</div>

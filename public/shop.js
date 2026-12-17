@@ -7,7 +7,7 @@ import { RANK, TOP, LEAST, rankOf } from './season-rules.js';
 import { MARKS, ICE, STEP, MOST, coinsOn, markOf, nextMark } from './streak.js';
 import { MONTH, CAPS, BLOCKS, tierOf, forever, saving } from './vip.js';
 import { backOf, feltOf } from './wear-art.js';
-import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello, gemSVG, nameTag } from './wear.js';
+import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello, gemSVG, nameTag, auraHTML } from './wear.js';
 import { celebrate, poster, stillOf } from './win-fx.js';
 
 let C = null; // { S, GAMES, esc, B, toast, render, api, me, confirm, login, notice }
@@ -129,7 +129,7 @@ async function stills() {
 const card = (x, cls = '') => `<span class="sh-card ${cls}" style='--cb:${backOf(x)}'></span>`;
 function sample(x) {
   if (x.kind === 'frame') return `<span class="sh-plate worn">${C.esc(user().name)}${frameHTML(x.id)}</span>`;
-  if (x.kind === 'name') return `<span class="sh-plate sh-name">${nameTag(C.esc(user().name), x.id)}</span>`;
+  if (x.kind === 'name') return `<span class="sh-plate sh-name">${nameTag(C.esc(user().name), x.id)}${auraHTML(x.id)}</span>`;
   if (x.kind === 'back') return card(x);
   if (x.kind === 'felt') return `<span class="sh-felt" style='background:${feltOf(x)}'></span>`;
   if (x.kind === 'fx') return `<span class="sh-fx" data-fx="${x.look}"${stillOf(x.look) ? ` style="background-image:url(${stillOf(x.look)})"` : ''}>${PLAY_ICON}</span>`;
@@ -177,7 +177,7 @@ function mirror() {
   return `<aside class="panel sh-me"><h3>${trying ? t`Xem thử` : t`Bạn bây giờ`}</h3><div class="sh-table"${felt ? ` style='background:${feltOf(felt)}'` : ''}>
     ${has('hi') ? bubble(has('hi')) : ''}
     <div class="sh-hand">${[0, 1, 2].map(() => (back ? card(back) : '<span class="sh-card none"></span>')).join('')}</div>
-    <div class="sh-seat worn"><b>${nameTag(C.esc(user().name), w.name)}</b>${badgeHTML(w.badge, gameName)}${frameHTML(w.frame)}${titleHTML(w.title)}</div></div>
+    <div class="sh-seat worn"><b>${nameTag(C.esc(user().name), w.name)}</b>${badgeHTML(w.badge, gameName)}${frameHTML(w.frame)}${auraHTML(w.name)}${titleHTML(w.title)}</div></div>
     ${trying ? C.B('sh-clear', t`Thôi xem thử`, { cls: 'ghost' }) : ''}</aside>`;
 }
 const page = (html) => `<section class="band rk sh"><div class="wrap">${html}</div></section>`;
