@@ -29,6 +29,9 @@ import { atTable } from './cosmetics.js';
 addTexts('en', EN);
 
 const $app = document.getElementById('app');
+// The height of the header: on a computer a game takes the rest of the screen, and no more (wide.css).
+const $top = document.querySelector('.top');
+if ($top) new ResizeObserver(() => document.documentElement.style.setProperty('--toph', $top.offsetHeight + 'px')).observe($top);
 const $where = document.getElementById('where');
 const $exit = document.getElementById('exit');
 const EXIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -202,7 +205,7 @@ const isHost = () => S.room && S.me === S.room.host;
 // At the end of a game, for everybody but the host: in a ranked match, the points and what next.
 const waitHost = () => (S.room.rank ? rank.endBox() : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`);
 const scene = (t, say, body = '', acts = '') => `<div class="scene"><h2>${t}</h2>${say ? `<p class="say">${say}</p>` : ''}${body}<div class="acts">${acts}</div></div>`;
-const shell = (cls, inner) => `<section class="band ${cls}">${cls === 'ws' ? '<div class="deco" aria-hidden="true"></div>' : ''}<div class="wrap">${inner}</div></section>`;
+const shell = (cls, inner) => `<section class="band ${cls}">${/^ws\b/.test(cls) ? '<div class="deco" aria-hidden="true"></div>' : ''}<div class="wrap">${inner}</div></section>`;
 
 /* ---------- The cover and the games page ---------- */
 // '#' is the cover, '#tro-choi' the games page with the game from last time, '#<game>' the same page with that game.
@@ -372,7 +375,7 @@ function wsView() {
   if (v.paused) body = scene(t('Ván đang tạm dừng'), t('Đồng hồ đứng yên. Hơn nửa số người còn sống bấm Chơi tiếp thì ván chạy lại.'), roster + log, pz?.can ? B('ws-pause', `${pz.mine ? t`Rút lại` : t`Chơi tiếp`} (${pz.n}/${pz.need})`, { cls: pz.mine ? 'ghost' : 'btn big', data: `aria-pressed="${pz.mine}"` }) : `<span class="chip">${t`Muốn chơi tiếp: ${pz?.n ?? 0}/${pz?.need ?? 0}`}</span>`);
   else if (pz?.can) body += `<div class="acts ws-pause">${B('ws-pause', `${pz.mine ? t`Rút lại tạm dừng` : t`Tạm dừng ván`} (${pz.n}/${pz.need})`, { cls: 'ghost', data: `aria-pressed="${pz.mine}"` })}</div>`;
   const myRole = v.role ? `<span class="me-role" data-info="ws:role:${v.role}">${icon(v.role)}${ROLES[v.role].n}${v.alive ? '' : ` · ${t`đã chết`}`}</span>` : '';
-  return shell('ws', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>${t`Còn ${P.filter((p) => p.alive).length}/${P.length} người`}</span>${netBadge()}</div>${body}${v.phase === 'reveal' ? '' : notesHTML(v)}`);
+  return shell('ws ws-on', `<div class="status"><b>${PH[v.phase]}</b>${myRole}<span>${t`Còn ${P.filter((p) => p.alive).length}/${P.length} người`}</span>${netBadge()}</div>${body}${v.phase === 'reveal' ? '' : notesHTML(v)}`);
 }
 
 /* ---------- UNO ---------- */

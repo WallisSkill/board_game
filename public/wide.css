@@ -1,0 +1,29 @@
+/* While a game is on, the screen stays put: the table and your hand fill it and nothing waits below them. What used to
+   sit under the table (the log, your role and character, the shop) slides in from the right behind the Thông tin button
+   (seats.js moreBtn, moreBox). Phones held upright keep their sheet from the bottom (upright.css, which comes after). */
+.band.playing .morebtn{display:block;flex:none;margin-left:auto;min-height:32px;padding:3px 14px;font-size:13px}
+.band.playing .moreend{display:block;position:absolute;top:8px;right:12px;width:38px;min-height:38px;padding:0;font-size:22px;line-height:1}
+.band.playing .more{position:fixed;top:0;right:0;bottom:0;z-index:9;width:min(440px,92vw);margin:0;overflow:auto;overscroll-behavior:contain;padding:52px 16px max(18px,env(safe-area-inset-bottom));border-radius:22px 0 0 22px;background:#24121d;box-shadow:-14px 0 50px rgba(0,0,0,.6);transform:translateX(105%);visibility:hidden;transition:transform .22s ease,visibility .22s}
+.band.playing .moreshade{display:block;position:fixed;inset:0;z-index:8;background:rgba(10,3,8,.45);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
+.more-open .band.playing .more{transform:none;visibility:visible}
+.more-open .band.playing .moreshade{opacity:1;visibility:visible}
+.band.playing .more :is(.mt-cols,.mm-cols,.co-cols){display:grid;grid-template-columns:1fr;gap:12px;margin-top:0}
+.band.playing .more :is(.mt-log,.mm-log,.dm-log,.co-log){max-height:none}
+/* A computer: the game takes the height under the header (--toph, app.js), the table whatever the rest leaves. */
+@media (min-width:761px) and (min-height:561px){
+  .band.playing.playing{height:calc(100dvh - var(--toph,64px));min-height:0;display:flex;flex-direction:column;padding-top:clamp(6px,1.6vh,16px)}
+  .band.playing.playing>.wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
+  .band.playing.playing>.wrap>*{flex-shrink:0}
+  .band.playing.playing>.wrap>:is(.mt-table,.cm-table,.mm-table,.dm-table,.co-table){flex:1 1 0;height:auto;min-height:240px}
+}
+/* Ma Sói on a computer: the scene keeps to the screen, a long list of players scrolls inside it, and its buttons stay at
+   its foot. */
+@media (min-width:761px) and (min-height:561px){
+  .band.ws-on{height:calc(100dvh - var(--toph,64px));min-height:0;display:flex;flex-direction:column;padding-block:clamp(10px,2.4vh,28px)}
+  .band.ws-on>.wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
+  .band.ws-on>.wrap>*{flex-shrink:0}
+  .band.ws-on>.wrap>.scene{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+  .band.ws-on .scene>.acts{position:sticky;bottom:calc(-1*clamp(20px,4vw,36px));margin-bottom:calc(-1*clamp(20px,4vw,36px));padding-block:10px clamp(20px,4vw,36px);background:linear-gradient(rgba(13,19,48,0),#0d1330 30%);z-index:3}
+  .band.ws-on .scene>.acts:empty{display:none}
+  .band.ws-on .notes[open] ul{max-height:22vh;overflow:auto}
+}

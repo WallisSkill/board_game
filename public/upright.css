@@ -125,7 +125,7 @@
   .band.dm .dm-me{flex:none}
 
   /* The sheet */
-  .band.playing.playing .more{position:fixed;inset:auto 0 0;z-index:9;max-height:78dvh;overflow:auto;overscroll-behavior:contain;padding:52px 12px max(18px,env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#24121d;box-shadow:0 -14px 50px rgba(0,0,0,.6);transform:translateY(105%);visibility:hidden;transition:transform .22s ease,visibility .22s}
+  .band.playing.playing .more{position:fixed;inset:auto 0 0;width:auto;z-index:9;max-height:78dvh;overflow:auto;overscroll-behavior:contain;padding:52px 12px max(18px,env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#24121d;box-shadow:0 -14px 50px rgba(0,0,0,.6);transform:translateY(105%);visibility:hidden;transition:transform .22s ease,visibility .22s}
   .band.playing.playing .moreshade{display:block;position:fixed;inset:0;z-index:8;background:rgba(10,3,8,.6);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
   .more-open .band.playing.playing .more{transform:none;visibility:visible}
   .more-open .band.playing.playing .moreshade{opacity:1;visibility:visible}
