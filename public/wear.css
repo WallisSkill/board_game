@@ -222,3 +222,38 @@ h3.rk-fx{color:#ffe08a}
   .sh-me .sh-table{min-height:0;gap:12px;padding:12px 10px 20px;border-width:3px}.sh-me .sh-hand .sh-card{width:52px}.sh-me .hi{padding-block:4px;font-size:13px}.sh-me .sh-seat{padding:7px 16px 9px}
   .sh-me>.ghost{min-height:36px;margin-top:8px;padding:3px 12px}
 }
+
+/* ---------- Names (cosmetics-list.js NAMES, wear.js nameTag) ---------- */
+.wn{--n2:var(--n1);--n3:var(--n2);--ng:var(--n1);position:relative;font-weight:700;background-image:linear-gradient(90deg,var(--n1),var(--n2),var(--n3));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.wn.n-mau,.wn.n-neon{background:none;-webkit-text-fill-color:var(--n1);color:var(--n1)}
+.wn.n-mau{text-shadow:0 1px 1px rgba(0,0,0,.45)}
+.wn.n-glow{filter:drop-shadow(0 0 3px var(--ng)) drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.wn.n-shine{background-image:linear-gradient(100deg,var(--n1) 0 38%,var(--n2) 45%,#fff 50%,var(--n2) 55%,var(--n1) 62% 100%);background-size:300% 100%;animation:wnshine 3.2s linear infinite;filter:drop-shadow(0 0 2px color-mix(in srgb,var(--ng) 70%,transparent))}
+.wn.n-neon{text-shadow:0 0 2px #fff,0 0 5px var(--ng),0 0 10px var(--ng),0 0 16px var(--ng);animation:wnneon 5s steps(1) infinite}
+.wn.n-wave,.wn.n-rainbow,.wn.n-galaxy{background-size:300% 100%;animation:wnflow 4s linear infinite}
+.wn.n-wave{background-image:linear-gradient(90deg,var(--n1),var(--n2),var(--n3),var(--n1));filter:drop-shadow(0 0 4px color-mix(in srgb,var(--ng) 80%,transparent))}
+.wn.n-fire{background-image:linear-gradient(0deg,var(--n3) 0%,var(--n2) 45%,var(--n1) 75%,var(--n2) 100%);background-size:100% 220%;animation:wnfire .9s ease-in-out infinite alternate}
+.wn.n-pulse{background-image:linear-gradient(180deg,var(--n1),var(--n2) 55%,var(--n3));animation:wnpulse 2.2s ease-in-out infinite}
+.wn.n-glitch{background-image:linear-gradient(90deg,var(--n1),var(--n1));animation:wnglitch 3s steps(1) infinite;filter:drop-shadow(1px 0 0 var(--n2)) drop-shadow(-1px 0 0 var(--n3))}
+.wn.n-rainbow{background-image:linear-gradient(90deg,#ff5f6d,#ffb347,#fff36b,#5cf08a,#4fc3ff,#a77bff,#ff7ac8,#ff5f6d);animation-duration:3s;filter:drop-shadow(0 0 3px rgba(255,255,255,.55))}
+.wn.n-galaxy{background-image:radial-gradient(circle at 15% 35%,#fff 0 .06em,transparent .1em),radial-gradient(circle at 55% 70%,#fff 0 .05em,transparent .09em),radial-gradient(circle at 85% 25%,#fff 0 .06em,transparent .1em),linear-gradient(90deg,var(--n2),var(--n3),var(--n1),var(--n2));background-size:1.6em 1.2em,2.1em 1.3em,1.4em 1em,300% 100%;animation:wngal 6s linear infinite;filter:drop-shadow(0 0 4px var(--ng))}
+.wn.l5{filter:drop-shadow(0 0 3px var(--ng)) drop-shadow(0 0 9px color-mix(in srgb,var(--ng) 55%,transparent))}
+.wn.l5.n-glitch{filter:drop-shadow(1px 0 0 var(--n2)) drop-shadow(-1px 0 0 var(--n3)) drop-shadow(0 0 6px var(--ng))}
+/* SVIP (vip.js): every colour of its badge, a light running over them, and a crown */
+.wn.n-royal{background-image:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.9) 50%,transparent 58%),linear-gradient(90deg,var(--n1),var(--n2),#5affe0,var(--n3),var(--n1));background-size:250% 100%,300% 100%;animation:wnroyal 3.6s linear infinite}
+/* Stars beside the name, from Sử thi up: in a space of their own, where a list that cuts long names leaves them be */
+.wn:is(.l4,.l5){margin-right:.7em}
+:is(.plist,.rk-top,.rk-players) .nm:has(.wn:is(.l4,.l5)){padding-block:.35em;margin-block:-.35em}
+.wn:is(.l4,.l5)::after,.wn.l5::before{content:"✦";position:absolute;right:-.7em;top:-.15em;font-size:.62em;line-height:1;-webkit-text-fill-color:#fff;color:#fff;background:none;text-shadow:0 0 4px var(--ng),0 0 8px var(--ng);animation:wntw 1.9s ease-in-out infinite;pointer-events:none}
+.wn.n-royal::after{content:"♛";font-size:.7em;top:-.2em}
+.wn.l5::before{content:"✧";top:auto;right:-.45em;bottom:-.05em;font-size:.5em;animation-delay:-.95s}
+@keyframes wnshine{from{background-position:100% 0}to{background-position:-50% 0}}
+@keyframes wnroyal{from{background-position:150% 0,0 0}to{background-position:-100% 0,-300% 0}}
+@keyframes wnflow{to{background-position:-300% 0}}
+@keyframes wngal{to{background-position:1.6em 0,-2.1em 0,1.4em 0,-300% 0}}
+@keyframes wnfire{from{background-position:0 0;filter:drop-shadow(0 -1px 3px var(--ng))}to{background-position:0 100%;filter:drop-shadow(0 -2px 7px var(--ng)) drop-shadow(0 0 2px var(--n2))}}
+@keyframes wnpulse{0%,100%{filter:drop-shadow(0 0 2px var(--ng))}50%{filter:drop-shadow(0 0 6px var(--ng)) drop-shadow(0 0 12px color-mix(in srgb,var(--ng) 60%,transparent))}}
+@keyframes wnneon{0%,100%{opacity:1}91%{opacity:.55}92%{opacity:1}94%{opacity:.4}95%{opacity:1}}
+@keyframes wnglitch{0%,100%{translate:0}86%{translate:1px 0}88%{translate:-2px 0}90%{translate:0}93%{translate:1px -1px}95%{translate:0}}
+@keyframes wntw{0%,100%{opacity:.2;scale:.6}50%{opacity:1;scale:1.1}}
+@media (prefers-reduced-motion:reduce){.wn,.wn::before,.wn::after{animation:none!important}}

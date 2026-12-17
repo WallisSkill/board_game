@@ -7,7 +7,7 @@ import { RANK, TOP, LEAST, rankOf } from './season-rules.js';
 import { MARKS, ICE, STEP, MOST, coinsOn, markOf, nextMark } from './streak.js';
 import { MONTH, CAPS, BLOCKS, tierOf, forever, saving } from './vip.js';
 import { backOf, feltOf } from './wear-art.js';
-import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello, gemSVG } from './wear.js';
+import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello, gemSVG, nameTag } from './wear.js';
 import { celebrate, poster, stillOf } from './win-fx.js';
 
 let C = null; // { S, GAMES, esc, B, toast, render, api, me, confirm, login, notice }
@@ -99,9 +99,10 @@ export function earned(m) {
 }
 
 /* ---------- The shop and the wardrobe ---------- */
-const TAB = loc({ frame: 'Khung tên', back: 'Mặt sau lá bài', felt: 'Thảm bàn', fx: 'Hiệu ứng thắng', hi: 'Câu chào', title: 'Danh hiệu', badge: 'Huy hiệu' });
+const TAB = loc({ frame: 'Khung tên', name: 'Hiệu ứng tên', back: 'Mặt sau lá bài', felt: 'Thảm bàn', fx: 'Hiệu ứng thắng', hi: 'Câu chào', title: 'Danh hiệu', badge: 'Huy hiệu' });
 const ABOUT = loc({
   frame: 'Viền quanh tên và chỗ ngồi của bạn, cả phòng đều thấy.',
+  name: 'Màu và hiệu ứng cho chữ tên của bạn: trong phòng, ở bàn chơi, trên bảng xếp hạng và trong khung chat.',
   back: 'Bạn luôn thấy ở chồng bài rút và các lá đang chia. Người khác thấy ở bài úp trên tay bạn. Bàn UNO Flip! để lộ mặt sau nên không hiện.',
   felt: 'Phủ kín cả bàn chơi. Chủ phòng trải thảm nào thì cả bàn thấy thảm đó. Chủ phòng không trải, hoặc khi đấu rank và chơi với máy, bạn thấy thảm của mình. Ma Sói không có bàn nên không hiện.',
   fx: 'Hiện trên màn hình của cả bàn mỗi khi bạn thắng.',
@@ -128,6 +129,7 @@ async function stills() {
 const card = (x, cls = '') => `<span class="sh-card ${cls}" style='--cb:${backOf(x)}'></span>`;
 function sample(x) {
   if (x.kind === 'frame') return `<span class="sh-plate worn">${C.esc(user().name)}${frameHTML(x.id)}</span>`;
+  if (x.kind === 'name') return `<span class="sh-plate sh-name">${nameTag(C.esc(user().name), x.id)}</span>`;
   if (x.kind === 'back') return card(x);
   if (x.kind === 'felt') return `<span class="sh-felt" style='background:${feltOf(x)}'></span>`;
   if (x.kind === 'fx') return `<span class="sh-fx" data-fx="${x.look}"${stillOf(x.look) ? ` style="background-image:url(${stillOf(x.look)})"` : ''}>${PLAY_ICON}</span>`;
@@ -175,7 +177,7 @@ function mirror() {
   return `<aside class="panel sh-me"><h3>${trying ? t`Xem thử` : t`Bạn bây giờ`}</h3><div class="sh-table"${felt ? ` style='background:${feltOf(felt)}'` : ''}>
     ${has('hi') ? bubble(has('hi')) : ''}
     <div class="sh-hand">${[0, 1, 2].map(() => (back ? card(back) : '<span class="sh-card none"></span>')).join('')}</div>
-    <div class="sh-seat worn"><b>${C.esc(user().name)}</b>${badgeHTML(w.badge, gameName)}${frameHTML(w.frame)}${titleHTML(w.title)}</div></div>
+    <div class="sh-seat worn"><b>${nameTag(C.esc(user().name), w.name)}</b>${badgeHTML(w.badge, gameName)}${frameHTML(w.frame)}${titleHTML(w.title)}</div></div>
     ${trying ? C.B('sh-clear', t`Thôi xem thử`, { cls: 'ghost' }) : ''}</aside>`;
 }
 const page = (html) => `<section class="band rk sh"><div class="wrap">${html}</div></section>`;
@@ -201,8 +203,8 @@ export const untilText = (tier, until) => (forever(until) ? t`${NAME[tier]} vĩn
 const months = (n) => t`${n} tháng`;
 let pickTier = 'vip', pickMonths = 1; // what is chosen in the box
 const PERKS = {
-  vip: () => [t`Khung tên và huy hiệu VIP, đeo được khi còn hạn`, t`Tên màu vàng trong khung trò chuyện`, t`Mỗi ngày nhận tối đa ${CAPS.vip} xu từ các ván, thay vì ${CAP}`, t`Chặn ${BLOCKS.vip} người, không bao giờ gặp họ khi đấu rank`],
-  svip: () => [t`Mọi quyền lợi của VIP`, t`Khung SVIP cấp Huyền thoại và huy hiệu SVIP`, t`Hiệu ứng thắng riêng: Vương Miện Cầu Vồng`, t`Tên bảy sắc trong khung trò chuyện`, t`Mỗi ngày nhận tối đa ${CAPS.svip} xu từ các ván`, t`Chặn ${BLOCKS.svip} người khi đấu rank`],
+  vip: () => [t`Khung tên và huy hiệu VIP, đeo được khi còn hạn`, t`Hiệu ứng tên VIP ánh vàng`, t`Tên màu vàng trong khung trò chuyện`, t`Mỗi ngày nhận tối đa ${CAPS.vip} xu từ các ván, thay vì ${CAP}`, t`Chặn ${BLOCKS.vip} người, không bao giờ gặp họ khi đấu rank`],
+  svip: () => [t`Mọi quyền lợi của VIP`, t`Khung SVIP cấp Huyền thoại và huy hiệu SVIP`, t`Hiệu ứng tên SVIP bảy sắc có vương miện`, t`Hiệu ứng thắng riêng: Vương Miện Cầu Vồng`, t`Tên bảy sắc trong khung trò chuyện`, t`Mỗi ngày nhận tối đa ${CAPS.svip} xu từ các ván`, t`Chặn ${BLOCKS.svip} người khi đấu rank`],
 };
 function vipBox() {
   const u = user(), now = tierOf(u), plans = sale();

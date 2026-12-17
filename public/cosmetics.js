@@ -3,21 +3,21 @@
 //
 //   back:<game>:<look>   the back of the cards of one game       felt:<look>   the cloth on the table
 //   frame:<look>         round the seat and the name             fx:<look>     what happens when you win
-//   hi:<look>            what is said when you sit down
+//   hi:<look>            what is said when you sit down             name:<look>   how the letters of the name look
 // Won in a season, never for sale: frame:s<season>:<rank>, badge:s<season>:<game>:<rank>, title:s<season>:<game>:<place>.
-// Worn only while VIP or SVIP lasts (vip.js): frame:vip, badge:vip, frame:svip, badge:svip, fx:svip.
+// Worn only while VIP or SVIP lasts (vip.js): frame:vip, badge:vip, name:vip, frame:svip, badge:svip, name:svip, fx:svip.
 // Never for sale either: the victory effect of each rank (RANKED), fx:<look> like the others.
 //
 // What somebody has on is { slot: item id }; the slot is the kind, and for backs also the game ('back:coup').
 import { loc } from './i18n.js';
 import { MARKS } from './streak.js';
 import { RANK, RANKS, TOP, TITLES } from './season-rules.js';
-import { FRAMES, BACKS, FELTS, EFFECTS, GREETINGS } from './cosmetics-list.js';
+import { FRAMES, BACKS, FELTS, EFFECTS, GREETINGS, NAMES } from './cosmetics-list.js';
 import { VIP_ITEMS } from './vip.js';
 
 // How rare a thing is: the higher, the richer it looks.
 export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại' });
-const SHELVES = { frame: FRAMES, back: BACKS, felt: FELTS, fx: EFFECTS, hi: GREETINGS };
+const SHELVES = { frame: FRAMES, name: NAMES, back: BACKS, felt: FELTS, fx: EFFECTS, hi: GREETINGS };
 // From the cheapest to the dearest of every level; those in between are spread evenly. The first three come early; somebody
 // who plays every day to the cap and does the quests (about 250 coins) takes one to three weeks for an epic thing and
 // three to seven for a legendary one (test/season.mjs). A greeting costs about half.
@@ -45,7 +45,7 @@ export const RANKED = loc([
 ], ['name']).map((x) => Object.assign(x, { id: `fx:${x.look}`, min: [...RANKS, TOP].find((r) => r[1] === x.rank)[0], top: x.rank === TOP[1] }));
 const BY_RANK = Object.fromEntries(RANKED.map((x) => [x.id, x]));
 
-export const KINDS = ['frame', 'title', 'badge', 'back', 'felt', 'fx', 'hi'];
+export const KINDS = ['frame', 'name', 'title', 'badge', 'back', 'felt', 'fx', 'hi'];
 // Everything on sale, in the order of the shelves.
 export const SALE = Object.keys(ITEMS);
 // Victory effects for checking in day after day (streak.js): they have no price, so nobody can buy them.
@@ -73,12 +73,12 @@ export function item(id) {
 
 // What of it shows at a table of this game: the back only for its own cards, and short enough to travel with every state.
 export function atTable(wear, game) {
-  const { frame, title, badge, felt, fx, hi } = wear || {}, back = wear?.['back:' + game];
-  const out = Object.fromEntries(Object.entries({ frame, title, badge, felt, fx, hi, back }).filter(([, v]) => v));
+  const { frame, name, title, badge, felt, fx, hi } = wear || {}, back = wear?.['back:' + game];
+  const out = Object.fromEntries(Object.entries({ frame, name, title, badge, felt, fx, hi, back }).filter(([, v]) => v));
   return Object.keys(out).length ? out : null;
 }
 // What of it goes with somebody's name on a list.
 export function byName(wear) {
-  const { frame, title, badge } = wear || {};
-  return frame || title || badge ? { frame, title, badge } : null;
+  const { frame, name, title, badge } = wear || {};
+  return frame || name || title || badge ? Object.fromEntries(Object.entries({ frame, name, title, badge }).filter(([, v]) => v)) : null;
 }

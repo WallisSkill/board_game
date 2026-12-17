@@ -285,7 +285,7 @@ function needNameView() {
 function lobbyView() {
   const R = S.room, host = isHost(), g = GAMES[R.game];
   if (R.solo) return shell(g.cls, `<div class="status"><b>${tableName(g.n)}</b></div><div class="panel solo"><h3>${t`Luật chơi`}</h3>${optsOf(R, host)}<div class="acts">${B('start', t('Bắt đầu ván'), { cls: 'btn big' })}<a class="ghost rk-link" href="#${R.game}">${t`Thôi`}</a></div></div>`);
-  const players = `<ul class="plist">${R.players.map((p) => `<li class="${p.w?.frame ? 'worn' : ''}">${wear.frameHTML(p.w?.frame)}<span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span class="nm">${esc(p.name)}</span>${wear.nameBits(p.w, (g) => GAMES[g]?.n || '')}${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === R.host ? `<span class="tag">${t`Chủ phòng`}</span>` : ''}${friends.playerBtn(p)}${host && p.id !== S.me ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
+  const players = `<ul class="plist">${R.players.map((p) => `<li class="${p.w?.frame ? 'worn' : ''}">${wear.frameHTML(p.w?.frame)}<span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span class="nm">${wear.nameTag(esc(p.name), p.w?.name)}</span>${wear.nameBits(p.w, (g) => GAMES[g]?.n || '')}${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === R.host ? `<span class="tag">${t`Chủ phòng`}</span>` : ''}${friends.playerBtn(p)}${host && p.id !== S.me ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
   const opts = optsOf(R, host);
   return shell(g.cls, `<div class="status"><b>${t`${g.n} · phòng chờ`}</b>${netBadge()}</div>
    <div class="cols" style="margin-top:0">
@@ -331,7 +331,7 @@ function wsView() {
   const nm = (i) => `<b>${esc(P[i].name)}</b>`;
   const sel = S.ui.sel;
   const picks = (show, off = () => false, extra = () => '') => `<div class="picks">${P.map((p, i) => (!p.alive || !show(p, i) ? '' : `<button class="pick${sel === i ? ' on' : ''}" data-a="sel" data-i="${i}" ${off(p, i) ? 'disabled' : ''}>${esc(p.name)}${extra(i)}</button>`)).join('')}</div>`;
-  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}" ${p.role ? `data-info="ws:role:${p.role}"` : ''}>${icon(p.role || 'unknown')}<span>${esc(p.name)}${i === me ? ` (${t`bạn`})` : ''}<small>${p.role ? ROLES[p.role].n : t('Chưa rõ')}${p.mark ? ' · ' + esc(p.mark) : ''}${p.gone ? ` · ${t`đã rời bàn`}` : ''}${p.alive ? '' : ` · ${t`đã chết`}`}</small></span></div>`).join('')}</div>`;
+  const roster = `<div class="roster">${P.map((p, i) => `<div class="${p.alive ? '' : 'dead'}" ${p.role ? `data-info="ws:role:${p.role}"` : ''}>${icon(p.role || 'unknown')}<span><span class="rn">${esc(p.name)}</span>${i === me ? ` (${t`bạn`})` : ''}<small>${p.role ? ROLES[p.role].n : t('Chưa rõ')}${p.mark ? ' · ' + esc(p.mark) : ''}${p.gone ? ` · ${t`đã rời bàn`}` : ''}${p.alive ? '' : ` · ${t`đã chết`}`}</small></span></div>`).join('')}</div>`;
   const log = v.log.length ? `<details><summary>${t`Nhật ký ván (${v.log.length})`}</summary><ol class="log">${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
   const host = isHost();
   const force = (label) => (host ? B('force', label, { cls: 'ghost' }) : '');

@@ -25,6 +25,8 @@ export const VIP_ITEMS = loc({
   'frame:svip': { tier: 'svip', name: 'Khung SVIP', level: 5, art: 'gem|#ffffff #ff5cc8 #ffd24a #7a5cff #5affe0|#d8b4ff #ffffff #5a1a9c|#c08aff' },
   'badge:svip': { tier: 'svip', name: 'Huy hiệu SVIP' },
   'fx:svip': { tier: 'svip', name: 'Vương Miện Cầu Vồng' }, // fx-scenes-svip.js
+  'name:vip': { tier: 'vip', name: 'Tên Hoàng Kim VIP', level: 4, art: 'shine|#e0a514 #fff3b8|#ffd75e' }, // the look of a name: cosmetics-list.js NAMES
+  'name:svip': { tier: 'svip', name: 'Tên Thất Sắc SVIP', level: 5, art: 'royal|#ff5cc8 #ffd24a #7a5cff|#c08aff' },
 }, ['name']);
 // For good: only the owner's page gives it (and the owner has it). What is sold is always whole months.
 export const FOREVER = 253402300799000; // the end of the year 9999

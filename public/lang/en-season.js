@@ -67,7 +67,7 @@ export default {
   'Đăng nhập để nhận xu khi chơi với người khác và đổi lấy đồ trang trí.': 'Sign in to earn coins by playing with other people and spend them on looks.',
   'Hôm nay đã kiếm {0}/{1} xu từ các ván': '{0} of {1} coins earned from games today',
   'Loại đồ': 'Kind',
-  'Khung tên': 'Name frames', 'Mặt sau lá bài': 'Card backs', 'Thảm bàn': 'Tablecloths', 'Hiệu ứng thắng': 'Victory effects', 'Câu chào': 'Greetings', 'Danh hiệu': 'Titles', 'Huy hiệu': 'Badges',
+  'Khung tên': 'Name frames', 'Hiệu ứng tên': 'Name effects', 'Màu và hiệu ứng cho chữ tên của bạn: trong phòng, ở bàn chơi, trên bảng xếp hạng và trong khung chat.': 'Colours and effects for the letters of your name: in the room, at the table, on the leaderboard and in the chat.', 'Mặt sau lá bài': 'Card backs', 'Thảm bàn': 'Tablecloths', 'Hiệu ứng thắng': 'Victory effects', 'Câu chào': 'Greetings', 'Danh hiệu': 'Titles', 'Huy hiệu': 'Badges',
   'Viền quanh tên và chỗ ngồi của bạn, cả phòng đều thấy.': 'Goes round your name and your seat. Everybody in the room sees it.',
   'Bạn luôn thấy ở chồng bài rút và các lá đang chia. Người khác thấy ở bài úp trên tay bạn. Bàn UNO Flip! để lộ mặt sau nên không hiện.': 'You always see it on the draw pile and on the cards being dealt. Others see it on the cards face down in your hand. UNO Flip! plays with both sides open, so there it does not show.',
   'Phủ kín cả bàn chơi. Chủ phòng trải thảm nào thì cả bàn thấy thảm đó. Chủ phòng không trải, hoặc khi đấu rank và chơi với máy, bạn thấy thảm của mình. Ma Sói không có bàn nên không hiện.': 'It covers the whole screen of the game. Everybody sees the cloth of the host. If the host has none, in ranked matches and against bots, you see your own. Werewolf has no table, so there is none to see.',
