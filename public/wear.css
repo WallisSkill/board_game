@@ -243,7 +243,8 @@ h3.rk-fx{color:#ffe08a}
 .nfx.n-royal{background-image:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.9) 50%,transparent 58%),linear-gradient(90deg,var(--n1),var(--n2),#5affe0,var(--n3),var(--n1));background-size:250% 100%,300% 100%;animation:wnroyal 3.6s linear infinite}
 /* Stars beside the name, from Sử thi up: in a space of their own, where a list that cuts long names leaves them be */
 .nfx:is(.l4,.l5){margin-right:.7em}
-:is(.plist,.rk-top,.rk-players) .nm:has(.nfx:is(.l4,.l5)){padding-block:.35em;margin-block:-.35em}
+/* A box that cuts long names would cut the glow round the letters too, square: with a name effect it lets it out. */
+:is(.plist,.rk-top,.rk-players,.mts) .nm:has(.nfx),.cm-table .opp>span:has(>b.nfx),.sh-seat>b:has(>.nfx){overflow:visible}
 .nfx:is(.l4,.l5)::after,.nfx.l5::before{content:"✦";position:absolute;right:-.7em;top:-.15em;font-size:.62em;line-height:1;-webkit-text-fill-color:#fff;color:#fff;background:none;text-shadow:0 0 4px var(--ng),0 0 8px var(--ng);animation:wntw 1.9s ease-in-out infinite;pointer-events:none}
 .nfx.n-royal::after{content:"♛";font-size:.7em;top:-.2em}
 .nfx.l5::before{content:"✧";top:auto;right:-.45em;bottom:-.05em;font-size:.5em;animation-delay:-.95s}

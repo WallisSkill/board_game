@@ -31,7 +31,8 @@ addTexts('en', EN);
 const $app = document.getElementById('app');
 // The height of the header: on a computer a game takes the rest of the screen, and no more (wide.css).
 const $top = document.querySelector('.top');
-if ($top) new ResizeObserver(() => document.documentElement.style.setProperty('--toph', $top.offsetHeight + 'px')).observe($top);
+const topH = () => document.documentElement.style.setProperty('--toph', $top.offsetHeight + 'px');
+if ($top) topH(), new ResizeObserver(topH).observe($top), addEventListener('resize', topH); // the observer waits while the tab is hidden
 const $where = document.getElementById('where');
 const $exit = document.getElementById('exit');
 const EXIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -440,6 +441,7 @@ function render() {
   if (!more || document.querySelector('.mt-ask,.mm-ask,.dm-ask,.co-ask')) document.body.classList.remove('more-open');
   else more.scrollTop = at;
   rank.header();
+  if ($top) topH(); // the header may have just gained or lost a button
   rank.seen();
   friends.drawButton();
   document.body.dataset.route = S.route;
