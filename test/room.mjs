@@ -25,6 +25,7 @@ class Phone {
     const ws = (this.ws = new WebSocket(new URL(`/ws/${this.code}${this.game ? `?game=${this.game}` : ''}`, base.replace('http', 'ws'))));
     this.closed = null;
     ws.onmessage = (e) => {
+      if (e.data === 'pong') return;
       const m = JSON.parse(e.data);
       this.got.push(m);
       if (m.t === 'state') this.state = m;
@@ -131,20 +132,36 @@ async function play(game, code, opts) {
   await wait(500);
   assert.equal(b.closed, null);
 
-  // The host drops out: four minutes are fine and coming back makes them good, five are not.
+  // The host drops out: after ten seconds somebody who is here has the room, for as long as it takes, and the host has it
+  // back the moment they return.
+  const owner = (m) => [m.room.host, m.room.owner];
   b.ws.close();
-  await a.next(state((m) => !online(m, b)));
-  await get(`/age/${code}?ms=${4 * 60e3}`);
+  assert.deepEqual(owner(await a.next(state((m) => !online(m, b)))), [b.id, undefined]);
+  await get(`/age/${code}?ms=11000`);
+  assert.deepEqual(owner(await a.next(state((m) => m.room.host === a.id))), [a.id, b.id]);
+  await get(`/age/${code}?ms=${60 * 60e3}`);
   await wait(500);
   assert.equal(a.closed, null);
+  a.send({ t: 'kick', id: b.id }); // it is not theirs to give away
+  await a.next((m) => m.t === 'err');
   await b.join();
-  await get(`/age/${code}?ms=${4 * 60e3}`);
-  await wait(500);
-  assert.equal(a.closed, null);
+  assert.deepEqual(owner(b.state), [b.id, undefined]);
+  assert.deepEqual(owner(await a.next(state((m) => online(m, b)))), [b.id, undefined]);
+  // Whoever stands in leaves: the room waits for its host. Nobody here at all: four minutes are fine, five are not.
   b.ws.close();
   await a.next(state((m) => !online(m, b)));
-  await get(`/age/${code}?ms=${5 * 60e3}`);
+  await get(`/age/${code}?ms=11000`);
+  await a.next(state((m) => m.room.host === a.id));
+  a.send({ t: 'leave' });
   await a.next((m) => m.t === 'gone');
+  await get(`/age/${code}?ms=${4 * 60e3}`);
+  await wait(500);
+  await b.join();
+  assert.deepEqual([owner(b.state), b.state.room.players.length], [[b.id, undefined], 1]);
+  b.ws.close();
+  await wait(300);
+  await get(`/age/${code}?ms=${5 * 60e3}`);
+  await wait(500);
   await gone(code);
 
   // The host leaves: the room is gone at once, for everybody, also in the middle of a game.
@@ -159,6 +176,59 @@ async function play(game, code, opts) {
   await wait(200);
   assert.deepEqual([host.closed, guest.closed], [4001, 4001]);
   await gone(code);
+}
+
+// In the middle of a game: the host shows somebody out and the others play on; the host loses the connection and the one
+// who stands in may do the same; the host comes back to the same game.
+async function shown(game, code, opts, seats = 6) {
+  const all = [];
+  for (const name of ['An', 'Binh', 'Chi', 'Dung', 'Em', 'Giang'].slice(0, seats)) all.push(await new Phone(code, name, game).join());
+  const [a, b, c, d, e] = all;
+  a.send({ t: 'opts', opts });
+  a.send({ t: 'start' });
+  await b.next(state((m) => m.view));
+  b.send({ t: 'kick', id: c.id }); // only the host
+  await wait(200);
+  assert.equal(c.closed, null);
+  a.send({ t: 'kick', id: c.id });
+  const five = await b.next(state((m) => m.room.players.length === seats - 1));
+  assert.ok(five.view && five.view.phase !== 'over' && !five.room.players.some((p) => p.id === c.id), game);
+  await wait(200);
+  assert.equal(c.closed, 4001);
+  assert.equal(c.got.at(-1).t, 'gone');
+  c.got = [];
+  await c.open(); // not into this game again
+  c.send({ t: 'join', name: 'Chi', token: c.token });
+  assert.ok((await c.next((m) => m.t === 'gone')).full);
+
+  a.ws.close();
+  await b.next(state((m) => !online(m, a)));
+  await get(`/age/${code}?ms=11000`);
+  const held = await b.next(state((m) => m.room.host === b.id));
+  assert.ok(held.view && held.room.owner === a.id, `${game}: the game goes on`);
+  b.send({ t: 'kick', id: d.id });
+  await b.next(state((m) => m.room.players.length === seats - 2));
+  await a.join();
+  assert.ok(a.state.view && a.state.room.host === a.id && !a.state.room.owner, `${game}: back at the table, and host again`);
+  await b.next(state((m) => m.room.host === a.id));
+  for (const p of [a, b, e]) p?.ws.close();
+}
+
+// The host's wifi goes without a word: no close, only no answer any more. Somebody who still answers keeps the room.
+async function silent() {
+  const a = await new Phone('SILE', 'An', 'xep-mau').join(), b = await new Phone('SILE', 'Binh').join();
+  const c = await new Phone('AWAK', 'Chi', 'xep-mau').join(), d = await new Phone('AWAK', 'Dung').join();
+  a.ws.send('ping');
+  c.ws.send('ping');
+  const answers = setInterval(() => c.got.some((m) => m.t === 'ping') && (c.got.length = 0, c.ws.send('ping')), 100);
+  for (const end = Date.now() + 50e3; Date.now() < end && a.closed === null; await wait(3000)) b.send({ t: 'look' }), d.send({ t: 'look' });
+  clearInterval(answers);
+  assert.equal(a.closed, 4002);
+  const m = await b.next(state((x) => x.room.host === b.id));
+  assert.deepEqual([m.room.owner, online(m, a)], [a.id, false]);
+  assert.deepEqual([c.closed, d.state.room.host], [null, c.id]);
+  await a.join();
+  assert.equal(a.state.room.host, a.id);
 }
 
 async function gone(code) {
@@ -204,6 +274,14 @@ try {
     play('ham-nguc', 'DUNG', { seats: 6 }),
     play('coup', 'COUP', { seats: 6 }),
     play('ca-ngua', 'NGUA', { seats: 4 }),
+    shown('ma-soi', 'KWOL', { roles: { wolf: 1, seer: 1 } }),
+    shown('xep-mau', 'KUNO', { bots: 0 }),
+    shown('mien-tay', 'KBAN', { seats: 6 }),
+    shown('meo-min', 'KMEO', { seats: 6 }),
+    shown('ham-nguc', 'KDUN', { seats: 6 }),
+    shown('coup', 'KCOU', { seats: 6 }),
+    shown('ca-ngua', 'KNGU', { seats: 4 }, 4),
+    silent(),
     slow(),
     older(),
     forgotten(),

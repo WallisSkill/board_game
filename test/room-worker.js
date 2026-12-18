@@ -81,6 +81,7 @@ export class Room extends RealRoom {
   async age(ms, old) {
     this.s.at -= ms;
     if (this.s.hostOff) this.s.hostOff -= ms;
+    if (this.s.empty) this.s.empty -= ms;
     if (old) delete this.s.at;
     this.ctx.storage.put('s', this.s);
     this.wakeBy(Date.now());

@@ -36,7 +36,11 @@ const TEAMS = ['ma-soi', 'mien-tay']; // sides win here, not single players
 const RANK_JOIN = 30 * 1000; // a ranked room waits this long for everybody to appear, or the match is called off
 const RANK_AWAY = 2 * 60 * 1000; // a player who lost the connection for longer has walked out
 const RANK_DONE = 10 * 60 * 1000; // a finished ranked room stays open this long
-const HOST_AWAY = 5 * 60 * 1000; // a room closes with its host; a locked phone or a reload gets this long to come back
+const HOST_AWAY = 5 * 60 * 1000; // a room nobody is connected to closes after this long
+// A host whose connection is gone for HOST_LEND (a reload is quicker) lends the room to somebody who is here, and has it
+// back the moment they return. A line can also die without a word: a host who has not pinged for SILENT is asked, and is
+// gone without an answer within ANSWER.
+const HOST_LEND = 10 * 1000, SILENT = 25 * 1000, ANSWER = 8 * 1000;
 // What costs money here is the time a room is awake, not how many phones are connected. The sockets are therefore
 // hibernatable: between events the room may be thrown out of memory while everybody stays connected, and the next
 // event builds it again from storage ('s') and from what is attached to each socket ({ code, game, id, chat }).
@@ -140,6 +144,7 @@ export class Room extends DurableObject {
     this.voiceSent = new WeakMap(); // WebSocket -> the last voice plan sent there
     this.rtcTimes = new Map(); // player id -> recent signal times
     this.relay = new Relay(this); // voice through Cloudflare, in big rooms
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answered without waking the room
     for (const ws of ctx.getWebSockets()) {
       const { id, chat } = ws.deserializeAttachment() || {};
       if (id) this.socks.set(ws, id);
@@ -159,10 +164,10 @@ export class Room extends DurableObject {
   }
 
   /* ---------- Asked by the front page ---------- */
-  // at: when the room closes by itself, if its host is away.
+  // at: when the room closes by itself, if nobody is connected.
   info() {
     const S = this.s;
-    return S?.players.length ? { open: true, at: !S.rank && S.hostOff ? S.hostOff + HOST_AWAY : null, rank: !!S.rank, playing: !!S.g, full: S.players.length >= this.E.maxPlayers } : { open: false };
+    return S?.players.length ? { open: true, at: !S.rank && S.empty ? S.empty + HOST_AWAY : null, rank: !!S.rank, playing: !!S.g, full: S.players.length >= this.E.maxPlayers } : { open: false };
   }
   // May this person bring a friend (src/friends.js)? Only somebody who sits here themselves.
   guestPass(uid) {
@@ -181,7 +186,7 @@ export class Room extends DurableObject {
     if (!p || S.rank?.over) return null;
     const here = new Set(this.socks.values());
     return {
-      code: S.code, game: S.game, rank: !!S.rank, host: p.id === S.host, on: here.has(p.id), others: S.players.some((x) => x !== p && here.has(x.id)),
+      code: S.code, game: S.game, rank: !!S.rank, host: p.id === S.host && !S.owner, on: here.has(p.id), others: S.players.some((x) => x !== p && here.has(x.id)),
       playing: !!S.rank || (!!S.g && !this.E.outcome(S.g) && !this.E.isOut(S.g, p.id)),
     };
   }
@@ -192,17 +197,18 @@ export class Room extends DurableObject {
     return this.up(p.id, moved ? say('Bạn đã vào một phòng khác.') : say('Bạn đã rời phòng.'), moved || pass);
   }
   // Somebody gets up, also in the middle of a game: the others play on without them. A host hands the room to somebody
-  // who is here (pass) or closes it.
+  // who is here (pass) or closes it. Who only holds it for an absent host (S.owner) never closes it.
   up(id, msg, pass) {
     const S = this.s;
     if (S.rank) {
       this.walkOut(id);
       return this.s && this.commit();
     }
+    if (id === S.owner) S.owner = null; // whoever holds the room keeps it
     if (id === S.host) {
-      const here = new Set(this.socks.values()), next = pass && S.players.find((p) => p.id !== id && here.has(p.id));
-      if (!next) return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
-      S.host = next.id;
+      const here = new Set(this.socks.values()), next = (pass || S.owner) && S.players.find((p) => p.id !== id && here.has(p.id));
+      if (!next && !S.owner) return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
+      S.host = next ? next.id : S.owner;
     }
     const { g } = S, bots = g?.ps?.some((p) => p.bot && !p.left);
     this.remove(id, msg);
@@ -444,8 +450,9 @@ export class Room extends DurableObject {
       this.broadcast();
       return this.wakeBy(this.expires());
     }
+    const changed = this.watchHost();
     this.broadcast();
-    if (!this.watchHost()) return;
+    if (!changed) return;
     this.ctx.storage.put('s', this.s);
     this.wakeBy(this.expires());
   }
@@ -454,22 +461,43 @@ export class Room extends DurableObject {
   // since now; otherwise their time would never run out.
   missed() {
     const S = this.s, here = new Set(this.socks.values());
-    let changed = !S.rank && this.watchHost();
+    let changed = !S.rank && this.watchHost(false);
     if (S.rank) for (const p of S.players) if (p.in && !p.off && !here.has(p.id)) (p.off = Date.now()), (changed = true);
     if (!changed) return;
     this.ctx.storage.put('s', S);
     this.wakeBy(this.expires());
   }
 
-  hostHere() {
-    return [...this.socks.values()].includes(this.s.host);
+  // Who has the room. host: who may do what a host does; owner: whose room it really is, while the host only stands in
+  // for them; hostOff: since when the host is away; empty: since when nobody is connected. Returns whether anything
+  // changed, and then everybody has to be told. lend: not while the room is only waking up, when nobody would be.
+  watchHost(lend = true) {
+    const S = this.s, here = new Set(this.socks.values()), now = Date.now();
+    const state = () => [S.host, S.owner, S.hostOff, S.empty].map((x) => x || 0).join(), was = state();
+    if (S.owner === S.host || !S.players.some((p) => p.id === S.owner)) S.owner = null;
+    if (here.has(S.owner)) (S.host = S.owner), (S.owner = null);
+    S.empty = here.size ? null : S.empty || now;
+    S.hostOff = here.has(S.host) ? null : S.hostOff || now;
+    const next = lend && S.hostOff && now - S.hostOff >= HOST_LEND && S.players.find((p) => here.has(p.id));
+    if (next) (S.owner ||= S.host), (S.host = next.id), (S.hostOff = null);
+    return state() !== was;
   }
-
-  // Note since when the host has been away, if they are. Returns whether that changed.
-  watchHost() {
-    const S = this.s, was = S.hostOff;
-    S.hostOff = this.hostHere() ? null : was || Date.now();
-    return S.hostOff !== was;
+  // Is the host's line dead without having said so? The pages of the others ask from time to time ('look').
+  probe() {
+    const S = this.s, now = Date.now();
+    for (const [ws, id] of this.socks) {
+      const last = id === S.host && this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime();
+      if (!last) continue; // somebody else, or a page from before there were pings
+      const { probe } = ws.deserializeAttachment() || {};
+      if (probe > last) {
+        if (now - probe < ANSWER) continue;
+        this.dismiss(ws, 4002, 'silent');
+        S.hostOff = now - HOST_LEND;
+      } else if (now - last > SILENT) {
+        this.attach(ws, { probe: now });
+        try { ws.send('{"t":"ping"}'); } catch {}
+      }
+    }
   }
 
   // The end of the room, for everybody in it.
@@ -587,20 +615,23 @@ export class Room extends DurableObject {
           if (m.k === 'answer') return this.relay.answered(pid, m.sdp);
           return;
         }
+        case 'look': // is the host still there?
+          if (S.rank) return;
+          this.probe();
+          if (!this.watchHost()) return;
+          this.ctx.storage.put('s', S);
+          this.broadcast();
+          return this.wakeBy(this.expires());
         case 'lobby':
           if (!isHost) return;
           S.g = null;
           break;
-        case 'kick':
-        case 'leave': {
-          const who = m.t === 'leave' ? pid : m.id;
-          if (m.t === 'kick' && (!isHost || who === pid)) return;
-          if (m.t === 'leave') return this.up(pid, say('Bạn đã rời phòng.'), !!m.pass);
-          if (S.rank) return;
-          if (S.g) return err(say('Chỉ mời ra được khi đang ở phòng chờ.'));
-          this.remove(who, say('Chủ phòng đã mời bạn ra.'));
-          break;
-        }
+        case 'leave':
+          return this.up(pid, say('Bạn đã rời phòng.'), !!m.pass);
+        case 'kick': // the same as getting up themselves, so in the middle of a game the others play on
+          if (!isHost || S.rank || m.id === pid || !S.players.some((p) => p.id === m.id)) return;
+          if (m.id === S.owner) return err(say('Đây là phòng của người đó, bạn chỉ đang giữ giúp.'));
+          return this.up(m.id, say('Chủ phòng đã mời bạn ra.'));
         case 'host':
           if (!isHost || !S.players.some((p) => p.id === m.id)) return;
           S.host = m.id;
@@ -648,11 +679,11 @@ export class Room extends DurableObject {
     this.ctx.storage.setAlarm(at);
   }
 
-  // When the room closes by itself: its host stays away, or nobody has used it for a day.
+  // When the room closes by itself, because nobody is connected or has used it for a day; or when an absent host lends it.
   expires() {
     if (this.s.rank) return this.rankDue();
-    const { at, hostOff } = this.s;
-    return Math.min(hostOff ? hostOff + HOST_AWAY : at + ROOM_TTL, this.owing() ? this.s.retry || Date.now() + 30e3 : Infinity);
+    const { at, hostOff, empty } = this.s;
+    return Math.min(empty ? empty + HOST_AWAY : hostOff ? hostOff + HOST_LEND : at + ROOM_TTL, this.owing() ? this.s.retry || Date.now() + 30e3 : Infinity);
   }
 
   tick() {
@@ -682,6 +713,7 @@ export class Room extends DurableObject {
       code: S.code,
       game: S.game,
       host: S.host,
+      ...(S.owner && { owner: S.owner }), // the host only stands in for them
       opts: S.opts,
       players: S.players.map((p) => ({ id: p.id, name: p.name, online: online.has(p.id), ...(talk.has(p.id) && { v: 1 }), ...(p.w && { w: p.w }), ...(seats && { i: seats.findIndex((x) => x.id === p.id) }), ...(!S.rank && p.k && { k: p.k }), ...(S.rank && { elo: p.elo, left: !!p.left, ...(S.rank.over && { won: !!p.won, d: p.d }) }) })),
       vcap: relayed(this.env, this.E) ? this.E.maxPlayers : voice.MAX, // how many may be in voice
@@ -734,7 +766,12 @@ export class Room extends DurableObject {
       return ms != null && ms <= 50 ? this.tick() : this.schedule();
     }
     if (this.s.rank) return this.rankAlarm();
-    if (this.hostHere()) return this.wakeBy(Date.now() + ROOM_TTL); // quiet for a day, but still open on the host's phone
-    return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
+    if (!this.socks.size) return this.close(say('Chủ phòng đã rời đi nên phòng đã đóng.'));
+    if (this.watchHost()) {
+      this.ctx.storage.put('s', this.s);
+      this.broadcast();
+    }
+    if (this.expires() <= Date.now()) return this.wakeBy(Date.now() + ROOM_TTL); // quiet for a day, but still open on somebody's phone
+    return this.timer ? this.wakeBy(this.expires()) : this.schedule(); // the game's clock too: this may have been its alarm
   }
 }

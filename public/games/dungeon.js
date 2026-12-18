@@ -80,6 +80,8 @@ function settle(g) {
     Object.assign(W, { alive: false, hp: 0 });
     g.E.winner = fell?.id ?? null;
   }
+  // Nor do they stand among the living when that blow has ended the game, and drop() came too late.
+  if (g.E.over) for (const p of g.ps) if (p.left) Object.assign(g.E.players.find((q) => q.id === p.id), { alive: false, hp: 0 });
   for (const e of flushEvents(g.E)) fx(g, e);
   g.at = Date.now();
   g.until = g.at + (g.E.pending ? ASK_TIME : TURN_TIME);
