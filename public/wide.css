@@ -50,7 +50,7 @@
   .band.lobby>.wrap>*{flex-shrink:0}
   .band.lobby>.wrap>.cols{flex:1 1 0;min-height:0;grid-template-columns:minmax(320px,1fr) minmax(0,2.3fr);grid-template-rows:minmax(0,1fr)}
   .band.lobby .cols>.panel{min-height:0;overflow:auto;overscroll-behavior:contain}
-  .band.lobby .cols>.panel>.acts{position:sticky;bottom:calc(-1*var(--pp,24px));margin-bottom:calc(-1*var(--pp,24px));padding-block:12px var(--pp,24px);background:linear-gradient(rgba(0,0,0,0),var(--panel-bg,#1a1530) 35%);z-index:3}
+  .band.lobby .cols>.panel>.acts{position:sticky;bottom:calc(-1*var(--pp,24px));margin-bottom:calc(-1*var(--pp,24px));padding-block:12px var(--pp,24px);background:linear-gradient(rgba(10,4,12,0),rgba(10,4,12,.82) 45%);border-radius:0 0 20px 20px;z-index:3}
   .band.lobby .wrows{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:18px}
 }
 /* A short screen (a laptop, under the browser's own bars): smaller cards in the hand, and Hầm Ngục a little tighter. */
@@ -73,5 +73,6 @@
   .band.dm.picking :is(.dm-hall,.dm-sheet){min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
   .band.dm.picking .dm-hall{grid-auto-rows:max-content}
   .band.playing.playing .status>span{overflow:hidden;text-overflow:ellipsis}
+  .band.playing.playing .mts.me{bottom:6px} /* the name of the frame hangs below the seat */
   .band.playing.playing .status .morebtn{min-height:28px;padding:2px 10px;font-size:12px}
 }

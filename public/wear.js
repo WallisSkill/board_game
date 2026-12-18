@@ -72,7 +72,7 @@ export function dress(S) {
   const R = S.route === 'room' && !S.gone ? S.room : null, v = R && S.view, who = R?.players || [];
   const at = (i) => who.find((p) => p.i === i)?.w, has = (w, k) => w?.[k] && item(w[k]);
   // The cloth is the host's. Where nobody is host, or the host has none, everybody sees their own.
-  const felt = v && (has(who.find((p) => p.id === R.host)?.w, 'felt') || has(who.find((p) => p.id === S.me)?.w, 'felt'));
+  const felt = v && (has(who.find((p) => p.id === (R.owner || R.host))?.w, 'felt') || has(who.find((p) => p.id === S.me)?.w, 'felt'));
   document.body.classList.toggle('felted', !!felt);
   style(document.body, '--felt', felt && feltOf(felt));
   style(document.body, '--cloth', felt && clothOf(felt));
