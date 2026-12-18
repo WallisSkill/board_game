@@ -1,0 +1,82 @@
+# Every pull request into main is tested; whatever lands on main is tested again and then deployed to Cloudflare.
+# The ruleset on main asks for the check called "test": do not rename that job.
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Only the deploy step ever sees them.
+name: CI
+
+on:
+  pull_request: # never pull_request_target: a fork's code must not run with our secrets
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run before it. On main, runs go one at a time in the order of the merges and
+# none is cut short, so two deploys never overlap and an older commit never lands on top of a newer one. If several
+# merges come while one is running, only the newest waits: it holds the others.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  deploy:
+    name: deploy
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - name: Deploy (database migrations first)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
+        run: |
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing secret $name. Add it in Settings > Secrets and variables > Actions > Repository secrets, then re-run the failed jobs."
+              exit 1
+            fi
+          done
+          npm run deploy
+      - name: The site runs the version just deployed
+        env:
+          OUTPUT: ${{ runner.temp }}/wrangler.ndjson
+        run: |
+          want=$(jq -r 'select(.type == "deploy") | .version_id' "$OUTPUT" | tail -n 1)
+          if [ -z "$want" ] || [ "$want" = null ]; then
+            echo "::error::wrangler did not say which version it deployed"
+            exit 1
+          fi
+          for try in $(seq 1 18); do
+            live=$(curl -sS --fail --max-time 10 "https://board-game.wis237.online/version?check=$GITHUB_RUN_ID-$try" || true)
+            echo "deployed $want, live ${live:-no answer}"
+            [ "$live" = "$want" ] && exit 0
+            sleep 10
+          done
+          echo "::error::The site does not run the version just deployed"
+          exit 1
