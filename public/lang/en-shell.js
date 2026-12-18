@@ -64,7 +64,8 @@ export default {
   'Phòng đã đủ người.': 'The room is full.',
   'Bạn chưa vào phòng.': 'You have not joined the room.',
   'Cần ít nhất {0} người.': 'You need at least {0} players.',
-  'Chỉ mời ra được khi đang ở phòng chờ.': 'You can only remove someone while in the lobby.',
+  'Đây là phòng của người đó, bạn chỉ đang giữ giúp.': 'It is their room; you are only minding it.', '{0} mất kết nối. Bạn tạm làm chủ phòng cho tới khi họ quay lại.': '{0} has lost the connection. You are the host until they are back.', '{0} đã quay lại và nhận lại phòng.': '{0} is back and is the host again.', 'Giữ phòng giúp': 'Standing in',
+  'Mời người chơi ra': 'Remove a player', 'Mời ai ra khỏi phòng?': 'Remove whom from the room?', 'Chọn một người. Ván đang chơi vẫn tiếp tục với những người còn lại.': 'Choose somebody. The game goes on with everybody else.', 'Mời {0} ra?': 'Remove {0}?', '{0} mất ghế ngay và không vào lại ván này được.': '{0} loses the seat at once and cannot come back into this game.',
   // Getting up from a table, and going on elsewhere
   'Rời bàn': 'Leave', 'Rời bàn?': 'Leave the table?', 'đã rời bàn': 'has left', '{0} đã rời bàn, ván tiếp tục.': '{0} has left the table, the game goes on.', 'Chủ phòng đã rời đi. Bạn là chủ phòng mới.': 'The host has left. You are the host now.',
   'Những người còn lại chơi tiếp, và bạn không vào lại ván đó được.': 'The others play on, and you cannot come back into that game.', 'Bạn đã bị loại nên rời bàn không ảnh hưởng tới ván.': 'You are out already, so leaving does not change the game.',

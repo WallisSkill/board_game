@@ -14,7 +14,8 @@
   /* Only the language to change to, so that everything has room. */
   body:has(.playing) .top:has(#exit:not([hidden])) .langs [aria-pressed=true]{display:none}
   body:has(.playing) .top:has(#exit:not([hidden])){gap:6px}
-  body:has(.playing) #exit{min-height:34px;font-size:13px}
+  body:has(.playing) :is(#exit,#kick){min-height:34px;font-size:13px}
+  body:has(.playing) .top:has(#kick:not([hidden])) .where{display:none} /* three buttons leave the name no room */
   @media (max-width:389px){body:has(.playing) .top:has(#exit:not([hidden])) .where{font-size:12.5px}body:has(.playing) #rules{padding-inline:8px}}
   body:has(.playing) #rules{min-height:34px;padding:3px 10px;font-size:13px}
   body:has(.playing) .top .langs{margin-left:0}
