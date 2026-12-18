@@ -6,6 +6,8 @@ import { moreBtn, moreBox } from './seats.js';
 import { SQUARES, REGIONS, LANDS, LEVELS, TOP, ROLES, GOALS, JAIL, rent, whole, buildCost, mortgage, redeem, sellBack, inRegion } from './ty-phu-data.js';
 import { FINE, FLIGHT, WAGE } from './games/ty-phu.js';
 import { squareIcon, regionIcon, token, roleIcon, eventCard, die, coin, SEAT } from './ty-phu-art.js';
+import { TP_IMG } from './art/ty-phu/manifest.js';
+import { painted, whenPainted } from './pics.js';
 import { follow, animate, placeOf, resting, rolling, due, cell } from './ty-phu-fx.js';
 import { turnOrder } from './turns.js';
 import { explain } from './reader.js';
@@ -18,6 +20,7 @@ export function init(ctx) {
   const css = new URL('./ty-phu.css', import.meta.url).href; // the same version as this file
   if (!document.querySelector(`link[href="${css}"]`)) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: css }));
   setInterval(clock, 250);
+  whenPainted(() => C.S.route === 'room' && C.S.room?.game === 'ty-phu' && C.S.view && C.render());
 }
 
 export const meta = loc({ n: 'Cờ Tỷ Phú', cls: 'tp', sub: '2–6 người · đi khắp Việt Nam mua đất, xây nhà, thu tiền thuê · chơi cùng bạn bè và máy' }, ['n', 'sub']);
@@ -209,7 +212,9 @@ export function view() {
     if (lg) lg.scrollTop = lg.scrollHeight;
     animate(v);
   });
-  return `<section class="band tp playing"><div class="wrap">
+  Object.values(TP_IMG.fx).forEach(painted); // fetched now, so that they are here when somebody goes broke
+  const ground = ['nen', 'giua'].map((k) => (painted(TP_IMG[k]) ? `--${k}:url(${TP_IMG[k]})` : '')).filter(Boolean).join(';');
+  return `<section class="band tp playing" style="${ground}"><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${v.o.rounds ? t`Vòng ${v.round}/${v.o.rounds}` : t`Vòng ${v.round}`}${PACKS.filter((x) => v.o[x.k]).map((x) => ` · ${x.n}`).join('')}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <div class="tp-table" data-n="${seats.length}">
     <div class="tp-seats" data-n="${seats.length}">${seats.map((i) => seat(v, i, T)).join('')}</div>

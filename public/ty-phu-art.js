@@ -1,8 +1,13 @@
-// Cờ Tỷ Phú pictures, all drawn here: a sign for every region and special square, the pieces, the trades and the dice. One
-// flat drawing each in a box of 100 by 100, so that they still read on a square of forty pixels.
-import { SQUARES, TOKENS, EVENTS } from './ty-phu-data.js';
+// Cờ Tỷ Phú pictures. Every place, special square, piece, profession and story is painted (art/ty-phu,
+// tools/art/pack_typhu.py); until a picture has arrived (pics.js) the drawings here stand in for it. One flat drawing each in a
+// box of 100 by 100, so that they still read on a square of forty pixels.
+import { SQUARES, TOKENS, EVENTS, inRegion } from './ty-phu-data.js';
+import { TP_IMG } from './art/ty-phu/manifest.js';
+import { painted } from './pics.js';
 
 const svg = (inner, cls = '') => `<svg class="tpi ${cls}" viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
+const img = (src) => `<img class="tpi" src="${src}" alt="" draggable="false">`;
+const or = (src, drawing) => (painted(src) ? img(src) : svg(drawing));
 
 /* ---------- Regions and squares ---------- */
 const REGION = [
@@ -31,8 +36,8 @@ const SPECIAL = {
   lot: '<path d="M6 26h88v16a9 9 0 0 0 0 18v16H6V60a9 9 0 0 0 0-18z" fill="#ffd24a"/><path d="M6 26h88v8H6zM6 68h88v8H6z" fill="#e4312a"/><circle cx="30" cy="51" r="10" fill="#fff"/><circle cx="52" cy="51" r="10" fill="#fff"/><circle cx="74" cy="51" r="10" fill="#fff"/><path d="M27 46h7l-4 10M48 47h8v9h-8zM70 51h8M74 46v10" fill="none" stroke="#b5271a" stroke-width="3"/>',
   event: '<path d="M16 14h60c10 0 10 14 0 14v54c0 12-14 12-14 0H22c-10 0-10-14 0-14V28c-14 0-14-14-6-14z" fill="#fff0cf" stroke="#b5894a" stroke-width="3"/><path d="M36 42c0-14 24-14 24 0 0 9-11 9-11 18" fill="none" stroke="#b5271a" stroke-width="8" stroke-linecap="round"/><circle cx="49" cy="72" r="5" fill="#b5271a"/>',
 };
-export const squareIcon = (s) => { const q = SQUARES[s]; return svg(q.k === 'land' ? REGION[q.r] : SPECIAL[q.k]); };
-export const regionIcon = (r) => svg(REGION[r]);
+export const squareIcon = (s) => { const q = SQUARES[s]; return or(q.p ? TP_IMG.land[s] : TP_IMG.square[q.k], q.k === 'land' ? REGION[q.r] : SPECIAL[q.k]); };
+export const regionIcon = (r) => or(TP_IMG.land[inRegion(r)[0]], REGION[r]);
 
 /* ---------- Pieces ---------- */
 const TOKEN = {
@@ -45,7 +50,7 @@ const TOKEN = {
 };
 // Who is who at the table: the piece and the colour belong to the seat.
 export const SEAT = ['#e4573d', '#3f7fe0', '#f0b429', '#34a86a', '#b05ad0', '#26b3bd'];
-export const token = (i, cls = '') => `<span class="tp-token ${cls}" style="--pc:${SEAT[i]}">${svg(TOKEN[TOKENS[i]])}</span>`;
+export const token = (i, cls = '') => `<span class="tp-token ${cls}" style="--pc:${SEAT[i]}">${or(TP_IMG.token[TOKENS[i]], TOKEN[TOKENS[i]])}</span>`;
 
 /* ---------- Trades and events ---------- */
 const ROLE = {
@@ -58,7 +63,7 @@ const ROLE = {
   nong: '<path d="M50 94V34" stroke="#8a6420" stroke-width="6"/><g fill="#e8b21a"><ellipse cx="50" cy="18" rx="8" ry="14"/><ellipse cx="34" cy="34" rx="7" ry="13" transform="rotate(-30 34 34)"/><ellipse cx="66" cy="34" rx="7" ry="13" transform="rotate(30 66 34)"/><ellipse cx="32" cy="56" rx="7" ry="13" transform="rotate(-34 32 56)"/><ellipse cx="68" cy="56" rx="7" ry="13" transform="rotate(34 68 56)"/></g><path d="M50 92C30 90 18 78 16 66c18 2 30 10 34 26z" fill="#5fae55"/>',
   vay: '<circle cx="50" cy="50" r="42" fill="#c9962a"/><circle cx="50" cy="50" r="34" fill="#ffd75e"/><path d="M38 38h24v24H38z" fill="#8a6420"/>',
 };
-export const roleIcon = (k) => svg(ROLE[k]);
+export const roleIcon = (k) => or(TP_IMG.role[k], ROLE[k]);
 // What sort of story it is: money in, money out, a journey, or a card to keep.
 const kind = (c) => { const E = EVENTS[c]; return E.keep ? 'keep' : E.gain || E.each ? 'good' : E.lose || E.all ? 'bad' : E.to === 8 ? 'jail' : 'go'; };
 const STORY = {
@@ -68,13 +73,14 @@ const STORY = {
   keep: '<path d="M20 10h60v80H20z" fill="#fff6dc" stroke="#8a6420" stroke-width="4"/><path d="M30 26h40M30 38h40M30 50h26" stroke="#8a6420" stroke-width="5"/><circle cx="62" cy="70" r="13" fill="#d23b2a"/><path d="M56 70l5 5 8-10" fill="none" stroke="#fff" stroke-width="4"/>',
   jail: SPECIAL.jail,
 };
-// Painted pictures, once there are some: event -> path.
-const PICTURES = {};
-export const eventCard = (c) => `<span class="tp-card k-${kind(c)}"><span class="pic">${PICTURES[c] ? `<img src="${PICTURES[c]}" alt="">` : svg(STORY[kind(c)])}</span><span><b>${EVENTS[c].n}</b><small>${EVENTS[c].d}</small></span></span>`;
+// For tools/art/typhu_sketches.mjs, which has them painted over.
+export const SKETCH = { token: TOKEN, special: SPECIAL };
+export const eventCard = (c) => `<span class="tp-card k-${kind(c)}"><span class="pic">${or(TP_IMG.event[c], STORY[kind(c)])}</span><span><b>${EVENTS[c].n}</b><small>${EVENTS[c].d}</small></span></span>`;
 
 /* ---------- Dice, coins, houses ---------- */
 export const die = (n, cls = '', attrs = '') => `<span class="tp-die ${cls}" data-n="${n}" ${attrs}>${'<i></i>'.repeat(7)}</span>`;
 export const coin = '<svg class="tp-coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#b9770a"/><circle cx="12" cy="11" r="10" fill="#f7c948"/><circle cx="12" cy="11" r="7" fill="none" stroke="#b9770a" stroke-width="1.4"/><path d="M9.5 8.5h5v5h-5z" fill="#b9770a"/></svg>';
 
 // The front page: a road from the hills past the old gate to the towers by the sea.
-export const homeArt = () => `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="tpsky" x2="0" y2="1"><stop stop-color="#123a5c"/><stop offset=".55" stop-color="#e88a5a"/><stop offset="1" stop-color="#ffd98a"/></linearGradient></defs><path fill="url(#tpsky)" d="M0 0h400v240H0z"/><circle cx="210" cy="112" r="30" fill="#fff0b8"/><path d="M0 134c30-50 60-60 84-34s50 6 76 34v40H0z" fill="#2f6f5c"/><path d="M0 152c40-24 70-4 110-8s60 0 90 10v30H0z" fill="#3f9142"/><path d="M180 150h220v40H180z" fill="#2b8fa8"/><g fill="#3a2a5c"><path d="M286 152V70h20v82zM312 152V44l11-20 11 20v108zM342 152V84h18v68zM366 152V62h22v90z"/></g><g fill="#ffe27a"><path d="M291 78h4v6h-4zM298 92h4v6h-4zM291 108h4v6h-4zM319 54h8v5h-8zM319 70h8v5h-8zM319 86h8v5h-8zM319 102h8v5h-8zM347 92h4v6h-4zM353 108h4v6h-4zM371 72h4v6h-4zM379 88h4v6h-4zM371 104h4v6h-4z"/></g><g transform="translate(196 96) scale(.62)">${REGION[2]}</g><path d="M0 186c90-30 170 6 250-12s110-6 150 2v64H0z" fill="#e0b066"/><path d="M-6 236c60-40 150-34 214-40s110-18 198-10" fill="none" stroke="#6b4a2a" stroke-width="34"/><path d="M-6 236c60-40 150-34 214-40s110-18 198-10" fill="none" stroke="#fff3cf" stroke-width="3" stroke-dasharray="12 10"/><g transform="translate(232 148) scale(.5)">${TOKEN.xich}</g><g transform="translate(132 160) scale(.42)">${TOKEN.non}</g><g transform="translate(318 146) scale(.4)">${TOKEN.trau}</g></svg>`;
+export const homeArt = () => (TP_IMG.home ? `<img src="${TP_IMG.home}" alt="">` : HOME);
+const HOME = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="tpsky" x2="0" y2="1"><stop stop-color="#123a5c"/><stop offset=".55" stop-color="#e88a5a"/><stop offset="1" stop-color="#ffd98a"/></linearGradient></defs><path fill="url(#tpsky)" d="M0 0h400v240H0z"/><circle cx="210" cy="112" r="30" fill="#fff0b8"/><path d="M0 134c30-50 60-60 84-34s50 6 76 34v40H0z" fill="#2f6f5c"/><path d="M0 152c40-24 70-4 110-8s60 0 90 10v30H0z" fill="#3f9142"/><path d="M180 150h220v40H180z" fill="#2b8fa8"/><g fill="#3a2a5c"><path d="M286 152V70h20v82zM312 152V44l11-20 11 20v108zM342 152V84h18v68zM366 152V62h22v90z"/></g><g fill="#ffe27a"><path d="M291 78h4v6h-4zM298 92h4v6h-4zM291 108h4v6h-4zM319 54h8v5h-8zM319 70h8v5h-8zM319 86h8v5h-8zM319 102h8v5h-8zM347 92h4v6h-4zM353 108h4v6h-4zM371 72h4v6h-4zM379 88h4v6h-4zM371 104h4v6h-4z"/></g><g transform="translate(196 96) scale(.62)">${REGION[2]}</g><path d="M0 186c90-30 170 6 250-12s110-6 150 2v64H0z" fill="#e0b066"/><path d="M-6 236c60-40 150-34 214-40s110-18 198-10" fill="none" stroke="#6b4a2a" stroke-width="34"/><path d="M-6 236c60-40 150-34 214-40s110-18 198-10" fill="none" stroke="#fff3cf" stroke-width="3" stroke-dasharray="12 10"/><g transform="translate(232 148) scale(.5)">${TOKEN.xich}</g><g transform="translate(132 160) scale(.42)">${TOKEN.non}</g><g transform="translate(318 146) scale(.4)">${TOKEN.trau}</g></svg>`;

@@ -4,12 +4,14 @@
 // tab, there is no time line and everything is at once where it belongs.
 import { SHOW } from './games/ty-phu.js';
 import { SIZE, SQUARES, LEVELS, GOAL } from './ty-phu-data.js';
+import { TP_IMG } from './art/ty-phu/manifest.js';
+import { painted } from './pics.js';
 import { t } from './i18n.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let room = null, seen = null, line = [], end = 0, wake = null, redraw = null, running = false, told = new Set();
 
-const span = (f) => ({ roll: SHOW.roll, move: f.fly ? SHOW.fly : Math.abs(f.n || 0) * SHOW.step, card: SHOW.card, pay: SHOW.pay, gain: SHOW.small, buy: SHOW.small, build: SHOW.small, jail: SHOW.pay, goal: SHOW.pay, out: SHOW.pay })[f.k] || 0;
+const span = (f) => ({ roll: SHOW.roll, move: f.fly ? SHOW.fly : Math.abs(f.n || 0) * SHOW.step, card: SHOW.card, pay: SHOW.pay, gain: SHOW.small, buy: SHOW.small, build: SHOW.small, jail: SHOW.pay, goal: SHOW.pay, out: SHOW.pay, win: 2300 })[f.k] || 0; // after a win the server waits for nothing any more
 // Called before every drawing. render: called once more after a throw, when a story comes up, and when all has come to rest.
 export function follow(v, code, render) {
   redraw = render;
@@ -26,8 +28,8 @@ export function follow(v, code, render) {
   if (!fresh.length) return;
   if (reduced.matches || document.hidden) return clear();
   for (const f of fresh) {
-    const at = Math.max(now, end), ms = span(f);
-    line.push({ f, at, end: at + Math.max(ms, 40) });
+    const at = Math.max(now, end), ms = Math.max(40, span(f)); // never nothing at all, or the frames would stop before it has been told
+    line.push({ f, at, end: at + ms });
     end = at + ms;
     if (f.k === 'card') setTimeout(() => redraw?.(), at - now + 20);
     if (f.k === 'roll') setTimeout(() => redraw?.(), end - now + 20);
@@ -42,6 +44,7 @@ function clear() {
   document.getElementById('tpfx')?.replaceChildren();
 }
 document.addEventListener('visibilitychange', () => document.hidden && clear());
+globalThis.addEventListener?.('hashchange', clear); // away from the table: nothing of it stays on the next page
 export const resting = () => Date.now() >= end;
 // The throw that is still in the air or yet to come, or null.
 export const rolling = () => line.find((e) => e.f.k === 'roll' && e.end > Date.now())?.f || null;
@@ -126,6 +129,15 @@ function word(s, p, cls = '', delay = 0) {
   layer().append(el);
   el.animate([{ transform: T(8, 0.4), opacity: 0 }, { transform: T(-4, 1.15), opacity: 1, offset: 0.18 }, { transform: T(-8, 1), opacity: 1, offset: 0.7 }, { transform: T(-26, 1), opacity: 0 }], { duration: 1300, delay, fill: 'both', easing: 'ease-out' }).finished.then(() => el.remove(), () => el.remove());
 }
+// A painted scene over the board, for what matters most.
+function scene(k, size, ms) {
+  const r = document.querySelector('.tp-board')?.getBoundingClientRect();
+  if (!r || !painted(TP_IMG.fx[k])) return;
+  const el = Object.assign(document.createElement('div'), { className: 'tp-scene', innerHTML: `<img src="${TP_IMG.fx[k]}" alt="">` });
+  Object.assign(el.style, { left: r.left + r.width / 2 + 'px', top: r.top + r.height / 2 + 'px', width: r.width * size + 'px' });
+  layer().append(el);
+  el.animate([{ transform: T(16, 0.3), opacity: 0 }, { transform: T(0, 1.08), opacity: 1, offset: 0.18 }, { transform: T(0, 1), opacity: 1, offset: 0.75 }, { transform: T(-18, 1.1), opacity: 0 }], { duration: ms, fill: 'both', easing: 'ease-out' }).finished.then(() => el.remove(), () => el.remove());
+}
 function tell(f, v) {
   const me = seat(f.who);
   switch (f.k) {
@@ -138,9 +150,15 @@ function tell(f, v) {
     case 'buy': return word(SQUARES[f.sq].n, square(f.sq), 'good');
     case 'build': return word(LEVELS[f.lv], square(f.sq), 'gold');
     case 'fest': return word(t`Lễ Hội ×2`, square(f.sq), 'gold');
-    case 'jail': return word(t`Vào Trại Giam!`, square(8), 'bad');
-    case 'out': return word(t`Phá sản`, me, 'bad');
+    case 'jail':
+      scene('giam', 0.42, 1300);
+      return word(t`Vào Trại Giam!`, square(8), 'bad');
+    case 'out':
+      scene('pha-san', 0.5, 1900);
+      return word(t`Phá sản`, me, 'bad');
     case 'deal': return word(t`Trao đổi xong`, me, 'good');
-    case 'win': return word(t`Tỷ phú!`, me, 'gold');
+    case 'win':
+      scene('thang', 0.72, 2700);
+      return word(t`Tỷ phú!`, me, 'gold');
   }
 }

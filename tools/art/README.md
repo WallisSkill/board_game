@@ -63,3 +63,11 @@ Same `gen.py`, `sheet.py`, `img2img.py` and `picks2.json` (groups `cocard`, `coo
    finish the front page picture.
 4. `python pack_coup.py ../../public` writes the cards and the back 504×706, `home.webp` 1600×914 and `public/art/coup/manifest.js` (CO_IMG).
    The bottom quarter of each card is darkened there, because the page prints the name on it.
+
+## Cờ Tỷ Phú
+
+All SDXL base, from words alone or painted very freely over the page's own SVG drawings, with `sketch.mjs`, `paint2.py` and `pack2.py`:
+
+1. `node sketch.mjs typhu_sketches.mjs <rawdir>` turns the special squares and the pieces into sketches.
+2. `python paint2.py typhu_list.py <rawdir> 1,2 [key ...]` paints them; `... sheet out.jpg` shows every seed beside the others.
+3. `python pack_typhu.py <rawdir> ../../public` packs the picked seeds (`PICK`) and writes `public/art/ty-phu/manifest.js` (TP_IMG).
