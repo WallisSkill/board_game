@@ -1,5 +1,8 @@
-// Cá Ngựa pictures: the board, the horses and the dice, all drawn here. The board is 15 by 15 squares.
+// Cá Ngựa pictures. The board is 15 by 15 squares, drawn here; horses, squares, cards and grounds are painted
+// (art/ca-ngua, tools/art/pack_ngua.py), and the drawings stand in for them until they have arrived (pics.js).
 import { loc } from './i18n.js';
+import { CN_IMG } from './art/ca-ngua/manifest.js';
+import { painted } from './pics.js';
 import { FIELDS, TRICKS } from './ca-ngua-cards.js';
 
 // The four stables, clockwise from the one whose gate is at the top.
@@ -22,7 +25,9 @@ export const stallAt = (q, k) => ({ x: yardAt(q).x + (k % 2 ? 4.15 : 1.85), y: y
 
 /* ---------- Pieces ---------- */
 // Each horse has its number on the foot, so that the buttons can name it.
-export const horse = (c, n = '', cls = '') => `<svg class="cn-horse cn${c} ${cls}" viewBox="0 0 48 56" aria-hidden="true"><ellipse cx="24" cy="50" rx="18" ry="5" fill="rgba(30,15,5,.35)"/><path class="ho" d="M9 49c-1-4 1-7 5-8 0-7 2-11 6-15-4 1-7 4-10 3-4-1-5-6-2-9l9-11c1-3 2-6 4-7l3 4c10 2 16 10 16 21 0 5-1 9-2 14 4 1 6 4 5 8z"/><path class="hm" d="M24 6c10 2 16 10 16 21 0 5-1 9-2 14h-7c3-5 4-11 2-17-2-7-5-10-9-18z"/><path class="hl" d="M15 41c0-6 2-10 5-14 3 1 6 0 8-2-3 5-5 9-5 16z"/><circle cx="18.5" cy="16" r="2.1" fill="#24120a"/><circle cx="18" cy="15.4" r=".7" fill="#fff"/><path d="M9.5 24.5l2-.8" stroke="#24120a" stroke-width="1.6" stroke-linecap="round"/><path class="hb" d="M9 49c-1-4 1-7 5-8h24c4 1 6 4 5 8z"/>${n === '' ? '' : `<text x="26" y="48.4" text-anchor="middle">${n}</text>`}</svg>`;
+const carved = (c, n, cls, src) => `<svg class="cn-horse cn${c} ${cls}" viewBox="0 0 48 56" aria-hidden="true"><image href="${src}" width="48" height="56"/>${n === '' ? '' : `<text x="24" y="53.2" text-anchor="middle">${n}</text>`}</svg>`;
+export const horse = (c, n = '', cls = '') => (painted(CN_IMG.horse[c]) ? carved(c, n, cls, CN_IMG.horse[c]) : drawn(c, n, cls));
+const drawn = (c, n, cls) => `<svg class="cn-horse cn${c} ${cls}" viewBox="0 0 48 56" aria-hidden="true"><ellipse cx="24" cy="50" rx="18" ry="5" fill="rgba(30,15,5,.35)"/><path class="ho" d="M9 49c-1-4 1-7 5-8 0-7 2-11 6-15-4 1-7 4-10 3-4-1-5-6-2-9l9-11c1-3 2-6 4-7l3 4c10 2 16 10 16 21 0 5-1 9-2 14 4 1 6 4 5 8z"/><path class="hm" d="M24 6c10 2 16 10 16 21 0 5-1 9-2 14h-7c3-5 4-11 2-17-2-7-5-10-9-18z"/><path class="hl" d="M15 41c0-6 2-10 5-14 3 1 6 0 8-2-3 5-5 9-5 16z"/><circle cx="18.5" cy="16" r="2.1" fill="#24120a"/><circle cx="18" cy="15.4" r=".7" fill="#fff"/><path d="M9.5 24.5l2-.8" stroke="#24120a" stroke-width="1.6" stroke-linecap="round"/><path class="hb" d="M9 49c-1-4 1-7 5-8h24c4 1 6 4 5 8z"/>${n === '' ? '' : `<text x="26" y="48.4" text-anchor="middle">${n}</text>`}</svg>`;
 // A die shows as many pips as data-n says; the pips are drawn by the style sheet.
 export const die = (n, cls = '', attrs = '') => `<span class="cn-die ${cls}" data-n="${n}" ${attrs}>${'<i></i>'.repeat(7)}</span>`;
 
@@ -35,7 +40,7 @@ const FIELD = {
   dinh: '<path d="M50 8c8 12 24 20 44 24l-8 12H14L6 32C26 28 42 20 50 8z" fill="#b8321f"/><path d="M18 48h64v8H18z" fill="#7a1d10"/><path d="M22 56h10v30H22zM45 56h10v30H45zM68 56h10v30H68z" fill="#a0692c"/><path d="M14 84h72v9H14z" fill="#6b4a2a"/>',
   bun: '<path d="M10 62c-6-16 10-22 20-20 2-16 26-20 32-6 12-8 30 2 24 16 12 6 6 26-8 24-6 14-26 14-32 4-12 8-34 0-36-18z" fill="#6e4524"/><ellipse cx="42" cy="56" rx="12" ry="5" fill="#9a6a3c"/><circle cx="68" cy="64" r="5" fill="#9a6a3c"/>',
 };
-export const fieldIcon = (k) => `<svg class="cn-fi" viewBox="0 0 100 100" aria-hidden="true">${FIELD[k]}</svg>`;
+export const fieldIcon = (k) => (painted(CN_IMG.field[k]) ? `<img class="cn-fi" src="${CN_IMG.field[k]}" alt="" draggable="false">` : `<svg class="cn-fi" viewBox="0 0 100 100" aria-hidden="true">${FIELD[k]}</svg>`);
 const TRICK = {
   so: '<rect x="22" y="30" width="50" height="50" rx="10" fill="#fff" stroke="#3a1d0c" stroke-width="4" transform="rotate(-10 47 55)"/><g fill="#c22a1c"><circle cx="36" cy="45" r="5"/><circle cx="58" cy="41" r="5"/><circle cx="47" cy="55" r="5"/><circle cx="38" cy="69" r="5"/><circle cx="60" cy="65" r="5"/></g><path d="M80 10l4 11 11 4-11 4-4 11-4-11-11-4 11-4z" fill="#e8a413"/>',
   lai: '<path d="M78 40A32 32 0 0 0 22 38M22 62a32 32 0 0 0 56 2" fill="none" stroke="#2c67c4" stroke-width="9" stroke-linecap="round"/><path d="M10 26l10 20 20-10zM90 76L80 56 60 66z" fill="#2c67c4"/><circle cx="50" cy="51" r="8" fill="#c22a1c"/>',
@@ -45,10 +50,10 @@ const TRICK = {
   doi: '<path d="M16 36h50M16 36l16-16M16 36l16 16" fill="none" stroke="#2d9455" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 66H34M84 66L68 50M84 66L68 82" fill="none" stroke="#d23b2a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>',
   ra: '<path d="M24 8v86" stroke="#6b4320" stroke-width="8" stroke-linecap="round"/><path d="M28 12c20-8 34 10 58 0l-8 22 8 22c-24 10-38-8-58 0z" fill="#d23b2a" stroke="#7c150d" stroke-width="3"/><path d="M52 24l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#ffd75e"/>',
 };
-// Painted pictures, once there are some: card -> path.
-const PICTURES = {};
-export const trickIcon = (c) => (PICTURES[c] ? `<img src="${PICTURES[c]}" alt="" draggable="false">` : `<svg viewBox="0 0 100 100" aria-hidden="true">${TRICK[c]}</svg>`);
-export const cardFace = (c, attrs = '', cls = '', tag = 'button') => `<${tag} class="cn-card ${cls}" data-info="cn:trick:${c}" ${attrs} title="${TRICKS[c].n}: ${TRICKS[c].d}"><span class="pic">${trickIcon(c)}</span><b>${TRICKS[c].n}</b></${tag}>`;
+// For tools/art/ngua_sketches.mjs, which has them painted over.
+export const SKETCH = { field: FIELD, trick: TRICK };
+export const trickIcon = (c) => (painted(CN_IMG.card[c]) ? `<img src="${CN_IMG.card[c]}" alt="" draggable="false">` : `<svg viewBox="0 0 100 100" aria-hidden="true">${TRICK[c]}</svg>`);
+export const cardFace = (c, attrs = '', cls = '', tag = 'button') => `<${tag} class="cn-card ${painted(CN_IMG.card[c]) ? 'paint ' : ''}${cls}" data-info="cn:trick:${c}" ${attrs} title="${TRICKS[c].n}: ${TRICKS[c].d}"><span class="pic">${trickIcon(c)}</span><b>${TRICKS[c].n}</b></${tag}>`;
 
 /* ---------- The board ---------- */
 const PAPER = '#f6e7c4', INK = '#5a3a1c';
@@ -57,11 +62,12 @@ export const fieldsOf = (o) => Object.keys(FIELDS).filter((k) => (k.startsWith('
 const TINT = { gio: '#d3eef8', mua: '#f9dcf1', co: '#dcf3c8', dinh: '#ffe3c2', bun: '#dcc4a4' };
 // rot: how far the board is turned, so that your own stable is the one at the foot. o: the rules, for the special squares.
 export function board(rot, o = {}) {
+  const paper = painted(CN_IMG.giay), straw = painted(CN_IMG.rom);
   const special = Object.fromEntries(fieldsOf(o).map((f) => [f.at, f.k]));
   const side = (q) => SIDES[(q - rot + 8) % 4], at = (p) => `cx="${p.x * 10}" cy="${p.y * 10}"`;
   const yard = (q) => {
     const { x, y } = yardAt(q), s = side(q);
-    return `<rect x="${x * 10 + 1}" y="${y * 10 + 1}" width="58" height="58" rx="6" fill="${s.c}"/><rect x="${x * 10 + 4}" y="${y * 10 + 15.5}" width="52" height="40.5" rx="4" fill="${s.l}"/>${[0, 1, 2, 3].map((k) => { const p = stallAt(q, k); return `<ellipse cx="${p.x * 10}" cy="${p.y * 10 + 5}" rx="8.2" ry="3.4" fill="${s.c}" opacity=".32"/>`; }).join('')}`;
+    return `<rect x="${x * 10 + 1}" y="${y * 10 + 1}" width="58" height="58" rx="6" fill="${s.c}"/><rect x="${x * 10 + 4}" y="${y * 10 + 15.5}" width="52" height="40.5" rx="4" fill="${s.l}"/>${straw ? `<svg x="${x * 10 + 4}" y="${y * 10 + 15.5}" width="52" height="40.5" viewBox="0 0 52 40.5" opacity=".5" style="mix-blend-mode:multiply"><image href="${straw}" width="52" height="52" preserveAspectRatio="xMidYMid slice" clip-path="inset(0 round 4px)"/></svg>` : ''}${[0, 1, 2, 3].map((k) => { const p = stallAt(q, k); return `<ellipse cx="${p.x * 10}" cy="${p.y * 10 + 5}" rx="8.2" ry="3.4" fill="${s.c}" opacity=".32"/>`; }).join('')}`;
   };
   const lane = (q) => {
     const s = side(q);
@@ -69,7 +75,7 @@ export function board(rot, o = {}) {
       const p = cellAt(q, r), next = side((q + 1) % 4);
       if (r === 0) return `<circle ${at(p)} r="4.7" fill="${s.c}" stroke="#fff" stroke-width=".7"/>`;
       if (r === 13) return `<circle ${at(p)} r="4.7" fill="${next.l}" stroke="${next.c}" stroke-width="1.5"/>`;
-      if (special[r]) return `<circle ${at(p)} r="4.7" fill="${TINT[special[r]]}" stroke="${INK}" stroke-width=".7"/><svg x="${p.x * 10 - 3.4}" y="${p.y * 10 - 3.4}" width="6.8" height="6.8" viewBox="0 0 100 100">${FIELD[special[r]]}</svg>`;
+      if (special[r]) return `<circle ${at(p)} r="4.7" fill="${TINT[special[r]]}" stroke="${INK}" stroke-width=".7"/>${painted(CN_IMG.field[special[r]]) ? `<image href="${CN_IMG.field[special[r]]}" x="${p.x * 10 - 4.35}" y="${p.y * 10 - 4.35}" width="8.7" height="8.7" clip-path="circle(50%)"/>` : `<svg x="${p.x * 10 - 3.4}" y="${p.y * 10 - 3.4}" width="6.8" height="6.8" viewBox="0 0 100 100">${FIELD[special[r]]}</svg>`}`;
       return `<circle ${at(p)} r="4.2" fill="#fffaf0" stroke="${INK}" stroke-width=".55"/>`;
     }).join('');
   };
@@ -86,11 +92,13 @@ export function board(rot, o = {}) {
     }).join('');
   };
   const all = (f) => [0, 1, 2, 3].map(f).join('');
-  return `<svg class="cn-map" viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" rx="8" fill="${PAPER}"/><path d="M61 1h28v60h60v28H89v60H61V89H1V61h60z" fill="#ecd6a4"/>${all(yard)}${all(lane)}${all(arrow)}${all(stairs)}<circle cx="75" cy="75" r="4.9" fill="#fff3c9" stroke="${INK}" stroke-width=".7"/><path d="M75 71.2l1.2 2.5 2.7.3-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.3z" fill="#d98a12"/></svg>`;
+  return `<svg class="cn-map" viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" rx="8" fill="${PAPER}"/>${paper ? `<image href="${paper}" width="150" height="150" clip-path="inset(0 round 8px)"/>` : ''}<path d="M61 1h28v60h60v28H89v60H61V89H1V61h60z" fill="#dcb56c" fill-opacity="${paper ? 0.38 : 0.7}"/>${all(yard)}${all(lane)}${all(arrow)}${all(stairs)}<circle cx="75" cy="75" r="4.9" fill="#fff3c9" stroke="${INK}" stroke-width=".7"/><path d="M75 71.2l1.2 2.5 2.7.3-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.3z" fill="#d98a12"/></svg>`;
 }
 
 // The front page: four horses round the last bend, on folk-print paper.
-export const homeArt = () => {
+// sketch: the drawing that was painted over (tools/art/ngua_sketches.mjs).
+export const homeArt = (sketch = false) => {
+  if (!sketch && CN_IMG.home) return `<img src="${CN_IMG.home}" alt="">`;
   const runner = (x, y, s, c, d) => `<g transform="translate(${x} ${y}) scale(${s})" stroke-linejoin="round"><path d="M4 62c18-14 34-18 58-17 14 0 22-4 30-13l10-16 4-11 6 8c9 3 15 10 18 19l8 9c2 4-1 8-6 8-6 0-10-3-15-3-2 10-7 18-15 24l14 12 20-4 2 6-24 8-26-14c-12 3-24 3-34 1L38 92l10 20-7 3-16-24 14-18c-14 0-24 4-35 14 2-10 0-18 0-25z" fill="${c}" stroke="#2c170b" stroke-width="3"/><path d="M102 5c-12 8-18 18-22 30-5 8-12 11-22 11 10 4 24 2 31-5 7-8 10-20 17-28z" fill="${d}" stroke="#2c170b" stroke-width="2"/><circle cx="120" cy="22" r="2.6" fill="#1c0d05"/><path d="M60 45c4 10 4 20-2 30 10 3 20 2 27-2 3-9 2-20-3-28-7 1-14 1-22 0z" fill="#fff0c2" stroke="#2c170b" stroke-width="2"/></g>`;
   return `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="cnsky" x2="0" y2="1"><stop stop-color="#f4b84a"/><stop offset=".55" stop-color="#f3dca0"/><stop offset="1" stop-color="#b9c96a"/></linearGradient></defs><path fill="url(#cnsky)" d="M0 0h400v240H0z"/><circle cx="290" cy="62" r="34" fill="#e4502f"/><path d="M0 118c50-34 92-20 130-34s70 22 120 8 96-24 150 12v60H0z" fill="#4e8a5a"/><path d="M0 138c70-22 130 4 200-8s140-12 200 6v30H0z" fill="#2f6b48"/><path d="M0 152h400v88H0z" fill="#c98a45"/><path d="M0 152h400v7H0z" fill="#7d4a20"/><g fill="#e9bd78" opacity=".7"><ellipse cx="60" cy="226" rx="58" ry="7"/><ellipse cx="210" cy="232" rx="70" ry="6"/><ellipse cx="340" cy="222" rx="60" ry="7"/></g>${runner(188, 74, 0.74, '#2d9455', '#135a30')}${runner(290, 84, 0.78, '#2c67c4', '#173c7c')}${runner(116, 104, 0.95, '#e6a313', '#946205')}${runner(232, 112, 1.08, '#d23b2a', '#7c150d')}<g fill="#f6e0ac" opacity=".85"><circle cx="112" cy="206" r="9"/><circle cx="98" cy="198" r="6"/><circle cx="228" cy="226" r="10"/><circle cx="212" cy="216" r="7"/><circle cx="176" cy="180" r="6"/></g></svg>`;
 };

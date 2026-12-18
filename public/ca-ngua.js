@@ -4,6 +4,8 @@
 import { moreBtn, moreBox } from './seats.js';
 import { FIELDS, TRICKS } from './ca-ngua-cards.js';
 import { SIDES, board, horse, die, yardAt, cardFace, trickIcon, fieldIcon, fieldsOf, cellAt } from './ca-ngua-art.js';
+import { CN_IMG } from './art/ca-ngua/manifest.js';
+import { painted, whenPainted } from './pics.js';
 import { follow, animate, placeOf, resting, rolling } from './ca-ngua-fx.js';
 import { turnOrder } from './turns.js';
 import { explain, holdHint } from './reader.js';
@@ -16,6 +18,7 @@ export function init(ctx) {
   const css = new URL('./ca-ngua.css', import.meta.url).href; // the same version as this file
   if (!document.querySelector(`link[href="${css}"]`)) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: css }));
   setInterval(clock, 250);
+  whenPainted(() => C.S.route === 'room' && C.S.room?.game === 'ca-ngua' && C.S.view && C.render());
 }
 
 export const meta = loc({ n: 'Cá Ngựa', cls: 'cn', sub: '2–4 người · tung xúc xắc, ra quân, đá ngựa, lên chuồng · chơi cùng bạn bè và máy' }, ['n', 'sub']);
@@ -210,7 +213,9 @@ export function view() {
     if (lg) lg.scrollTop = lg.scrollHeight;
     animate(v, rot);
   });
-  return `<section class="band cn playing"><div class="wrap">
+  Object.values(CN_IMG.fx).forEach(painted); // fetched now, so that the first kick has its scene
+  const ground = ['nen', 'go'].map((k) => (painted(CN_IMG[k]) ? `--${k}:url(${CN_IMG[k]})` : '')).filter(Boolean).join(';');
+  return `<section class="band cn playing" style="${ground}"><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Cần ${v.o.need} ngựa lên chuồng`}${PACKS.filter((x) => (x.k === 'team' ? v.team : v.o[x.k])).map((x) => ` · ${x.n}`).join('')}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <div class="cn-table" data-n="${v.ps.length}">
     <div class="cn-board"><div class="cn-mat" aria-hidden="true"></div>${board(rot, v.o)}${spots}${v.ps.map((_, i) => yard(v, i, rot, T)).join('')}<div class="cn-top">${pieces(v, rot, marks)}${ends}</div></div>

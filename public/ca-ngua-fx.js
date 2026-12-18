@@ -4,6 +4,8 @@
 // tab, there is no time line and everything is at once where it belongs.
 import { GATE, SHOW } from './games/ca-ngua.js';
 import { cellAt, stallAt, cardFace } from './ca-ngua-art.js';
+import { CN_IMG } from './art/ca-ngua/manifest.js';
+import { painted } from './pics.js';
 import { t } from './i18n.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,6 +16,7 @@ function span(f, o) {
   if (f.k === 'roll') return SHOW.roll;
   if (f.k === 'card') return SHOW.card;
   if (f.k === 'swap') return SHOW.kick;
+  if (f.k === 'win') return 2300; // the server waits for nothing any more
   if (f.k !== 'move') return 0;
   f.steps = !f.by && f.from >= 0 && !(f.to > GATE && !o.easy); // square by square, or in one leap
   f.way = f.by === 'gio' ? SHOW.kick : f.steps ? (f.to - f.from) * SHOW.step : SHOW.hop * 2;
@@ -35,8 +38,9 @@ export function follow(v, code, render) {
   if (!fresh.length) return;
   if (reduced.matches || document.hidden) return clear();
   for (const x of fresh) {
-    const f = { ...x }, at = Math.max(now, end), ms = span(f, v.o);
-    line.push({ f, at, end: at + Math.max(ms, 40) });
+    // Never nothing at all, or the frames would stop before it has been told.
+    const f = { ...x }, at = Math.max(now, end), ms = Math.max(40, span(f, v.o));
+    line.push({ f, at, end: at + ms });
     end = at + ms;
     if (f.k === 'roll') setTimeout(() => redraw?.(), end - now + 20);
   }
@@ -132,30 +136,35 @@ function layer() {
   }
   return el;
 }
-function put(html, p, cls, frames, opt) {
+function put(html, p, cls, frames, opt, size = 0) {
   const r = document.querySelector('.cn-board')?.getBoundingClientRect();
   if (!r) return;
   const el = Object.assign(document.createElement('div'), { className: cls, innerHTML: html });
   Object.assign(el.style, { left: Math.max(60, Math.min(innerWidth - 60, r.left + (p.x / 15) * r.width)) + 'px', top: r.top + (p.y / 15) * r.height + 'px' });
+  if (size) el.style.width = size * r.width + 'px';
   layer().append(el);
   el.animate(frames, { fill: 'both', easing: 'ease-out', ...opt }).finished.then(() => el.remove(), () => el.remove());
 }
 const T = (y, s) => `translate(-50%,-50%) translateY(${y}px) scale(${s})`;
 const word = (s, p, cls = '', delay = 0) => put(s, p, 'cn-word ' + cls, [{ transform: T(10, 0.4), opacity: 0 }, { transform: T(-6, 1.15), opacity: 1, offset: 0.2 }, { transform: T(-12, 1), opacity: 1, offset: 0.7 }, { transform: T(-30, 1), opacity: 0 }], { duration: 1200, delay });
 const ring = (p, delay = 0) => put('', p, 'cn-ring', [{ transform: T(0, 0.2), opacity: 1 }, { transform: T(0, 1), opacity: 0 }], { duration: 600, delay });
+// A painted scene over the board, for what matters most.
+const scene = (k, p, size, ms, delay = 0) => painted(CN_IMG.fx[k]) && put(`<img src="${CN_IMG.fx[k]}" alt="">`, p, 'cn-scene ' + k, [{ transform: T(16, 0.3), opacity: 0 }, { transform: T(0, 1.08), opacity: 1, offset: 0.18 }, { transform: T(0, 1), opacity: 1, offset: 0.72 }, { transform: T(-18, 1.12), opacity: 0 }], { duration: ms, delay }, size);
 function tell(f, v, rot) {
   if (!v.ps[f.who]) return;
   const c = v.ps[f.who].c, yard = { x: (stallAt((c + rot) % 4, 0).x + stallAt((c + rot) % 4, 3).x) / 2, y: stallAt((c + rot) % 4, 0).y + 1 };
   if (f.k === 'move') {
     const p = spot(c, f.to, f.h, rot);
     if (f.hit) {
-      word(t`Đá!`, p, 'hot', f.way);
+      scene('da', p, 0.42, 1250, f.way - 60);
+      word(t`Đá!`, { x: p.x, y: p.y + 1.6 }, 'hot', f.way + 80);
       ring(p, f.way);
-    } else if (f.to > GATE) word(t`Lên bậc ${f.to - GATE}!`, p, 'good', f.way);
+    } else if (f.to > GATE) scene('chuong', { x: 7.5, y: 7.5 }, 0.5, 1500, f.way - 100), word(t`Lên bậc ${f.to - GATE}!`, p, 'good', f.way);
     else if (f.by === 'gio') word(t`Gió Lốc!`, p, 'blue');
   }
   if (f.k === 'draw') word(t`+1 Thẻ Mưu`, yard, 'good');
   if (f.k === 'stuck') word(t`Không đi được`, yard, 'dim');
   if (f.k === 'card') put(cardFace(f.c, '', '', 'span'), { x: 7.5, y: 7.5 }, 'cn-show', [{ transform: T(30, 0.4) + ' rotate(-12deg)', opacity: 0 }, { transform: T(0, 1.06), opacity: 1, offset: 0.25 }, { transform: T(0, 1), opacity: 1, offset: 0.75 }, { transform: T(-30, 0.8), opacity: 0 }], { duration: 1300 });
+  if (f.k === 'win') scene('thang', { x: 7.5, y: 7.5 }, 0.62, 2600);
   if (f.k === 'win') for (let i = 0; i < 4; i++) ring(yard, i * 160);
 }

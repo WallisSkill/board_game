@@ -1,6 +1,7 @@
 /* Cá Ngựa: a folk-print board on a mat, in a village yard. Everything here starts with cn. Loaded by ca-ngua.js. */
 .cn0{--c:#d23b2a;--d:#8c1d14;--l:#f7a58f}.cn1{--c:#2c67c4;--d:#173c7c;--l:#8fb7f2}.cn2{--c:#e6a313;--d:#946205;--l:#ffd874}.cn3{--c:#2d9455;--d:#135a30;--l:#8fdba6}
 .cn{--gold:#ffcf5a;background:radial-gradient(ellipse 70% 60% at 50% 34%,#3f7351,#1d4433 60%,#102a20);min-height:calc(100vh - 66px)}
+.cn.playing{background:radial-gradient(ellipse 80% 70% at 50% 45%,rgba(22,54,40,.5),rgba(7,20,14,.93)),var(--nen,linear-gradient(#2a5a42,#2a5a42)) center/cover}
 .cn .wrap{max-width:1280px}
 .cn .status{color:#d5e6d2}.cn .status b{color:var(--gold)}
 .cn .seg{flex-wrap:wrap}.cn .seg button.on{background:var(--gold);color:#1d2a12}
@@ -11,7 +12,7 @@
 /* Pieces */
 .cn-horse{display:block;overflow:visible}
 .cn-horse .ho{fill:var(--c);stroke:#fff8e6;stroke-width:2.6;stroke-linejoin:round;paint-order:stroke}.cn-horse :is(.hm,.hb){fill:var(--d)}.cn-horse .hl{fill:var(--l)}
-.cn-horse text{fill:#fff;font:800 11px "Baloo 2",sans-serif}
+.cn-horse text{fill:#fff;font:800 11px "Baloo 2",sans-serif}.cn-horse image~text{stroke:rgba(0,0,0,.55);stroke-width:2.4px;paint-order:stroke;font-size:10.5px}
 .cn-die{--dz:58px;display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;flex:none;width:var(--dz);height:var(--dz);padding:calc(var(--dz)*.13);border-radius:calc(var(--dz)*.22);background:linear-gradient(150deg,#fff,#efe2c6);box-shadow:inset 0 -3px 0 #d8c39a,0 4px 10px rgba(0,0,0,.45)}
 .cn-die i{width:calc(var(--dz)*.18);aspect-ratio:1;border-radius:50%;background:#3a1d0c;visibility:hidden}
 .cn-die i:nth-child(1){grid-area:1/1}.cn-die i:nth-child(2){grid-area:1/3}.cn-die i:nth-child(3){grid-area:2/1}.cn-die i:nth-child(4){grid-area:2/2}.cn-die i:nth-child(5){grid-area:2/3}.cn-die i:nth-child(6){grid-area:3/1}.cn-die i:nth-child(7){grid-area:3/3}
@@ -29,10 +30,17 @@
 .cn-hand .cn-card.ok{cursor:pointer;box-shadow:inset 0 0 0 2px #b5271a,inset 0 0 0 4px #fff6dc,0 0 0 3px var(--gold),0 4px 12px rgba(0,0,0,.5)}.cn-hand .cn-card.ok:hover{transform:translateY(-4px)}
 .cn-hand .cn-card.sel{transform:translateY(-8px);outline:4px solid #fff;outline-offset:3px}
 
+/* With a painted picture: all over the card, the name on its foot */
+.cn-card.paint{position:relative;padding:0;background:#2a1206;box-shadow:inset 0 0 0 2px #d9a93a,0 4px 10px rgba(0,0,0,.45)}
+.cn-card.paint .pic{position:absolute;inset:0;width:100%;display:block}.cn-card.paint .pic img{width:100%;height:100%;max-height:none;object-fit:cover}
+.cn-card.paint::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px #d9a93a,inset 0 0 0 3px rgba(42,18,6,.8)}
+.cn-card.paint b{position:absolute;inset:auto 0 0;padding:calc(var(--cw)*.2) 3px calc(var(--cw)*.07);color:#fff3cf;text-shadow:0 1px 3px #000;background:linear-gradient(transparent,rgba(26,10,3,.92) 55%)}
+.cn-hand .cn-card.paint.ok{box-shadow:0 0 0 3px var(--gold),0 4px 12px rgba(0,0,0,.5)}
+
 /* The table: the board as large as the place allows, and everything you press beside it */
 .cn-table{--pw:350px;--bw:min(100cqh - 34px,100cqw - var(--pw) - 56px);container-type:size;position:relative;height:640px;display:grid;grid-template-columns:auto var(--pw);justify-content:center;align-content:center;align-items:stretch;gap:28px}
-.cn-board{position:relative;width:var(--bw);height:var(--bw);--u:calc(var(--bw)/15);font-size:var(--u)}
-.cn-mat{position:absolute;inset:-12px;border-radius:22px;background:repeating-linear-gradient(45deg,#8a5a2b 0 7px,#9b6834 7px 14px);box-shadow:0 0 0 3px #5a3617,0 18px 44px rgba(0,0,0,.5)}
+.cn-board{isolation:isolate;position:relative;width:var(--bw);height:var(--bw);--u:calc(var(--bw)/15);font-size:var(--u)}
+.cn-mat{position:absolute;inset:-12px;border-radius:22px;background:var(--go,repeating-linear-gradient(45deg,#8a5a2b 0 7px,#9b6834 7px 14px)) center/cover;box-shadow:0 0 0 3px #5a3617,0 18px 44px rgba(0,0,0,.5)}
 .cn-map{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
 .cn-top{position:absolute;inset:0;z-index:6;pointer-events:none}
 .cn-spot{position:absolute;width:6.6%;height:6.6%;transform:translate(-50%,-50%);border-radius:50%;z-index:2}
@@ -61,6 +69,7 @@
 
 /* Beside it */
 .cn-side{max-height:var(--bw);display:flex;flex-direction:column;gap:14px;min-height:0;justify-content:center;padding:18px;border-radius:22px;background:rgba(10,28,20,.62);border:1px solid rgba(255,255,255,.14)}
+.cn-side>*{flex-shrink:0}
 .cn .cn-msg{margin:0;min-height:3em;font-size:17px;line-height:1.4;text-align:center;display:grid;align-content:center}.cn-msg>span{display:block}.cn-msg .mehint{color:var(--gold);font-weight:700}
 .cn-dice{position:relative;display:flex;justify-content:center;gap:18px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--c) 55%,#10241a);box-shadow:inset 0 0 24px rgba(0,0,0,.45)}
 .cn-clock{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:800 24px/1 "Baloo 2",sans-serif;color:#ffb199}
@@ -82,8 +91,8 @@
 .cn-cols{display:grid;gap:12px}
 .cn-log,.cn-law,.cn-key{margin:0;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:13.5px;color:#e6efe0}
 .cn-log{max-height:40vh;overflow:auto}.cn-log ol{margin:0;padding-left:22px}.cn-law{padding-left:28px}
-.cn-key{list-style:none;display:grid;gap:8px}.cn-key li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 10px;align-items:center}.cn-key li>:first-child{grid-row:span 2;width:30px}.cn-key svg{display:block;width:100%}
-.cn-fpic{display:block;width:96px;padding:14px;border-radius:50%;background:#fff6dc}.cn-fpic svg{display:block}
+.cn-key{list-style:none;display:grid;gap:8px}.cn-key li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 10px;align-items:center}.cn-key li>:first-child{grid-row:span 2;width:30px}.cn-key :is(svg,img){display:block;width:100%;border-radius:8px}
+.cn-fpic{display:block;width:96px;padding:14px;border-radius:50%;background:#fff6dc}.cn-fpic :is(svg,img){display:block;width:100%;border-radius:50%}
 
 /* Words over the board: a layer of its own on <body>, because every push redraws #app. */
 #cnfx{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
@@ -91,11 +100,12 @@
 .cn-word{white-space:nowrap;font:800 clamp(20px,2.6vw,32px)/1 "Baloo 2",sans-serif;color:#fff3d0;-webkit-text-stroke:5px #2a1206;paint-order:stroke fill}
 .cn-word.hot{color:#ff8a5c;font-size:clamp(28px,4vw,50px)}.cn-word.good{color:#a8f5bd}.cn-word.blue{color:#a9dcff}.cn-word.dim{color:#ddd0b5;font-size:clamp(15px,1.8vw,22px)}
 .cn-ring{width:110px;height:110px;border:8px solid #ffcf5a;border-radius:50%}
+.cn-scene{filter:drop-shadow(0 0 26px rgba(0,0,0,.85))}.cn-scene img{display:block;width:100%}.cn-scene:not(.thang)::before{content:"";position:absolute;inset:4%;z-index:-1;border-radius:50%;background:radial-gradient(rgba(10,4,2,.82),rgba(10,4,2,.55) 55%,transparent 72%)}
 .cn-show .cn-card{--cw:clamp(110px,16vw,180px)}
 
 @media (max-width:1100px){.cn-table{--pw:300px;gap:20px;--bw:min(100cqh - 34px,100cqw - var(--pw) - 44px)}}
 @media (min-width:761px) and (min-height:561px){.band.cn.playing.playing>.wrap{max-width:1500px}.band.cn.playing.playing>.wrap>.cn-table{flex:1 1 0;height:auto;min-height:240px;width:100%}.band.cn.playing.playing{padding-bottom:10px}}
-@media (min-width:761px) and (min-height:561px) and (max-height:760px){.cn-side{gap:9px;padding:12px}.cn-dice{padding:9px}.cn-die{--dz:48px}.cn-ctl{min-height:118px}.cn-race{gap:4px}.cn-race li{padding:2px 8px}.cn .cn-msg{font-size:15.5px}.cn-card{--cw:66px}}
+@media (min-width:761px) and (min-height:561px) and (max-height:760px){.cn-side{gap:8px;padding:10px 12px}.cn-dice{padding:7px}.cn-die{--dz:44px}.cn-ctl{min-height:96px}.cn-roll{min-height:54px;font-size:19px}.cn-list{max-height:126px}.cn-go{min-height:46px}.cn-race{gap:3px}.cn-race li{padding:0 8px;font-size:13.5px}.cn .cn-msg{font-size:15px;min-height:2.8em}.cn-hand{min-height:0}.cn-card{--cw:60px}}
 
 /* A phone held upright: the board across the screen, the rest under it */
 @media (max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait){
