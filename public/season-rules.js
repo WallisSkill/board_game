@@ -19,4 +19,5 @@ export const TITLES = loc({
   'meo-min': ['Vua Gỡ Bom', 'Mèo Chín Mạng', 'Bậc Thầy Né Bom'],
   'ham-nguc': ['Chúa Tể Hầm Ngục', 'Kẻ Săn Rồng', 'Dũng Sĩ Bất Khuất'],
   coup: ['Vua Bịp', 'Công Tước Giật Dây', 'Sát Thủ Giấu Mặt'],
+  'ca-ngua': ['Vua Đường Đua', 'Cú Đá Vàng', 'Tay Đua Làng'],
 });

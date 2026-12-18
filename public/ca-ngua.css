@@ -1,0 +1,140 @@
+/* Cá Ngựa: a folk-print board on a mat, in a village yard. Everything here starts with cn. Loaded by ca-ngua.js. */
+.cn0{--c:#d23b2a;--d:#8c1d14;--l:#f7a58f}.cn1{--c:#2c67c4;--d:#173c7c;--l:#8fb7f2}.cn2{--c:#e6a313;--d:#946205;--l:#ffd874}.cn3{--c:#2d9455;--d:#135a30;--l:#8fdba6}
+.cn{--gold:#ffcf5a;background:radial-gradient(ellipse 70% 60% at 50% 34%,#3f7351,#1d4433 60%,#102a20);min-height:calc(100vh - 66px)}
+.cn .wrap{max-width:1280px}
+.cn .status{color:#d5e6d2}.cn .status b{color:var(--gold)}
+.cn .seg{flex-wrap:wrap}.cn .seg button.on{background:var(--gold);color:#1d2a12}
+.cn .chk b{display:block}.cn .hint{color:#cfe0cb}
+.cn .btn{background:var(--gold);color:#2a1a04}
+.cn-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));column-gap:18px}
+
+/* Pieces */
+.cn-horse{display:block;overflow:visible}
+.cn-horse .ho{fill:var(--c);stroke:#fff8e6;stroke-width:2.6;stroke-linejoin:round;paint-order:stroke}.cn-horse :is(.hm,.hb){fill:var(--d)}.cn-horse .hl{fill:var(--l)}
+.cn-horse text{fill:#fff;font:800 11px "Baloo 2",sans-serif}
+.cn-die{--dz:58px;display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;flex:none;width:var(--dz);height:var(--dz);padding:calc(var(--dz)*.13);border-radius:calc(var(--dz)*.22);background:linear-gradient(150deg,#fff,#efe2c6);box-shadow:inset 0 -3px 0 #d8c39a,0 4px 10px rgba(0,0,0,.45)}
+.cn-die i{width:calc(var(--dz)*.18);aspect-ratio:1;border-radius:50%;background:#3a1d0c;visibility:hidden}
+.cn-die i:nth-child(1){grid-area:1/1}.cn-die i:nth-child(2){grid-area:1/3}.cn-die i:nth-child(3){grid-area:2/1}.cn-die i:nth-child(4){grid-area:2/2}.cn-die i:nth-child(5){grid-area:2/3}.cn-die i:nth-child(6){grid-area:3/1}.cn-die i:nth-child(7){grid-area:3/3}
+.cn-die[data-n="1"] i:nth-child(4){visibility:visible;background:#c22a1c;transform:scale(1.5)}
+.cn-die[data-n="2"] i:is(:nth-child(2),:nth-child(6)),.cn-die[data-n="3"] i:is(:nth-child(2),:nth-child(4),:nth-child(6)),.cn-die[data-n="4"] i:is(:nth-child(1),:nth-child(2),:nth-child(6),:nth-child(7)),.cn-die[data-n="5"] i:is(:nth-child(1),:nth-child(2),:nth-child(4),:nth-child(6),:nth-child(7)),.cn-die[data-n="6"] i:not(:nth-child(4)){visibility:visible}
+.cn-die[data-n="4"] i{background:#c22a1c}
+.cn-die.sm{--dz:34px}.cn-die.used{opacity:.38}.cn-pip{padding:0;border:0;background:none;border-radius:10px}.cn-pip .cn-die{--dz:46px}.cn-pip:hover .cn-die{outline:3px solid var(--gold);outline-offset:2px}
+
+/* Cards */
+.cn-card{--cw:78px;width:var(--cw);height:calc(var(--cw)*1.32);flex:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;padding:calc(var(--cw)*.08) calc(var(--cw)*.05) calc(var(--cw)*.06);border:0;border-radius:calc(var(--cw)*.11);background:linear-gradient(#fff6dc,#f3ddb0);box-shadow:inset 0 0 0 2px #b5271a,inset 0 0 0 4px #fff6dc,0 4px 10px rgba(0,0,0,.45);color:#3a1d0c;overflow:hidden}
+.cn-card .pic{width:68%;flex:1;min-height:0;display:grid;place-items:center}.cn-card .pic :is(svg,img){display:block;width:100%;max-height:100%}
+.cn-card b{font:800 calc(var(--cw)*.148)/1.05 "Baloo 2",sans-serif;text-align:center;min-height:2.1em;display:grid;place-items:center}
+.cn-hand{display:flex;justify-content:center;gap:10px;min-height:56px;align-items:center}.cn-hand small{color:#cfe0cb;text-align:center}
+.cn-hand .cn-card{transition:transform .15s}.cn-hand .cn-card[aria-disabled=true]{filter:saturate(.6) brightness(.78)}
+.cn-hand .cn-card.ok{cursor:pointer;box-shadow:inset 0 0 0 2px #b5271a,inset 0 0 0 4px #fff6dc,0 0 0 3px var(--gold),0 4px 12px rgba(0,0,0,.5)}.cn-hand .cn-card.ok:hover{transform:translateY(-4px)}
+.cn-hand .cn-card.sel{transform:translateY(-8px);outline:4px solid #fff;outline-offset:3px}
+
+/* The table: the board as large as the place allows, and everything you press beside it */
+.cn-table{--pw:350px;--bw:min(100cqh - 34px,100cqw - var(--pw) - 56px);container-type:size;position:relative;height:640px;display:grid;grid-template-columns:auto var(--pw);justify-content:center;align-content:center;align-items:stretch;gap:28px}
+.cn-board{position:relative;width:var(--bw);height:var(--bw);--u:calc(var(--bw)/15);font-size:var(--u)}
+.cn-mat{position:absolute;inset:-12px;border-radius:22px;background:repeating-linear-gradient(45deg,#8a5a2b 0 7px,#9b6834 7px 14px);box-shadow:0 0 0 3px #5a3617,0 18px 44px rgba(0,0,0,.5)}
+.cn-map{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.cn-top{position:absolute;inset:0;z-index:6;pointer-events:none}
+.cn-spot{position:absolute;width:6.6%;height:6.6%;transform:translate(-50%,-50%);border-radius:50%;z-index:2}
+.cny{position:absolute;width:40%;height:40%;border-radius:calc(var(--u)*.6);z-index:1;color:#fff;transform:scale(.967)}
+.cn-nm{position:absolute;left:4%;right:4%;top:3.5%;height:19.5%;padding:0 calc(var(--u)*.22);border-radius:calc(var(--u)*.3);background:rgba(28,12,4,.42);display:flex;align-items:center;gap:6px}
+.cn-nm>b{flex:0 1 auto;min-width:0;font:800 clamp(12px,calc(var(--u)*.62),24px)/1.2 "Baloo 2",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.cn-nm small{font-size:max(10px,calc(var(--u)*.32));white-space:nowrap;opacity:.95}
+.cn-home{margin-left:auto;display:flex;gap:3px;flex:none}.cn-home i{width:max(7px,calc(var(--u)*.3));aspect-ratio:1;border-radius:50%;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75)}.cn-home i.on{background:#fff3a8;box-shadow:0 0 6px #fff3a8}
+.cn-n{display:inline-flex;align-items:center;gap:3px;font:800 max(11px,calc(var(--u)*.42))/1 "Baloo 2",sans-serif}.cn-n i{width:.72em;height:1em;border-radius:2px;background:#fff6dc;box-shadow:inset 0 0 0 1.5px #b5271a}
+.cny.out{filter:grayscale(.8) brightness(.75)}.cny>.cn-left{position:absolute;inset:26% 6% 6%;display:grid;place-items:center;font:800 clamp(14px,calc(var(--u)*.75),28px)/1.2 "Baloo 2",sans-serif;color:#3a1d0c}
+.cny.turn{z-index:3}.cny>.turnring{border-radius:calc(var(--u)*.6 + 7px)}
+.cny>.nexttag{top:2px}
+
+.cn-h{position:absolute;width:9%;padding:0;border:0;background:none;transform:translate(-50%,-74%);pointer-events:none}
+.cn-h.home{width:12%;transform:translate(-50%,-64%)}.cn-h.up{width:8.2%}
+.cn-h.can{pointer-events:auto;cursor:pointer}.cn-h.can::after{content:"";position:absolute;inset:-14% -18%}
+.cn-h.can .cn-horse{animation:cnbob .7s ease-in-out infinite alternate;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #fff)}
+@keyframes cnbob{to{transform:translateY(-12%)}}
+.cn-h.mud .cn-horse{filter:sepia(.7) brightness(.7)}.cn-h.mud::before{content:"";position:absolute;left:-8%;right:-8%;bottom:-2%;height:30%;border-radius:50%;background:#6e4524;z-index:1}
+.cn-h.ward::before{content:"";position:absolute;inset:-12% -16%;border-radius:50%;border:2px solid #ffe27a;background:radial-gradient(rgba(255,226,122,.45),transparent 70%);box-shadow:0 0 10px #ffe27a}
+.cn-to{position:absolute;width:7%;height:7%;padding:0;transform:translate(-50%,-50%);border:0;border-radius:50%;background:none;pointer-events:auto;cursor:pointer;z-index:1}
+.cn-to::before{content:"";position:absolute;inset:6%;border-radius:50%;border:max(2px,calc(var(--u)*.09)) dashed var(--d);background:color-mix(in srgb,var(--c) 42%,transparent);animation:cnto 1s ease-in-out infinite alternate}
+.cn-to::after{content:"";position:absolute;inset:-22%}
+.cn-to.hit::before{border:max(3px,calc(var(--u)*.12)) solid #e4412f;background:none}
+@keyframes cnto{to{transform:scale(1.22)}}
+
+/* Beside it */
+.cn-side{max-height:var(--bw);display:flex;flex-direction:column;gap:14px;min-height:0;justify-content:center;padding:18px;border-radius:22px;background:rgba(10,28,20,.62);border:1px solid rgba(255,255,255,.14)}
+.cn .cn-msg{margin:0;min-height:3em;font-size:17px;line-height:1.4;text-align:center;display:grid;align-content:center}.cn-msg>span{display:block}.cn-msg .mehint{color:var(--gold);font-weight:700}
+.cn-dice{position:relative;display:flex;justify-content:center;gap:18px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--c) 55%,#10241a);box-shadow:inset 0 0 24px rgba(0,0,0,.45)}
+.cn-clock{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:800 24px/1 "Baloo 2",sans-serif;color:#ffb199}
+.cn-ctl{display:grid;gap:10px;align-content:center;min-height:132px}
+.cn-roll{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:64px;font-size:22px}
+.cn-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px;max-height:230px;overflow:auto}
+.cn-go{display:flex;align-items:center;gap:8px;min-height:56px;padding:5px 9px;border-radius:13px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);text-align:left;line-height:1.2}
+.cn-go>.cn-horse{width:34px;flex:none}.cn-go b{display:block;font-size:15px}.cn-go small{font-size:12.5px;color:#dfeedd}.cn-go b small{font-weight:600}
+.cn-go:hover{border-color:var(--gold);background:rgba(255,207,90,.18)}
+.cn-ctl .ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.cn-wait,.cn-q{margin:0;text-align:center;font-size:16px}.cn-wait{color:#d5e6d2}
+.cn-pips{display:flex;flex-wrap:wrap;justify-content:center;gap:9px}
+.cn-race{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.cn-race li{display:grid;grid-template-columns:24px minmax(0,1fr) 96px 34px;align-items:center;gap:9px;padding:4px 8px;border-radius:10px;background:rgba(0,0,0,.22);font-size:14px}.cn-race li.on{box-shadow:inset 0 0 0 2px #fff}.cn-race li.gone{opacity:.45}
+.cn-race .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.cn-race b{text-align:right}
+.cn-race .bar{height:9px;border-radius:9px;background:rgba(0,0,0,.4);overflow:hidden}.cn-race .bar i{display:block;height:100%;border-radius:9px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+
+.cn .dlg{background:#17382a}.cn-won{display:flex;justify-content:center;gap:12px}.cn-won .cn-horse{width:92px}
+.cn-rank{list-style:none;margin:6px 0 16px;padding:0;display:grid;gap:6px;text-align:left}.cn-rank li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 10px;border-radius:10px;background:rgba(0,0,0,.25)}.cn-rank small{color:#cfe0cb}
+.cn-cols{display:grid;gap:12px}
+.cn-log,.cn-law,.cn-key{margin:0;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:13.5px;color:#e6efe0}
+.cn-log{max-height:40vh;overflow:auto}.cn-log ol{margin:0;padding-left:22px}.cn-law{padding-left:28px}
+.cn-key{list-style:none;display:grid;gap:8px}.cn-key li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 10px;align-items:center}.cn-key li>:first-child{grid-row:span 2;width:30px}.cn-key svg{display:block;width:100%}
+.cn-fpic{display:block;width:96px;padding:14px;border-radius:50%;background:#fff6dc}.cn-fpic svg{display:block}
+
+/* Words over the board: a layer of its own on <body>, because every push redraws #app. */
+#cnfx{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+#cnfx>div{position:absolute}
+.cn-word{white-space:nowrap;font:800 clamp(20px,2.6vw,32px)/1 "Baloo 2",sans-serif;color:#fff3d0;-webkit-text-stroke:5px #2a1206;paint-order:stroke fill}
+.cn-word.hot{color:#ff8a5c;font-size:clamp(28px,4vw,50px)}.cn-word.good{color:#a8f5bd}.cn-word.blue{color:#a9dcff}.cn-word.dim{color:#ddd0b5;font-size:clamp(15px,1.8vw,22px)}
+.cn-ring{width:110px;height:110px;border:8px solid #ffcf5a;border-radius:50%}
+.cn-show .cn-card{--cw:clamp(110px,16vw,180px)}
+
+@media (max-width:1100px){.cn-table{--pw:300px;gap:20px;--bw:min(100cqh - 34px,100cqw - var(--pw) - 44px)}}
+@media (min-width:761px) and (min-height:561px){.band.cn.playing.playing>.wrap{max-width:1500px}.band.cn.playing.playing>.wrap>.cn-table{flex:1 1 0;height:auto;min-height:240px;width:100%}.band.cn.playing.playing{padding-bottom:10px}}
+@media (min-width:761px) and (min-height:561px) and (max-height:760px){.cn-side{gap:9px;padding:12px}.cn-dice{padding:9px}.cn-die{--dz:48px}.cn-ctl{min-height:118px}.cn-race{gap:4px}.cn-race li{padding:2px 8px}.cn .cn-msg{font-size:15.5px}.cn-card{--cw:66px}}
+
+/* A phone held upright: the board across the screen, the rest under it */
+@media (max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait){
+  .band.cn.playing.playing{--hh:0px;padding-bottom:max(8px,env(safe-area-inset-bottom));min-height:0;height:calc(100dvh - var(--toph,44px))}
+  .band.cn.playing.playing>.wrap{min-height:0}.band.cn.playing.playing>.wrap::after{content:none!important}
+  .band.cn .cn-table{flex:1 1 0;height:auto;min-height:0;--bw:min(100cqw - 16px,100cqh - 250px);grid-template:auto minmax(0,1fr)/minmax(0,1fr);justify-items:center;align-content:start;gap:14px;padding-top:8px}
+  .cn-mat{inset:-6px;border-radius:14px}
+  .cn-side{width:100%;max-height:none;padding:0;background:none;border:0;gap:9px;justify-content:flex-start}
+  .band.cn.playing.playing .cn-msg{min-height:2.7em;font-size:14.5px;width:100%;display:grid;-webkit-line-clamp:none}
+  .cn-dice{padding:7px;gap:14px}.cn-die{--dz:42px}.cn-ctl{min-height:64px;gap:7px}.cn-roll{min-height:54px;font-size:19px}
+  .cn-go{min-height:48px;padding:3px 8px}.cn-go>.cn-horse{width:28px}.cn-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:152px}.cn-go b{font-size:14px}.cn-go small{font-size:11.5px}
+  .cn-ctl .ctl>*{min-height:40px;padding:4px 14px}.cn-hand{min-height:0;gap:10px}.cn-hand .cn-card{--cw:clamp(50px,10dvh,78px)}
+  .cn-race li{grid-template-columns:20px minmax(0,1fr) 34vw 30px;font-size:13px;padding:2px 8px}.cn-race{gap:4px}
+  .cn-table:has(.cn-hand) .cn-race{display:none}
+}
+@media (max-width:760px) and (max-height:740px){.cn-race{display:none}}
+/* A phone on its side: the board takes the height, the rest stands to its right */
+@media (max-height:560px) and (orientation:landscape){
+  .band.cn.playing.playing{padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));min-height:0;height:calc(100dvh - var(--toph,38px))}
+  .band.cn.playing .wrap{position:relative;max-width:none;height:100%}
+  .band.cn .cn-table{height:100%;--pw:min(44cqw,380px);--bw:min(100cqh - 14px,100cqw - var(--pw) - 34px);gap:16px}
+  .cn-mat{inset:-5px;border-radius:12px}
+  .band.cn.playing.playing .status{position:absolute;left:auto!important;right:0;top:0;width:min(44%,380px);height:32px;margin:0;z-index:4;font-size:12px;flex-wrap:nowrap;gap:8px}.band.cn.playing .status>b{display:none}
+  .cn-side{padding:34px 0 0;background:none;border:0;gap:6px;justify-content:center}
+  .band.cn.playing.playing .cn-msg{position:static;height:auto;width:100%;max-width:none;display:grid;font-size:13.5px;min-height:2.6em;line-height:1.3}
+  .cn-dice{padding:5px;gap:12px}.cn-die{--dz:34px}.cn-die.sm{--dz:24px}.cn-pip .cn-die{--dz:36px}.cn-clock{font-size:18px}
+  .cn-ctl{min-height:54px;gap:5px}.cn-roll{min-height:46px;font-size:17px}.cn-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:100px}.cn-go{min-height:42px;padding:2px 7px;border-radius:10px}.cn-go>.cn-horse{width:24px}.cn-go b{font-size:13px}.cn-go small{font-size:11px}
+  .cn-ctl .ctl>*{min-height:34px;padding:2px 12px;font-size:13px}.cn-hand{min-height:0;gap:7px}.cn-hand .cn-card{--cw:52px}.cn-q,.cn-wait{font-size:14px}
+  .cn-race{display:none}
+}
+/* The result fits a phone on its side without scrolling */
+@media (max-height:560px) and (orientation:landscape){.cn .cn-over{max-width:620px}.cn-won .cn-horse{width:46px}.cn-rank{grid-template-columns:1fr 1fr;margin:6px 0 10px}.cn .cn-over .acts{flex-wrap:nowrap}.cn .cn-over .acts>*{padding-inline:14px;white-space:nowrap}}
+/* While a card is being aimed, its choices take the place of the hand */
+@media (max-width:760px),(max-height:700px){.cn-side.picking .cn-hand{display:none}}
+@media (max-width:760px),(max-height:560px){.cn-home i:not(.on){display:none}.cn-nm{gap:4px}.cny>.nexttag{top:0;font-size:10px;padding:0 6px 1px}.cn-nm small{display:none}.cny>.turnring b{font-size:9.5px}}
+@media (prefers-reduced-motion:reduce){.cn-h.can .cn-horse,.cn-to::before{animation:none}#cnfx{display:none}}
+/* Whose turn it is: their whole stable lights up */
+.cny.turn{box-shadow:0 0 0 calc(var(--u)*.1) #fff,0 0 calc(var(--u)*.8) #fff}
+/* A big screen: bigger letters beside the board */
+@media (min-width:1300px) and (min-height:780px){.cn-table{--pw:410px}.cn-side{gap:14px;padding:18px 22px}.cn .cn-msg{font-size:18.5px}.cn-die{--dz:70px}.cn-go b{font-size:17px}.cn-go small{font-size:14px}.cn-go{min-height:64px}.cn-go>.cn-horse{width:40px}.cn-card{--cw:86px}.cn-race{gap:5px}.cn-race li{font-size:16px;grid-template-columns:26px minmax(0,1fr) 130px 40px;padding:4px 10px}.cn-race .bar{height:11px}.cn-wait,.cn-q{font-size:18px}.cn-ctl{min-height:132px}.cn-roll{font-size:25px;min-height:72px}}
+/* A shadow would lie over the colours of a name that was bought (wear.css clips a gradient to its letters) */
+.cn-nm>b.nfx{text-shadow:none}

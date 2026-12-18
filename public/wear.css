@@ -6,10 +6,10 @@
 :is(.back,.mtback,.co-back,.mm-back,.fan i,.fx-back)::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:var(--cb,none) center/cover;pointer-events:none}
 .mtback::after{inset:-3px}
 .back>span{position:relative;z-index:1}
-body.felted :is(.cm-felt,.co-felt,.mt-felt,.dm-floor){background:var(--felt)}
+body.felted :is(.cm-felt,.co-felt,.mt-felt,.cn-mat,.dm-floor){background:var(--felt)}
 body.felted .mm-loop::before{background:var(--felt)}
 /* The whole screen is laid with it, not only the middle. */
-html body.felted .band:is(.cm,.co,.mt,.mm,.dm).playing.playing{background:var(--cloth)}
+html body.felted .band:is(.cm,.co,.mt,.mm,.dm,.cn).playing.playing{background:var(--cloth)}
 html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted carpet */
 
 /* ---------- Frames ----------
@@ -31,7 +31,7 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .wf .in{inset:7px;border-radius:9px;padding:1.5px;opacity:.8}
 .wf .run{--w:5px;background:conic-gradient(from calc(var(--spin)*-2),transparent 0 70%,#fff 84%,transparent 90%)}
 /* At a table and in lists the crest must not reach into the line above. */
-:where(.opp,.cos,.mts,.mm-nm,.dm-nm,.roster div,li)>.wf.wf .crest{top:-18px;width:29px;height:29px;margin-left:-14.5px}
+:where(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm,.roster div,li)>.wf.wf .crest{top:-18px;width:29px;height:29px;margin-left:-14.5px}
 @keyframes wfspin{to{--spin:360deg}}
 @keyframes wffloat{50%{transform:translateY(-4px) scale(1.07)}}
 @media (prefers-reduced-motion:reduce){.wf,.wf *{animation:none!important}}
@@ -64,23 +64,23 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .coin{width:1.15em;height:1.15em;flex:none}
 
 /* On a seat the title sits on the lower edge. Where there is no room for it, only its crown stays. */
-:where(.opp,.cos,.mts,.mm-nm,.dm-nm,.roster div)>.wt{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);z-index:2;max-width:calc(100% + 24px);font-size:11px;padding:0 7px 1px;pointer-events:none}
-:where(.opp,.cos,.mts,.mm-nm,.dm-nm,.roster div)>.wt span{overflow:hidden;text-overflow:ellipsis}
+:where(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm,.roster div)>.wt{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);z-index:2;max-width:calc(100% + 24px);font-size:11px;padding:0 7px 1px;pointer-events:none}
+:where(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm,.roster div)>.wt span{overflow:hidden;text-overflow:ellipsis}
 :where(.mm-nm,.dm-nm)>.wt{bottom:-16px}
 :where(.opp)>.wt{bottom:-15px}
 :is(.mm-nm,.dm-nm)>.wf-s b{right:-15px;bottom:3px} /* beside the name, not on it */
 :is(.mm-nm,.dm-nm)>.wf-vip b{left:auto;right:-34px;bottom:2px;transform:none}
 @media (max-width:760px),(max-height:560px){
-  :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wt{left:-5px;bottom:auto;top:-7px;transform:none;padding:3px 4px;border-radius:50%}
+  :is(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm)>.wt{left:-5px;bottom:auto;top:-7px;transform:none;padding:3px 4px;border-radius:50%}
   :is(.mm-nm,.dm-nm)>.wt{left:-17px;top:1px}
-  :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wt span{display:none}
-  :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wt svg{width:11px;height:9px}
-  :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf{inset:-2px;--w:2px}
-  :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf:is(.l2,.l3,.l4,.l5){--orn:13px;--out:4px}
-  :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf:is(.l4,.l5){animation:none} /* a ring turning all game long costs a phone its battery */
-  :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf .crest{top:-13px;width:20px;height:20px;margin-left:-10px}
-  :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf .in{inset:4px;padding:1px}
-  :is(.opp,.cos,.mts,.mm-nm,.dm-nm)>.wf .run{--w:3px}
+  :is(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm)>.wt span{display:none}
+  :is(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm)>.wt svg{width:11px;height:9px}
+  :is(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm)>.wf{inset:-2px;--w:2px}
+  :is(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm)>.wf:is(.l2,.l3,.l4,.l5){--orn:13px;--out:4px}
+  :is(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm)>.wf:is(.l4,.l5){animation:none} /* a ring turning all game long costs a phone its battery */
+  :is(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm)>.wf .crest{top:-13px;width:20px;height:20px;margin-left:-10px}
+  :is(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm)>.wf .in{inset:4px;padding:1px}
+  :is(.opp,.cos,.mts,.cny,.mm-nm,.dm-nm)>.wf .run{--w:3px}
   :is(.mm-nm,.dm-nm)>.wf-s b{right:-13px;bottom:1px;padding:0 3px;font-size:9px;line-height:11px}
 }
 

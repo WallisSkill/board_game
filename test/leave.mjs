@@ -6,6 +6,7 @@ import * as bang from '../public/games/mien-tay.js';
 import * as kittens from '../public/games/meo-min.js';
 import * as dungeon from '../public/games/dungeon.js';
 import * as coup from '../public/games/coup.js';
+import * as horses from '../public/games/ca-ngua.js';
 import * as wolf from '../public/games/werewolf.js';
 
 const MANY = +(process.argv[2] || 150), rnd = (a) => a[Math.floor(Math.random() * a.length)], maybe = () => Math.random() < 0.5;
@@ -18,13 +19,14 @@ const OPTS = {
   kittens: (n) => ({ seats: n, drum: maybe(), cool: maybe(), alley: maybe(), lives: maybe() }),
   dungeon: (n) => ({ seats: n, ghosts: maybe(), zoi: maybe() }),
   coup: (n) => ({ seats: n, reform: maybe(), inq: maybe() }),
+  horses: (n) => ({ seats: n, need: 2, fields: maybe(), tricks: maybe(), team: maybe(), jump: maybe() }),
 };
-const GAMES = { uno, bang, kittens, dungeon, coup };
+const GAMES = { uno, bang, kittens, dungeon, coup, horses };
 
 for (const [name, E] of Object.entries(GAMES)) {
   const seen = { left: 0, stood: 0, ended: 0, again: 0, long: 0 };
   for (let n = 0; n < MANY; n++) {
-    const size = 3 + (n % 4), g = E.create(E.cleanOpts({ ...E.defaults(), ...OPTS[name](size) }), people(size));
+    const size = Math.min(E.maxPlayers, 3 + (n % 4)), g = E.create(E.cleanOpts({ ...E.defaults(), ...OPTS[name](size) }), people(size));
     const here = new Set(people(size).map((p) => p.id)), gone = new Set(), stood = new Set();
     const leave = (id) => {
       here.delete(id);
@@ -54,7 +56,7 @@ for (const [name, E] of Object.entries(GAMES)) {
       // No card is lost or doubled.
       if (E === uno) assert.equal(g.deck.length + g.pile.length + g.ps.reduce((a, p) => a + p.hand.length, 0), g.total, 'uno: cards');
       if (E === bang) assert.equal(g.deck.length + g.discard.length + g.store.length + g.ps.reduce((a, p) => a + p.hand.length + p.eq.length, 0), g.total, 'bang: cards');
-      const quiet = E === uno || E === bang || (E === dungeon ? g.E && !g.E.pending : !g.pend);
+      const quiet = E === uno || E === bang || E === horses || (E === dungeon ? g.E && !g.E.pending : !g.pend);
       if (quiet && steps % 7 === 0) for (const id of here) {
         const v = E.view(g, id);
         if (v.phase === 'pick') continue;
