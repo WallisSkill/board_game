@@ -155,14 +155,11 @@ export default {
   'Đất không ai mua thì đấu giá. Không được trao đổi.': 'Land nobody buys is auctioned. No trading.',
 
   // At the table
-  '{0} tung xúc xắc…': '{0} is rolling…',
-  'Tung xúc xắc': 'Roll the dice',
   'Tung tiếp': 'Roll again',
   'Tung đôi để ra': 'Roll a double',
   'Nộp {0} để ra': 'Pay {0} to get out',
   'Ra không mất tiền': 'Walk out for free',
   'Dùng Giấy Bảo Lãnh': 'Use the Bail Letter',
-  'Chờ tới lượt bạn…': 'Wait for your turn…',
   'Chờ {0} chọn…': 'Waiting for {0}…',
   'Xây được trên {0} mảnh đất: bấm vào ô đang sáng.': 'You can build on {0} {0?land:lands}: press a glowing square.',
   'Bấm vào một ô để xem giá và tiền thuê.': 'Press a square to see its price and rents.',
@@ -272,7 +269,6 @@ export default {
   '{0} đề nghị trao đổi với {1}.': '{0} offers {1} a trade.',
   '{0} từ chối trao đổi.': '{0} turns the trade down.',
   '{0} đồng ý trao đổi với {1}.': '{0} agrees to the trade with {1}.',
-  '{0} tung được {1} và {2}.': '{0} rolls {1} and {2}.',
   '{0} tung được đôi {1} và ra khỏi Trại Giam.': '{0} rolls a double {1} and gets out of Jail.',
   '{0} không tung được đôi, ở lại Trại Giam.': '{0} rolls no double and stays in Jail.',
   '{0} ở đủ ba lượt, trả {1} triệu và ra khỏi Trại Giam.': '{0} has been in for three turns, pays {1} million and gets out of Jail.',

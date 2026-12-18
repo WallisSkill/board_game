@@ -64,6 +64,17 @@ Same `gen.py`, `sheet.py`, `img2img.py` and `picks2.json` (groups `cocard`, `coo
 4. `python pack_coup.py ../../public` writes the cards and the back 504×706, `home.webp` 1600×914 and `public/art/coup/manifest.js` (CO_IMG).
    The bottom quarter of each card is darkened there, because the page prints the name on it.
 
+## Cá Ngựa
+
+All SDXL base, painted very freely over the page's own SVG drawings or from words alone, with three scripts that know nothing of the game:
+
+1. `node sketch.mjs ngua_sketches.mjs <rawdir>` turns the drawings into sketches.
+2. `python paint2.py ngua_list.py <rawdir> 1,2 [key ...]` paints them; `... sheet out.jpg` shows every seed beside the others.
+3. `python pack_ngua.py <rawdir> ../../public` cuts, dyes (one carved horse in four lacquers) and packs the picked seeds (`PICK`) and writes
+   `public/art/ca-ngua/manifest.js` (CN_IMG). `pack2.py` holds what it shares with other games.
+
+Lesson: at a denoise of 0.65 a flat drawing stays flat; from 0.8 on it becomes a painting and still keeps its place.
+
 ## Cờ Tỷ Phú
 
 All SDXL base, from words alone or painted very freely over the page's own SVG drawings, with `sketch.mjs`, `paint2.py` and `pack2.py`:

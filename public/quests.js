@@ -23,15 +23,17 @@ const WINS = loc([
   { id: 'win:meo-min', game: 'meo-min', text: 'Thắng 1 ván Mèo Nổ', need: 1, coins: 35 },
   { id: 'win:ham-nguc', game: 'ham-nguc', text: 'Thắng 1 ván Loạn Chiến Hầm Ngục', need: 1, coins: 35 },
   { id: 'win:mien-tay', game: 'mien-tay', text: 'Thắng 1 ván Cuộc Chiến Viễn Tây', need: 1, coins: 35 },
+  { id: 'win:ca-ngua', game: 'ca-ngua', text: 'Thắng 1 ván Cá Ngựa', need: 1, coins: 35 },
   { id: 'win:ty-phu', game: 'ty-phu', text: 'Thắng 1 ván Cờ Tỷ Phú', need: 1, coins: 35 },
 ], ['text']);
 // did: what the games note about a player (public/games/deeds.js).
 const DEEDS = loc([
-  { id: 'did:ty-phu', game: 'ty-phu', did: 'rent', text: 'Thu 400 triệu tiền thuê trong Cờ Tỷ Phú', need: 400, coins: 30 },
+  { id: 'did:ca-ngua', game: 'ca-ngua', did: 'kick', text: 'Đá 3 con ngựa trong Cá Ngựa', need: 3, coins: 30 },
   { id: 'did:meo-min', game: 'meo-min', did: 'defuse', text: 'Gỡ 1 quả bom trong Mèo Nổ', need: 1, coins: 30 },
   { id: 'did:mien-tay', game: 'mien-tay', did: 'hit', text: 'Bắn trúng 3 lần trong Cuộc Chiến Viễn Tây', need: 3, coins: 30 },
   { id: 'did:coup', game: 'coup', did: 'caught', text: 'Bắt 1 người nói dối trong Cuộc Chiến Vương Quyền', need: 1, coins: 35 },
   { id: 'did:xep-mau', game: 'xep-mau', did: 'wild', text: 'Đánh 3 lá đổi màu trong UNO', need: 3, coins: 30 },
+  { id: 'did:ty-phu', game: 'ty-phu', did: 'rent', text: 'Thu 400 triệu tiền thuê trong Cờ Tỷ Phú', need: 400, coins: 30 },
   { id: 'did:ham-nguc', game: 'ham-nguc', did: 'dmg', text: 'Gây 20 sát thương trong Loạn Chiến Hầm Ngục', need: 20, coins: 30 },
 ], ['text']);
 const count = (q, rows) => {

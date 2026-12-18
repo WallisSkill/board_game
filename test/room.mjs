@@ -180,9 +180,9 @@ async function play(game, code, opts) {
 
 // In the middle of a game: the host shows somebody out and the others play on; the host loses the connection and the one
 // who stands in may do the same; the host comes back to the same game.
-async function shown(game, code, opts) {
+async function shown(game, code, opts, seats = 6) {
   const all = [];
-  for (const name of ['An', 'Binh', 'Chi', 'Dung', 'Em', 'Giang']) all.push(await new Phone(code, name, game).join());
+  for (const name of ['An', 'Binh', 'Chi', 'Dung', 'Em', 'Giang'].slice(0, seats)) all.push(await new Phone(code, name, game).join());
   const [a, b, c, d, e] = all;
   a.send({ t: 'opts', opts });
   a.send({ t: 'start' });
@@ -191,7 +191,7 @@ async function shown(game, code, opts) {
   await wait(200);
   assert.equal(c.closed, null);
   a.send({ t: 'kick', id: c.id });
-  const five = await b.next(state((m) => m.room.players.length === 5));
+  const five = await b.next(state((m) => m.room.players.length === seats - 1));
   assert.ok(five.view && five.view.phase !== 'over' && !five.room.players.some((p) => p.id === c.id), game);
   await wait(200);
   assert.equal(c.closed, 4001);
@@ -207,11 +207,11 @@ async function shown(game, code, opts) {
   const held = await b.next(state((m) => m.room.host === b.id));
   assert.ok(held.view && held.room.owner === a.id, `${game}: the game goes on`);
   b.send({ t: 'kick', id: d.id });
-  await b.next(state((m) => m.room.players.length === 4));
+  await b.next(state((m) => m.room.players.length === seats - 2));
   await a.join();
   assert.ok(a.state.view && a.state.room.host === a.id && !a.state.room.owner, `${game}: back at the table, and host again`);
   await b.next(state((m) => m.room.host === a.id));
-  for (const p of [a, b, e]) p.ws.close();
+  for (const p of [a, b, e]) p?.ws.close();
 }
 
 // The host's wifi goes without a word: no close, only no answer any more. Somebody who still answers keeps the room.
@@ -273,6 +273,7 @@ try {
     play('meo-min', 'MEOM', { bots: 2 }),
     play('ham-nguc', 'DUNG', { seats: 6 }),
     play('coup', 'COUP', { seats: 6 }),
+    play('ca-ngua', 'NGUA', { seats: 4 }),
     play('ty-phu', 'TYPH', { seats: 6 }),
     shown('ma-soi', 'KWOL', { roles: { wolf: 1, seer: 1 } }),
     shown('xep-mau', 'KUNO', { bots: 0 }),
@@ -280,6 +281,7 @@ try {
     shown('meo-min', 'KMEO', { seats: 6 }),
     shown('ham-nguc', 'KDUN', { seats: 6 }),
     shown('coup', 'KCOU', { seats: 6 }),
+    shown('ca-ngua', 'KNGU', { seats: 4 }, 4),
     shown('ty-phu', 'KTYP', { seats: 6 }),
     silent(),
     slow(),

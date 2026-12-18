@@ -33,7 +33,7 @@ for (const f of files) {
 // Data tables register their strings when loaded (the ones that need no browser).
 globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.document ??= { addEventListener() {}, documentElement: { classList: { add() {} }, style: { setProperty() {} } }, createElement: () => ({}), head: { append() {} } };
-for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/dungeon.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/season-rules.js', 'public/quests.js', 'public/cosmetics.js', 'public/shop.js', 'public/games/mien-tay.js', 'public/games/meo-min.js', 'public/games/dungeon.js', 'public/games/colors.js', 'public/ty-phu.js', 'public/games/ty-phu.js']) await import(new URL(f, ROOT));
+for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/dungeon.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/season-rules.js', 'public/quests.js', 'public/cosmetics.js', 'public/shop.js', 'public/games/mien-tay.js', 'public/games/meo-min.js', 'public/games/dungeon.js', 'public/games/colors.js', 'public/ca-ngua.js', 'public/games/ca-ngua.js', 'public/ty-phu.js', 'public/games/ty-phu.js']) await import(new URL(f, ROOT));
 const inCode = files.map(source).join('\n');
 for (const k of tableKeys) if (!(k in EN)) fail(`a table string has no English text: ${JSON.stringify(k)}`);
 const holes = (s) => [...new Set([...s.matchAll(/\{(\d+)/g)].map((x) => x[1]))].sort().join();
@@ -70,13 +70,14 @@ for (const f of readdirSync(new URL('public/guides/', ROOT)).filter((x) => x.end
 // Every card, character and so on is pictured in the guide, and both languages show the same pictures.
 {
   const pics = async (f) => (await import(new URL('public/guides/' + f, ROOT))).default.sections.flatMap((s) => [...s.html.matchAll(/data-pic="([^"]+)"/g)].flatMap((x) => x[1].split(' ')));
-  const mt = await import(new URL('public/mien-tay-art.js', ROOT)), cm = await import(new URL('public/cm-cards.js', ROOT)), mm = await import(new URL('public/meo-min-cards.js', ROOT)), ma = await import(new URL('public/meo-min-art.js', ROOT)), dc = await import(new URL('public/dungeon-cards.js', ROOT)), co = await import(new URL('public/coup-cards.js', ROOT)), ty = await import(new URL('public/ty-phu-data.js', ROOT));
+  const mt = await import(new URL('public/mien-tay-art.js', ROOT)), cm = await import(new URL('public/cm-cards.js', ROOT)), mm = await import(new URL('public/meo-min-cards.js', ROOT)), ma = await import(new URL('public/meo-min-art.js', ROOT)), dc = await import(new URL('public/dungeon-cards.js', ROOT)), co = await import(new URL('public/coup-cards.js', ROOT)), cn = await import(new URL('public/ca-ngua-cards.js', ROOT)), ty = await import(new URL('public/ty-phu-data.js', ROOT));
   const want = {
     'mien-tay.js': Object.entries({ card: mt.CARD, char: mt.CHAR, event: mt.EVENT, item: mt.ITEM, role: mt.ROLE }).flatMap(([k, t]) => Object.keys(t).map((id) => k + ':' + id)),
     'xep-mau.js': [...Object.keys(cm.VN), ...Object.keys(cm.WVN).map((v) => 'w.' + v)],
     'meo-min.js': [...Object.keys(mm.CARDS).map((k) => 'label:' + k), ...Object.keys(mm.GHOSTS).map((k) => 'spook:' + k), ...[...ma.SEATS, 'ma'].map((k) => 'cat:' + k), 'move:pounce', 'move:feint', 'move:dodge'],
     'ham-nguc.js': dc.CHARS.map((c) => 'hero:' + c.id),
     'coup.js': [...Object.keys(co.ROLES).map((k) => 'court:' + k), 'side:0', 'side:1'],
+    'ca-ngua.js': [...Object.keys(cn.TRICKS).map((k) => 'trick:' + k), ...Object.keys(cn.FIELDS).filter((k) => k !== 'mua2').map((k) => 'field:' + k), 'horse:0', 'die:6'],
     'ty-phu.js': [...ty.REGIONS.map((_, r) => 'region:' + r), ...Object.keys(ty.ROLES).map((k) => 'trade:' + k), 'square:8'],
   };
   for (const [f, ids] of Object.entries(want)) {
@@ -245,6 +246,26 @@ for (let n = 0; n < 200 && bad < 40; n++) {
     }
   }
   look(K.view(g, 'h0'), 'Coup');
+}
+// Cá Ngựa: players who press anything at all, with bots, and now and then somebody who gets up.
+const H = await import('../public/games/ca-ngua.js');
+for (let n = 0; n < 120 && bad < 40; n++) {
+  const g = H.create({ seats: 2 + (n % 3), dice: 1 + (n % 2), need: 1, one: n % 3, bonus: n % 4 === 1, jump: n % 5 === 1, easy: n % 5 === 2, head: n % 2, fields: n % 4 > 1, tricks: n % 3 > 0, team: n % 3 === 2 }, people(1 + (n % 3)));
+  for (let k = 0; k < 4000 && g.phase === 'play'; k++) {
+    const id = 'h' + (k % (1 + (n % 3))), v = H.view(g, id), p = rnd(v.plays), x = rnd(v.moves);
+    if (k % 3 === 0) look(v, 'Cá Ngựa');
+    const any = [{ k: 'roll' }, { k: 'pass' }, { k: 'move', h: 1, d: 3 }, { k: 'card', c: 'so', v: 9 }, ...(x ? [{ k: 'move', p: x.p, h: x.k, d: x.d }] : []), ...(p ? [{ k: 'card', ...p, k: 'card', h: p.k }] : [])];
+    try {
+      H.act(g, id, rnd(any), true);
+    } catch (e) {
+      refusal(e, 'Cá Ngựa');
+    }
+    if (n % 7 === 6 && k === 60) H.gone(g, id);
+    if (g.phase !== 'play') break;
+    clock += H.nextTick(g) || 0;
+    H.tick(g);
+  }
+  look(H.view(g, 'h0'), 'Cá Ngựa');
 }
 // Cờ Tỷ Phú: players who press anything at all, with bots.
 const Y = await import('../public/games/ty-phu.js');

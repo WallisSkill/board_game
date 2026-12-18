@@ -9,6 +9,7 @@ import { rules as catRules } from './meo-min.js';
 import { PACKS as VAULT, rules as vaultRules } from './dungeon.js';
 import { heroesFor } from './dungeon-cards.js';
 import { PACKS as COURT, rules as courtRules } from './coup.js';
+import { PACKS as RACE, rules as raceRules } from './ca-ngua.js';
 import { PACKS as TYCOON, rules as tycoonRules } from './ty-phu.js';
 import { ROLES, PRESETS } from './ws-roles.js';
 
@@ -19,7 +20,7 @@ export function modeInfo(game, mode) {
   if (!mode) return null;
   if (game === 'xep-mau') return { n: MODE_NAME[mode], d: MODE_HINT[mode] };
   if (game === 'mien-tay') return mode === 'dodge' ? DODGE : pack(WEST, mode);
-  return pack({ 'meo-min': CATS, 'ham-nguc': VAULT, coup: COURT, 'ty-phu': TYCOON }[game], mode);
+  return pack({ 'meo-min': CATS, 'ham-nguc': VAULT, coup: COURT, 'ca-ngua': RACE, 'ty-phu': TYCOON }[game], mode);
 }
 const some = (list) => Object.entries(list).map(([n, k]) => (k > 1 ? `${n} ×${k}` : n)).join(', ');
 const count = (list) => list.reduce((a, x) => ((a[x] = (a[x] || 0) + 1), a), {});
@@ -61,6 +62,10 @@ export function ladderRules(game, { o, secs }, solo, bans) {
       set.push(t`Có ${o.react} giây để Challenge hoặc Block.`);
       clock();
       return { play: courtRules(), set };
+    case 'ca-ngua':
+      set.push(o.dice === 2 ? t`Hai xúc xắc: đôi bất kỳ hoặc cặp 1 và 6 thì ra quân.` : t`Một xúc xắc: 1 hoặc 6 thì ra quân.`, t`Ai đưa ${o.need} ngựa lên chuồng trước thì thắng.`);
+      clock();
+      return { play: raceRules(o), set };
     case 'ty-phu':
       set.push(t`Hết ${o.rounds} vòng, ai có tổng tài sản lớn nhất thì thắng.`, t`Đất không ai mua thì đấu giá. Không được trao đổi.`);
       clock();

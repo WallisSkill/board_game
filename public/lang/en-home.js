@@ -32,6 +32,8 @@ export default {
   'Phiên bản {0}': 'Version {0}',
   'Mười máu, một bộ bài, và ai cũng là kẻ địch': 'Ten health, one deck, and everyone is the enemy',
   'Chọn một tướng rồi lao vào đánh cho tới khi chỉ còn một kẻ đứng. Dựng khiên chắn đòn, nối tia chớp để ra thẻ liên tục, đổi máu với kẻ đang dẫn đầu.': 'Pick a hero and brawl until only one is left standing. Put up shields, chain lightning bolts to play card after card, swap health with whoever is ahead.',
+  'Ra quân, đá ngựa, lên chuồng': 'Out of the stable, round the bend, up the stairs',
+  'Bốn con ngựa, một vòng đua và đủ kiểu bị đá về nhà ngay trước cửa chuồng. Thêm Đường Làng, Thẻ Mưu và Đồng Đội 2–2 nếu muốn ván đua kịch tính hơn.': 'Four horses, one lap, and every way there is to be kicked home right before the gate. Add Village Road, Trick Cards and Partners for an even wilder race.',
   'Đi khắp đất nước, mua hết những gì mua được': 'See the country, and buy it',
   'Từ Mộc Châu tới Sài Gòn, gom đất, xây nhà nghỉ thành khu nghỉ dưỡng và chờ người khác ghé vào trả tiền. Đấu giá, trao đổi, cầm đất, và ai giàu nhất khi hết vòng thì thắng.': 'From Moc Chau to Saigon, gather land, turn tea stalls into resorts and wait for the others to stop by and pay. Bid, trade, pawn, and be the richest when the rounds are over.',
 };

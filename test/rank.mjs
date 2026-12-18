@@ -10,6 +10,7 @@ import * as bang from '../public/games/mien-tay.js';
 import * as kittens from '../public/games/meo-min.js';
 import * as dungeon from '../public/games/dungeon.js';
 import * as coup from '../public/games/coup.js';
+import * as horses from '../public/games/ca-ngua.js';
 import * as tycoon from '../public/games/ty-phu.js';
 import * as wolf from '../public/games/werewolf.js';
 
@@ -100,7 +101,7 @@ const people = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 
 }
 
 /* ---------- Whole ranked games ---------- */
-const GAMES = { uno, bang, kittens, dungeon, coup, tycoon, wolf }, MANY = +(process.argv[2] || 150);
+const GAMES = { uno, bang, kittens, dungeon, coup, horses, tycoon, wolf }, MANY = +(process.argv[2] || 150);
 const realNow = Date.now;
 let clock = realNow();
 Date.now = () => clock;
@@ -120,6 +121,7 @@ function move(E, g, id) {
     const a = rnd(Object.keys(v.can));
     return { k: 'do', a, t: rnd(v.can[a] || []) };
   }
+  if (E === horses) return v.st === 'roll' ? (v.plays.length && Math.random() < 0.3 ? { k: 'card', ...(({ k, ...x }) => ({ ...x, h: k }))(rnd(v.plays)) } : { k: 'roll' }) : v.moves.length ? (({ p, k, d }) => ({ k: 'move', p, h: k, d }))(rnd(v.moves)) : { k: 'pass' };
   if (E === tycoon) {
     const P = v.pend;
     if (!P) return { k: 'roll' };
@@ -131,9 +133,9 @@ function move(E, g, id) {
     return v.phase === 'vote' ? { k: 'vote', i: rnd([0, 1, 2, 3, -1]) } : { k: 'shoot', i: -1 };
   }
 }
-assert.deepEqual(ladders(GAMES).filter((l) => !l.mode).map((l) => l.key), ['uno', 'solo-uno', 'bang', 'solo-bang', 'kittens', 'solo-kittens', 'dungeon', 'solo-dungeon', 'coup', 'solo-coup', 'tycoon', 'solo-tycoon', 'wolf'], 'Ma Sói has no solo');
+assert.deepEqual(ladders(GAMES).filter((l) => !l.mode).map((l) => l.key), ['uno', 'solo-uno', 'bang', 'solo-bang', 'kittens', 'solo-kittens', 'dungeon', 'solo-dungeon', 'coup', 'solo-coup', 'horses', 'solo-horses', 'tycoon', 'solo-tycoon', 'wolf'], 'Ma Sói has no solo');
 // Every expansion has ladders of its own.
-assert.deepEqual(ladders(GAMES).filter((l) => l.mode).map((l) => l.key).join(' '), 'uno.flip solo-uno.flip uno.nomercy solo-uno.nomercy bang.events solo-bang.events bang.gold solo-bang.gold bang.dodge solo-bang.dodge kittens.drum solo-kittens.drum kittens.cool solo-kittens.cool kittens.alley solo-kittens.alley kittens.lives solo-kittens.lives dungeon.bg solo-dungeon.bg dungeon.mm solo-dungeon.mm coup.reform coup.inq solo-coup.inq tycoon.news solo-tycoon.news tycoon.roles solo-tycoon.roles tycoon.goals solo-tycoon.goals');
+assert.deepEqual(ladders(GAMES).filter((l) => l.mode).map((l) => l.key).join(' '), 'uno.flip solo-uno.flip uno.nomercy solo-uno.nomercy bang.events solo-bang.events bang.gold solo-bang.gold bang.dodge solo-bang.dodge kittens.drum solo-kittens.drum kittens.cool solo-kittens.cool kittens.alley solo-kittens.alley kittens.lives solo-kittens.lives dungeon.bg solo-dungeon.bg dungeon.mm solo-dungeon.mm coup.reform coup.inq solo-coup.inq horses.fields solo-horses.fields horses.tricks solo-horses.tricks tycoon.news solo-tycoon.news tycoon.roles solo-tycoon.roles tycoon.goals solo-tycoon.goals');
 assert.deepEqual([ladder(GAMES, 'solo-uno.flip').ranked.opts(2).flip, ladder(GAMES, 'uno').ranked.opts(4).flip, ladder(GAMES, 'dungeon').ranked.opts(4).mm], [true, false, false]);
 for (const key of ['uno.', 'uno.x', 'uno.flip.flip', 'wolf.flip', 'solo-coup.reform', 'uno.constructor', 'solo-wolf', 'solo-', 'constructor', 'solo-constructor', '', undefined, null]) assert.equal(ladder(GAMES, key), null);
 assert.equal(changes([{ elo: 1000 }, { elo: 1000 }], (p, i) => i === 0).size, 2);
@@ -186,12 +188,12 @@ for (const { key, game: name, mode, ranked } of ladders(GAMES)) {
         clock += Math.max(0, E.nextTick(g));
         E.tick(g);
       }
-      for (const p of left) if (E === uno || ((E === kittens || E === coup || E === tycoon) && !g.pend) || (E === dungeon && g.E && !g.E.pending)) assert.ok(E === dungeon && !g.E.players.some((x) => x.id === p) || E.isOut(g, p), `${name}: someone who left is still in`);
+      for (const p of left) if (E === uno || E === horses || ((E === kittens || E === coup || E === tycoon) && !g.pend) || (E === dungeon && g.E && !g.E.pending)) assert.ok(E === dungeon && !g.E.players.some((x) => x.id === p) || E.isOut(g, p), `${name}: someone who left is still in`);
     }
     const won = E.outcome(g);
     if (!won) continue;
     if (won.length) seen.won++; else seen.none++;
-    if (['uno', 'kittens', 'dungeon', 'coup', 'tycoon'].includes(name)) assert.ok(won.length <= 1 && !won.some((x) => left.has(x)), `${name}: someone who left has won`);
+    if (['uno', 'kittens', 'dungeon', 'coup', 'horses', 'tycoon'].includes(name)) assert.ok(won.length <= 1 && !won.some((x) => left.has(x)), `${name}: someone who left has won`);
     for (const p of people(size)) JSON.stringify(E.view(g, p.id));
     seen.ms += clock - begun;
     assert.equal(E.nextTick(g), null);
