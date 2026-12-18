@@ -7,8 +7,9 @@
 #rules{order:-2;flex:none;min-height:34px;padding:3px 12px;font-size:13.5px;line-height:1.2;white-space:nowrap}
 #rules[hidden]{display:none}
 #exit{order:-2;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:3px 12px 3px 9px;font-size:13.5px;line-height:1.2;white-space:nowrap;color:#ffb4a2;border-color:rgba(255,138,107,.5)}
-#exit[hidden]{display:none}
-#exit svg{width:18px;height:18px;flex:none}
+#kick{order:-2;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:3px 12px 3px 9px;font-size:13.5px;line-height:1.2;white-space:nowrap}
+:is(#exit,#kick)[hidden]{display:none}
+:is(#exit,#kick) svg{width:18px;height:18px;flex:none}
 .top .langs{margin-left:auto}
 .top #guide{min-height:40px;padding:4px 14px;font-size:14px;white-space:nowrap}
 .top .where{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -16,7 +17,7 @@
 @media (max-width:400px){.top .where{display:none}}
 @media (max-width:560px){
   /* A host has both buttons: the door alone will do. */
-  .top:has(#rules:not([hidden])) #exit{width:36px;padding:0;justify-content:center}.top:has(#rules:not([hidden])) #exit span{display:none}
+  .top:has(#rules:not([hidden])) :is(#exit,#kick){width:36px;padding:0;justify-content:center}.top:has(#rules:not([hidden])) :is(#exit,#kick) span{display:none}
 }
 @media (max-width:560px){ /* room for it: the guide is a question mark */
   .top:has(:is(#rules,#chatb):not([hidden])) #guide{width:38px;padding:0;font-size:0;flex:none}
@@ -39,6 +40,12 @@
   body:has(.playing) #rules{position:relative;z-index:1;min-height:30px;padding:2px 10px;font-size:12.5px}
   body:has(#rules:not([hidden])) #exit{padding:2px 7px}body:has(#rules:not([hidden])) #exit span{display:none}
   body:has(#rules:not([hidden])) .playing .status{left:126px}
+  body:has(.playing) #kick{position:relative;z-index:1;min-height:30px;padding:2px 7px}body:has(.playing) #kick span{display:none}
+  body:has(#kick:not([hidden])) .playing .status{left:170px}
+  .playing .status .net.on{font-size:0;width:10px;height:10px;border-radius:50%;background:#5ad19a;flex:none}
+  /* In a room with others there are the headset and the chat too: only the language to change to, and the last move stops before them. */
+  body:has(.playing) .top:has(#chatb:not([hidden])) .langs [aria-pressed=true]{display:none}
+  body:has(#chatb:not([hidden])) .playing .msg{right:212px}
 }
 /* English card names are single long words where Vietnamese has two short ones */
 html[lang="en"] .mt-hand .mtc b{font-size:10.5px;letter-spacing:-.2px}

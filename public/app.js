@@ -35,7 +35,9 @@ const topH = () => document.documentElement.style.setProperty('--toph', $top.off
 if ($top) topH(), new ResizeObserver(topH).observe($top), addEventListener('resize', topH); // the observer waits while the tab is hidden
 const $where = document.getElementById('where');
 const $exit = document.getElementById('exit');
+const KICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20.5c0-3.6 3.1-6 7-6 1.6 0 3.1.4 4.3 1.1M15.5 19.5h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const EXIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const $kick = document.getElementById('kick'); // the host shows somebody out, also in the middle of a game
 const $rules = document.getElementById('rules'); // the host's way back to the rules, up here so that nobody hits it while playing
 const $guide = document.getElementById('guide');
 const $langs = document.getElementById('langs');
@@ -79,6 +81,7 @@ function connect(code, game, again = false) {
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}${game ? '?game=' + game : ''}`);
   S.ws = ws;
   S.net = 'connecting';
+  ws.heard = true; // since the last beat (below)
   ws.onopen = () => {
     S.net = 'on';
     S.retry = 0;
@@ -86,6 +89,8 @@ function connect(code, game, again = false) {
     ws.send(JSON.stringify({ t: 'join', name: S.name, token: tokenFor(code), dev: DEV, again }));
   };
   ws.onmessage = (e) => {
+    ws.heard = true;
+    if (e.data === 'pong') return;
     const m = JSON.parse(e.data);
     if (m.ver) checkVersion(m.ver); // connections live through a deploy, so every state names the version too
     if (m.t === 'hello') {
@@ -98,6 +103,7 @@ function connect(code, game, again = false) {
     else if (m.t === 'sfu') voice.receiveRelay(m);
     else if (m.t === 'state') takeState(m);
     else if (m.t === 'err') toast(m.msg);
+    else if (m.t === 'ping') ws.send('ping'); // the room asks whether the host is still there
     else if (m.t === 'coins') shop.earned(m);
     else if (m.t === 'gone') {
       S.ws = null;
@@ -127,20 +133,37 @@ function connect(code, game, again = false) {
     setTimeout(() => S.ws === ws && S.route === 'room' && connect(code, null, true), Math.min(8000, 800 * 2 ** S.retry++));
   };
 }
+// A line can die without closing, when the wifi goes: whoever hears nothing for a whole beat starts a new one. The others
+// also have the room look after its host, and whoever has been away says at once that they are back.
+function beat() {
+  const ws = S.ws;
+  if (ws?.readyState !== 1) return;
+  if (!ws.heard) return ws.onclose({}), void connect(S.code, null, true);
+  ws.heard = false;
+  ws.send('ping');
+  if (S.room && !S.room.solo && !S.room.rank && S.me !== S.room.host) ws.send('{"t":"look"}');
+}
+setInterval(beat, 15e3);
 // A new state of the room on screen, from the server or from the game against the bots.
 function takeState(m) {
   if (m.room.solo) m.room.players[0].w = atTable(shop.myWear(), m.room.game);
   wear.news(S.room, m.room, m.me, !!m.view);
-  const known = [m.room.code, m.me === m.room.host, !!m.room.rank, !!m.room.rank?.over].join();
+  const mine = m.me === m.room.host && !m.room.owner; // not only held for somebody who lost the connection
+  const known = [m.room.code, mine, !!m.room.rank, !!m.room.rank?.over].join();
   if (S.known !== known) {
     S.known = known;
     pickGame(m.room.game);
-    if (!m.room.solo) keepRoom(m.room.code, m.room.rank?.over ? null : m.room.game, { host: m.me === m.room.host, rank: !!m.room.rank });
+    if (!m.room.solo) keepRoom(m.room.code, m.room.rank?.over ? null : m.room.game, { host: mine, rank: !!m.room.rank });
   }
   const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
+  if (!m.room.solo && S.room?.code === m.room.code && S.room.host !== m.room.host) {
+    const was = S.room, who = (id) => m.room.players.find((p) => p.id === id)?.name || '';
+    if (m.me === m.room.host && m.room.owner) toast(t`${who(m.room.owner)} mất kết nối. Bạn tạm làm chủ phòng cho tới khi họ quay lại.`);
+    else if (m.me === was.host && was.owner === m.room.host) toast(t`${who(was.owner)} đã quay lại và nhận lại phòng.`);
+  }
   if (S.view && m.view && !m.room.solo && S.room?.code === m.room.code) {
     for (const p of S.room.players) if (!m.room.players.some((x) => x.id === p.id)) toast(t`${p.name} đã rời bàn, ván tiếp tục.`);
-    if (m.me === m.room.host && m.me !== S.room.host) toast(t`Chủ phòng đã rời đi. Bạn là chủ phòng mới.`);
+    if (mine && m.me !== S.room.host && m.me !== S.room.owner && !m.room.players.some((p) => p.id === S.room.host)) toast(t`Chủ phòng đã rời đi. Bạn là chủ phòng mới.`);
   }
   const view = localize(m.view); // messages from the server become text here, so the screens below only see strings
   const runFx = cardFx(S.view, m.room?.game === 'xep-mau' ? view : null); // card animations read UNO views only
@@ -289,12 +312,12 @@ function needNameView() {
 function lobbyView() {
   const R = S.room, host = isHost(), g = GAMES[R.game];
   if (R.solo) return shell(g.cls, `<div class="status"><b>${tableName(g.n)}</b></div><div class="panel solo"><h3>${t`Luật chơi`}</h3>${optsOf(R, host)}<div class="acts">${B('start', t('Bắt đầu ván'), { cls: 'btn big' })}<a class="ghost rk-link" href="#${R.game}">${t`Thôi`}</a></div></div>`);
-  const players = `<ul class="plist">${R.players.map((p) => `<li class="${p.w?.frame || p.w?.name ? 'worn' : ''}">${wear.frameHTML(p.w?.frame)}${wear.auraHTML(p.w?.name)}<span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span class="nm">${wear.nameTag(esc(p.name), p.w?.name)}</span>${wear.nameBits(p.w, (g) => GAMES[g]?.n || '')}${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === R.host ? `<span class="tag">${t`Chủ phòng`}</span>` : ''}${friends.playerBtn(p)}${host && p.id !== S.me ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
+  const players = `<ul class="plist">${R.players.map((p) => `<li class="${p.w?.frame || p.w?.name ? 'worn' : ''}">${wear.frameHTML(p.w?.frame)}${wear.auraHTML(p.w?.name)}<span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span class="nm">${wear.nameTag(esc(p.name), p.w?.name)}</span>${wear.nameBits(p.w, (g) => GAMES[g]?.n || '')}${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === (R.owner || R.host) ? `<span class="tag">${t`Chủ phòng`}</span>` : p.id === R.host ? `<span class="tag">${t`Giữ phòng giúp`}</span>` : ''}${friends.playerBtn(p)}${host && p.id !== S.me && p.id !== R.owner ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
   const opts = optsOf(R, host);
   return shell(g.cls + ' lobby', `<div class="status"><b>${t`${g.n} · phòng chờ`}</b>${netBadge()}</div>
    <div class="cols" style="margin-top:0">
     <div class="panel"><h3>${t`Mã phòng`}</h3><div class="code-big">${esc(R.code)}</div><p class="hint">${t`Gửi mã này cho bạn bè, hoặc gửi đường link.`}</p>
-     <div class="row">${B('copy', t('Chép link mời'), { cls: 'ghost' })}${B('leave', host ? t('Đóng phòng') : t('Rời phòng'), { cls: 'ghost' })}</div>
+     <div class="row">${B('copy', t('Chép link mời'), { cls: 'ghost' })}${B('leave', host && !R.owner ? t('Đóng phòng') : t('Rời phòng'), { cls: 'ghost' })}</div>
      <h3 style="margin-top:20px">${t`Người chơi · ${R.players.length}`}</h3>${players}${shop.questsBox()}${friends.lobbyBox()}</div>
     <div class="panel"><h3>${t`Luật chơi`}</h3>${opts}
      <div class="acts">${host ? B('start', t('Bắt đầu ván'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng bắt đầu…`}</p>`}</div></div>
@@ -453,6 +476,10 @@ function render() {
   $rules.hidden = !(S.route === 'room' && S.view && !S.gone && isHost() && !S.room.rank);
   $rules.textContent = t`Đổi luật`;
   $exit.hidden = !(S.route === 'room' && S.view && !S.gone && !S.room.rank);
+  $kick.hidden = $rules.hidden || !!S.room.solo || S.room.players.length < 2;
+  $kick.innerHTML = `${KICK}<span>${t`Mời ra`}</span>`;
+  $kick.title = t`Mời người chơi ra`;
+  $kick.setAttribute('aria-label', t`Mời người chơi ra`);
   $exit.innerHTML = `${EXIT}<span>${t`Rời bàn`}</span>`;
   $exit.title = t`Rời bàn`;
   $exit.setAttribute('aria-label', t`Rời bàn`);
@@ -588,10 +615,20 @@ function leaveTable() {
   const R = S.room, v = S.view, over = !v || ['over', 'end'].includes(v.phase);
   if (R.solo) return void (location.hash = 'tro-choi'); // the game waits in this tab
   const P = v && (v.ps || v.players)?.[v.me], out = P && (P.alive === false || P.out);
-  if (!isHost()) return rank.confirm(t`Rời bàn?`, over ? t`Bạn sẽ rời phòng này. Phòng vẫn còn cho những người khác.` : out ? t`Bạn đã bị loại nên rời bàn không ảnh hưởng tới ván.` : t`Những người còn lại chơi tiếp, và bạn không vào lại ván đó được.`, t`Rời bàn`, () => goOut(false));
+  if (!isHost() || R.owner) return rank.confirm(t`Rời bàn?`, over ? t`Bạn sẽ rời phòng này. Phòng vẫn còn cho những người khác.` : out ? t`Bạn đã bị loại nên rời bàn không ảnh hưởng tới ván.` : t`Những người còn lại chơi tiếp, và bạn không vào lại ván đó được.`, t`Rời bàn`, () => goOut(false));
   const next = R.players.find((p) => p.id !== S.me && p.online);
   if (!next) return rank.confirm(t`Rời bàn?`, t`Bạn là chủ phòng và không còn ai khác ở đây, nên phòng sẽ đóng.`, t`Đóng phòng`, () => goOut(false));
   rank.confirm(t`Rời bàn?`, t`Bạn là chủ phòng. Giao phòng cho ${esc(next.name)} thì mọi người chơi tiếp, đóng phòng thì ai cũng phải ra.`, t`Giao phòng rồi rời`, () => goOut(true), `<div class="acts">${B('exit-close', t`Đóng phòng`, { cls: 'ghost' })}</div>`);
+}
+// The host shows somebody out in the middle of a game: first who, then whether they mean it.
+function kickList() {
+  const list = S.room.players.filter((p) => p.id !== S.me && p.id !== S.room.owner);
+  rank.confirm(t`Mời ai ra khỏi phòng?`, t`Chọn một người. Ván đang chơi vẫn tiếp tục với những người còn lại.`, null, null, `<div class="frgames">${list.map((p) => `<button class="ghost" data-a="kick-ask" data-id="${p.id}">${esc(p.name)}${p.online ? '' : `<br><small>${t`Mất kết nối`}</small>`}</button>`).join('')}</div>`);
+}
+function kickAsk(id) {
+  const p = S.room?.players.find((x) => x.id === id);
+  if (!p) return rank.closeDialog(); // gone by themselves meanwhile
+  rank.confirm(t`Mời ${esc(p.name)} ra?`, t`${esc(p.name)} mất ghế ngay và không vào lại ván này được.`, t`Mời ra`, () => send({ t: 'kick', id }));
 }
 function saveName() {
   if (rank.myName()) return true; // the account's name is the one that counts
@@ -682,6 +719,8 @@ function onClick(e) {
     case 'drop-room': return dropRoom(b.dataset.code);
     case 'leave': return R.players.length > 1 && isHost() ? leaveTable() : goOut(false);
     case 'kick': return send({ t: 'kick', id: b.dataset.id });
+    case 'kick-list': return kickList();
+    case 'kick-ask': return kickAsk(b.dataset.id);
     case 'start': return send({ t: 'start' });
     case 'lobby': return send({ t: 'lobby' });
     case 'rules': {
