@@ -233,7 +233,14 @@ function legalMoves(g, views) {
 }
 
 const stats = { events: {}, games: 0, nights: 0, winners: {}, roles: {}, moves: 0, probes: 0 };
-for (let gi = 0; gi < GAMES; gi++) {
+// A full run must deal every role and show every effect. Some are rare (a spared prince: 5 games in 300), so about one
+// run in 150 would miss one by luck alone: play on until all were seen, and fail if four times the games do not do it.
+const missing = () => [
+  ...Object.keys(ROLES).filter((r) => !stats.roles[r]).map((r) => `role ${r} never dealt`),
+  ...[...Object.keys(FX_OK), ...FX_PUBLIC].filter((k) => !FX_RARE.includes(k) && !fxSeen[k]).map((k) => `fx ${k} never happened`),
+];
+const more = (gi) => gi < GAMES || (GAMES >= 300 && gi < GAMES * 4 && missing().length > 0);
+for (let gi = 0; more(gi); gi++) {
   const n = 5 + R(20);
   const opts = randomRoles(n);
   const players = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i }));
@@ -309,6 +316,5 @@ console.log(`OK: ${stats.games} games (seed ${startSeed}), avg ${(stats.nights /
 console.log('winners:', stats.winners);
 console.log('events:', stats.events);
 console.log('roles dealt:', Object.keys(stats.roles).length, 'distinct');
-if (GAMES >= 300) for (const r of Object.keys(ROLES)) if (!stats.roles[r]) throw new Error(`role ${r} never dealt`);
-for (const k of [...Object.keys(FX_OK), ...FX_PUBLIC]) if (GAMES >= 300 && !FX_RARE.includes(k) && !fxSeen[k]) throw new Error(`fx ${k} never happened`);
+if (GAMES >= 300) assert(!missing().length, missing().join(', '));
 console.log('fx events seen', fxSeen);
