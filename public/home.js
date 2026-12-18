@@ -5,6 +5,7 @@ import { homeArt as westArt } from './mien-tay-art.js';
 import { homeArt as catArt } from './meo-min-art.js';
 import { homeArt as dungeonArt } from './dungeon-art.js';
 import { homeArt as coupArt } from './coup-art.js';
+import { homeArt as horseArt } from './ca-ngua-art.js';
 import { WIS, BOARDGAME } from './logo.js';
 import { VERSION } from './version.js';
 import { t, loc } from './i18n.js';
@@ -28,6 +29,8 @@ const SHOW = loc({
     head: 'Mười máu, một bộ bài, và ai cũng là kẻ địch', text: 'Chọn một tướng rồi lao vào đánh cho tới khi chỉ còn một kẻ đứng. Dựng khiên chắn đòn, nối tia chớp để ra thẻ liên tục, đổi máu với kẻ đang dẫn đầu.' },
   coup: { seats: [2, 10], art: coupArt, bg: '#170d24', at: '45% 45%', small: '45% 45%',
     head: 'Nói mình là ai cũng được, miễn đừng bị bắt bài', text: 'Mỗi người hai lá úp. Nhận là Duke để thu thuế, là Assassin để trừ khử đối thủ, có lá đó thật hay không thì tùy bạn. Ai nghi thì Challenge, bên sai mất một lá.' },
+  'ca-ngua': { seats: [2, 4], art: horseArt, bg: '#4a2a12', at: '60% 60%', small: '58% 60%',
+    head: 'Ra quân, đá ngựa, lên chuồng', text: 'Bốn con ngựa, một vòng đua và đủ kiểu bị đá về nhà ngay trước cửa chuồng. Thêm Đường Làng, Thẻ Mưu và Đồng Đội 2–2 nếu muốn ván đua kịch tính hơn.' },
 }, ['head', 'text']);
 const PLAIN = { seats: null, art: () => '', bg: '#3a1c2e', at: '50%', small: '50%', head: '', text: '' }; // a game without an entry still shows up
 const show = (g) => SHOW[g.k] || { ...PLAIN, text: g.sub };
