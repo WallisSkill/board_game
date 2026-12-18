@@ -23,9 +23,11 @@ const WINS = loc([
   { id: 'win:meo-min', game: 'meo-min', text: 'Thắng 1 ván Mèo Nổ', need: 1, coins: 35 },
   { id: 'win:ham-nguc', game: 'ham-nguc', text: 'Thắng 1 ván Loạn Chiến Hầm Ngục', need: 1, coins: 35 },
   { id: 'win:mien-tay', game: 'mien-tay', text: 'Thắng 1 ván Cuộc Chiến Viễn Tây', need: 1, coins: 35 },
+  { id: 'win:ty-phu', game: 'ty-phu', text: 'Thắng 1 ván Cờ Tỷ Phú', need: 1, coins: 35 },
 ], ['text']);
 // did: what the games note about a player (public/games/deeds.js).
 const DEEDS = loc([
+  { id: 'did:ty-phu', game: 'ty-phu', did: 'rent', text: 'Thu 400 triệu tiền thuê trong Cờ Tỷ Phú', need: 400, coins: 30 },
   { id: 'did:meo-min', game: 'meo-min', did: 'defuse', text: 'Gỡ 1 quả bom trong Mèo Nổ', need: 1, coins: 30 },
   { id: 'did:mien-tay', game: 'mien-tay', did: 'hit', text: 'Bắn trúng 3 lần trong Cuộc Chiến Viễn Tây', need: 3, coins: 30 },
   { id: 'did:coup', game: 'coup', did: 'caught', text: 'Bắt 1 người nói dối trong Cuộc Chiến Vương Quyền', need: 1, coins: 35 },
@@ -38,7 +40,7 @@ const count = (q, rows) => {
   return q.id === 'two' ? new Set(rows.map((r) => r.game)).size : q.id.startsWith('win') ? wins(rows).length : rows.length;
 };
 export const QUESTS = [...ANY, ...WINS, ...DEEDS];
-// Both lists about one game have five, in such an order that the two of a day are never about the same one.
+// Both lists about one game have one for each game, in such an order that the two of a day are never about the same one.
 export const questsOf = (day) => [ANY[day % ANY.length], WINS[day % WINS.length], DEEDS[day % DEEDS.length]];
 // rows: the games of one day, [{ game, won, did }]. How far somebody is with a quest, at most what it needs.
 export const progress = (q, rows) => Math.min(q.need, count(q, rows));

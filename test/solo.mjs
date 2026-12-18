@@ -22,8 +22,9 @@ const press = {
   'meo-min': (v) => (v.myTurn ? { k: 'draw' } : null),
   'ham-nguc': (v) => (v.phase === 'pick' ? { k: 'ready' } : v.ask ? { k: 'choose', v: rnd(v.ask.options) } : v.myTurn ? (v.ps[v.me].played ? { k: 'end' } : { k: 'play', uid: rnd(v.hand)?.uid }) : null),
   coup: (v) => (v.choice ? (v.choice.k === 'swap' ? { k: 'swap', ids: v.choice.cards.slice(0, v.choice.keep).map((c) => c.id) } : { k: v.choice.k, id: v.hand[0]?.id }) : v.react?.asked ? { k: 'pass' } : v.myTurn ? (v.can.coup ? { k: 'do', a: 'coup', t: v.can.coup[0] } : { k: 'do', a: 'tax' }) : null),
+  'ty-phu': (v) => (v.pend ? (v.pend.who !== v.me ? null : v.pend.k === 'buy' ? { k: 'buy', yes: true } : v.pend.k === 'fly' ? { k: 'fly' } : v.pend.k === 'deal' ? { k: 'answer' } : v.pend.k === 'debt' ? { k: v.ps[v.me].cash < v.pend.owe ? 'scrape' : 'settle' } : null) : v.myTurn ? { k: 'roll' } : null),
 };
-assert.deepEqual(['ma-soi', ...Object.keys(press)].map(hasBots), [false, true, true, true, true, true]);
+assert.deepEqual(['ma-soi', ...Object.keys(press)].map(hasBots), [false, true, true, true, true, true, true]);
 
 for (const [game, move] of Object.entries(press)) {
   for (let n = 0; n < 12; n++) {
@@ -78,5 +79,5 @@ for (const [game, move] of Object.entries(press)) {
   assert.equal(got[1].view, null);
   s.close();
 }
-console.log('OK: five games against the bots, without a server');
+console.log('OK: six games against the bots, without a server');
 process.exit();

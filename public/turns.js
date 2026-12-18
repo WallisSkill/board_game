@@ -23,7 +23,7 @@ const LAP = 2.2; // seconds per round
 // tag: a word on it as well, for the others' seats - a frame that is bought can have a light running round it too.
 export const ringHTML = (cls = '', tag = false) => `<i class="turnring ${cls}" aria-hidden="true" style="animation-delay:${(-(performance.now() / 1000) % LAP).toFixed(2)}s">${tag ? `<b>${t`Đang đánh`}</b>` : ''}</i>`;
 export function rings(root) {
-  for (const el of root.querySelectorAll(':is(.opp,.cos,.mts,.mms,.dms,.co-me,.dm-me).turn')) {
+  for (const el of root.querySelectorAll(':is(.opp,.cos,.mts,.mms,.dms,.tps,.co-me,.dm-me).turn')) {
     if (el.querySelector(':scope>.turnring')) continue;
     el.insertAdjacentHTML('beforeend', ringHTML('', !el.matches('.me,.co-me,.dm-me')));
     // A frame from Sử thi up lends the light its own colour.

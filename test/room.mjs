@@ -203,11 +203,12 @@ try {
     play('meo-min', 'MEOM', { bots: 2 }),
     play('ham-nguc', 'DUNG', { seats: 6 }),
     play('coup', 'COUP', { seats: 6 }),
+    play('ty-phu', 'TYPH', { seats: 6 }),
     slow(),
     older(),
     forgotten(),
   ]);
-  console.log('OK: rooms sleep, wake and go on, all six games', JSON.stringify(await get('/seen')));
+  console.log('OK: rooms sleep, wake and go on, all seven games', JSON.stringify(await get('/seen')));
 } finally {
   await worker.dispose();
 }

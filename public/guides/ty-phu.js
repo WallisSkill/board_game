@@ -1,0 +1,119 @@
+// Hướng dẫn chơi Cờ Tỷ Phú. Every rule here mirrors public/games/ty-phu.js; update both together.
+// Names, prices and stories come from the same tables the game uses, so they cannot drift apart.
+import { SQUARES, REGIONS, EVENTS, ROLES, GOALS, GOAL, LEVELS, inRegion, rent } from '../ty-phu-data.js';
+import { CASH, WAGE, FINE, FLIGHT, TOLL, POT } from '../games/ty-phu.js';
+
+// An item may start with {tproom:0}: the pictures to show beside it (see guide.js).
+const ul = (items) => `<ul>${items.map((x) => x.replace(/^(?:\{([^}]*)\} )?(.*)$/s, (_, p, y) => (p ? `<li data-pic="${p}">${y}</li>` : `<li>${y}</li>`))).join('')}</ul>`;
+const base = (s, lv) => rent({ own: { [s]: { o: 0, lv } }, ps: [{}] }, s);
+
+// html is built when it is shown, not when the file loads: the texts follow the language.
+const sections = [
+  {
+    id: 'muc-tieu',
+    h: 'Mục tiêu',
+    html: () => `<p>Đi một vòng Việt Nam từ Mộc Châu tới Sài Gòn, mua đất, xây nhà và thu tiền thuê của người dừng chân. <b>Hết số vòng đã chọn, ai có tổng tài sản lớn nhất thì thắng.</b> Chọn “Đến cùng” thì chơi tới khi chỉ còn một người; từ vòng 31, mỗi vòng tiền thuê tăng thêm 10%.</p>
+<p>Tổng tài sản là tiền mặt, cộng giá đất (đất đang cầm tính một nửa), cộng tiền đã xây nhà.</p>
+<p>Chơi được 2 đến 6 người. Ghế trống có máy ngồi vào. Mỗi người bắt đầu với ${CASH} triệu, người đi sau được thêm một chút.</p>`,
+  },
+  {
+    id: 'mot-luot',
+    h: 'Một lượt',
+    html: () => ul([
+      'Trước khi tung, bạn có thể xây nhà, bán nhà, cầm hoặc chuộc đất, và đề nghị trao đổi.',
+      'Tung hai xúc xắc, đi theo chiều kim đồng hồ rồi làm theo ô mình dừng.',
+      `Đi qua hoặc dừng ở Sân Nhà thì nhận ${WAGE} triệu.`,
+      'Tung được đôi thì được tung thêm. Đôi ba lần liền thì vào Trại Giam.',
+      'Để quá 45 giây thì máy tung thay.',
+    ]),
+  },
+  {
+    id: 'mua-dat',
+    h: 'Mua đất và đấu giá',
+    html: () => `<p>Dừng ở đất chưa có chủ thì được mua với giá ghi trên ô. Không mua thì cả bàn <b>đấu giá</b> mảnh đó, khởi điểm bằng nửa giá. Cứ sau mỗi lần trả giá có thêm 7 giây, ai trả cao nhất thì được. Người vừa từ chối cũng đấu được.</p>
+<p>Bảy vùng, giá rẻ ở miền núi phía Bắc và đắt dần về hai thành phố lớn:</p>
+${ul(REGIONS.map((r, k) => `{region:${k}} <b>${r.n}</b>: ${inRegion(k).map((s) => `${SQUARES[s].n} ${SQUARES[s].p}`).join(', ')}`))}`,
+  },
+  {
+    id: 'tien-thue',
+    h: 'Tiền thuê và xây nhà',
+    html: () => `<p>Dừng ở đất của người khác thì trả tiền thuê. Mỗi mảnh đất xây được bốn cấp, mỗi cấp tốn nửa giá đất. Ví dụ Huế, giá ${SQUARES[13].p} triệu:</p>
+${ul(LEVELS.map((n, lv) => `<b>${n}</b>: thuê ${base(13, lv)} triệu`))}
+${ul([
+'Không cần có trọn vùng vẫn xây được. Mỗi vòng chỉ xây thêm một cấp trên mỗi mảnh đất.',
+'Có <b>trọn một vùng</b> thì tiền thuê cả vùng gấp đôi, và mới xây được Khu Nghỉ Dưỡng.',
+'{square:5} Chợ không xây nhà. Tiền thuê là số nút xúc xắc nhân 6, có 2 chợ thì nhân 14, có 3 chợ thì nhân 28.',
+])}`,
+  },
+  {
+    id: 'o-dac-biet',
+    h: 'Các ô đặc biệt',
+    html: () => ul([
+      `{square:0} <b>Sân Nhà</b>: nơi xuất phát, đi qua nhận ${WAGE} triệu.`,
+      `{square:8} <b>Trại Giam</b>: dừng ở đây là bị giữ. Trước khi tung, nộp ${FINE} triệu hoặc dùng Giấy Bảo Lãnh để ra. Không thì tung được đôi mới ra; lần thứ ba vẫn không được thì phải nộp tiền rồi đi.`,
+      '{square:16} <b>Lễ Hội</b>: chọn một mảnh đất của bạn, tiền thuê ở đó gấp đôi tới khi có Lễ Hội ở nơi khác.',
+      `{square:24} <b>Sân Bay</b>: trả ${FLIGHT} triệu để bay tới ô nào cũng được. Bay qua Sân Nhà vẫn nhận lương.`,
+      `{square:10} <b>Trạm Thu Phí</b>: trả ${TOLL} triệu vào hũ Xổ Số.`,
+      `{square:22} <b>Xổ Số</b>: ôm trọn cái hũ. Hũ luôn có ít nhất ${POT} triệu, cộng mọi khoản phạt và phí của cả bàn.`,
+      '{square:3} <b>Chuyện Dọc Đường</b>: rút một câu chuyện và làm theo.',
+    ]),
+  },
+  {
+    id: 'chuyen-doc-duong',
+    h: 'Chuyện Dọc Đường',
+    html: () => ul(Object.keys(EVENTS).map((k) => `<b>${EVENTS[k].n}</b>: ${EVENTS[k].d}`)),
+  },
+  {
+    id: 'thieu-tien',
+    h: 'Cầm đất, thiếu tiền và phá sản',
+    html: () => ul([
+      '<b>Bán nhà</b>: mỗi cấp bán lại được một nửa tiền xây.',
+      '<b>Cầm đất</b>: đất không có nhà cầm được nửa giá. Đất đang cầm không thu tiền thuê. Chuộc lại thì trả thêm một phần năm.',
+      'Không đủ tiền trả thì phải bán nhà hoặc cầm đất cho đủ. Nút “Tự bán cho đủ” làm giúp bạn, bắt đầu từ thứ ít giá trị nhất.',
+      'Bán hết mà vẫn thiếu thì <b>phá sản</b>: toàn bộ tài sản về tay người được trả. Nếu nợ hũ Xổ Số thì đất lại vô chủ.',
+    ]),
+  },
+  {
+    id: 'trao-doi',
+    h: 'Trao đổi',
+    html: () => `<p>Tới lượt mình, bấm <b>Trao đổi</b>, chọn người, chọn đất và tiền hai bên đưa. Người kia có 30 giây để trả lời. Mỗi lượt đề nghị được hai lần. Đất đang có nhà thì phải bán nhà trước.</p>
+<p>Máy cũng biết tính: nó chỉ đồng ý khi có lợi, và đòi giá cao nếu mảnh đất giúp bạn trọn vùng.</p>`,
+  },
+  {
+    id: 'ban-tin',
+    h: 'Bản mở rộng: Bản Tin',
+    html: () => `<p>Đầu mỗi vòng có một vùng lên tin. Vùng có mũi tên xanh: tiền thuê <b>tăng một nửa</b>. Vùng có mũi tên đỏ: tiền thuê <b>giảm một nửa</b>. Tin chỉ có tác dụng trong vòng đó.</p>`,
+  },
+  {
+    id: 'nghe-nghiep',
+    h: 'Bản mở rộng: Nghề Nghiệp',
+    html: () => `<p>Mỗi người được chia một nghề, không ai trùng ai, và ai cũng thấy nghề của nhau.</p>
+${ul(Object.keys(ROLES).map((k) => `{trade:${k}} <b>${ROLES[k].n}</b>: ${ROLES[k].d}`))}`,
+  },
+  {
+    id: 'nhiem-vu-mat',
+    h: 'Bản mở rộng: Nhiệm Vụ Mật',
+    html: () => `<p>Mỗi người giữ kín một nhiệm vụ. Làm xong thì được thưởng <b>${GOAL} triệu</b>, cả bàn biết bạn vừa làm gì, và bạn nhận nhiệm vụ mới.</p>
+${ul(Object.keys(GOALS).map((k) => `<b>${GOALS[k].n}</b>: ${GOALS[k].d}`))}`,
+  },
+  {
+    id: 'roi-ban',
+    h: 'Khi có người rời bàn',
+    html: () => `<p>Đất của người đó lại vô chủ, những người còn lại chơi tiếp. Chỉ còn một người thì người đó thắng.</p>`,
+  },
+  {
+    id: 'meo',
+    h: 'Mẹo',
+    html: () => ul([
+      'Nhà Nghỉ là cấp đáng tiền nhất: tiền thuê tăng vọt so với Quán Nước.',
+      'Giữ lại ít tiền mặt trước khi đi vào khu có nhiều nhà của người khác.',
+      'Từ chối mua rồi đấu giá có khi rẻ hơn, nếu cả bàn đang cạn tiền.',
+      'Sắp hết vòng thì đất và nhà đều tính vào tài sản, nên đừng ngại mua.',
+    ]),
+  },
+];
+
+export default {
+  title: 'Cờ Tỷ Phú',
+  sections: sections.map(({ id, h, html }) => ({ id, h, get html() { return html(); } })),
+};

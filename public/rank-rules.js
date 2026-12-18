@@ -9,6 +9,7 @@ import { rules as catRules } from './meo-min.js';
 import { PACKS as VAULT, rules as vaultRules } from './dungeon.js';
 import { heroesFor } from './dungeon-cards.js';
 import { PACKS as COURT, rules as courtRules } from './coup.js';
+import { PACKS as TYCOON, rules as tycoonRules } from './ty-phu.js';
 import { ROLES, PRESETS } from './ws-roles.js';
 
 const DODGE = loc({ n: 'Dodge City', d: '15 nhân vật mới như Molly Stark, Vera Custer, Doc Holyday, và 40 lá bài mới, trong đó 14 lá xanh lá đặt trước mặt để dành dùng sau.' }, ['n', 'd']);
@@ -18,7 +19,7 @@ export function modeInfo(game, mode) {
   if (!mode) return null;
   if (game === 'xep-mau') return { n: MODE_NAME[mode], d: MODE_HINT[mode] };
   if (game === 'mien-tay') return mode === 'dodge' ? DODGE : pack(WEST, mode);
-  return pack({ 'meo-min': CATS, 'ham-nguc': VAULT, coup: COURT }[game], mode);
+  return pack({ 'meo-min': CATS, 'ham-nguc': VAULT, coup: COURT, 'ty-phu': TYCOON }[game], mode);
 }
 const some = (list) => Object.entries(list).map(([n, k]) => (k > 1 ? `${n} ×${k}` : n)).join(', ');
 const count = (list) => list.reduce((a, x) => ((a[x] = (a[x] || 0) + 1), a), {});
@@ -60,6 +61,10 @@ export function ladderRules(game, { o, secs }, solo, bans) {
       set.push(t`Có ${o.react} giây để Challenge hoặc Block.`);
       clock();
       return { play: courtRules(), set };
+    case 'ty-phu':
+      set.push(t`Hết ${o.rounds} vòng, ai có tổng tài sản lớn nhất thì thắng.`, t`Đất không ai mua thì đấu giá. Không được trao đổi.`);
+      clock();
+      return { play: tycoonRules(o).slice(0, 3), set };
     case 'ma-soi': {
       const roles = (n) => some(Object.fromEntries(Object.entries(PRESETS[n]).filter(([r]) => !bans.includes('role:' + r)).map(([r, k]) => [ROLES[r].n, k])));
       return {

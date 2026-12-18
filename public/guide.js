@@ -9,6 +9,7 @@ import { nightCls } from './cm-cards.js';
 import { cardFace as dungeonCard, heroPic } from './dungeon-art.js';
 import { cardFace, portrait, roleIcon, evIcon, itemIcon } from './mien-tay-art.js';
 import { cardFace as courtFace, sideSign } from './coup-art.js';
+import { regionIcon, squareIcon, roleIcon as tradeIcon } from './ty-phu-art.js';
 import { cardFace as labelFace, ghostCard, catFace, ghostFace, moveIcon } from './meo-min-art.js';
 
 const STYLE = `
@@ -49,6 +50,7 @@ const STYLE = `
 .gd-pics .mmc{--cw:78px;box-shadow:inset 0 0 0 3px var(--cc),0 3px 8px rgba(0,0,0,.4)}
 .gd-pics :is(.gp-cat,.gp-move) :is(svg,img){display:block;width:58px;height:58px;border-radius:50%;object-fit:cover}
 .gd-pics .coc{--cw:78px;cursor:default}.gd-pics .co-side{width:52px;height:52px}
+.gd-pics :is(.gp-region,.gp-square,.gp-trade) svg{display:block;width:58px;height:58px;border-radius:12px;background:#f8ecd0}
 .gd-pics .gp-move svg{display:block;width:58px;height:58px;padding:6px;border-radius:14px;background:#14505a}
 @media (max-width:420px){.gd-shade{padding:0}.gd{max-height:100%;height:100%;border-radius:0}}
 `;
@@ -63,9 +65,11 @@ let asked = 0; // counts the presses: while a guide is still loading, only the l
 //   hero:barb, spell:wiz/fb        a Dungeon Mayhem hero or card
 //   label:tin, spook:chill, cat:mun, move:pounce  a Mèo Nổ card, ghost card, cat (cat:ma is a ghost) or duel move
 //   court:duke, side:0              a Coup character or a side of Reformation
+//   region:0, square:5, trade:kts   a Cờ Tỷ Phú region, square or profession
 const KINDS = { hero: heroPic, spell: (k) => dungeonCard({ cid: k.split('/')[0], id: k.split('/')[1] }, '', 'xs'), card: (k) => cardFace({ k, r: 2, s: 's' }), char: portrait, role: roleIcon, event: evIcon, item: itemIcon,
   label: (k) => labelFace({ k }), spook: (k) => ghostCard({ k }), cat: (k) => (k === 'ma' ? ghostFace() : catFace(k)), move: moveIcon,
-  court: (k) => courtFace(k), side: sideSign };
+  court: (k) => courtFace(k), side: sideSign,
+  region: (k) => regionIcon(+k), square: (k) => squareIcon(+k), trade: tradeIcon };
 function picture(id) {
   const [, kind, k] = id.match(/^(\w+):(.+)$/) || [];
   if (kind) return `<span class="gp-${kind}">${KINDS[kind](k)}</span>`;

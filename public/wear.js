@@ -67,7 +67,7 @@ export function ownGlow(S) {
 /* ---------- At the table ---------- */
 const style = (el, k, v) => (v ? el.style.setProperty(k, v) : el.style.removeProperty(k));
 const PLATE = '.mm-nm,.dm-nm'; // these two games have no box round a seat: the frame goes round the name
-const NAME = '.rn,.co-nm>b,.dm-nm>b,.mm-nm>b,.nm>b,.opp>span>b'; // the name itself, in each game
+const NAME = '.rn,.co-nm>b,.tp-nm>b,.dm-nm>b,.mm-nm>b,.nm>b,.opp>span>b'; // the name itself, in each game
 export function dress(S) {
   const R = S.route === 'room' && !S.gone ? S.room : null, v = R && S.view, who = R?.players || [];
   const at = (i) => who.find((p) => p.i === i)?.w, has = (w, k) => w?.[k] && item(w[k]);

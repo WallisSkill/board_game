@@ -1,0 +1,80 @@
+// Cờ Tỷ Phú pictures, all drawn here: a sign for every region and special square, the pieces, the trades and the dice. One
+// flat drawing each in a box of 100 by 100, so that they still read on a square of forty pixels.
+import { SQUARES, TOKENS, EVENTS } from './ty-phu-data.js';
+
+const svg = (inner, cls = '') => `<svg class="tpi ${cls}" viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
+
+/* ---------- Regions and squares ---------- */
+const REGION = [
+  // terraced hills under a small sun
+  '<circle cx="76" cy="22" r="10" fill="#ffd75e"/><path d="M0 60C20 30 40 26 52 44s30 10 48 8v48H0z" fill="#8fce7a"/><path d="M0 70c30-16 56 4 100-6v36H0z" fill="#5fae55"/><path d="M0 80c34-12 60 6 100-4v24H0z" fill="#3f9142"/><path d="M0 90c34-10 60 6 100-4v14H0z" fill="#2b6f30"/>',
+  // islands in the bay and a junk
+  '<path d="M0 66h100v34H0z" fill="#5aa6d8"/><path d="M6 68C8 40 14 26 22 24s14 20 16 44zM62 68c2-34 8-48 18-48s14 22 16 48z" fill="#7a82a8"/><path d="M10 68c4-16 10-20 14-20s8 8 10 20zM68 68c4-20 8-26 14-26s8 10 8 26z" fill="#99a1c6"/><path d="M40 80h24l-5 9H45z" fill="#6b3a1c"/><path d="M51 80V46c8 6 12 18 12 30zM49 78V52c-6 6-8 14-8 24z" fill="#e8603c"/>',
+  // the old gate
+  '<path d="M6 92h88V68H6z" fill="#c98a5a"/><path d="M40 92V78a10 10 0 0 1 20 0v14zM16 92V80h12v12zM72 92V80h12v12z" fill="#5a2a14"/><path d="M14 68h72V54H14z" fill="#e7b98a"/><path d="M2 56c14-2 20-8 24-14h48c4 6 10 12 24 14l-6 6H8z" fill="#d8641f"/><path d="M28 42h44V32H28z" fill="#e7b98a"/><path d="M18 34c10-2 14-8 18-14h28c4 6 8 12 18 14l-5 5H23z" fill="#f08a2c"/>',
+  // palm and surf
+  '<circle cx="26" cy="26" r="12" fill="#ffd75e"/><path d="M0 62h100v38H0z" fill="#38b5c6"/><path d="M0 78c20-10 34 6 54-2s30-8 46-2v26H0z" fill="#f3dca0"/><path d="M64 84c2-22 0-34-6-46" fill="none" stroke="#7a4a20" stroke-width="7" stroke-linecap="round"/><path d="M58 38C46 24 34 28 28 38c10-4 20-2 30 0zM58 38c-8-16 0-26 12-28-6 8-8 18-12 28zM58 38c12-12 26-8 32 4-12-6-22-6-32-4zM58 38c4 6 4 16-2 24-4-8-4-18 2-24z" fill="#2f9a4a"/>',
+  // the tall communal house
+  '<path d="M0 84h100v16H0z" fill="#8fb35a"/><path d="M50 4C62 24 74 44 80 64H20C26 44 38 24 50 4z" fill="#a8672e"/><path d="M50 4c3 20 5 40 5 60H45c0-20 2-40 5-60z" fill="#c98a45"/><path d="M26 64h48v12H26z" fill="#6b3f1c"/><path d="M28 76h6v14h-6zM47 76h6v14h-6zM66 76h6v14h-6z" fill="#4d2d14"/><path d="M44 64h12v12H44z" fill="#2b1808"/>',
+  // a boat under the coconut
+  '<path d="M0 66h100v34H0z" fill="#7fb06a"/><path d="M0 74h100v26H0z" fill="#b58a45"/><path d="M82 70C78 50 78 34 84 20" fill="none" stroke="#7a4a20" stroke-width="6" stroke-linecap="round"/><path d="M84 20C70 8 60 14 56 24c10-4 18-4 28-4zM84 20c4-10 10-12 16-10v8c-6-2-10 0-16 2z" fill="#2f8a3c"/><path d="M4 74c10 14 60 14 72 0l-8 18H14z" fill="#6b3a1c"/><path d="M30 76c0-16 22-16 22 0z" fill="#e8c88a"/><circle cx="22" cy="72" r="5" fill="#ffb52e"/><circle cx="60" cy="72" r="5" fill="#d23b2a"/>',
+  // towers at night
+  '<path d="M0 0h100v100H0z" fill="#3a2a5c"/><path d="M8 100V48h18v52zM30 100V30h16v70zM78 100V54h16v46z" fill="#7a5aa8"/><path d="M50 100V24l10-18 10 18v76z" fill="#e878b4"/><path d="M60 6V0" stroke="#fff" stroke-width="3"/><g fill="#ffe27a"><path d="M12 54h4v5h-4zM19 54h4v5h-4zM12 66h4v5h-4zM19 78h4v5h-4zM34 38h3v5h-3zM40 38h3v5h-3zM34 52h3v5h-3zM40 66h3v5h-3zM82 62h4v5h-4zM88 74h4v5h-4zM82 86h4v5h-4z"/></g><path d="M55 32h10v4H55zM55 44h10v4H55zM55 56h10v4H55zM55 68h10v4H55zM55 80h10v4H55z" fill="#fff0f8"/>',
+];
+const SPECIAL = {
+  market: '<path d="M14 44h72v50H14z" fill="#f3dca0"/><path d="M8 20h84l6 24H2z" fill="#d23b2a"/><path d="M26 20h16l-2 24H20zM58 20h16l6 24H60z" fill="#fff6dc"/><path d="M2 44c0 10 16 10 18 0 2 10 18 10 20 0 2 10 18 10 20 0 2 10 18 10 20 0 2 10 18 10 18 0z" fill="#a82818"/><path d="M22 70h56v8H22z" fill="#8a5a2b"/><circle cx="32" cy="64" r="7" fill="#e8872c"/><circle cx="46" cy="64" r="7" fill="#5fae55"/><circle cx="60" cy="64" r="7" fill="#e8872c"/><circle cx="71" cy="65" r="6" fill="#c43f86"/>',
+  home: '<path d="M50 8L4 48h12v44h68V48h12z" fill="#d8641f"/><path d="M22 48l28-25 28 25v38H22z" fill="#fff0cf"/><path d="M42 86V60h16v26z" fill="#6b3a1c"/><path d="M28 52h10v11H28zM62 52h10v11H62z" fill="#5aa6d8"/><circle cx="50" cy="43" r="6" fill="#d23b2a"/>',
+  jail: '<path d="M8 10h84v82H8z" fill="#6f7a8c"/><path d="M18 20h64v62H18z" fill="#1d2430"/><path d="M26 20h7v62h-7zM42 20h7v62h-7zM58 20h7v62h-7zM74 20h7v62h-7z" fill="#aab6c8"/><path d="M18 46h64v7H18z" fill="#aab6c8"/>',
+  fest: '<path d="M0 12c30 14 70 14 100 0" fill="none" stroke="#7a4a20" stroke-width="4"/><path d="M50 18v10M24 18v6M76 18v6" stroke="#7a4a20" stroke-width="4"/><ellipse cx="50" cy="50" rx="24" ry="22" fill="#e4312a"/><path d="M50 28c-8 12-8 32 0 44 8-12 8-32 0-44z" fill="#ff7a4a"/><path d="M38 26h24v6H38zM38 68h24v6H38z" fill="#ffd75e"/><path d="M50 74v18M44 74v13M56 74v13" stroke="#ffd75e" stroke-width="3"/><ellipse cx="22" cy="36" rx="13" ry="12" fill="#ffb52e"/><ellipse cx="78" cy="36" rx="13" ry="12" fill="#ffb52e"/>',
+  fly: '<path d="M92 12c6 6-2 16-10 24L66 52l12 34-8 6-18-28-16 14 2 14-6 6-10-18L4 70l6-6 14 2 14-16L10 32l6-8 34 12 16-16C74 12 86 6 92 12z" fill="#2f6fd0"/><path d="M92 12c6 6-2 16-10 24L32 84l-6-6 48-52C80 18 88 12 92 12z" fill="#7fb4ff"/>',
+  toll: '<path d="M10 36h22v56H10z" fill="#e8872c"/><path d="M14 44h14v16H14z" fill="#fff0cf"/><path d="M6 30h30v8H6z" fill="#8c4a10"/><path d="M28 50h66v13H28z" fill="#fff"/><path d="M36 50h12l-8 13H28zM60 50h12l-8 13H52zM84 50h10v6l-4 7H76z" fill="#d23b2a"/><path d="M4 90h92v6H4z" fill="#4a5568"/>',
+  lot: '<path d="M6 26h88v16a9 9 0 0 0 0 18v16H6V60a9 9 0 0 0 0-18z" fill="#ffd24a"/><path d="M6 26h88v8H6zM6 68h88v8H6z" fill="#e4312a"/><circle cx="30" cy="51" r="10" fill="#fff"/><circle cx="52" cy="51" r="10" fill="#fff"/><circle cx="74" cy="51" r="10" fill="#fff"/><path d="M27 46h7l-4 10M48 47h8v9h-8zM70 51h8M74 46v10" fill="none" stroke="#b5271a" stroke-width="3"/>',
+  event: '<path d="M16 14h60c10 0 10 14 0 14v54c0 12-14 12-14 0H22c-10 0-10-14 0-14V28c-14 0-14-14-6-14z" fill="#fff0cf" stroke="#b5894a" stroke-width="3"/><path d="M36 42c0-14 24-14 24 0 0 9-11 9-11 18" fill="none" stroke="#b5271a" stroke-width="8" stroke-linecap="round"/><circle cx="49" cy="72" r="5" fill="#b5271a"/>',
+};
+export const squareIcon = (s) => { const q = SQUARES[s]; return svg(q.k === 'land' ? REGION[q.r] : SPECIAL[q.k]); };
+export const regionIcon = (r) => svg(REGION[r]);
+
+/* ---------- Pieces ---------- */
+const TOKEN = {
+  non: '<path d="M50 14L94 68c-26 14-62 14-88 0z" fill="#f3d68a"/><path d="M50 14L94 68c-12 6-28 9-44 9z" fill="#d9b050"/><path d="M34 34h32M24 48h52M14 61h72" stroke="#a87a26" stroke-width="3"/><path d="M28 72c4 20 40 20 44 0" fill="none" stroke="#e4578a" stroke-width="5"/>',
+  xich: '<circle cx="24" cy="74" r="15" fill="none" stroke="#2b2b33" stroke-width="6"/><circle cx="78" cy="74" r="15" fill="none" stroke="#2b2b33" stroke-width="6"/><path d="M10 34c0-18 34-22 40 0v32H10z" fill="#d23b2a"/><path d="M10 34c0-18 34-22 40 0z" fill="#ff7a5c"/><path d="M16 46h28v18H16z" fill="#ffe0a0"/><path d="M50 60h16l12 14M66 60V38h12" fill="none" stroke="#2b2b33" stroke-width="6" stroke-linecap="round"/>',
+  phe: '<path d="M22 44h50v34c0 10-8 16-18 16H40c-10 0-18-6-18-16z" fill="#fff"/><path d="M28 52h38v24c0 8-5 12-12 12H40c-7 0-12-4-12-12z" fill="#5a2f14"/><path d="M72 52c18-2 18 26 0 26" fill="none" stroke="#fff" stroke-width="7"/><path d="M26 18h42v20H26z" fill="#aab6c8"/><path d="M18 36h58v8H18z" fill="#7a8698"/><path d="M38 10h18v8H38z" fill="#7a8698"/>',
+  thuyen: '<path d="M6 50c4 34 84 34 88 0z" fill="#b5762e"/><ellipse cx="50" cy="50" rx="44" ry="14" fill="#6b3f1c"/><ellipse cx="50" cy="50" rx="35" ry="9" fill="#e0ac62"/><path d="M14 62c20 12 52 12 72 0M24 72c16 8 36 8 52 0" stroke="#7a4a1c" stroke-width="3" fill="none"/><path d="M62 50L84 10" stroke="#5a3a1c" stroke-width="6" stroke-linecap="round"/><path d="M80 4l12 6-6 16-10-6z" fill="#5a3a1c"/>',
+  trau: '<path d="M26 34C8 34 2 20 8 6c4 12 14 16 28 18zM74 34c18 0 24-14 18-28-4 12-14 16-28 18z" fill="#e8dcc0"/><path d="M28 26h44c6 14 2 30-4 42-4 14-8 24-18 24s-14-10-18-24c-6-12-10-28-4-42z" fill="#5b616e"/><path d="M34 68h32c0 14-6 24-16 24s-16-10-16-24z" fill="#8b93a3"/><circle cx="36" cy="46" r="5" fill="#fff"/><circle cx="64" cy="46" r="5" fill="#fff"/><circle cx="37" cy="47" r="2.6" fill="#111"/><circle cx="63" cy="47" r="2.6" fill="#111"/><circle cx="43" cy="80" r="3" fill="#2b2f38"/><circle cx="57" cy="80" r="3" fill="#2b2f38"/>',
+  dieu: '<path d="M50 4l36 34-36 34L14 38z" fill="#2f9a6a"/><path d="M50 4l36 34H50z" fill="#ffd24a"/><path d="M14 38h36v34z" fill="#e4578a"/><path d="M50 72c10 6-8 10 2 16s14 2 18 8" fill="none" stroke="#d23b2a" stroke-width="5" stroke-linecap="round"/>',
+};
+// Who is who at the table: the piece and the colour belong to the seat.
+export const SEAT = ['#e4573d', '#3f7fe0', '#f0b429', '#34a86a', '#b05ad0', '#26b3bd'];
+export const token = (i, cls = '') => `<span class="tp-token ${cls}" style="--pc:${SEAT[i]}">${svg(TOKEN[TOKENS[i]])}</span>`;
+
+/* ---------- Trades and events ---------- */
+const ROLE = {
+  kts: '<path d="M14 84h72L50 14z" fill="none" stroke="#2c67c4" stroke-width="9" stroke-linejoin="round"/><path d="M36 70h28L50 42z" fill="#8fb7f2"/>',
+  lai: SPECIAL.market,
+  luat: '<path d="M50 12v72M28 90h44M18 28h64" stroke="#8a6420" stroke-width="7" stroke-linecap="round"/><path d="M6 60l14-32 14 32zM66 60l14-32 14 32z" fill="none" stroke="#8a6420" stroke-width="4"/><path d="M4 60h32c0 18-32 18-32 0zM64 60h32c0 18-32 18-32 0z" fill="#e8bd55"/>',
+  dau: '<path d="M10 90h80M16 90V66h14v24zM40 90V50h14v40zM64 90V30h14v60z" fill="#2d9455"/><path d="M12 50l24-18 16 10 32-30" fill="none" stroke="#d23b2a" stroke-width="7"/><path d="M88 6v22L70 12z" fill="#d23b2a"/>',
+  phuot: '<path d="M28 34h44c8 0 10 6 10 14v38c0 6-4 8-8 8H26c-4 0-8-2-8-8V48c0-8 2-14 10-14z" fill="#d8641f"/><path d="M36 34c0-26 28-26 28 0" fill="none" stroke="#8c3a08" stroke-width="7"/><path d="M30 60h40v22H30z" fill="#ffb27a"/><path d="M44 60v8h12v-8z" fill="#8c3a08"/>',
+  bao: '<path d="M12 14h62v72H22c-8 0-10-6-10-10z" fill="#fff"/><path d="M74 32h14v44c0 8-6 10-14 10z" fill="#c9d2e0"/><path d="M20 24h46v12H20z" fill="#b5271a"/><path d="M20 46h20v20H20z" fill="#8fb7f2"/><path d="M46 46h20v5H46zM46 56h20v5H46zM20 72h46v5H20z" fill="#7a8698"/>',
+  nong: '<path d="M50 94V34" stroke="#8a6420" stroke-width="6"/><g fill="#e8b21a"><ellipse cx="50" cy="18" rx="8" ry="14"/><ellipse cx="34" cy="34" rx="7" ry="13" transform="rotate(-30 34 34)"/><ellipse cx="66" cy="34" rx="7" ry="13" transform="rotate(30 66 34)"/><ellipse cx="32" cy="56" rx="7" ry="13" transform="rotate(-34 32 56)"/><ellipse cx="68" cy="56" rx="7" ry="13" transform="rotate(34 68 56)"/></g><path d="M50 92C30 90 18 78 16 66c18 2 30 10 34 26z" fill="#5fae55"/>',
+  vay: '<circle cx="50" cy="50" r="42" fill="#c9962a"/><circle cx="50" cy="50" r="34" fill="#ffd75e"/><path d="M38 38h24v24H38z" fill="#8a6420"/>',
+};
+export const roleIcon = (k) => svg(ROLE[k]);
+// What sort of story it is: money in, money out, a journey, or a card to keep.
+const kind = (c) => { const E = EVENTS[c]; return E.keep ? 'keep' : E.gain || E.each ? 'good' : E.lose || E.all ? 'bad' : E.to === 8 ? 'jail' : 'go'; };
+const STORY = {
+  good: '<path d="M14 60c0-20 20-30 36-30s36 10 36 30c0 22-18 30-36 30S14 82 14 60z" fill="#c9762a"/><path d="M36 30c-6-8-8-14-4-20 8 4 12 4 18 0 6 4 10 4 18 0 4 6 2 12-4 20z" fill="#e8a04a"/><path d="M34 28h32v6H34z" fill="#d23b2a"/><circle cx="50" cy="62" r="15" fill="#ffd75e"/><path d="M50 53v18M44 58h12M44 66h12" stroke="#8a5a10" stroke-width="4"/>',
+  bad: '<path d="M12 28h62c8 0 12 4 12 12v40c0 8-4 12-12 12H24c-8 0-12-4-12-12z" fill="#7a4a2a"/><path d="M12 28l54-16c4 0 8 2 8 8v8z" fill="#a8683a"/><path d="M62 50h30v22H62c-12 0-12-22 0-22z" fill="#a8683a"/><circle cx="68" cy="61" r="5" fill="#ffd75e"/><path d="M30 44l20 36M50 44L30 80" stroke="#ff7a5c" stroke-width="7" stroke-linecap="round"/>',
+  go: '<path d="M50 94C30 66 18 52 18 36a32 32 0 0 1 64 0c0 16-12 30-32 58z" fill="#d23b2a"/><circle cx="50" cy="36" r="14" fill="#fff"/>',
+  keep: '<path d="M20 10h60v80H20z" fill="#fff6dc" stroke="#8a6420" stroke-width="4"/><path d="M30 26h40M30 38h40M30 50h26" stroke="#8a6420" stroke-width="5"/><circle cx="62" cy="70" r="13" fill="#d23b2a"/><path d="M56 70l5 5 8-10" fill="none" stroke="#fff" stroke-width="4"/>',
+  jail: SPECIAL.jail,
+};
+// Painted pictures, once there are some: event -> path.
+const PICTURES = {};
+export const eventCard = (c) => `<span class="tp-card k-${kind(c)}"><span class="pic">${PICTURES[c] ? `<img src="${PICTURES[c]}" alt="">` : svg(STORY[kind(c)])}</span><span><b>${EVENTS[c].n}</b><small>${EVENTS[c].d}</small></span></span>`;
+
+/* ---------- Dice, coins, houses ---------- */
+export const die = (n, cls = '', attrs = '') => `<span class="tp-die ${cls}" data-n="${n}" ${attrs}>${'<i></i>'.repeat(7)}</span>`;
+export const coin = '<svg class="tp-coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#b9770a"/><circle cx="12" cy="11" r="10" fill="#f7c948"/><circle cx="12" cy="11" r="7" fill="none" stroke="#b9770a" stroke-width="1.4"/><path d="M9.5 8.5h5v5h-5z" fill="#b9770a"/></svg>';
+
+// The front page: a road from the hills past the old gate to the towers by the sea.
+export const homeArt = () => `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="tpsky" x2="0" y2="1"><stop stop-color="#123a5c"/><stop offset=".55" stop-color="#e88a5a"/><stop offset="1" stop-color="#ffd98a"/></linearGradient></defs><path fill="url(#tpsky)" d="M0 0h400v240H0z"/><circle cx="210" cy="112" r="30" fill="#fff0b8"/><path d="M0 134c30-50 60-60 84-34s50 6 76 34v40H0z" fill="#2f6f5c"/><path d="M0 152c40-24 70-4 110-8s60 0 90 10v30H0z" fill="#3f9142"/><path d="M180 150h220v40H180z" fill="#2b8fa8"/><g fill="#3a2a5c"><path d="M286 152V70h20v82zM312 152V44l11-20 11 20v108zM342 152V84h18v68zM366 152V62h22v90z"/></g><g fill="#ffe27a"><path d="M291 78h4v6h-4zM298 92h4v6h-4zM291 108h4v6h-4zM319 54h8v5h-8zM319 70h8v5h-8zM319 86h8v5h-8zM319 102h8v5h-8zM347 92h4v6h-4zM353 108h4v6h-4zM371 72h4v6h-4zM379 88h4v6h-4zM371 104h4v6h-4z"/></g><g transform="translate(196 96) scale(.62)">${REGION[2]}</g><path d="M0 186c90-30 170 6 250-12s110-6 150 2v64H0z" fill="#e0b066"/><path d="M-6 236c60-40 150-34 214-40s110-18 198-10" fill="none" stroke="#6b4a2a" stroke-width="34"/><path d="M-6 236c60-40 150-34 214-40s110-18 198-10" fill="none" stroke="#fff3cf" stroke-width="3" stroke-dasharray="12 10"/><g transform="translate(232 148) scale(.5)">${TOKEN.xich}</g><g transform="translate(132 160) scale(.42)">${TOKEN.non}</g><g transform="translate(318 146) scale(.4)">${TOKEN.trau}</g></svg>`;
