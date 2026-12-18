@@ -54,6 +54,7 @@ function clear() {
   document.getElementById('cnfx')?.replaceChildren();
 }
 document.addEventListener('visibilitychange', () => document.hidden && clear());
+globalThis.addEventListener?.('hashchange', clear); // away from the table: nothing of it stays on the next page
 export const resting = () => Date.now() >= end;
 // The throw that is still in the air or yet to come, or null.
 export const rolling = () => line.find((e) => e.f.k === 'roll' && e.end > Date.now())?.f || null;
