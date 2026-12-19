@@ -26,7 +26,8 @@ import * as friends from './friends.js';
 import { openSolo, hasBots } from './solo.js';
 import * as shop from './shop.js';
 import * as wear from './wear.js';
-import { atTable } from './cosmetics.js';
+import { atTable, BOARDS } from './cosmetics.js';
+import { patch } from './patch.js';
 
 addTexts('en', EN);
 
@@ -471,7 +472,9 @@ function render() {
   else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : S.room.game === 'coup' ? CO.view() : S.room.game === 'ca-ngua' ? CH.view() : S.room.game === 'ty-phu' ? TP.view() : cmView();
   if (S.route === 'room') html += rank.early();
   const at = document.querySelector('.more')?.scrollTop || 0;
-  $app.innerHTML = html;
+  // The two boards are drawn over: every figure is a layer, and a new one blinks.
+  if (S.route === 'room' && S.view && !S.gone && BOARDS.includes(S.room?.game)) patch($app, html);
+  else $app.innerHTML = html;
   fillMic($app); // the mic slider on the profile page
   wear.dress(S);
   rings($app);
