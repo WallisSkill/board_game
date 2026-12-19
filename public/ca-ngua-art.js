@@ -1,7 +1,9 @@
-// Cá Ngựa pictures. The board is 15 by 15 squares, drawn here; horses, squares, cards and grounds are painted
-// (art/ca-ngua, tools/art/pack_ngua.py), and the drawings stand in for them until they have arrived (pics.js).
+// Cá Ngựa pictures. The board is 15 by 15 squares, drawn here; riders, squares, cards and grounds are painted
+// (art/ca-ngua, art/nhan-vat; tools/art/pack_ngua.py, pack_figures.py), and the drawings stand in for them until they have arrived (pics.js).
 import { loc } from './i18n.js';
 import { CN_IMG } from './art/ca-ngua/manifest.js';
+import { FIG_IMG } from './art/nhan-vat/manifest.js';
+import { cube } from './table3d.js';
 import { painted } from './pics.js';
 import { FIELDS, TRICKS } from './ca-ngua-cards.js';
 
@@ -19,17 +21,22 @@ const mid = ([r, c]) => ({ x: c + 0.5, y: r + 0.5 });
 // A quarter of the track: down beside the stairs, out to the edge, and the gate of the next stable.
 const QUARTER = [...Array.from({ length: 7 }, (_, r) => [r, 8]), ...Array.from({ length: 6 }, (_, i) => [6, 9 + i]), [7, 14]];
 export const cellAt = (q, at) => (at > 55 ? mid(turned([at - 55, 7], q)) : mid(turned(QUARTER[at % 14], (q + Math.floor(at / 14)) % 4)));
-// The corner of a stable (its yard is 6 by 6 squares) and the four stalls in it.
+// The corner of a stable (its yard is 6 by 6 squares) and the four stalls in it, the far two a little to the side, so that
+// nobody's number is hidden.
 export const yardAt = (q) => [{ x: 9, y: 0 }, { x: 9, y: 9 }, { x: 0, y: 9 }, { x: 0, y: 0 }][q];
-export const stallAt = (q, k) => ({ x: yardAt(q).x + (k % 2 ? 4.15 : 1.85), y: yardAt(q).y + (k < 2 ? 2.65 : 4.65) });
+export const stallAt = (q, k) => ({ x: yardAt(q).x + (k % 2 ? 4.15 : 1.85) + (k < 2 ? 0.3 : -0.3), y: yardAt(q).y + (k < 2 ? 2.5 : 4.65) });
 
 /* ---------- Pieces ---------- */
-// Each horse has its number on the foot, so that the buttons can name it.
-const carved = (c, n, cls, src) => `<svg class="cn-horse cn${c} ${cls}" viewBox="0 0 48 56" aria-hidden="true"><image href="${src}" width="48" height="56"/>${n === '' ? '' : `<text x="24" y="53.2" text-anchor="middle">${n}</text>`}</svg>`;
-export const horse = (c, n = '', cls = '') => (painted(CN_IMG.horse[c]) ? carved(c, n, cls, CN_IMG.horse[c]) : drawn(c, n, cls));
+// Each rider has a number on a plate at the foot, so that the buttons can name it. The picture looks to the left; --f:-1 turns it.
+const plate = (n) => (n === '' ? '' : `<circle class="hn" cx="26" cy="50.6" r="6.6"/><text x="26" y="54" text-anchor="middle">${n}</text>`);
+const ridden = (c, n, cls, src) => `<svg class="cn-horse cn${c} ${cls}" viewBox="0 0 52 57" aria-hidden="true"><image href="${src}" width="52" height="57"/>${plate(n)}</svg>`;
+// skin: the picture of a rider they have bought (figures.js).
+export const horse = (c, n = '', cls = '', skin = null) => (skin ? ridden(c, n, cls, skin) : painted(FIG_IMG.rider[c]) ? ridden(c, n, cls, FIG_IMG.rider[c]) : drawn(c, n, cls));
 const drawn = (c, n, cls) => `<svg class="cn-horse cn${c} ${cls}" viewBox="0 0 48 56" aria-hidden="true"><ellipse cx="24" cy="50" rx="18" ry="5" fill="rgba(30,15,5,.35)"/><path class="ho" d="M9 49c-1-4 1-7 5-8 0-7 2-11 6-15-4 1-7 4-10 3-4-1-5-6-2-9l9-11c1-3 2-6 4-7l3 4c10 2 16 10 16 21 0 5-1 9-2 14 4 1 6 4 5 8z"/><path class="hm" d="M24 6c10 2 16 10 16 21 0 5-1 9-2 14h-7c3-5 4-11 2-17-2-7-5-10-9-18z"/><path class="hl" d="M15 41c0-6 2-10 5-14 3 1 6 0 8-2-3 5-5 9-5 16z"/><circle cx="18.5" cy="16" r="2.1" fill="#24120a"/><circle cx="18" cy="15.4" r=".7" fill="#fff"/><path d="M9.5 24.5l2-.8" stroke="#24120a" stroke-width="1.6" stroke-linecap="round"/><path class="hb" d="M9 49c-1-4 1-7 5-8h24c4 1 6 4 5 8z"/>${n === '' ? '' : `<text x="26" y="48.4" text-anchor="middle">${n}</text>`}</svg>`;
 // A die shows as many pips as data-n says; the pips are drawn by the style sheet.
 export const die = (n, cls = '', attrs = '') => `<span class="cn-die ${cls}" data-n="${n}" ${attrs}>${'<i></i>'.repeat(7)}</span>`;
+const side = (n) => `<b class="cn-die" data-n="${n}">${'<i></i>'.repeat(7)}</b>`;
+export const block = (n, attrs = '', style = '') => cube(side, n, attrs, style);
 
 /* ---------- Special squares and trick cards ---------- */
 // Each in a box of 100 by 100, and still clear at fourteen pixels.

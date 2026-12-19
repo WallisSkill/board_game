@@ -27,17 +27,20 @@ assert.deepEqual(RANKED.map((x) => x.rank), [...RANKS.slice(1), TOP].map((r) => 
 assert.ok(RANKED.at(-1).top && RANKED.slice(0, -1).every((x) => !x.top) && item(RANKED.at(-1).id).top);
 assert.ok(item(`frame:s2:${TOP[1]}`) && item(`badge:s2:coup:${TOP[1]}`) && TOP[0] > RANKS.at(-1)[0]);
 for (const x of RANKED) { const y = item(x.id); assert.ok(y.kind === 'fx' && y.slot === 'fx' && y.rank === x.rank && y.min === x.min && y.name && !y.price && !SALE.includes(x.id), x.id); }
-// Everything on sale has a look, and the dearer it is the more of one; 40 to 50 things on every shelf.
+// Everything on sale has a look, and the dearer it is the more of one; 40 to 50 things on every shelf, and fewer where every one of
+// them was painted by hand or is for two games alone.
 globalThis.matchMedia ??= () => ({ matches: false });
-const { backOf, feltOf, clothOf, frameOf } = await import('../public/wear-art.js'), { MOTIFS } = await import('../public/motifs.js'), { SCENES } = await import('../public/fx-scenes.js');
+const { backOf, feltOf, clothOf, frameOf } = await import('../public/wear-art.js'), { MOTIFS } = await import('../public/motifs.js'), { SCENES } = await import('../public/fx-scenes.js'), { picsOf } = await import('../public/figures.js');
 const looks = new Set(), shelves = {};
 for (const x of SALE.map(item)) {
   (shelves[x.kind] ||= []).push(x);
-  const look = x.kind === 'back' ? backOf(x) : x.kind === 'felt' ? feltOf(x) : x.kind === 'frame' ? frameOf(x) : x.kind === 'fx' ? x.look : x.art;
+  const look = x.kind === 'back' ? backOf(x) : x.kind === 'felt' ? feltOf(x) : x.kind === 'frame' ? frameOf(x) : x.kind === 'fx' || x.kind === 'skin' || x.kind === 'house' ? x.look : x.art;
   assert.ok(look && !/undefined|NaN|'/.test(look), `${x.id}: ${look.slice(0, 200)}`); // ' would end the style attribute it stands in
   for (const c of look.replace(/url\("[^"]*"\)/g, '').match(/#[0-9a-f]+/gi) || []) assert.ok([4, 7, 9].includes(c.length), `${x.id}: ${c}`);
   if (x.kind === 'fx') { const S = SCENES[x.look]; assert.ok(S && S.dur >= 4 && S.dur <= 9 && S.still > 0 && S.still < S.dur, x.id); for (const m of S.needs || []) assert.ok(typeof m === 'string' ? existsSync(`public/art/fx/${m}.webp`) : m[0] in MOTIFS, `${x.id}: ${typeof m === 'string' ? m : m[0]}`); if (S.clip) for (const e of ['webm', 'mp4']) assert.ok(existsSync(`public/art/fx/${S.clip.name}.${e}`), `${x.id}: ${S.clip.name}.${e}`); } // a name alone is a painting; a film comes in both kinds
   if (x.kind === 'hi') assert.ok(x.art in MOTIFS, x.id);
+  if (x.kind === 'skin' || x.kind === 'house') { assert.match(x.art, /^#[0-9a-f]{6}$/, x.id); assert.equal(x.slot, `${x.kind}:${x.game}`); for (const f of picsOf(x)) assert.ok(existsSync('public' + f), `${x.id}: ${f}`); } // each is painted
+  if (x.kind === 'step') for (const n of x.art.split('|')[0].split(' ')) assert.ok(n in MOTIFS, `${x.id}: ${n}`);
   if (x.kind === 'felt') assert.ok(clothOf(x) !== look && !/undefined|NaN|'/.test(clothOf(x)), x.id);
   if (x.kind !== 'hi') assert.ok(!looks.has(look), `${x.id} looks like another`);
   looks.add(look);
@@ -46,18 +49,22 @@ for (const x of SALE.map(item)) {
 for (const x of RANKED) { const S = SCENES[x.look]; assert.ok(S && S.dur >= 4 && S.dur <= 9 && S.still > 0 && S.still < S.dur, x.id); assert.ok(!SALE.includes(x.id)); for (const m of S.needs || []) assert.ok(m[0] in MOTIFS, `${x.id}: ${m[0]}`); }
 assert.ok(RANKED.every((x, i) => !i || SCENES[x.look].dur > SCENES[RANKED[i - 1].look].dur), 'the higher, the greater');
 for (const [kind, list] of Object.entries(shelves)) {
-  assert.ok(list.length >= 40 && list.length <= 60, `${kind}: ${list.length}`);
+  const [least, most] = { skin: [16, 60], house: [10, 60], step: [12, 60] }[kind] || [40, 60];
+  assert.ok(list.length >= least && list.length <= most, `${kind}: ${list.length}`);
+  assert.ok([1, 2, 3, 4, 5].every((l) => list.some((x) => x.level === l)), `${kind}: something of every level`);
   for (let l = 1; l < 5; l++) assert.ok(Math.max(...list.filter((x) => x.level === l).map((x) => x.price)) < Math.min(...list.filter((x) => x.level === l + 1).map((x) => x.price)), `${kind} ${l}`);
 }
 // The best a day brings, to the cap and with every quest done; the dear things are weeks of that, the first ones a day or two.
 const day = CAP + Math.max(...Array.from({ length: 30 }, (_, i) => questsOf(20000 + i).reduce((a, q) => a + q.coins, 0)));
 const days = (kind, l) => shelves[kind].filter((x) => x.level === l).map((x) => x.price / day);
-for (const kind of ['frame', 'back', 'felt', 'fx']) {
+for (const kind of ['frame', 'back', 'felt', 'fx', 'skin', 'house', 'step']) {
   assert.ok(Math.max(...days(kind, 3)) < 4, `${kind}: rare things within a few days`);
   assert.ok(Math.min(...days(kind, 4)) >= 7 && Math.max(...days(kind, 4)) <= 21, `${kind}: epic things take one to three weeks`);
   assert.ok(Math.min(...days(kind, 5)) >= 21 && Math.max(...days(kind, 5)) <= 56, `${kind}: legendary things take three to eight weeks`);
 }
 assert.deepEqual(atTable({ frame: 'a', 'back:coup': 'b', 'back:xep-mau': 'c' }, 'coup'), { frame: 'a', back: 'b' });
+assert.deepEqual(atTable({ 'skin:ty-phu': 'a', 'skin:ca-ngua': 'b', 'house:ty-phu': 'c', step: 'd' }, 'ty-phu'), { skin: 'a', house: 'c', step: 'd' });
+assert.equal(atTable({ 'skin:ty-phu': 'a', step: 'd' }, 'coup'), null, 'no board, no figures');
 
 const worker = await unstable_startWorker({
   config: 'wrangler.jsonc',
@@ -235,6 +242,13 @@ try {
   assert.deepEqual((await a.api('wear', { slot: 'back:coup', item: hi })).wear, { frame: 'frame:la', hi }, 'the slot is the item’s own');
   await post('/sql', `INSERT INTO owned (user, item, at) VALUES ('${a.uid}', 'back:coup:an', 1), ('${a.uid}', 'back:xep-mau:set', 1)`);
   await a.api('wear', { slot: 'x', item: 'back:coup:an' });
+  // A figure for each board, side by side, and off again.
+  await post('/sql', `INSERT INTO owned (user, item, at) VALUES ('${a.uid}', 'skin:ty-phu:hoc-tro', 1), ('${a.uid}', 'skin:ca-ngua:cao-boi', 1)`);
+  await a.api('wear', { item: 'skin:ty-phu:hoc-tro' });
+  const both = (await a.api('wear', { item: 'skin:ca-ngua:cao-boi' })).wear;
+  assert.deepEqual([both['skin:ty-phu'], both['skin:ca-ngua']], ['skin:ty-phu:hoc-tro', 'skin:ca-ngua:cao-boi']);
+  await errs(a, 'wear', { item: 'house:ty-phu:nam' }, /chưa có món này/);
+  for (const slot of ['skin:ty-phu', 'skin:ca-ngua']) assert.equal((await a.api('wear', { slot, item: null })).wear[slot], undefined);
   await a.api('wear', { slot: 'x', item: 'back:xep-mau:set' });
   assert.deepEqual((await a.api('wear', { slot: 'frame', item: null })).wear, { hi, 'back:coup': 'back:coup:an', 'back:xep-mau': 'back:xep-mau:set' });
   await errs(a, 'wear', { slot: "x') --", item: null }, /lỗi/);

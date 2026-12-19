@@ -1,22 +1,26 @@
 // The purse in the browser: coins and the quests of the day, the shop and wardrobe in one page (#tu-do), what the
 // profile shows of it, and the presents at the end of a season. The server decides everything (src/purse.js).
 import { t, loc } from './i18n.js';
-import { SALE, LEVEL, RANKED, item } from './cosmetics.js';
+import { SALE, LEVEL, RANKED, BOARDS, item } from './cosmetics.js';
 import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
 import { RANK, TOP, LEAST, rankOf } from './season-rules.js';
 import { MARKS, ICE, STEP, MOST, coinsOn, markOf, nextMark } from './streak.js';
 import { MONTH, CAPS, BLOCKS, tierOf, forever, saving } from './vip.js';
-import { backOf, feltOf } from './wear-art.js';
+import { backOf, feltOf, picture } from './wear-art.js';
 import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello, gemSVG, nameTag, auraHTML } from './wear.js';
 import { celebrate, poster, stillOf } from './win-fx.js';
+import { picsOf, halo } from './figures.js';
+import { burst } from './step-fx.js';
+import { init as boardStyle } from './table3d.js';
 
 let C = null; // { S, GAMES, esc, B, toast, render, api, me, confirm, login, notice }
 let bag = null, asked = false; // /api/bag
 let shelf = 'frame', look = {}; // what is being tried on: { slot: item id }
 let cards = null; // the game whose cards are on show
+let board = null; // and the one whose figure and buildings are
 const user = () => C?.me()?.user || null;
 
-export const init = (ctx) => (C = ctx);
+export const init = (ctx) => { C = ctx; boardStyle(); };
 // Signed in as somebody else, or not at all.
 export function forget() {
   bag = null;
@@ -99,7 +103,7 @@ export function earned(m) {
 }
 
 /* ---------- The shop and the wardrobe ---------- */
-const TAB = loc({ frame: 'Khung tên', name: 'Hiệu ứng tên', back: 'Mặt sau lá bài', felt: 'Thảm bàn', fx: 'Hiệu ứng thắng', hi: 'Câu chào', title: 'Danh hiệu', badge: 'Huy hiệu' });
+const TAB = loc({ frame: 'Khung tên', name: 'Hiệu ứng tên', back: 'Mặt sau lá bài', felt: 'Thảm bàn', fx: 'Hiệu ứng thắng', hi: 'Câu chào', title: 'Danh hiệu', badge: 'Huy hiệu', skin: 'Nhân vật', house: 'Tòa nhà', step: 'Hiệu ứng bước đi' });
 const ABOUT = loc({
   frame: 'Viền quanh tên và chỗ ngồi của bạn, cả phòng đều thấy.',
   name: 'Màu và hiệu ứng cho chữ tên của bạn: trong phòng, ở bàn chơi, trên bảng xếp hạng và trong khung chat.',
@@ -107,6 +111,9 @@ const ABOUT = loc({
   felt: 'Phủ kín cả bàn chơi. Chủ phòng trải thảm nào thì cả bàn thấy thảm đó. Chủ phòng không trải, hoặc khi đấu rank và chơi với máy, bạn thấy thảm của mình. Ma Sói không có bàn nên không hiện.',
   fx: 'Hiện trên màn hình của cả bàn mỗi khi bạn thắng.',
   hi: 'Cả phòng đọc được khi bạn vừa vào.',
+  skin: 'Nhân vật của bạn đứng trên bàn, cả bàn đều thấy. Mỗi trò mặc một nhân vật riêng. Màu đội vẫn hiện dưới chân để không ai nhầm.',
+  house: 'Cờ Tỷ Phú: cả bốn cấp nhà bạn xây đều đổi theo bộ. Cá Ngựa: tòa nhà đứng ở góc chuồng của bạn. Cả bàn đều thấy.',
+  step: 'Bay lên dưới chân nhân vật của bạn ở mỗi ô, trong Cờ Tỷ Phú và Cá Ngựa. Bấm vào để xem thử.',
   title: 'Dành cho người đứng đầu mỗi trò khi hết mùa. Không bán, và giữ mãi.',
   badge: 'Mỗi trò đấu đủ số trận rank trong mùa thì có một huy hiệu ghi hạng và số mùa. Không bán, và giữ mãi.',
 });
@@ -127,6 +134,7 @@ async function stills() {
   making = false;
 }
 const card = (x, cls = '') => `<span class="sh-card ${cls}" style='--cb:${backOf(x)}'></span>`;
+const figure = (x, cls = '') => `<span class="sh-fig k-${x.kind} n${picsOf(x).length} ${cls}">${halo(x)}${picsOf(x).map((src) => `<img src="${src}" alt="" loading="lazy" draggable="false">`).join('')}</span>`;
 function sample(x) {
   if (x.kind === 'frame') return `<span class="sh-plate worn">${C.esc(user().name)}${frameHTML(x.id)}</span>`;
   if (x.kind === 'name') return `<span class="sh-plate sh-name">${nameTag(C.esc(user().name), x.id)}${auraHTML(x.id)}</span>`;
@@ -134,6 +142,8 @@ function sample(x) {
   if (x.kind === 'felt') return `<span class="sh-felt" style='background:${feltOf(x)}'></span>`;
   if (x.kind === 'fx') return `<span class="sh-fx" data-fx="${x.look}"${stillOf(x.look) ? ` style="background-image:url(${stillOf(x.look)})"` : ''}>${PLAY_ICON}</span>`;
   if (x.kind === 'hi') return bubble(x);
+  if (x.kind === 'skin' || x.kind === 'house') return figure(x);
+  if (x.kind === 'step') return `<span class="sh-step" data-step="${x.look}" style='--pics:${x.art.split('|')[0].split(' ').map((n) => picture([n, ...x.art.split('|')[1].split(' ')])).join()}'>${PLAY_ICON}</span>`;
   if (x.kind === 'title') return titleHTML(x.id);
   return badgeHTML(x.id, gameName, 'hd');
 }
@@ -153,7 +163,7 @@ function shelfHTML() {
   const vipHTML = vip.length ? `<h3 class="sh-viph">${t`Chỉ dành cho VIP và SVIP`}</h3>${list(vip)}` : '';
   let sale = SALE.filter((id) => id.startsWith(shelf + ':')), pick = '';
   if (!sale.length) return vip.length || won.length ? vipHTML + (won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : '') : `<p class="sh-none">${shelf === 'title' ? t`Bạn chưa có danh hiệu nào. Hết mùa, ai đứng đầu một trò sẽ được nhận.` : t`Bạn chưa có huy hiệu nào. Đấu đủ ${LEAST} trận rank một trò trong mùa này là có.`}</p>`;
-  if (shelf === 'back') {
+  if (item(sale[0]).game) {
     const games = [...new Set(sale.map((id) => item(id).game))];
     if (!games.includes(game)) game = games[0];
     pick = `<nav class="rk-tabs small sh-games">${games.map((g) => `<button data-a="sh-game" data-k="${g}" ${g === game ? 'aria-current="page"' : ''}>${gameName(g)}</button>`).join('')}</nav>`;
@@ -173,10 +183,13 @@ function shelfHTML() {
 function mirror() {
   const w = { ...bag.wear, ...look }, has = (slot) => item(w[slot]), felt = has('felt');
   cards = Object.keys(look).find((s) => s.startsWith('back:'))?.slice(5) || (cards && w['back:' + cards] ? cards : Object.keys(w).find((s) => s.startsWith('back:'))?.slice(5));
+  const figures = (g) => ['skin', 'house'].map((k) => has(`${k}:${g}`)).filter(Boolean);
+  board = ['skin', 'house'].includes(shelf) && BOARDS.includes(game) && figures(game).length ? game : board && figures(board).length ? board : BOARDS.find((g) => figures(g).length);
   const back = cards && has('back:' + cards), trying = Object.keys(look).length;
   return `<aside class="panel sh-me"><h3>${trying ? t`Xem thử` : t`Bạn bây giờ`}</h3><div class="sh-table"${felt ? ` style='background:${feltOf(felt)}'` : ''}>
     ${has('hi') ? bubble(has('hi')) : ''}
-    <div class="sh-hand">${[0, 1, 2].map(() => (back ? card(back) : '<span class="sh-card none"></span>')).join('')}</div>
+    ${!back && board ? '' : `<div class="sh-hand">${[0, 1, 2].map(() => (back ? card(back) : '<span class="sh-card none"></span>')).join('')}</div>`}
+    ${board ? `<div class="sh-figs" aria-hidden="true">${figures(board).map((x) => figure(x)).join('')}</div>` : ''}
     <div class="sh-seat worn"><b>${nameTag(C.esc(user().name), w.name)}</b>${badgeHTML(w.badge, gameName)}${frameHTML(w.frame)}${auraHTML(w.name)}${titleHTML(w.title)}</div></div>
     ${trying ? C.B('sh-clear', t`Thôi xem thử`, { cls: 'ghost' }) : ''}</aside>`;
 }
@@ -333,8 +346,9 @@ export function click(a, b) {
     case 'sh-clear': look = {}; return C.render();
     case 'sh-look':
       if (x.kind === 'fx') celebrate(x, true);
+      else if (x.kind === 'step') { const r = b.getBoundingClientRect(); for (const n of [0, 1, 2]) setTimeout(() => burst({ x: r.left + r.width * (0.28 + n * 0.22), y: r.top + r.height * 0.72 }, x, 62, n === 2), n * 190); }
       else if (x.kind === 'hi') hello(user().name, x, { ...bag.wear, ...look });
-      if (x.kind !== 'fx') bag.wear[x.slot] === id || look[x.slot] === id ? delete look[x.slot] : (look[x.slot] = id);
+      if (!['fx', 'step'].includes(x.kind)) bag.wear[x.slot] === id || look[x.slot] === id ? delete look[x.slot] : (look[x.slot] = id);
       return C.render();
     case 'sh-ice': return C.confirm(t`Mua đóng băng chuỗi?`, t`Giá ${ICE} xu, bạn còn ${bag.coins} xu. Lỡ một ngày không chơi, chuỗi vẫn giữ và lần đóng băng này mất đi. Mỗi lúc chỉ giữ được một.`, t`Mua`, async () => {
       try {

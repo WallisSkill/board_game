@@ -2,26 +2,14 @@
 How they were made: sketch.mjs with ngua_sketches.mjs, then paint2.py with ngua_list.py. PICK is the seed of each."""
 import sys
 from PIL import Image, ImageDraw
-from pack2 import cover, cut, dye, glow, manifest, onto, rim, save, trim
+from pack2 import cover, glow, manifest, save
 
 raw, out = sys.argv[1], sys.argv[2] + '/art/ca-ngua'
-PICK = {'horse': 2, 'home': 2, 'nen': 1, 'giay': 1, 'rom': 2, 'go': 2, 'the-so': 2, 'the-lai': 2, 'the-phi': 2, 'the-bua': 1, 'the-day': 1, 'the-doi': 1, 'the-ra': 4,
+PICK = {'home': 2, 'nen': 1, 'giay': 1, 'rom': 2, 'go': 2, 'the-so': 2, 'the-lai': 2, 'the-phi': 2, 'the-bua': 1, 'the-day': 1, 'the-doi': 1, 'the-ra': 4,
         'o-gio': 1, 'o-mua': 1, 'o-co': 1, 'o-dinh': 4, 'o-bun': 1, 'fx-da': 1, 'fx-chuong': 1, 'fx-thang': 1}
 pic = lambda k: Image.open(f'{raw}/{k}_{PICK[k]}.png').convert('RGB')
 url = lambda f: f'/art/ca-ngua/{f}'
-# One carved horse in four lacquers: dark to light, with its highlights.
-LACQUER = {
-    'do': [(0, '#2a0503'), (.3, '#7c130b'), (.62, '#d8321f'), (.85, '#ff7a5c'), (1, '#fff1e6')],
-    'cham': [(0, '#050f2a'), (.3, '#123a80'), (.62, '#2f74dc'), (.85, '#7fb6ff'), (1, '#f0f7ff')],
-    'vang': [(0, '#3a2001'), (.3, '#9a6205'), (.62, '#f0ac14'), (.85, '#ffdb6e'), (1, '#fffbe8')],
-    'luc': [(0, '#03200f'), (.3, '#115c30'), (.62, '#2aa35a'), (.85, '#86e0a4'), (1, '#f0fff4')],
-}
-M = {'horse': [], 'card': {}, 'field': {}, 'fx': {}}
-h = trim(cut(pic('horse'), shadow=60))
-for k, ramp in LACQUER.items():
-    im = rim(onto(dye(h, ramp), 276, 322, foot=True).resize((264, 308)), (255, 248, 230), 4)
-    save(im, f'{out}/ngua-{k}.webp', 22_000)
-    M['horse'].append(url(f'ngua-{k}.webp'))
+M = {'card': {}, 'field': {}, 'fx': {}}
 for k in ('so', 'lai', 'phi', 'bua', 'day', 'doi', 'ra'):
     save(cover(pic('the-' + k), 360, 360), f'{out}/the-{k}.webp', 26_000)
     M['card'][k] = url(f'the-{k}.webp')

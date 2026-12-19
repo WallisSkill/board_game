@@ -3,9 +3,12 @@
 // to an element: each frame asks where a piece is at this moment and puts it there. With reduced motion, or in a hidden
 // tab, there is no time line and everything is at once where it belongs.
 import { SHOW } from './games/ty-phu.js';
-import { SIZE, SQUARES, LEVELS, GOAL } from './ty-phu-data.js';
+import { SIZE, SQUARES, LEVELS, GOAL, cash } from './ty-phu-data.js';
+import { SEAT } from './ty-phu-art.js';
 import { TP_IMG } from './art/ty-phu/manifest.js';
 import { painted } from './pics.js';
+import { tumble } from './table3d.js';
+import { stepAt } from './step-fx.js';
 import { t } from './i18n.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -51,11 +54,11 @@ export const rolling = () => line.find((e) => e.f.k === 'roll' && e.end > Date.n
 // Has this event come up yet?
 export const due = (seq) => !line.some((e) => e.f.seq === seq && e.at > Date.now());
 
-/* ---------- Where a piece is ----------
+/* ---------- Where somebody is ----------
  * The squares run clockwise from the lower left corner of a board of 9 by 9. */
 export const cell = (s) => (s <= 8 ? { x: 0, y: 8 - s } : s <= 16 ? { x: s - 8, y: 0 } : s <= 24 ? { x: 8, y: s - 16 } : { x: 32 - s, y: 8 });
 // Up to six stand on one square, each in a place of their own.
-const PLACE = [[0.27, 0.27], [0.73, 0.27], [0.5, 0.46], [0.27, 0.66], [0.73, 0.66], [0.5, 0.2]];
+const PLACE = [[0.3, 0.52], [0.7, 0.52], [0.5, 0.7], [0.28, 0.88], [0.72, 0.88], [0.5, 0.36]];
 const spot = (s, i) => { const c = cell(s); return { x: c.x + PLACE[i][0], y: c.y + PLACE[i][1] }; };
 const mix = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
 function whereNow(v, i) {
@@ -64,7 +67,7 @@ function whereNow(v, i) {
     const { f } = e;
     if (e.end <= now || f.k !== 'move' || f.who !== i) continue;
     const u = Math.min(1, Math.max(0, (now - e.at) / span(f)));
-    if (f.fly) return { ...mix(spot(f.from, i), spot(f.to, i), u), lift: Math.sin(Math.PI * u) * 1.6, big: 1 + Math.sin(Math.PI * u) * 0.6 };
+    if (f.fly) return { ...mix(spot(f.from, i), spot(f.to, i), u), lift: Math.sin(Math.PI * u) * 1.9, big: 1 + Math.sin(Math.PI * u) * 0.3 };
     const x = u * Math.abs(f.n), k = Math.min(Math.abs(f.n) - 1, Math.floor(x)), dir = Math.sign(f.n), at = (n) => (f.from + dir * n + SIZE) % SIZE;
     return { ...mix(spot(at(k), i), spot(at(k + 1), i), x - k), lift: Math.sin(Math.PI * (x - k)) * 0.3 };
   }
@@ -72,41 +75,42 @@ function whereNow(v, i) {
 }
 export function placeOf(v, i) {
   const p = whereNow(v, i), pct = (u) => `${((u / 9) * 100).toFixed(2)}%`;
-  return { left: pct(p.x), top: pct(p.y - (p.lift || 0)), z: p.lift ? 20 : 5 + i, big: p.big || 1 };
+  return { x: p.x, y: p.y, left: pct(p.x), top: pct(p.y), lift: +((p.lift || 0) * 1.2).toFixed(3), big: +(p.big || 1).toFixed(3), look: p.y < 1 ? -1 : 1 }; // along the far side the way goes to the right
 }
+export const stand = (p) => `left:${p.left};top:${p.top};--z:${p.lift};--b:${p.big};--f:${p.look}`;
+// Broke, and not yet off the board: they fall over first.
+export const falling = (i) => line.some((e) => e.f.k === 'out' && e.f.who === i && e.end > Date.now());
 
 /* ---------- Frames ---------- */
 let shown = null;
-export function animate(v) {
-  shown = v;
+// has(seat, kind): what they have bought and put on (figures.js).
+export function animate(v, has) {
+  shown = { v, has };
   if (!running && !resting()) frame();
 }
 function frame() {
   running = false;
-  const table = document.querySelector('.tp-table'), v = shown;
-  if (!v || !table || resting()) return;
+  const table = document.querySelector('.tp-table');
+  if (!shown || !table || resting()) return;
+  const { v, has } = shown;
   running = true;
   const now = Date.now();
   for (const el of table.querySelectorAll('[data-pc]')) {
     const i = +el.dataset.pc;
     if (!v.ps[i]) continue;
     const p = placeOf(v, i);
-    const now = `${p.left} ${p.top} ${p.z} ${p.big}`;
-    if (el.was === now) continue; // it stands still
-    el.was = now;
-    Object.assign(el.style, { left: p.left, top: p.top, zIndex: p.z, scale: p.big });
+    const at = stand(p);
+    if (el.was === at) continue; // it stands still
+    el.was = at;
+    el.style.cssText = `--pc:${SEAT[i]};${at}`;
   }
   const roll = line.find((e) => e.f.k === 'roll' && e.end > now);
-  if (roll) for (const el of table.querySelectorAll('[data-die]')) {
-    // Faces change while it tumbles, and the last part of the time shows what it came to.
-    const x = +el.dataset.die, u = Math.min(1, Math.max(0, (now - roll.at) / (SHOW.roll * 0.78)));
-    el.dataset.n = u < 1 ? 1 + ((Math.floor(now / 75) * 5 + x * 3) % 6) : roll.f.d[x];
-    el.style.transform = u < 1 && u > 0 ? `translateY(${-Math.abs(Math.sin(u * 9)) * (1 - u) * 26}px) rotate(${(1 - u) * (x ? -620 : 560)}deg)` : '';
-  }
+  // The last part of the time shows what the dice came to.
+  if (roll) for (const el of table.querySelectorAll('[data-die]')) tumble(el, Math.min(1, Math.max(0, (now - roll.at) / (SHOW.roll * 0.78))), roll.f.d[+el.dataset.die], +el.dataset.die);
   for (const e of line) {
     if (e.at > now || told.has(e.f.seq)) continue;
     told.add(e.f.seq);
-    tell(e.f, v);
+    tell(e.f, v, has);
   }
   requestAnimationFrame(frame);
 }
@@ -141,17 +145,32 @@ function scene(k, size, ms) {
   layer().append(el);
   el.animate([{ transform: T(16, 0.3), opacity: 0 }, { transform: T(0, 1.08), opacity: 1, offset: 0.18 }, { transform: T(0, 1), opacity: 1, offset: 0.75 }, { transform: T(-18, 1.1), opacity: 0 }], { duration: ms, fill: 'both', easing: 'ease-out' }).finished.then(() => el.remove(), () => el.remove());
 }
-function tell(f, v) {
+// Dust, petals or sparks under whoever has bought some, at every square and more of it where they stop.
+function tracks(f, x) {
+  if (!x) return;
+  if (f.fly) return stepAt(spot(f.from, f.who), 9, x), void setTimeout(() => stepAt(spot(f.to, f.who), 9, x, true), SHOW.fly);
+  for (let k = 1, n = Math.abs(f.n || 0); k <= n; k++) setTimeout(() => stepAt(spot((f.from + Math.sign(f.n) * k + SIZE) % SIZE, f.who), 9, x, k === n), k * SHOW.step);
+}
+// A building comes up out of the ground.
+function rise(f, x) {
+  const el = document.querySelector(`[data-b="${f.sq}"] .tpi`), c = cell(f.sq);
+  el?.animate([{ transform: 'scale(.7,0)' }, { transform: 'scale(.92,1.16)', offset: 0.55 }, { transform: 'scale(1.06,.94)', offset: 0.78 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
+  if (x?.level > 2) stepAt({ x: c.x + 0.5, y: c.y + 0.4 }, 9, { level: x.level, art: `star spark|${x.art} #ffffff ${x.art}|${x.art}` }, true);
+}
+function tell(f, v, has) {
   const me = seat(f.who);
   switch (f.k) {
     case 'pay':
-      word(`−${f.n}`, me, 'bad');
-      if (Number.isInteger(f.to)) word(`+${f.n}`, seat(f.to), 'good', 260);
+      word(`−${cash(f.n)}`, me, 'bad');
+      if (Number.isInteger(f.to)) word(`+${cash(f.n)}`, seat(f.to), 'good', 260);
       return;
-    case 'gain': return word(`+${f.n}`, me, 'good');
-    case 'goal': return word(t`Xong nhiệm vụ! +${GOAL}`, me, 'gold');
+    case 'gain': return word(`+${cash(f.n)}`, me, 'good');
+    case 'goal': return word(t`Xong nhiệm vụ! +${cash(GOAL)}`, me, 'gold');
     case 'buy': return word(SQUARES[f.sq].n, square(f.sq), 'good');
-    case 'build': return word(LEVELS[f.lv], square(f.sq), 'gold');
+    case 'move': return tracks(f, has(f.who, 'step'));
+    case 'build':
+      rise(f, has(f.who, 'house'));
+      return word(LEVELS[f.lv], square(f.sq), 'gold');
     case 'fest': return word(t`Lễ Hội ×2`, square(f.sq), 'gold');
     case 'jail':
       scene('giam', 0.42, 1300);

@@ -1,5 +1,5 @@
 // How to play Tycoon Road. The same sections as ../ty-phu.js, in English.
-import { SQUARES, REGIONS, EVENTS, ROLES, GOALS, GOAL, LEVELS, inRegion, rent } from '../../ty-phu-data.js';
+import { SQUARES, REGIONS, EVENTS, ROLES, GOALS, GOAL, LEVELS, inRegion, rent, money } from '../../ty-phu-data.js';
 import { CASH, WAGE, FINE, FLIGHT, TOLL, POT } from '../../games/ty-phu.js';
 
 const ul = (items) => `<ul>${items.map((x) => x.replace(/^(?:\{([^}]*)\} )?(.*)$/s, (_, p, y) => (p ? `<li data-pic="${p}">${y}</li>` : `<li>${y}</li>`))).join('')}</ul>`;
@@ -11,7 +11,7 @@ const sections = [
     h: 'Goal',
     html: () => `<p>Travel round Vietnam from the northern hills to Saigon, buy land, build on it and take rent from whoever stops there. <b>When the chosen number of rounds is over, whoever is worth most wins.</b> With “To the end” you play until one is left; from round 31 on, rents rise by 10% every round.</p>
 <p>What you are worth: your money, the price of your land (half for pawned land) and what you have spent on building.</p>
-<p>For 2 to 6 players. Bots take the empty seats. Everybody starts with ${CASH} million; those who go later get a little more.</p>`,
+<p>For 2 to 6 players. Bots take the empty seats. Everybody starts with ${money(CASH)}; those who go later get a little more.</p>`,
   },
   {
     id: 'mot-luot',
@@ -19,7 +19,7 @@ const sections = [
     html: () => ul([
       'Before you roll you may build, sell buildings, pawn or redeem land, and offer a trade.',
       'Roll two dice, move clockwise and do what the square says.',
-      `Passing or stopping at Home pays ${WAGE} million.`,
+      `Passing or stopping at Home pays ${money(WAGE)}.`,
       'A double gives another roll. Three doubles in a row send you to Jail.',
       'After 45 seconds a bot rolls for you.',
     ]),
@@ -34,8 +34,8 @@ ${ul(REGIONS.map((r, k) => `{region:${k}} <b>${r.n}</b>: ${inRegion(k).map((s) =
   {
     id: 'tien-thue',
     h: 'Rent and building',
-    html: () => `<p>Stop on somebody else’s land and you pay rent. Land can be built up in four steps, each for half the price of the land. Hue, for example, costs ${SQUARES[13].p} million:</p>
-${ul(LEVELS.map((n, lv) => `<b>${n}</b>: rent ${base(13, lv)} million`))}
+    html: () => `<p>Stop on somebody else’s land and you pay rent. Land can be built up in four steps, each for half the price of the land. Hue, for example, costs ${money(SQUARES[13].p)}:</p>
+${ul(LEVELS.map((n, lv) => `<b>${n}</b>: rent ${money(base(13, lv))}`))}
 ${ul([
 'You can build without owning the whole region. One step a round on each piece of land.',
 'With a <b>whole region</b> all its rents are doubled, and only then can you build a Resort.',
@@ -46,12 +46,12 @@ ${ul([
     id: 'o-dac-biet',
     h: 'Special squares',
     html: () => ul([
-      `{square:0} <b>Home</b>: where everybody starts; passing it pays ${WAGE} million.`,
-      `{square:8} <b>Jail</b>: stop here and you are held. Before you roll, pay ${FINE} million or use a Bail Letter to get out. Otherwise only a double frees you; if the third roll fails too, you pay and move on.`,
+      `{square:0} <b>Home</b>: where everybody starts; passing it pays ${money(WAGE)}.`,
+      `{square:8} <b>Jail</b>: stop here and you are held. Before you roll, pay ${money(FINE)} or use a Bail Letter to get out. Otherwise only a double frees you; if the third roll fails too, you pay and move on.`,
       '{square:16} <b>Festival</b>: choose one of your own lands; its rent is doubled until there is a festival somewhere else.',
-      `{square:24} <b>Airport</b>: pay ${FLIGHT} million to fly to any square. Flying past Home still pays your wages.`,
-      `{square:10} <b>Toll Gate</b>: pay ${TOLL} million into the lottery pot.`,
-      `{square:22} <b>Lottery</b>: take the whole pot. It never holds less than ${POT} million, and every fine and fee of the table goes in.`,
+      `{square:24} <b>Airport</b>: pay ${money(FLIGHT)} to fly to any square. Flying past Home still pays your wages.`,
+      `{square:10} <b>Toll Gate</b>: pay ${money(TOLL)} into the lottery pot.`,
+      `{square:22} <b>Lottery</b>: take the whole pot. It never holds less than ${money(POT)}, and every fine and fee of the table goes in.`,
       '{square:3} <b>Roadside Story</b>: draw a story and do what it says.',
     ]),
   },
@@ -90,7 +90,7 @@ ${ul(Object.keys(ROLES).map((k) => `{trade:${k}} <b>${ROLES[k].n}</b>: ${ROLES[k
   {
     id: 'nhiem-vu-mat',
     h: 'Expansion: Secret Goals',
-    html: () => `<p>Everybody keeps one goal secret. Reach it and you get <b>${GOAL} million</b>, the table learns what it was, and you get a new one.</p>
+    html: () => `<p>Everybody keeps one goal secret. Reach it and you get <b>${money(GOAL)}</b>, the table learns what it was, and you get a new one.</p>
 ${ul(Object.keys(GOALS).map((k) => `<b>${GOALS[k].n}</b>: ${GOALS[k].d}`))}`,
   },
   {

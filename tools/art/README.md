@@ -70,15 +70,23 @@ All SDXL base, painted very freely over the page's own SVG drawings or from word
 
 1. `node sketch.mjs ngua_sketches.mjs <rawdir>` turns the drawings into sketches.
 2. `python paint2.py ngua_list.py <rawdir> 1,2 [key ...]` paints them; `... sheet out.jpg` shows every seed beside the others.
-3. `python pack_ngua.py <rawdir> ../../public` cuts, dyes (one carved horse in four lacquers) and packs the picked seeds (`PICK`) and writes
+3. `python pack_ngua.py <rawdir> ../../public` packs the picked seeds (`PICK`) and writes
    `public/art/ca-ngua/manifest.js` (CN_IMG). `pack2.py` holds what it shares with other games.
 
 Lesson: at a denoise of 0.65 a flat drawing stays flat; from 0.8 on it becomes a painting and still keeps its place.
+
+## The figures on both boards
+
+The riders of Cá Ngựa, the people and buildings of Cờ Tỷ Phú and the land in the middle of its board, all SDXL base from words alone:
+
+1. `python paint2.py figures_list.py <rawdir> 1,2,3 [key ...]` paints them as small plastic toys seen slightly from above, as the boards are.
+2. `python pack_figures.py <rawdir> ../../public check.png` cuts out the picked seeds (`PICK`), gives the one rider four colours and writes
+   `public/art/nhan-vat/manifest.js` (FIG_IMG). `check.png` shows them all. What the shop sells (`ban-…`, one file per look) is cut along its outline (`outline`), so that white things stay whole. A building as pale as its backdrop needs a line drawn round it (`LINE`).
 
 ## Cờ Tỷ Phú
 
 All SDXL base, from words alone or painted very freely over the page's own SVG drawings, with `sketch.mjs`, `paint2.py` and `pack2.py`:
 
-1. `node sketch.mjs typhu_sketches.mjs <rawdir>` turns the special squares and the pieces into sketches.
+1. `node sketch.mjs typhu_sketches.mjs <rawdir>` turns the special squares into sketches.
 2. `python paint2.py typhu_list.py <rawdir> 1,2 [key ...]` paints them; `... sheet out.jpg` shows every seed beside the others.
 3. `python pack_typhu.py <rawdir> ../../public` packs the picked seeds (`PICK`) and writes `public/art/ty-phu/manifest.js` (TP_IMG).

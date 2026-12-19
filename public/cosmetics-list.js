@@ -5,6 +5,7 @@
 //   felts      pattern or motifs|cloth and its dark edge|the colours of the pattern|a second light (level 5)
 //   effects    nothing here: each has a scene of its own in fx-scenes.js
 //   greetings  the motif beside the words
+//   skins, houses, steps  see there
 import { loc } from './i18n.js';
 
 export const FRAMES = loc([
@@ -308,4 +309,63 @@ export const NAMES = loc([
   { look: 'hao-quang', name: 'Hào Quang Thiên Thần', level: 5, art: 'pulse|#ffffff #fff3b8 #ffd24a|#fff0b8' },
   { look: 'long-van', name: 'Long Vân', level: 5, art: 'wave|#ffe9a0 #ff5a3c #ffd24a|#ffc83c' },
   { look: 'cuc-quang', name: 'Cực Quang', level: 5, art: 'wave|#5affc0 #4fc3ff #c08aff|#7affd8' },
+], ['name']);
+
+// People for Cờ Tỷ Phú and riders for Cá Ngựa, painted one by one (figures.js). art: the light under their feet, from Sử thi up.
+export const SKINS = loc([
+  { look: 'ty-phu:hoc-tro', name: 'Cậu Học Trò', level: 1, art: '#ffe27a' },
+  { look: 'ty-phu:banh-mi', name: 'Cô Bán Bánh Mì', level: 1, art: '#f0c48a' },
+  { look: 'ca-ngua:chan-trau', name: 'Mục Đồng Thổi Sáo', level: 1, art: '#a8d86a' },
+  { look: 'ca-ngua:tho-san', name: 'Thợ Săn Rừng Già', level: 1, art: '#5fae55' },
+  { look: 'ty-phu:dau-bep', name: 'Đầu Bếp Phở', level: 2, art: '#ffffff' },
+  { look: 'ty-phu:ngu-dan', name: 'Ngư Dân Trúng Cá', level: 2, art: '#5cc8ff' },
+  { look: 'ca-ngua:cao-boi', name: 'Cao Bồi Quăng Dây', level: 2, art: '#e8a05a' },
+  { look: 'ca-ngua:hiep-si', name: 'Hiệp Sĩ Giáp Bạc', level: 2, art: '#cfe0ff' },
+  { look: 'ty-phu:phi-cong', name: 'Cơ Trưởng', level: 3, art: '#e0b070' },
+  { look: 'ty-phu:ca-si', name: 'Ngôi Sao Ca Nhạc', level: 3, art: '#c78aff' },
+  { look: 'ca-ngua:nu-tuong', name: 'Nữ Tướng Cưỡi Voi', level: 3, art: '#ffb84a' },
+  { look: 'ca-ngua:phu-thuy', name: 'Phù Thủy Bóng Đêm', level: 3, art: '#a86aff' },
+  { look: 'ty-phu:phi-hanh-gia', name: 'Phi Hành Gia', level: 4, art: '#4fd0ff' },
+  { look: 'ty-phu:mua-lan', name: 'Lân Sư Rồng', level: 4, art: '#ff6a3c' },
+  { look: 'ca-ngua:ky-lan', name: 'Hoàng Tử Kỳ Lân', level: 4, art: '#ff9ae0' },
+  { look: 'ca-ngua:bach-ho', name: 'Chiến Binh Bạch Hổ', level: 4, art: '#7ad4ff' },
+  { look: 'ty-phu:vua-rong', name: 'Hoàng Đế Áo Rồng', level: 5, art: '#ffd24a' },
+  { look: 'ty-phu:ro-bot', name: 'Người Máy Triệu Đô', level: 5, art: '#5affe0' },
+  { look: 'ca-ngua:ngua-sat', name: 'Tráng Sĩ Ngựa Sắt', level: 5, art: '#ff7a2a' },
+  { look: 'ca-ngua:cuoi-rong', name: 'Kỵ Sĩ Cưỡi Rồng', level: 5, art: '#ffcf3c' },
+], ['name']);
+
+// What you build in Cờ Tỷ Phú, four buildings each, and the stable in your corner of Cá Ngựa.
+export const HOUSES = loc([
+  { look: 'ty-phu:nam', name: 'Xóm Nấm', level: 1, art: '#ff8a7a' },
+  { look: 'ca-ngua:rom', name: 'Nông Trại Nhỏ', level: 1, art: '#e8c86a' },
+  { look: 'ty-phu:pho-co', name: 'Phố Cổ Đèn Lồng', level: 2, art: '#ffb84a' },
+  { look: 'ca-ngua:nha-san', name: 'Nhà Sàn', level: 2, art: '#c8a06a' },
+  { look: 'ca-ngua:coi-xay', name: 'Cối Xay Gió', level: 2, art: '#cfe8ff' },
+  { look: 'ty-phu:keo-ngot', name: 'Vương Quốc Kẹo', level: 3, art: '#ff9ad0' },
+  { look: 'ty-phu:lang-tuyet', name: 'Làng Tuyết', level: 3, art: '#bfeaff' },
+  { look: 'ca-ngua:thanh-da', name: 'Thành Đá', level: 3, art: '#c3cbd8' },
+  { look: 'ty-phu:vu-tru', name: 'Trạm Vũ Trụ', level: 4, art: '#5ad8ff' },
+  { look: 'ca-ngua:lau-may', name: 'Lâu Đài Trên Mây', level: 4, art: '#bcd4ff' },
+  { look: 'ty-phu:hoang-cung', name: 'Hoàng Cung Dát Vàng', level: 5, art: '#ffd24a' },
+  { look: 'ca-ngua:dien-rong', name: 'Điện Song Long', level: 5, art: '#ffcf3c' },
+], ['name']);
+
+// What flies up at every step on those two boards (step-fx.js): motifs|their body, shine and lines|the ring where you stop.
+export const STEPS = loc([
+  { look: 'bui', name: 'Bụi Đường', level: 1, art: 'cloud|#d8c39a #fff3d6 #9a7c4a' },
+  { look: 'la', name: 'Lá Rơi', level: 1, art: 'leaf|#e0862a #ffd98a #7a3c0c' },
+  { look: 'giot', name: 'Vũng Nước Mưa', level: 1, art: 'drop|#5cb8f0 #e3f6ff #1c5f9a' },
+  { look: 'dao', name: 'Cánh Đào Bay', level: 2, art: 'blossom|#ffc2d9 #f7c948 #d9457f' },
+  { look: 'tuyet', name: 'Tuyết Tung', level: 2, art: 'snow|#ffffff #bfeaff #3b8fd6' },
+  { look: 'nhac', name: 'Bước Nhảy Vui', level: 2, art: 'note star|#b28cff #ffffff #5a2a9c' },
+  { look: 'tim', name: 'Tim Bay', level: 3, art: 'heart|#ff4f7a #ffd0dc #9c1238|#ff86a8' },
+  { look: 'xu', name: 'Rơi Đồng Xu', level: 3, art: 'coin|#ffc83c #fff3b8 #9a6205|#ffd24a' },
+  { look: 'buom', name: 'Đàn Bướm', level: 3, art: 'butterfly|#5ad0ff #ffe08a #1c4f8a|#8ae0ff' },
+  { look: 'set', name: 'Bước Chân Sấm', level: 4, art: 'bolt spark|#fff36b #ffffff #8a6a00|#7ab8ff' },
+  { look: 'lua', name: 'Gót Lửa', level: 4, art: 'flame spark|#ff7a1f #ffe27a #9c1f05|#ff6a1f' },
+  { look: 'den', name: 'Đèn Trời', level: 4, art: 'lantern star|#ff5a3c #ffe08a #8c0f2c|#ffb84a' },
+  { look: 'rong', name: 'Long Ấn', level: 5, art: 'dragon flame coin|#ffd24a #fff3b8 #a8320c|#ffcf3c' },
+  { look: 'phuong', name: 'Phượng Vũ', level: 5, art: 'phoenix feather spark|#ff8a3c #ffe9a0 #a81c2c|#ff5a3c' },
+  { look: 'ngan-ha', name: 'Bụi Ngân Hà', level: 5, art: 'star planet gem|#b8a0ff #ffffff #4a2aa8|#9a8aff' },
 ], ['name']);
