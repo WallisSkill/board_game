@@ -4,8 +4,8 @@
 // People are known to each other by their code (users.code), never by the id of their account.
 import { DurableObject } from 'cloudflare:workers';
 import { m as say } from '../public/i18n.js';
-import { byName } from '../public/cosmetics.js';
 import { prizesOf, readWear } from './purse.js';
+import { stillWorn } from './vip.js';
 import { seatOf } from './account.js';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -141,9 +141,9 @@ async function info(env, q, f) {
     env.DB.prepare('SELECT game, elo, games, wins FROM ratings WHERE user = ? ORDER BY elo DESC').bind(q.id),
     env.DB.prepare('SELECT game, at, won, delta FROM results WHERE user = ? ORDER BY at DESC LIMIT 8').bind(q.id),
     prizesOf(env, q.id),
-    env.DB.prepare('SELECT wear FROM users WHERE id = ?').bind(q.id),
+    env.DB.prepare('SELECT wear, vip, svip FROM users WHERE id = ?').bind(q.id),
   ]);
-  return { k: q.code, name: q.name, since: f.at, ratings: r.results, history: h.results, prizes: p.results.map((x) => x.item), w: byName(readWear(w.results[0]?.wear)) };
+  return { k: q.code, name: q.name, since: f.at, ratings: r.results, history: h.results, prizes: p.results.map((x) => x.item), w: stillWorn({ ...w.results[0], wear: readWear(w.results[0]?.wear) }) }; // all they have on, for their friends to look at
 }
 
 /* ---------- Messages ---------- */

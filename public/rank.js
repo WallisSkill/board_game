@@ -12,6 +12,7 @@ import { RANKED } from './cosmetics.js';
 import { micHTML } from './mic.js';
 import { tierOf, forever } from './vip.js';
 import { feedbackView, click as saysClick } from './feedback-admin.js';
+import { toolsView, click as toolsClick, forget as toolsForget } from './tools-admin.js';
 
 let C = null; // { S, GAMES, named, esc, B, toast, render, setToken, fmt }
 let me = null; // /api/me: { on, client, dev, user: { name, admin, ratings }, bans, size }; null while loading
@@ -393,9 +394,10 @@ export function adminView() {
     return page(`<p class="wait">${t`Đang tải…`}</p>`);
   }
   const tab = (g, name, n = 0) => `<button data-a="rk-shelf" data-g="${g}" ${shelf === g ? 'aria-current="page"' : ''}>${name}${n ? `<i>${n}</i>` : ''}</button>`;
-  const tabs = `<nav class="rk-tabs">${owner() ? tab('says', t`Góp ý`, me.user.unread) + tab('coins', t`Xu của người chơi`) : ''}${tab('vip', 'VIP')}${tab('punish', t`Cấm người chơi`)}${owner() ? tab('mods', t`Quản trị viên`) + Object.entries(C.GAMES).map(([k, g]) => tab(k, g.n, admin.bans[k].length)).join('') : ''}</nav>`;
+  const tabs = `<nav class="rk-tabs">${owner() ? tab('says', t`Góp ý`, me.user.unread) + tab('tools', t`Công cụ test`) + tab('coins', t`Xu của người chơi`) : ''}${tab('vip', 'VIP')}${tab('punish', t`Cấm người chơi`)}${owner() ? tab('mods', t`Quản trị viên`) + Object.entries(C.GAMES).map(([k, g]) => tab(k, g.n, admin.bans[k].length)).join('') : ''}</nav>`;
   const head = `<div class="rk-head"><h1>${t`Trang quản trị`}</h1>${tabs}</div>${owner() ? '' : `<p class="hint">${t`Bạn là quản trị viên tạm thời đến ${new Date(me.user.mod).toLocaleString('vi-VN')}: được cấm người chơi và cấp VIP.`}</p>`}`;
   if (shelf === 'says') return page(head + feedbackView({ C, api, when, seen: (n) => { if (me?.user && n != null) me.user.unread = n; } }));
+  if (shelf === 'tools') return page(head + toolsPage());
   if (shelf === 'coins') return page(head + pursesView());
   if (shelf === 'vip') return page(head + vipView());
   if (shelf === 'punish') return page(head + punishView());
@@ -411,6 +413,13 @@ export function adminView() {
    <p>${t`Bấm để cấm hoặc cho dùng lại trong đấu rank. Lưu ngay, áp dụng từ trận sau. Phòng chơi thường không bị ảnh hưởng.`}${shelf === 'ma-soi' ? ' ' + t`Vai bị cấm được thay bằng Dân làng.` : ''}</p>
    ${Object.entries(groups).map(([kind, ids]) => `<h2>${KIND[kind]}</h2>${kind === 'spell' ? `<nav class="rk-tabs small">${groups.hero.map((h) => { const c = h.slice(5), n = ban.filter((x) => x.startsWith(`spell:${c}/`)).length; return `<button data-a="rk-hero" data-c="${c}" ${c === hero ? 'aria-current="page"' : ''}>${heroName(c)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</nav>` : ''}
     <div class="rk-shelf">${(kind === 'spell' ? ids.filter((x) => x.startsWith(`spell:${hero}/`)) : ids).map(tile).join('')}</div>`).join('') || `<p class="hint">${t`Trò này không có gì để cấm: thiếu một nhân vật là không chơi được.`}</p>`}`);
+}
+// Everything an account can have (tools-admin.js). Whoever is found is listed only while somebody is being looked for.
+function toolsPage() {
+  if (!purses) return findPurses(), `<p class="wait">${t`Đang tải…`}</p>`;
+  const found = looked ? people((p) => `<button class="btn rk-vgive" data-a="rk-tool" data-do="pick" data-k="${p.k}">${t`Chọn`}</button>`) : '';
+  const self = `<button class="ghost tl-self" data-a="rk-tool" data-do="pick" data-k="">${t`Tài khoản của tôi`}</button>`;
+  return toolsView({ C, api, confirm, when, coinsHTML, ladderName, ladders: () => Object.keys(me.size), season: () => me.season?.n || 1, changed: () => { vips = null; findPurses(); load(); } }, `${finder(t`Chọn người chơi`)}${found}${self}`);
 }
 // Giving and taking coins by hand.
 let looked = ''; // what was searched for
@@ -706,9 +715,11 @@ export async function click(a, b) {
       try { await api('logout', {}); } catch (e) { return say(e); }
       cancel();
       history = admin = purses = vips = punished = helpers = null;
+      toolsForget();
       return load();
     case 'rk-shelf': shelf = g; return C.render();
     case 'rk-says': return saysClick(b);
+    case 'rk-tool': if (b.dataset.do === 'pick') findPurses(''), document.getElementById('rkwho').value = ''; return toolsClick(b);
     case 'rk-coins': return giveCoins(b);
     case 'rk-vip': return giveVip(b);
     case 'rk-vok': return approveVip(b);

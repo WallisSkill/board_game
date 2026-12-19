@@ -305,3 +305,5 @@ h3.rk-fx{color:#ffe08a}
 @media (max-width:760px),(max-height:560px){:is(li,#chat) .nfx,li .wf-vip.svip b,#chat small.svip,.chatpeek b.svip{animation:none}}
 /* Figures take a row of their own where the mirror is low and wide */
 @media (max-width:820px),(max-height:560px){.sh-me .sh-table:has(.sh-figs){grid-template-columns:minmax(0,1fr);gap:8px}.sh-figs .sh-fig{height:96px}.sh-figs .sh-fig img{height:90px}.sh-figs .sh-fig.n4{flex:0 1 200px;height:84px}}
+/* What happens when they win, under somebody's table. */
+.sh-win{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;min-height:44px}.sh-win svg{flex:none;width:16px}.frlook{margin-bottom:14px}.frlook .sh-table{min-height:250px}

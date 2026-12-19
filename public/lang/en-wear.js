@@ -1,5 +1,6 @@
 // The names of everything on sale (public/cosmetics-list.js).
 export default {
+  'Hiệu ứng thắng: {0}': 'Victory effect: {0}',
   'Bạc Hà': 'Mint',
   'Nắng Sớm': 'Early Sun',
   'San Hô': 'Coral',

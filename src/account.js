@@ -12,6 +12,7 @@ import { mailId } from '../public/login-key.js';
 import { buyVip, hook, check, offVip, stillWorn, orders, approve, give, onSale } from './vip.js';
 import { PLANS, FOREVER } from '../public/vip.js';
 import { write, read, mark, unread } from './feedback.js';
+import { tools } from './tools.js';
 import { roleOf, punish, punished, shutText, makeMod, mods, blocks } from './staff.js';
 
 const DAYS = 60, COOKIE = 'bc_session';
@@ -276,6 +277,7 @@ export async function api(req, env, GAMES) {
       if (what === 'admin/punish') return json(post ? await punish(env, by, body) : await punished(env));
       if (what === 'admin/feedback') return json(post ? await mark(env, body) : await read(env, GAMES, Object.fromEntries(url.searchParams)));
       if (what === 'admin/mods') return json(post ? await makeMod(env, by, body) : await mods(env));
+      if (what === 'admin/tools') return json(await tools(env, GAMES, by, post ? body.k : url.searchParams.get('k'), body, { seat: (u) => seatOf(env, u), leave: (u, code) => env.ROOMS.get(env.ROOMS.idFromName(code)).leaveBy(u.id, false, true) }));
       if (what === 'admin/bans') { // cards ranked play does without
         const wrong = post && (await setBans(env, GAMES, body.game, body.ban));
         if (wrong) return no(wrong);
