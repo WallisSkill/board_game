@@ -1,0 +1,5 @@
+# Pictures keep their address from one version to the next, so browsers keep them for a day and look for a newer one behind the scenes after that.
+/art/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/img/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
