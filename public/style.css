@@ -2,6 +2,8 @@
 :root{color-scheme:dark;--bg:#1d0f18;--ink:#fbefe6;--mut:#d9c3c9;--acc:#ff7a59;--moon:#f4ecd2;--night:#111836;--line:rgba(255,255,255,.14);
 --r:#e5383b;--y:#f2b705;--g:#22a55b;--b:#2f6fe0}
 *{box-sizing:border-box;min-width:0}
+/* Two quick taps are two presses, never a zoom (iPhones zoom on them). Two fingers still zoom. */
+html,*{touch-action:manipulation}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,h3{font-family:"Baloo 2","Be Vietnam Pro",sans-serif;line-height:1.05;margin:0}

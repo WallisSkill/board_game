@@ -157,7 +157,7 @@ body[data-route=home] #rk-pill{left:auto;right:5vw;bottom:calc(clamp(84px,14vh,1
 /* Phone on its side: the other games on the right, two in a row. */
 @media (max-height:560px) and (orientation:landscape){
   body:is([data-route=home],[data-route=cover]){--bar:46px}
-  #joinbar label{display:none}#joinbar :is(input,.btn){min-height:36px;padding-block:2px}#joinbar input{font-size:15px}
+  #joinbar label{display:none}#joinbar :is(input,.btn){min-height:36px;padding-block:2px}#joinbar input{font-size:16px}
   body:is([data-route=home],[data-route=cover]) #acct{width:36px;min-height:36px;padding:0;justify-content:center;border-radius:50%}body:is([data-route=home],[data-route=cover]) #acct span{display:none}
   body:is([data-route=home],[data-route=cover]) .top{padding-inline:max(16px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
 
