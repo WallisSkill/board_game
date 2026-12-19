@@ -53,6 +53,7 @@ body:is([data-route=home],[data-route=cover]) .top #pals:not([aria-expanded="tru
 .frinv>div{display:flex;align-items:center;gap:8px;justify-content:flex-end}.frinv .ghost{border-color:rgba(42,13,18,.35);min-height:36px;padding:3px 14px}
 .dot.busy{background:#ffb52e;box-shadow:0 0 0 3px rgba(255,181,46,.25)}
 .frplay{display:block;font-size:12.5px;line-height:1.3;color:#ffb52e;font-weight:600}
+.frbody li:has([data-a=fr-watch]) .frplay{white-space:normal}.frbody li:has([data-a=fr-watch]) :is(.btn,.ghost){padding-inline:11px}
 @keyframes frinv{from{opacity:0;transform:translateY(-24px)}}
 .frgames{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0 4px}
 .frgames .ghost{min-height:52px;padding:6px 12px;line-height:1.2}

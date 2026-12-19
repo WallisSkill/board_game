@@ -7,7 +7,7 @@ import { badge, gameOf, isLadder, ladderName, needLogin, login, confirm, inRank 
 
 let C = null; // { S, GAMES, esc, toast, render, newRoom }
 let user = null; // signed in as, or null
-let L = null, got = 0; // { code, friends: [{ k, name, on, play: { g, rk } while in a game, unread }], asks, sent }; null until loaded. got: when
+let L = null, got = 0; // { code, friends: [{ k, name, on, play: { g, rk } while in a game, watch: { r, g } where one may watch, unread }], asks, sent }; null until loaded. got: when
 let ws = null, retry = 0;
 let open = false, who = null, tab = 'chat'; // the panel: the list, or one friend
 let lines = null, info = null; // of the friend on screen; null while loading
@@ -80,7 +80,7 @@ function connect() {
 function receive(x) {
   if (x.t === 'on') {
     const f = one(x.k);
-    if (f) (f.on = x.on), x.on || delete f.play, changed();
+    if (f) (f.on = x.on), x.on || (delete f.play, delete f.watch), changed();
   } else if (x.t === 'friends') {
     if (x.ask) peek(t`${C.esc(x.ask)} muốn kết bạn với bạn.`);
     if (x.yes) peek(t`${C.esc(x.yes)} và bạn đã là bạn bè.`);
@@ -168,6 +168,9 @@ function invitesNow() {
   if (!box) sweep().then(() => showInvites());
 }
 const playing = (f) => (f.play && C.GAMES[f.play.g] ? `${t`Đang chơi ${C.GAMES[f.play.g].n}`} · ${f.play.rk ? t`đấu rank` : t`chơi thường`}` : '');
+// Their host lets people watch: straight to their table. Not for the room one sits in.
+const watchBtn = (f) => (f.watch && C.GAMES[f.watch.g] && !hereNow({ room: f.watch.r }) ? `<button class="btn" data-a="fr-watch" data-k="${f.k}" title="${t`Xem ${C.esc(f.name)} chơi ${C.GAMES[f.watch.g].n}`}">${t`Vào xem`}</button>` : '');
+const askCls = (f) => (f.on && !watchBtn(f) ? 'btn' : 'ghost');
 // k: whom to bring along. In a lobby they are invited there; elsewhere a game is chosen and a room opened first.
 function play(k) {
   const { S } = C, f = one(k);
@@ -232,6 +235,7 @@ async function ask(to) {
 function show(k = null) {
   if (needLogin()) return login(() => show(k));
   open = true;
+  if (Date.now() - got > 5e3) load(); // who plays, and where one may watch, changes without a word
   if (k) look(k);
   else (who = null), draw();
   drawButton();
@@ -289,13 +293,13 @@ function listHTML() {
    <div class="frform"><input id="fradd" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="${t`Tên hoặc mã kết bạn`}" aria-label="${t`Tên hoặc mã kết bạn`}"><button class="btn" data-a="fr-add">${t`Thêm`}</button></div>
    <p class="frcode">${t`Mã của bạn: ${`<b>${L.code}</b>`}`}<button class="ghost" data-a="fr-copy">${t`Chép link kết bạn`}</button></p>
    ${L.asks.length ? `<h4>${t`Lời mời kết bạn`}</h4><ul>${L.asks.map((x) => `<li><span>${esc(x.name)}</span><button class="btn" data-a="fr-yes" data-k="${x.k}">${t`Đồng ý`}</button><button class="ghost" data-a="fr-no" data-k="${x.k}">${t`Từ chối`}</button></li>`).join('')}</ul>` : ''}
-   ${list.length ? `<h4>${t`Bạn bè · ${list.length}`}</h4><ul>${list.map((x) => `<li><button class="frname" data-a="fr-look" data-k="${x.k}">${dot(x)}<span>${esc(x.name)}${x.play ? `<small class="frplay">${playing(x)}</small>` : ''}</span>${x.unread ? `<i>${x.unread > 9 ? '9+' : x.unread}</i>` : ''}</button><button class="${x.on ? 'btn' : 'ghost'}" data-a="fr-play" data-k="${x.k}">${t`Rủ chơi`}</button></li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có bạn nào. Gõ tên hoặc mã của bạn bè ở trên, hoặc gửi link kết bạn cho họ.`}</p>`}
+   ${list.length ? `<h4>${t`Bạn bè · ${list.length}`}</h4><ul>${list.map((x) => `<li><button class="frname" data-a="fr-look" data-k="${x.k}">${dot(x)}<span>${esc(x.name)}${x.play ? `<small class="frplay">${playing(x)}</small>` : ''}</span>${x.unread ? `<i>${x.unread > 9 ? '9+' : x.unread}</i>` : ''}</button>${watchBtn(x)}<button class="${askCls(x)}" data-a="fr-play" data-k="${x.k}">${t`Rủ chơi`}</button></li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có bạn nào. Gõ tên hoặc mã của bạn bè ở trên, hoặc gửi link kết bạn cho họ.`}</p>`}
    ${L.sent.length ? `<h4>${t`Đã gửi, chờ trả lời`}</h4><ul>${L.sent.map((x) => `<li><span>${esc(x.name)}</span><button class="ghost" data-a="fr-drop" data-k="${x.k}">${t`Thu lại`}</button></li>`).join('')}</ul>` : ''}
   </div>`;
 }
 function friendHTML(f) {
   const tabs = [['chat', t`Nhắn tin`], ['info', t`Thông tin và rank`]];
-  return `<header><button class="ghost frx" data-a="fr-back" aria-label="${t`Về danh sách bạn bè`}">‹</button>${dot(f)}<b>${C.esc(f.name)}</b><button class="${f.on ? 'btn' : 'ghost'}" data-a="fr-play" data-k="${f.k}">${t`Rủ chơi`}</button>${X()}</header>
+  return `<header><button class="ghost frx" data-a="fr-back" aria-label="${t`Về danh sách bạn bè`}">‹</button>${dot(f)}<b>${C.esc(f.name)}</b>${watchBtn(f)}<button class="${askCls(f)}" data-a="fr-play" data-k="${f.k}">${t`Rủ chơi`}</button>${X()}</header>
    <nav>${tabs.map(([k, n]) => `<button data-a="fr-tab" data-v="${k}" ${k === tab ? 'aria-current="true"' : ''}>${n}</button>`).join('')}</nav>
    ${tab === 'chat' ? `<ol aria-live="polite"></ol><div class="frform say"><input id="frsay" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="${t`Nhắn gì đó…`}" aria-label="${t`Nhắn gì đó…`}"><button class="btn" data-a="fr-send">${t`Gửi`}</button></div>` : `<div class="frbody">${infoHTML(f)}</div>`}`;
 }
@@ -329,6 +333,13 @@ export async function click(a, b) {
   const act = async (what) => { try { take(await api('', { do: what, k })); } catch (e) { oops(e); } };
   switch (a) {
     case 'fr-toggle': return open ? close() : show();
+    case 'fr-watch': {
+      const f = one(k);
+      if (inRank()) return C.toast(t`Bạn đang đấu rank, chơi xong rồi xem nhé.`);
+      if (!f?.watch) return;
+      close();
+      return void (location.hash = 'xem-' + f.watch.r);
+    }
     case 'fr-open': document.querySelector('.frpeek')?.remove(); return show(k);
     case 'fr-close': close(); return $btn.focus();
     case 'fr-back': who = null; return draw();
