@@ -15,9 +15,10 @@ import season from './en-season.js';
 import wear from './en-wear.js';
 import vip from './en-vip.js';
 import feedback from './en-feedback.js';
+import eyes from './en-eyes.js';
 import maSoiRoles from './en-ma-soi-roles.js';
 import maSoi from './en-ma-soi.js';
 import maSoiServer from './en-ma-soi-server.js';
 
-export const PARTS = { shell, home, rank, chat, xepMau, mienTay, meoMin, dungeon, coup, caNgua, tyPhu, friends, season, wear, vip, feedback, maSoiRoles, maSoi, maSoiServer };
+export const PARTS = { shell, home, rank, chat, xepMau, mienTay, meoMin, dungeon, coup, caNgua, tyPhu, friends, season, wear, vip, feedback, eyes, maSoiRoles, maSoi, maSoiServer };
 export default Object.assign({}, ...Object.values(PARTS));

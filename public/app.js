@@ -28,6 +28,7 @@ import * as shop from './shop.js';
 import * as wear from './wear.js';
 import { atTable, BOARDS } from './cosmetics.js';
 import { patch } from './patch.js';
+import * as eyes from './eyes.js';
 
 addTexts('en', EN);
 
@@ -65,7 +66,7 @@ const GAMES = {
 };
 for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['n', 'sub']); // the other games' meta comes ready from their own files
 
-const S = { route: 'cover', game: null, pick: null, code: null, name: store.get('name', ''), ws: null, net: 'off', retry: 0, room: null, raw: null, view: null, me: null, skew: 0, gone: null, ui: {}, create: null };
+const S = { route: 'cover', game: null, pick: null, code: null, name: store.get('name', ''), ws: null, net: 'off', retry: 0, room: null, raw: null, view: null, me: null, skew: 0, gone: null, ui: {}, create: null, watching: false, eye: null }; // watching: they came to watch; eye: { of, seats }, whose view it is (eyes.js)
 
 /* ---------- Connection ---------- */
 // Who you are in a room. Made before the first connection, so joining twice can never make two players.
@@ -93,14 +94,15 @@ function connect(code, game, again = false) {
     S.net = 'on';
     S.retry = 0;
     cardFxReset();
-    ws.send(JSON.stringify({ t: 'join', name: S.name, token: tokenFor(code), dev: DEV, again }));
+    ws.send(JSON.stringify({ t: 'join', name: S.name, token: tokenFor(code), dev: DEV, again, ...(S.watching && { watch: true, of: S.eye?.of }) }));
   };
   ws.onmessage = (e) => {
     ws.heard = true;
     if (e.data === 'pong') return;
     const m = JSON.parse(e.data);
     if (m.ver) checkVersion(m.ver); // connections live through a deploy, so every state names the version too
-    if (m.t === 'hello') {
+    if (m.t === 'hello' && !m.eye) {
+      S.watching = false; // they have a seat here
       setToken(code, m.token);
       voice.hello();
     }
@@ -115,12 +117,13 @@ function connect(code, game, again = false) {
     else if (m.t === 'gone') {
       S.ws = null;
       ws.onclose = null;
-      setToken(code, null);
-      keepRoom(code, null);
+      if (!S.watching) setToken(code, null), keepRoom(code, null);
       S.goneRank = m.rank;
       S.goneLogin = m.login;
       S.goneBusy = m.busy;
       S.goneFull = m.full;
+      S.goneWatch = m.watch;
+      S.eye = null;
       S.gone = m.msg;
       if (!rank.gone(m)) render();
     }
@@ -148,22 +151,26 @@ function beat() {
   if (!ws.heard) return ws.onclose({}), void connect(S.code, null, true);
   ws.heard = false;
   ws.send('ping');
-  if (S.room && !S.room.solo && !S.room.rank && S.me !== S.room.host) ws.send('{"t":"look"}');
+  if (S.room && !S.room.solo && !S.room.rank && !S.eye && S.me !== S.room.host) ws.send('{"t":"look"}');
 }
 setInterval(beat, 15e3);
 // A new state of the room on screen, from the server or from the game against the bots.
 function takeState(m) {
   if (m.room.solo) m.room.players[0].w = atTable(shop.myWear(), m.room.game);
+  if (m.eye) S.watching = true;
+  // Another pair of eyes: what they see differently is no move, and nothing of it flies about.
+  if (m.eye?.of !== S.eye?.of) cardFxReset(), wsFx(null, ''), (S.ui = {}), (S.view = null);
+  S.eye = m.eye ? localize(m.eye) : null; // the names of bots
   wear.news(S.room, m.room, m.me, !!m.view);
-  const mine = m.me === m.room.host && !m.room.owner; // not only held for somebody who lost the connection
+  const mine = !m.eye && m.me === m.room.host && !m.room.owner; // not only held for somebody who lost the connection
   const known = [m.room.code, mine, !!m.room.rank, !!m.room.rank?.over].join();
   if (S.known !== known) {
     S.known = known;
     pickGame(m.room.game);
-    if (!m.room.solo) keepRoom(m.room.code, m.room.rank?.over ? null : m.room.game, { host: mine, rank: !!m.room.rank });
+    if (!m.room.solo && !m.eye) keepRoom(m.room.code, m.room.rank?.over ? null : m.room.game, { host: mine, rank: !!m.room.rank });
   }
   const wasTurn = S.view?.myTurn || isMyColorTurn(S.view);
-  if (!m.room.solo && S.room?.code === m.room.code && S.room.host !== m.room.host) {
+  if (!m.room.solo && !m.eye && S.room?.code === m.room.code && S.room.host !== m.room.host) {
     const was = S.room, who = (id) => m.room.players.find((p) => p.id === id)?.name || '';
     if (m.me === m.room.host && m.room.owner) toast(t`${who(m.room.owner)} mất kết nối. Bạn tạm làm chủ phòng cho tới khi họ quay lại.`);
     else if (m.me === was.host && was.owner === m.room.host) toast(t`${who(was.owner)} đã quay lại và nhận lại phòng.`);
@@ -178,7 +185,7 @@ function takeState(m) {
   if (!asks(S.view) && asks(m.view)) reader.close(); // an answer is wanted: the card being read gives way
   if (S.view?.phase !== m.view?.phase || S.view?.step !== m.view?.step) S.ui = {};
   Object.assign(S, { raw: m, room: localize(m.room), view, me: m.me, skew: m.now - Date.now() });
-  if (!wasTurn && (m.view?.myTurn || isMyColorTurn(m.view)) && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(150); } catch {}
+  if (!m.eye && !wasTurn && (m.view?.myTurn || isMyColorTurn(m.view)) && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(150); } catch {}
   render();
   friends.roomReady();
   if (m.view && !store.get('holdtip', 0)) { // once per device
@@ -207,6 +214,7 @@ function closeSolo() {
   solo = null;
 }
 const send = (m) => {
+  if (S.eye && !['eye', 'join', 'leave'].includes(m.t)) return toast('Bạn đang xem nên không đánh được.');
   if (solo) {
     solo.send?.(m);
     return m.t === 'opts' && store.set('solo-' + S.room.game, solo.opts?.());
@@ -232,7 +240,7 @@ function toast(msg) {
 const tableName = (game) => (S.room.solo ? t`${game} · chơi với máy` : t`${game} · phòng ${esc(S.room.code)}`);
 const B = (a, label, { dis = false, cls = 'btn', data = '' } = {}) => `<button class="${cls}" data-a="${a}" ${data} ${dis ? 'disabled' : ''}>${a === 'lobby' && S.room?.solo ? t`Đổi luật chơi` : label}</button>`;
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-const isHost = () => S.room && S.me === S.room.host;
+const isHost = () => S.room && !S.eye && S.me === S.room.host;
 // At the end of a game, for everybody but the host: in a ranked match, the points and what next.
 const waitHost = () => (S.room.rank ? rank.endBox() : `<p class="hint">${t`Chờ chủ phòng mở ván mới…`}</p>`);
 const scene = (t, say, body = '', acts = '') => `<div class="scene"><h2>${t}</h2>${say ? `<p class="say">${say}</p>` : ''}${body}<div class="acts">${acts}</div></div>`;
@@ -317,9 +325,10 @@ function needNameView() {
 
 /* ---------- Lobby ---------- */
 // People sit at the table in the order of this list. Two of them change places when one asks and the other says yes.
-const swapBtn = (p) => (p.id === S.me || !p.online || S.room.swap?.to === p.id ? '' : `<button class="ghost swap" data-a="swap" data-id="${p.id}" title="${t`Xin đổi chỗ với ${esc(p.name)}`}" aria-label="${t`Xin đổi chỗ với ${esc(p.name)}`}">${SWAP}</button>`);
+const swapBtn = (p) => (S.eye || p.id === S.me || !p.online || S.room.swap?.to === p.id ? '' : `<button class="ghost swap" data-a="swap" data-id="${p.id}" title="${t`Xin đổi chỗ với ${esc(p.name)}`}" aria-label="${t`Xin đổi chỗ với ${esc(p.name)}`}">${SWAP}</button>`);
 function swapNote() {
   const R = S.room, to = R.players.find((p) => p.id === R.swap?.to);
+  if (S.eye) return '';
   if (to) return `<p class="hint swapnote">${t`Đã xin đổi chỗ với ${`<b>${esc(to.name)}</b>`}, đang chờ trả lời.`} <button class="ghost" data-a="swap-no" data-id="${to.id}">${t`Rút lại`}</button></p>`;
   return R.players.length > 1 ? `<p class="hint swapnote">${t`Mọi người ngồi quanh bàn theo thứ tự này. Bấm ${SWAP} để xin đổi chỗ.`}</p>` : '';
 }
@@ -335,10 +344,10 @@ function lobbyView() {
   return shell(g.cls + ' lobby', `${swapAsk()}<div class="status"><b>${t`${g.n} · phòng chờ`}</b>${netBadge()}</div>
    <div class="cols" style="margin-top:0">
     <div class="panel"><h3>${t`Mã phòng`}</h3><div class="code-big">${esc(R.code)}</div><p class="hint">${t`Gửi mã này cho bạn bè, hoặc gửi đường link.`}</p>
-     <div class="row">${B('copy', t('Chép link mời'), { cls: 'ghost' })}${B('leave', host && !R.owner ? t('Đóng phòng') : t('Rời phòng'), { cls: 'ghost' })}</div>
-     <h3 style="margin-top:20px">${t`Người chơi · ${R.players.length}`}</h3>${players}${swapNote()}${shop.questsBox()}${friends.lobbyBox()}</div>
+     <div class="row">${B('copy', t('Chép link mời'), { cls: 'ghost' })}${B('leave', host && !R.owner ? t('Đóng phòng') : S.eye ? t('Thôi xem') : t('Rời phòng'), { cls: 'ghost' })}</div>
+     <h3 style="margin-top:20px">${t`Người chơi · ${R.players.length}`}</h3>${players}${swapNote()}${eyes.lobby()}${shop.questsBox()}${friends.lobbyBox()}</div>
     <div class="panel"><h3>${t`Luật chơi`}</h3>${opts}
-     <div class="acts">${host ? B('start', t('Bắt đầu ván'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng bắt đầu…`}</p>`}</div></div>
+     <div class="acts">${host ? B('start', t('Bắt đầu ván'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng bắt đầu…`}</p>${S.eye ? B('sit', t('Vào chơi'), { cls: 'btn big' }) : ''}`}</div></div>
    </div>`);
 }
 const optsOf = (R, host) => (R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : R.game === 'meo-min' ? MM.opts(R, host) : R.game === 'ham-nguc' ? DM.opts(R, host) : R.game === 'coup' ? CO.opts(R, host) : R.game === 'ca-ngua' ? CH.opts(R, host) : R.game === 'ty-phu' ? TP.opts(R, host) : cmOpts(R, host));
@@ -366,7 +375,7 @@ function cmOpts(R, host) {
    ${tg('catchCall', t('Bắt lỗi quên hô UNO'), t('Quên hô UNO thì người khác được bấm bắt lỗi, phạt rút 2. Tắt thì tự phạt.'))}
    <ol class="rules">${modeRules(o).map((r) => `<li>${r}</li>`).join('')}</ol>`;
 }
-const netBadge = () => S.room?.solo ? '' : `<span class="net ${S.net}">${S.net === 'on' ? t('Đã kết nối') : S.net === 'connecting' ? t('Đang kết nối…') : t('Mất kết nối, đang thử lại…')}</span>`;
+const netBadge = () => S.room?.solo ? '' : `<span class="net ${S.net}">${S.net === 'on' ? t('Đã kết nối') : S.net === 'connecting' ? t('Đang kết nối…') : t('Mất kết nối, đang thử lại…')}</span>${eyes.badge()}`;
 
 /* ---------- Ma Sói ---------- */
 import { lobbyHTML, nightScene, dayAskPanel, notesHTML, revealNotes, endTitle, wsClick } from './ws-ui.js';
@@ -465,7 +474,7 @@ function render() {
   else if (S.route === 'profile') html = rank.profileView();
   else if (S.route === 'admin') html = rank.adminView();
   else if (S.route === 'shop') html = shop.shopView();
-  else if (S.gone) html = shell('ws', scene(S.goneRank ? t('Bạn đã rời trận') : t('Không vào được phòng'), esc(tr(S.gone)), '', (S.goneRank ? B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${S.goneRank}"` }) : S.goneLogin ? B('sign-join', t`Đăng nhập và vào phòng`, { cls: 'btn big' }) : S.goneBusy ? `<a class="btn big rk-link" href="#phong-${esc(S.goneBusy.code)}">${t`Về ván đang chơi`}</a>${B('switch', t`Rời ván đó và vào đây`, { cls: 'ghost' })}` : S.goneFull ? B('retry', t`Thử lại`, { cls: 'btn big' }) : '') + `<a class="${S.goneRank || S.goneLogin || S.goneBusy || S.goneFull ? 'ghost rk-link' : 'btn'}" href="#tro-choi" style="text-decoration:none">${t`Về trang chủ`}</a>`));
+  else if (S.gone) html = shell('ws', scene(S.goneRank ? t('Bạn đã rời trận') : t('Không vào được phòng'), esc(tr(S.gone)), '', (S.goneRank ? B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${S.goneRank}"` }) : S.goneLogin ? B('sign-join', t`Đăng nhập và vào phòng`, { cls: 'btn big' }) : S.goneBusy ? `<a class="btn big rk-link" href="#phong-${esc(S.goneBusy.code)}">${t`Về ván đang chơi`}</a>${B('switch', t`Rời ván đó và vào đây`, { cls: 'ghost' })}` : S.goneFull ? (S.goneWatch ? B('peer', t`Vào xem`, { cls: 'btn big' }) : '') + B('retry', t`Thử lại`, { cls: S.goneWatch ? 'ghost' : 'btn big' }) : '') + `<a class="${S.goneRank || S.goneLogin || S.goneBusy || S.goneFull ? 'ghost rk-link' : 'btn'}" href="#tro-choi" style="text-decoration:none">${t`Về trang chủ`}</a>`));
   else if (!S.name && !solo) html = needNameView();
   else if (!S.room) html = shell(solo ? GAMES[S.soloGame].cls : 'ws', `<p class="wait">${solo ? t`Đang chia bài…` : t`Đang vào phòng ${esc(S.code)}…`}</p>`);
   else if (!S.view) html = S.room.rank ? rank.waitView(GAMES[S.room.game].cls) : lobbyView();
@@ -483,6 +492,7 @@ function render() {
   const more = document.querySelector('.more');
   if (!more || document.querySelector('.mt-ask,.mm-ask,.dm-ask,.co-ask')) document.body.classList.remove('more-open');
   else more.scrollTop = at;
+  eyes.draw();
   rank.header();
   if ($top && document.hidden) topH(); // the header may have just gained or lost a button. In sight, the observer says so, without a layout of its own
   rank.seen();
@@ -500,15 +510,16 @@ function render() {
   $kick.innerHTML = `${KICK}<span>${t`Mời ra`}</span>`;
   $kick.title = t`Mời người chơi ra`;
   $kick.setAttribute('aria-label', t`Mời người chơi ra`);
-  $exit.innerHTML = `${EXIT}<span>${t`Rời bàn`}</span>`;
-  $exit.title = t`Rời bàn`;
-  $exit.setAttribute('aria-label', t`Rời bàn`);
+  const out = S.eye ? t`Thôi xem` : t`Rời bàn`;
+  $exit.innerHTML = `${EXIT}<span>${out}</span>`;
+  $exit.title = out;
+  $exit.setAttribute('aria-label', out);
   const gid = S.route === 'room' ? S.room?.game : S.game; // the guide button follows whatever game is on screen
   $guide.hidden = !gid;
   $guide.dataset.g = gid || '';
   if (fid) document.getElementById(fid)?.focus?.();
   chat.show(S.route === 'room' && S.room && !S.room.solo && !S.gone ? S.code : null);
-  voice.show(S.route === 'room' && S.room && !S.room.solo && !S.gone ? S.code : null, S.room, S.me);
+  voice.show(S.route === 'room' && S.room && !S.room.solo && !S.gone && !S.eye ? S.code : null, S.room, S.me);
   tickTimer();
   if (S.route === 'room' && S.room?.game === 'ma-soi') wsFx(S.view, S.room.code);
   if (S.route !== 'room' || !S.view) capWarn({}, null);
@@ -539,7 +550,7 @@ function switchLang(l) {
     setLang(l);
     applyLang();
     document.querySelector('.toast')?.remove();
-    if (S.raw && S.room) Object.assign(S, { room: localize(S.raw.room), view: localize(S.raw.view) });
+    if (S.raw && S.room) Object.assign(S, { room: localize(S.raw.room), view: localize(S.raw.view), eye: S.raw.eye ? localize(S.raw.eye) : null });
     keepPlace(render);
     guideMod?.redrawGuide();
   });
@@ -574,20 +585,20 @@ function dropSocket() {
 }
 function route() {
   const h = location.hash.slice(1);
-  const m = h.match(/^phong-([A-Z0-9]{4,8})$/i);
+  const m = h.match(/^(phong|xem)-([A-Z0-9]{4,8})$/i); // xem: to watch
   if (m) {
-    const code = m[1].toUpperCase();
+    const code = m[2].toUpperCase(), watch = m[1].toLowerCase() === 'xem';
     rank.cancel();
     closeSolo();
-    if (S.route !== 'room' || S.code !== code) {
-      Object.assign(S, { route: 'room', code, room: null, view: null, gone: null, goneRank: null, goneLogin: null, goneBusy: null, goneFull: null, known: null, game: null, ui: {} });
+    if (S.route !== 'room' || S.code !== code || (watch && !S.watching && S.gone)) {
+      Object.assign(S, { route: 'room', code, watching: watch, eye: null, goneWatch: null, room: null, view: null, gone: null, goneRank: null, goneLogin: null, goneBusy: null, goneFull: null, known: null, game: null, ui: {} });
       S.want = S.create; // the game, should the room still have to be made
       if (S.name) connect(code, S.create), (S.create = null);
     }
   } else if (h.startsWith('may-') && hasBots(h.slice(4))) {
     rank.cancel();
     dropSocket();
-    Object.assign(S, { route: 'room', code: 'solo', soloGame: h.slice(4), room: null, view: null, gone: null, goneRank: null, goneLogin: null, goneBusy: null, goneFull: null, known: null, game: h.slice(4), ui: {}, net: 'on' });
+    Object.assign(S, { watching: false, eye: null, route: 'room', code: 'solo', soloGame: h.slice(4), room: null, view: null, gone: null, goneRank: null, goneLogin: null, goneBusy: null, goneFull: null, known: null, game: h.slice(4), ui: {}, net: 'on' });
     playSolo(h.slice(4));
   } else {
     const pal = h.match(/^ban-([A-Z0-9]{7})$/i);
@@ -598,6 +609,7 @@ function route() {
     }
     closeSolo();
     dropSocket();
+    Object.assign(S, { watching: false, eye: null });
     if (GAMES[h]) pickGame(h);
     else if (!GAMES[S.pick]) S.pick = GAMES[store.get('pick')] ? store.get('pick') : Object.keys(GAMES)[0];
     const r = h.startsWith('rank-') && rank.isLadder(h.slice(5)) ? h.slice(5) : null;
@@ -633,7 +645,7 @@ function goOut(pass) {
 }
 function leaveTable() {
   const R = S.room, v = S.view, over = !v || ['over', 'end'].includes(v.phase);
-  if (R.solo) return void (location.hash = 'tro-choi'); // the game waits in this tab
+  if (R.solo || S.eye) return void (location.hash = 'tro-choi'); // the game waits in this tab; who only watches just goes
   const P = v && (v.ps || v.players)?.[v.me], out = P && (P.alive === false || P.out);
   if (!isHost() || R.owner) return rank.confirm(t`Rời bàn?`, over ? t`Bạn sẽ rời phòng này. Phòng vẫn còn cho những người khác.` : out ? t`Bạn đã bị loại nên rời bàn không ảnh hưởng tới ván.` : t`Những người còn lại chơi tiếp, và bạn không vào lại ván đó được.`, t`Rời bàn`, () => goOut(false));
   const next = R.players.find((p) => p.id !== S.me && p.online);
@@ -709,6 +721,16 @@ function onClick(e) {
       };
       return rank.confirm(t`Rời ván ${GAMES[o.game].n}?`, o.rank ? t`Đây là trận rank đang đấu: rời là bị tính thua và trừ Elo.` : t`Những người còn lại chơi tiếp, và bạn không vào lại ván đó được.`, t`Rời ván`, go);
     }
+    case 'peer': return void (location.hash = 'xem-' + S.code);
+    case 'eye': return send({ t: 'eye', of: b.dataset.id });
+    case 'eyes': return eyes.dialog();
+    case 'stand': return send({ t: 'stand' });
+    case 'sit': return send({ t: 'join', name: S.name, token: tokenFor(S.code), dev: DEV });
+    case 'eye-link': {
+      const url = location.href.split('#')[0] + '#xem-' + R.code;
+      navigator.clipboard?.writeText(url).then(() => toast('Đã chép link xem.'), () => toast(url));
+      return;
+    }
     case 'exit': return leaveTable();
     case 'exit-close': rank.closeDialog(); return goOut(false);
     case 'join': {
@@ -744,7 +766,7 @@ function onClick(e) {
       import('./feedback.js').then((f) => f.openFeedback({ GAMES, game: S.route === 'room' ? S.room?.game : '', api: rank.api, toast, esc, name: rank.myName(), version: VERSION }));
       return;
     case 'drop-room': return dropRoom(b.dataset.code);
-    case 'leave': return R.players.length > 1 && isHost() ? leaveTable() : goOut(false);
+    case 'leave': return S.eye ? leaveTable() : R.players.length > 1 && isHost() ? leaveTable() : goOut(false);
     case 'swap': return send({ t: 'swap', id: b.dataset.id });
     case 'swap-yes': return send({ t: 'swap', id: b.dataset.id, yes: true });
     case 'swap-no': return send({ t: 'swap', id: b.dataset.id, yes: false });
@@ -792,6 +814,7 @@ function onClick(e) {
 document.addEventListener('click', onClick);
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.id === 'watch-on') return send({ t: 'watch', on: t.checked });
   if (t.id === 'reveal') send({ t: 'opts', opts: { reveal: t.checked } });
   if (t.id === 'dayLen') send({ t: 'opts', opts: { dayLen: +t.value } });
   if (t.id === 'opt-flip' || t.id === 'opt-nomercy') send({ t: 'opts', opts: { flip: t.id === 'opt-flip' && t.checked, nomercy: t.id === 'opt-nomercy' && t.checked } });
@@ -806,6 +829,7 @@ document.addEventListener('keydown', (e) => {
 });
 reader.init();
 chat.init({ esc, send });
+eyes.init({ S, esc, B, send, confirm: rank.confirm, isHost });
 voice.init({ esc, send: (m) => S.ws?.readyState === 1 && S.ws.send(JSON.stringify(m)), toast }); // quiet: a lost line comes back by itself
 // Opens a room for this game and returns its code.
 function newRoom(game) {
