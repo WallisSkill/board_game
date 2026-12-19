@@ -21,7 +21,8 @@ const STYLE = `
 .gd-x{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:transparent;font-size:22px;line-height:1;flex:none}
 .gd-nav{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px;border-bottom:1px solid rgba(255,255,255,.12);scrollbar-width:thin}
 .gd-nav button{flex:none;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);font-size:14px;font-weight:600;white-space:nowrap}
-.gd-head,.gd-nav{flex:none}
+.gd-head,.gd-nav,.gd-foot{flex:none}
+.gd-foot{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:8px 16px max(8px,env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.12);font-size:14.5px;color:#cfc8e0}.gd-foot .ghost{min-height:40px;padding:4px 16px}
 .gd-body{flex:1;min-height:0;overflow-y:auto;padding:4px 18px 22px;overscroll-behavior:contain;line-height:1.6}
 .gd-body section{padding-top:14px}
 .gd-body h3{font:700 22px "Baloo 2",sans-serif;color:var(--moon,#f4ecd2);margin:0 0 6px}
@@ -90,6 +91,9 @@ function illustrate(el) {
   }
 }
 
+export function closeGuide() {
+  close();
+}
 function close() {
   if (!open) return;
   const { el, back, onKey } = open;
@@ -122,6 +126,7 @@ function draw(el, guides) {
     <div class="gd-head"><h2 id="gd-t">${g?.title ? t`Hướng dẫn chơi ${g.title}` : t`Hướng dẫn chơi`}</h2>${langSwitch()}<button class="gd-x" data-gd="x" aria-label="${t`Đóng hướng dẫn`}">×</button></div>
     ${secs.length > 1 ? `<nav class="gd-nav" aria-label="${t`Mục lục`}">${secs.map((s) => `<button data-gd="${s.id}">${s.h}</button>`).join('')}</nav>` : ''}
     <div class="gd-body" tabindex="-1">${secs.length ? secs.map((s) => `<section id="gd-${s.id}" aria-labelledby="gd-h-${s.id}"><h3 id="gd-h-${s.id}" tabindex="-1">${s.h}</h3>${s.html}</section>`).join('') : `<p>${t`Chưa có hướng dẫn cho trò này.`}</p>`}</div>
+    <div class="gd-foot"><span>${t`Gặp lỗi hay có góp ý?`}</span><button class="ghost" data-a="feedback">${t`Góp ý`}</button></div>
   </div>`;
   illustrate(el);
 }

@@ -11,6 +11,7 @@ import { byName } from '../public/cosmetics.js';
 import { mailId } from '../public/login-key.js';
 import { buyVip, hook, check, offVip, stillWorn, orders, approve, give, onSale } from './vip.js';
 import { PLANS, FOREVER } from '../public/vip.js';
+import { write, read, mark, unread } from './feedback.js';
 import { roleOf, punish, punished, shutText, makeMod, mods, blocks } from './staff.js';
 
 const DAYS = 60, COOKIE = 'bc_session';
@@ -194,7 +195,7 @@ async function me(req, env, GAMES) {
   if (!user) return json(out);
   const { results } = await env.DB.prepare('SELECT game, elo, games, wins, peak, sgames FROM ratings WHERE user = ?').bind(user.id).all();
   // admin: the owner; mod: until when they help (both see the owner's page, each its own part of it).
-  const t = Date.now(), staff = { admin: await isAdmin(req, env, user), ...(user.mod > t && { mod: user.mod }), ...(user.rank_ban > t && { rankBan: { until: user.rank_ban, why: user.rank_why } }) };
+  const t = Date.now(), admin = await isAdmin(req, env, user), staff = { admin, ...(admin && { unread: await unread(env) }), ...(user.mod > t && { mod: user.mod }), ...(user.rank_ban > t && { rankBan: { until: user.rank_ban, why: user.rank_why } }) };
   return json({ ...out, user: { name: user.name, ...staff, mail: user.mail, pass: !!user.pass, google: !!user.google, coins: user.coins, wear: readWear(user.wear), vip: user.vip, svip: user.svip, ratings: Object.fromEntries(results.map(({ game, ...r }) => [game, r])) } });
 }
 
@@ -225,6 +226,11 @@ export async function api(req, env, GAMES) {
       return json(await standings(env, game, (w) => byName(readWear(w))), 200, { 'Cache-Control': 'public, max-age=20' });
     }
     const user = await whoIs(req, env);
+    // Writing to the owner takes no account: perhaps it is signing in that fails (src/feedback.js).
+    if (what === 'feedback' && post) {
+      const src = user ? null : (await hash(`${req.headers.get('CF-Connecting-IP')} ${new Date().toDateString()}`)).slice(0, 8);
+      return json(await write(env, GAMES, user, src, (await req.json().catch(() => null)) || {}));
+    }
     if (!user) return no(say('Hãy đăng nhập trước.'), 401);
     if (what === 'history' && !post) {
       const { results } = await env.DB.prepare('SELECT game, at, won, delta FROM results WHERE user = ? ORDER BY at DESC LIMIT 30').bind(user.id).all();
@@ -268,6 +274,7 @@ export async function api(req, env, GAMES) {
       if (what === 'admin/coins') return json(post ? await grant(env, body) : await purses(env, url.searchParams.get('q')));
       if (what === 'admin/vip') return json(!post ? await orders(env, url.searchParams.get('q')) : body.k ? await give(env, by, body) : await approve(env, body));
       if (what === 'admin/punish') return json(post ? await punish(env, by, body) : await punished(env));
+      if (what === 'admin/feedback') return json(post ? await mark(env, body) : await read(env, GAMES, Object.fromEntries(url.searchParams)));
       if (what === 'admin/mods') return json(post ? await makeMod(env, by, body) : await mods(env));
       if (what === 'admin/bans') { // cards ranked play does without
         const wrong = post && (await setBans(env, GAMES, body.game, body.ban));

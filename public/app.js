@@ -19,7 +19,7 @@ import { langSwitch } from './lang-switch.js';
 import * as chat from './chat.js';
 import * as voice from './voice.js';
 import { fill as fillMic } from './mic.js';
-import { checkVersion } from './version.js';
+import { checkVersion, VERSION } from './version.js';
 import { smokeSwap, smokeAgain } from './smoke.js';
 import * as rank from './rank.js';
 import * as friends from './friends.js';
@@ -735,6 +735,11 @@ function onClick(e) {
     case 'vc-mic': return voice.mic();
     case 'vc-mute': return voice.silence(b.dataset.id);
     case 'guide': import('./guide.js').then((g) => (guideMod = g).openGuide(b.dataset.g)); return;
+    case 'feedback': // loaded when it is asked for
+      document.body.classList.remove('more-open');
+      guideMod?.closeGuide();
+      import('./feedback.js').then((f) => f.openFeedback({ GAMES, game: S.route === 'room' ? S.room?.game : '', api: rank.api, toast, esc, name: rank.myName(), version: VERSION }));
+      return;
     case 'drop-room': return dropRoom(b.dataset.code);
     case 'leave': return R.players.length > 1 && isHost() ? leaveTable() : goOut(false);
     case 'swap': return send({ t: 'swap', id: b.dataset.id });
