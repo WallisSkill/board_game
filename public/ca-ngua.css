@@ -118,7 +118,7 @@
 @media (max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait){
   .band.cn.playing.playing{--hh:0px;padding-bottom:max(8px,env(safe-area-inset-bottom));min-height:0;height:calc(100dvh - var(--toph,44px))}
   .band.cn.playing.playing>.wrap{min-height:0}.band.cn.playing.playing>.wrap::after{content:none!important}
-  .band.cn .cn-table{flex:1 1 0;height:auto;min-height:0;--t:34deg;--k:1.22;--fw:1.22;--ft:.548;--fh:1.205;--s:min(calc((100cqw - 4px)/var(--fw)),calc((100cqh - 244px)/var(--fh)));grid-template:auto minmax(0,1fr)/minmax(0,1fr);justify-items:center;align-content:start;gap:14px;padding-top:8px}
+  .band.cn .cn-table{flex:1 1 0;height:auto;min-height:0;--under:252px;--t:34deg;--k:1.22;--fw:1.22;--ft:.548;--fh:1.205;--s:min(calc((100cqw - 4px)/var(--fw)),calc((100cqh - var(--under))/var(--fh)));grid-template:auto minmax(0,1fr)/minmax(0,1fr);justify-items:center;align-content:start;gap:14px;padding-top:8px}
   .cn-mat{border-radius:14px}.cn-h>.b3-fig{--w:calc(var(--u)*2.25)}.cn-h.home>.b3-fig{--w:calc(var(--u)*2.05)}
   .cn-side{position:relative;z-index:1}
   .cn-side{width:100%;max-height:none;padding:0;background:none;border:0;gap:9px;justify-content:flex-start}
@@ -130,6 +130,20 @@
   .cn-table:has(.cn-hand) .cn-race{display:none}
 }
 @media (max-width:760px) and (max-height:740px){.cn-race{display:none}}
+/* What stands under the board keeps its height (--under) and the board takes the rest, so that nothing has to be scrolled. How
+   far everybody is fits in one line; only a long phone has room for a line each. */
+@media (max-width:760px) and (min-height:741px) and (max-height:899px){
+  .cn-table{--under:298px!important}.cn-side>.cn-race{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .cn-race li{grid-template-columns:30px auto;justify-content:center;gap:4px;padding:1px 4px}.cn-race :is(.who,.bar){display:none}
+}
+@media (max-width:760px) and (min-height:900px){.cn-table{--under:404px!important}}
+@media (max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait){
+  /* With cards in hand there is more of it, and each thing is a little smaller */
+  .cn-table:has(.cn-hand){--under:310px!important}
+  .cn-side:has(.cn-hand) .cn-go{min-height:42px;padding:1px 8px}.cn-side:has(.cn-hand) .cn-go>span{min-width:0}.cn-side:has(.cn-hand) .cn-go small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cn-side:has(.cn-hand) .cn-list{gap:6px}.cn-side:has(.cn-hand) .cn-dice{--d:32px;padding:4px;min-height:54px}.cn-side:has(.cn-hand) .cn-die:not(.sm){--dz:32px}
+  .cn-hand .cn-card{--cw:54px!important}
+}
 /* A phone on its side: the board takes the height, the rest stands to its right */
 @media (max-height:560px) and (orientation:landscape){
   .band.cn.playing.playing{padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));min-height:0;height:calc(100dvh - var(--toph,38px))}
