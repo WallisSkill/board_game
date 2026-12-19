@@ -159,6 +159,16 @@ try {
   await wait(300);
   assert.ok(!b.got.some((x) => x.t === 'invite'), 'pressed again: nothing more');
   assert.equal((await b.friends()).friends.find((f) => f.k === c.k).play, undefined, 'in a lobby is not playing');
+  // Where one may watch: only while the host allows it, and only friends are told.
+  const watchable = async (p, k) => (await p.friends()).friends.find((f) => f.k === k)?.watch;
+  assert.equal(await watchable(c, b.k), undefined, 'the host has not allowed it');
+  host.send(JSON.stringify({ t: 'watch', on: true }));
+  await b.next('state', (x) => x.room.watch);
+  assert.deepEqual(await watchable(c, b.k), { r: 'ABCD', g: 'coup' });
+  assert.ok(!JSON.stringify(await d1.friends()).includes('ABCD'), 'nobody else hears of the room');
+  host.send(JSON.stringify({ t: 'watch', on: false }));
+  await b.next('state', (x) => !x.room.watch);
+  assert.equal(await watchable(c, b.k), undefined, 'and not any more');
 
   /* Gone, and no longer friends */
   here.close();

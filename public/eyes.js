@@ -33,12 +33,12 @@ export function badge() {
 export function lobby() {
   const R = C.S.room, host = C.isHost();
   if (!host && !R.watch) return '';
-  return `<div class="eyeset">${host ? `<label class="chk"><input type="checkbox" id="watch-on" ${R.watch ? 'checked' : ''}><span>${t`Cho người khác vào xem`}<small class="hint" style="display:block">${t`Người xem thấy bài và vai của từng người. Chỉ bật khi bạn tin họ không mách nước.`}</small></span></label>` : `<p class="hint">${t`Phòng này cho vào xem: người xem thấy bài của từng người.`}</p>`}
+  return `<div class="eyeset">${host ? `<label class="chk"><input type="checkbox" id="watch-on" ${R.watch ? 'checked' : ''}><span>${t`Cho người khác vào xem`}<small class="hint" style="display:block">${t`Người xem thấy bài và vai của từng người. Ai có link xem, và bạn bè của người trong phòng, đều vào được. Chỉ bật khi bạn tin họ không mách nước.`}</small></span></label>` : `<p class="hint">${t`Phòng này cho vào xem: người xem thấy bài của từng người.`}</p>`}
    ${R.watch ? `<div class="row">${C.B('eye-link', t`Chép link xem`, { cls: 'ghost' })}${host || C.S.eye ? '' : C.B('stand', t`Chỉ xem, không chơi`, { cls: 'ghost' })}</div>` : ''}${names()}</div>`;
 }
 const names = () => { const l = C.S.room.eyes || []; return l.length ? `<p class="hint">${t`Đang xem: ${l.map(C.esc).join(', ')}`}</p>` : ''; };
 export function dialog() {
   const R = C.S.room, host = C.isHost();
-  C.confirm(t`Người xem`, R.watch ? t`Người xem thấy ván này qua mắt của từng người chơi, kể cả bài trên tay.` : t`Bật lên thì ai có link xem cũng vào xem được, kể cả bài trên tay của từng người.`,
+  C.confirm(t`Người xem`, R.watch ? t`Người xem thấy ván này qua mắt của từng người chơi, kể cả bài trên tay.` : t`Bật lên thì ai có link xem, và bạn bè của người trong phòng, đều vào xem được, kể cả bài trên tay của từng người.`,
     !host ? null : R.watch ? t`Tắt và mời họ ra` : t`Cho vào xem`, () => C.send({ t: 'watch', on: !R.watch }), `${names()}${R.watch ? `<div class="acts">${C.B('eye-link', t`Chép link xem`, { cls: 'ghost' })}</div>` : ''}`);
 }

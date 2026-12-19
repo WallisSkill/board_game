@@ -1,5 +1,6 @@
 // Ranked play in the browser: signing in with Google, the queue, what a ranked room adds to the table, the ladder,
 // the profile and the owner's page. Nothing here decides anything: the server checks every step again.
+import { copy, IN_APP } from './copy.js';
 import { t, loc, getLang } from './i18n.js';
 import { banned, banNames, heroName, KIND } from './bans.js';
 import { mailId, passKey, MIN } from './login-key.js';
@@ -100,7 +101,7 @@ export function topButton() {
 let then = null; // what to do once signed in
 export function login(next) {
   then = next || null;
-  const d = dialog(`<h2>${t`Đăng nhập`}</h2><p>${t`Lần đầu phải đăng nhập bằng Google. Trang không lưu tên thật hay địa chỉ email, chỉ lưu mã nhận ra tài khoản. Người khác chỉ thấy tên bạn tự đặt.`}</p>
+  const d = dialog(`<h2>${t`Đăng nhập`}</h2>${IN_APP ? `<div class="inapp"><p><b>${t`Bạn đang mở trang bên trong Messenger, Zalo hoặc một ứng dụng khác.`}</b> ${t`Google không cho đăng nhập ở đây. Bấm nút ba chấm ở góc màn hình, chọn Mở bằng trình duyệt, hoặc chép link rồi dán vào Chrome hay Safari.`}</p>${C.B('rk-here', t`Chép link trang này`, { cls: 'btn' })}</div>` : ''}<p>${t`Lần đầu phải đăng nhập bằng Google. Trang không lưu tên thật hay địa chỉ email, chỉ lưu mã nhận ra tài khoản. Người khác chỉ thấy tên bạn tự đặt.`}</p>
    <div id="gbtn" class="rk-google">${me.client ? `<p class="hint">${t`Đang mở nút đăng nhập…`}</p>` : ''}</div>
    ${me.dev ? `<form class="rk-dev"><input name="dev" maxlength="20" placeholder="admin" aria-label="Dev"><button class="btn">${t`Đăng nhập thử trên máy`}</button></form>` : ''}
    <form class="rk-pass"><p class="hint">${t`Google bị chặn, ví dụ khi mở trong Zalo hay Facebook? Đã đặt mật khẩu trong Hồ sơ thì đăng nhập ở đây.`}</p>
@@ -675,6 +676,7 @@ export async function click(a, b) {
   const g = b.dataset.g;
   switch (a) {
     case 'rk-close': return closeDialog();
+    case 'rk-here': return void copy(location.origin + '/' + location.hash, () => C.toast(t`Đã chép link trang này.`));
     case 'rk-yes': { const run = yes; closeDialog(); return run?.(); }
     case 'rk-board': board = b.dataset.k; return C.render();
     case 'rk-gifts': gifts = !gifts; return C.render();
