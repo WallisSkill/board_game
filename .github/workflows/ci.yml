@@ -1,5 +1,8 @@
-# Every pull request into main is tested; whatever lands on main is tested again and then deployed to Cloudflare.
-# The ruleset on main asks for the check called "test": do not rename that job.
+# Every pull request into main is tested, in eight parts at the same time; whatever lands on main is deployed to Cloudflare.
+# What lands is tested again only if it is not, file for file, what a pull request has just been tested with: a green run
+# leaves a note named after the git tree it tested ("tested-<tree>"), and "known" looks for it. No note, or any doubt: test.
+# The ruleset on main asks for the check called "test": do not rename that job, and never let it be skipped, for a skipped
+# check counts as passed.
 # Needs two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Only the deploy step ever sees them.
 name: CI
 
@@ -20,10 +23,43 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
-    name: test
+  known:
+    name: tested already?
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tested: ${{ steps.look.outputs.tested }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: look
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree $tree"
+          # Only notes of green pull request runs of this very workflow, from branches of this repository: a fork could write any.
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$tree&per_page=20" --jq ".artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id) | .workflow_run.id" || true); do
+            ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.event == "pull_request" and .conclusion == "success" and .path == ".github/workflows/ci.yml"' || true)
+            echo "run $run: $ok"
+            if [ "$ok" = true ]; then echo "tested=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          done
+
+  part:
+    name: part ${{ matrix.part }}
+    needs: known
+    if: needs.known.outputs.tested != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,12 +69,46 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: node test/shard.mjs ${{ matrix.part }}/8
+
+  test:
+    name: test
+    needs: [known, part]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: All parts are green, or the same files were green before
+        env:
+          KNOWN: ${{ needs.known.result }}
+          TESTED: ${{ needs.known.outputs.tested }}
+          PARTS: ${{ needs.part.result }}
+        run: |
+          echo "known: $KNOWN, tested: ${TESTED:-no}, parts: $PARTS"
+          [ "$KNOWN" = success ] || exit 1
+          [ "$PARTS" = success ] || { [ "$TESTED" = true ] && [ "$PARTS" = skipped ]; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+      - id: note
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA" > tested.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request'
+        continue-on-error: true # without the note main is simply tested again
+        with:
+          name: tested-${{ steps.note.outputs.tree }}
+          path: tested.txt
+          retention-days: 7
 
   deploy:
     name: deploy
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # always(), or it would be skipped along with the parts; then the test has to say yes in so many words.
+    if: always() && needs.test.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
