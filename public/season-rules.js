@@ -20,4 +20,5 @@ export const TITLES = loc({
   'ham-nguc': ['Chúa Tể Hầm Ngục', 'Kẻ Săn Rồng', 'Dũng Sĩ Bất Khuất'],
   coup: ['Vua Bịp', 'Công Tước Giật Dây', 'Sát Thủ Giấu Mặt'],
   'ca-ngua': ['Vua Đường Đua', 'Cú Đá Vàng', 'Tay Đua Làng'],
+  'ty-phu': ['Tỷ Phú Số Một', 'Trùm Bất Động Sản', 'Tay Buôn Lão Luyện'],
 });

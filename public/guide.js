@@ -10,6 +10,7 @@ import { cardFace as dungeonCard, heroPic } from './dungeon-art.js';
 import { cardFace, portrait, roleIcon, evIcon, itemIcon } from './mien-tay-art.js';
 import { cardFace as courtFace, sideSign } from './coup-art.js';
 import { horse, die, fieldIcon, cardFace as trickFace } from './ca-ngua-art.js';
+import { regionIcon, squareIcon, roleIcon as tradeIcon } from './ty-phu-art.js';
 import { cardFace as labelFace, ghostCard, catFace, ghostFace, moveIcon } from './meo-min-art.js';
 
 const STYLE = `
@@ -51,6 +52,7 @@ const STYLE = `
 .gd-pics :is(.gp-cat,.gp-move) :is(svg,img){display:block;width:58px;height:58px;border-radius:50%;object-fit:cover}
 .gd-pics .coc{--cw:78px;cursor:default}.gd-pics .co-side{width:52px;height:52px}
 .gd-pics .gp-horse svg{width:44px}.gd-pics .gp-field{display:block;width:56px;padding:9px;border-radius:50%;background:#fff6dc}.gd-pics .gp-field :is(svg,img){display:block;width:100%;border-radius:50%}.gd-pics .cn-card{--cw:74px}.gd-pics .cn-die{--dz:46px}
+.gd-pics :is(.gp-region,.gp-square,.gp-trade) svg{display:block;width:58px;height:58px;border-radius:12px;background:#f8ecd0}.gd-pics :is(.gp-region,.gp-square,.gp-trade) img{display:block;width:72px;height:60px;object-fit:cover;border-radius:10px}
 .gd-pics .gp-move svg{display:block;width:58px;height:58px;padding:6px;border-radius:14px;background:#14505a}
 @media (max-width:420px){.gd-shade{padding:0}.gd{max-height:100%;height:100%;border-radius:0}}
 `;
@@ -66,10 +68,12 @@ let asked = 0; // counts the presses: while a guide is still loading, only the l
 //   label:tin, spook:chill, cat:mun, move:pounce  a Mèo Nổ card, ghost card, cat (cat:ma is a ghost) or duel move
 //   court:duke, side:0              a Coup character or a side of Reformation
 //   horse:0, die:6, field:gio, trick:so  a Cá Ngựa horse, die, special square or trick card
+//   region:0, square:5, trade:kts   a Cờ Tỷ Phú region, square or profession
 const KINDS = { hero: heroPic, spell: (k) => dungeonCard({ cid: k.split('/')[0], id: k.split('/')[1] }, '', 'xs'), card: (k) => cardFace({ k, r: 2, s: 's' }), char: portrait, role: roleIcon, event: evIcon, item: itemIcon,
   label: (k) => labelFace({ k }), spook: (k) => ghostCard({ k }), cat: (k) => (k === 'ma' ? ghostFace() : catFace(k)), move: moveIcon,
   court: (k) => courtFace(k), side: sideSign,
-  horse: (k) => horse(+k, +k + 1), die: (k) => die(+k), field: fieldIcon, trick: (k) => trickFace(k) };
+  horse: (k) => horse(+k, +k + 1), die: (k) => die(+k), field: fieldIcon, trick: (k) => trickFace(k),
+  region: (k) => regionIcon(+k), square: (k) => squareIcon(+k), trade: tradeIcon };
 function picture(id) {
   const [, kind, k] = id.match(/^(\w+):(.+)$/) || [];
   if (kind) return `<span class="gp-${kind}">${KINDS[kind](k)}</span>`;

@@ -6,6 +6,7 @@ import * as meoMin from '../public/games/meo-min.js';
 import * as dungeon from '../public/games/dungeon.js';
 import * as coup from '../public/games/coup.js';
 import * as caNgua from '../public/games/ca-ngua.js';
+import * as tyPhu from '../public/games/ty-phu.js';
 import { m as say } from '../public/i18n.js';
 import * as chat from './chat.js';
 import * as voice from './voice.js';
@@ -30,7 +31,7 @@ import { SHORTEST } from '../public/quests.js';
 // outcome(state) -> ids of the winners, or null while it goes on, isOut(state, playerId) and gone(state, playerId).
 // deeds(state, playerId) -> what they did that a daily quest may ask for, unless it is noted on g.ps (games/deeds.js).
 // Among friends leave(state, playerId) is asked instead of gone where there is one; false: nobody is left to play with.
-const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin, 'ham-nguc': dungeon, coup, 'ca-ngua': caNgua };
+const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin, 'ham-nguc': dungeon, coup, 'ca-ngua': caNgua, 'ty-phu': tyPhu };
 const ROOM_TTL = 24 * 3600 * 1000;
 const TEAMS = ['ma-soi', 'mien-tay']; // sides win here, not single players
 const RANK_JOIN = 30 * 1000; // a ranked room waits this long for everybody to appear, or the match is called off
