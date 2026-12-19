@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { unstable_startWorker } from 'wrangler';
+import { SALE, item } from '../public/cosmetics.js';
 
 const worker = await unstable_startWorker({
   config: 'wrangler.jsonc',
@@ -107,6 +108,10 @@ try {
   /* Ranks */
   const i = await b.api('friends/info?k=' + a.k);
   assert.deepEqual([i.name, i.ratings, i.history, typeof i.since], ['An', [], [], 'number']);
+  // All they have on, not only what goes with a name; nothing of VIP once that is over.
+  assert.equal((await fetch(`${base}/sql`, { method: 'POST', body: `UPDATE users SET wear = '{"back:coup":"${SALE.find((x) => x.startsWith('back:coup:'))}","fx":"fx:bay-nen","frame":"frame:vip"}' WHERE name = 'An';` })).status, 200);
+  const { w } = await b.api('friends/info?k=' + a.k);
+  assert.deepEqual([w.fx, item(w['back:coup']).game, w.frame], ['fx:bay-nen', 'coup', undefined]);
 
   /* Messages */
   await a.do('say', b.k, { text: '  chào\nbạn ' });

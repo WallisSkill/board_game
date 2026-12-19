@@ -564,17 +564,25 @@ function keepPlace(redraw) {
   const all = () => [...$app.querySelectorAll('*')];
   const was = all().map((el) => ({
     tag: el.tagName,
-    ...(/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && { value: el.value }),
+    ...(/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && { value: el.value, id: el.id }),
     ...(el.tagName === 'DETAILS' && { open: el.open }),
     ...((el.scrollTop || el.scrollLeft) && { at: [el.scrollLeft, el.scrollTop] }),
   }));
   const y = scrollY;
   redraw();
+  // What was typed goes back into its own field, wherever that is now; fields without a name by their place.
+  const fill = (el, v) => {
+    if (!el || el.value === v) return;
+    const now = el.value;
+    el.value = v;
+    if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.value = now; // no longer to be chosen
+  };
   const back = () => {
+    for (const w of was) if (w.id && w.value != null) fill($app.querySelector('#' + CSS.escape(w.id)), w.value);
     all().forEach((el, i) => {
       const w = was[i];
       if (w?.tag !== el.tagName) return;
-      if (w.value != null && el.value !== w.value) el.value = w.value;
+      if (w.value != null && !w.id && !el.id) fill(el, w.value);
       if (w.open != null && el.open !== w.open) el.open = w.open;
       if (w.at) el.scrollTo(...w.at);
     });

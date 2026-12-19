@@ -138,3 +138,13 @@
 .rk-purses select{min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:#2a1522;color:var(--ink);font:inherit}
 .rk-purses .rk-vgive{width:auto;padding:0 16px;font-size:15px}
 .rk-vips li{flex-wrap:wrap}.rk-vips em{font-style:normal;color:var(--mut)}.rk-vips .ghost{min-height:36px;padding:0 14px}
+/* The owner's tools (tools-admin.js). */
+.tl{display:grid;grid-template-columns:minmax(310px,400px) minmax(0,1fr);gap:18px;align-items:start}.tl-side{display:grid;gap:18px;min-width:0}
+.tl-who>h3:not(:first-child){margin:18px 0 0}.tl-self{width:100%}.tl .sh-table{min-height:230px}
+.tl-row{display:grid;grid-template-columns:minmax(84px,auto) 1fr;gap:6px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.tl-row>div,.tl-row>small{grid-column:1/-1}.tl-row>small{color:var(--mut);font-size:13px}.tl-row>:nth-child(2){justify-self:end;text-align:right}
+.tl-row>div,.tl-bulk,.tl-bulk>div:last-child,.tl-prize{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tl-bulk{justify-content:space-between;margin:14px 0 8px}
+.tl :is(.tl-row,.tl-bulk,.tl-prize) :is(.btn,.ghost){min-height:42px;padding:4px 13px;font-size:14px}
+.tl-row input,.tl-prize input{width:86px;text-align:right}.tl-row :is(input,select),.tl-prize :is(input,select){min-height:42px;padding:4px 10px;border-radius:12px;border:1px solid var(--line);background:#2a1522;color:var(--ink);font:inherit;max-width:100%}.tl-row select{flex:1 1 100%;min-width:0}
+.tl-items{min-width:0}.tl-items>.rk-tabs{margin-bottom:10px}.tl .rk-tabs.small{margin-bottom:0}.tl-items>.rk-tabs.small{margin-bottom:10px}.tl-prize{margin:12px 0}.tl .rk-tabs i.tl-n{background:rgba(255,255,255,.16)}.tl .rk-tabs [aria-current] i.tl-n{background:#2a0d12}
+.tl .sh-item.own{border-color:rgba(255,255,255,.28)}.tl .sh-do{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.tl .sh-do .sh-mine{flex:1 1 100%;text-align:center}.tl .sh-do .sh-mine:empty{display:none}.tl .sh-item.on .sh-mine{display:block}
+@media (max-width:900px){.tl{grid-template-columns:minmax(0,1fr)}}
