@@ -112,7 +112,7 @@ export default {
       h: 'Setting up',
       html: `<ol>
         <li>You need 4–24 players with one phone each. The host presses <b>New room</b> and sends the room code or the invite link.</li>
-        <li>The order in which players join is the seating order (in a circle). The Bear Tamer and the Insomniac rely on it.</li>
+        <li>The order in the waiting room is the seating order (in a circle). The Bear Tamer and the Insomniac rely on it. Two players can change places if both agree.</li>
         <li>The host picks the roles: press a <b>suggested set</b> for your number of players, then switch roles on or off. There is a search box and buttons to filter by kind of role; tap a role's name to read all of it. Empty places become Villagers.</li>
         <li>The <b>balance bar</b> adds up the weight of the roles (plus helps the village, minus helps the wolves). Close to 0 is balanced.</li>
         <li>There must be at least one real wolf (the White Werewolf, the Fruit Brute and the Dream Wolf do not count), and the wolves and Vampires together must be fewer than half of the players.</li>

@@ -6,6 +6,7 @@
 // Names and rules are those of BANG!; test/bang-rules.mjs goes through them. The internal keys (shot, dodge,
 // ba-rau...) are older names that pictures and saved rooms still use.
 import { m, loc, fail, join } from '../i18n.js';
+import { seated } from './table.js';
 import { deed } from './deeds.js';
 
 export const title = 'Cuộc Chiến Viễn Tây';
@@ -414,7 +415,7 @@ export function create(opts, players, rank) {
   const o = cleanOpts(opts);
   const humans = players.slice(0, 8);
   const nb = rank ? 0 : Math.max(0, Math.min(8 - humans.length, o.seats - humans.length, BOTS.length));
-  const list = shuffle([...humans.map((p) => ({ id: p.id, name: p.name, bot: false })), ...BOTS.slice(0, nb).map((name, i) => ({ id: 'bot' + i, name: m(name), bot: true }))]);
+  const list = seated(humans.map((p) => ({ id: p.id, name: p.name, bot: false })), BOTS.slice(0, nb).map((name, i) => ({ id: 'bot' + i, name: m(name), bot: true })));
   if (list.length < (rank ? 2 : 3)) fail('Cần ít nhất 3 người chơi: mời bạn bè hoặc thêm máy.');
   const roles = shuffle(ROLESETS[list.length].slice());
   const pool = shuffle(Object.keys(CHARS).filter((k) => (!CHARS[k].pack || o.chars2) && (!CHARS[k].gold || o.gold) && !rank?.ban.includes('char:' + k)));

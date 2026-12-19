@@ -5,6 +5,7 @@ import { heroesFor, CHARS, CH } from '../dungeon-cards.js';
 import { createGame, act as engineAct, botMove, whoActs, flushEvents, drop } from './dungeon-engine.js';
 import { ASK, ERR } from './dungeon-log.js';
 import { m, loc, fail } from '../i18n.js';
+import { seated } from './table.js';
 
 export const title = 'Loạn Chiến Hầm Ngục';
 export const minPlayers = 1;
@@ -38,13 +39,6 @@ export function cleanOpts(o) {
 }
 
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
-const shuffle = (a) => {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
 function fx(g, e) {
   g.seq++;
   g.fx = [...g.fx.slice(-23), { ...e, seq: g.seq }];
@@ -54,7 +48,7 @@ export function create(opts, players, rank) {
   const o = cleanOpts(opts), humans = players.slice(0, maxPlayers);
   const nb = Math.min(BOTS.length, Math.max(0, o.seats - humans.length));
   if (humans.length + nb < 2) fail('Cần ít nhất 2 người chơi: mời bạn bè hoặc thêm máy.');
-  const ps = shuffle([...humans.map((p) => ({ id: p.id, name: p.name, bot: false })), ...BOTS.slice(0, nb).map((n, i) => ({ id: 'bot' + i, name: m(n), bot: true }))]);
+  const ps = seated(humans.map((p) => ({ id: p.id, name: p.name, bot: false })), BOTS.slice(0, nb).map((n, i) => ({ id: 'bot' + i, name: m(n), bot: true })));
   const some = (kind) => (rank?.ban || []).filter((x) => x.startsWith(kind)).map((x) => x.slice(kind.length));
   const ban = some('hero:'), pool = heroesFor(o, ps.length, ban);
   return { o, ...(rank && { ban, cut: some('spell:') }), phase: 'pick', ps: ps.map((p) => ({ ...p, cid: null, set: p.bot })), pool: pool.map((c) => c.id), until: rank ? Date.now() + PICK_TIME : null, at: Date.now(), seq: 0, fx: [], E: null };

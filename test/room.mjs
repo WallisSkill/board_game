@@ -214,6 +214,67 @@ async function shown(game, code, opts, seats = 6) {
   for (const p of [a, b, e]) p?.ws.close();
 }
 
+// Two people change places in the waiting room: one asks, the other says yes. The game then seats them in that circle.
+async function swapped() {
+  const all = [];
+  for (const name of ['An', 'Binh', 'Chi', 'Dung']) all.push(await new Phone('SWAP', name, 'ca-ngua').join());
+  const [an, binh, chi, dung] = all, order = (m) => m.room.players.map((p) => p.name).join(' '), note = (m) => m.t === 'note' || m.t === 'err';
+  an.send({ t: 'swap', id: chi.id });
+  const asked = await chi.next(state((m) => m.room.swap));
+  assert.deepEqual([asked.room.swap.from, asked.room.swap.to, order(asked)], [[an.id], undefined, 'An Binh Chi Dung'], 'nothing moves before the answer');
+  assert.equal((await an.next(state((m) => m.room.swap))).room.swap.to, chi.id);
+  binh.send({ t: 'swap', id: chi.id, yes: true }); // nobody asked them
+  binh.send({ t: 'swap', id: binh.id });
+  binh.send({ t: 'swap', id: 'nobody' });
+  await wait(200);
+  assert.deepEqual([binh.state.room.swap, order(binh.state)], [undefined, 'An Binh Chi Dung'], 'the others are not told');
+  chi.send({ t: 'swap', id: an.id, yes: false }); // no
+  assert.match(JSON.stringify(await an.next(note)), /chưa muốn/);
+  await an.next(state((m) => !m.room.swap));
+  an.got = [];
+  an.send({ t: 'swap', id: chi.id }); // not again at once
+  assert.match(JSON.stringify(await an.next(note)), /từ chối/);
+  an.send({ t: 'swap', id: dung.id }); // asked, and taken back
+  await dung.next(state((m) => m.room.swap));
+  an.send({ t: 'swap', id: dung.id, yes: false });
+  await dung.next(state((m) => !m.room.swap));
+  dung.send({ t: 'swap', id: an.id, yes: true });
+  await wait(200);
+  assert.equal(order(dung.state), 'An Binh Chi Dung', 'too late');
+  binh.send({ t: 'swap', id: an.id });
+  await an.next(state((m) => m.room.swap?.from.length));
+  chi.send({ t: 'swap', id: an.id });
+  await an.next(state((m) => m.room.swap?.from.length === 2));
+  an.got = [];
+  an.send({ t: 'swap', id: chi.id, yes: true });
+  const done = await an.next(state((m) => order(m) !== 'An Binh Chi Dung'));
+  assert.deepEqual([order(done), done.room.swap, done.room.host], ['Chi Binh An Dung', undefined, an.id], 'both questions are settled, and the host is still the host');
+  binh.send({ t: 'swap', id: dung.id });
+  await dung.next(state((m) => m.room.swap));
+  an.send({ t: 'opts', opts: { seats: 4 } });
+  an.send({ t: 'start' });
+  const { view } = await dung.next(state((m) => m.view)), ring = view.ps.map((p) => p.name).join(' ');
+  assert.ok('Chi Binh An Dung Chi Binh An'.includes(ring), ring);
+  an.got = [];
+  dung.send({ t: 'swap', id: binh.id, yes: true }); // not in the middle of a game
+  an.send({ t: 'lobby' });
+  const back = await an.next(state((m) => !m.view));
+  assert.deepEqual([order(back), back.room.swap], ['Chi Binh An Dung', undefined]);
+  for (const p of all) p.ws.close();
+}
+// Every game keeps the circle of the waiting room, also with bots in between, and starts it with anybody.
+async function circles() {
+  for (const [f, opts] of Object.entries({ colors: { bots: 2 }, 'mien-tay': { seats: 7 }, 'meo-min': { seats: 6 }, dungeon: { seats: 6 }, coup: { seats: 6 }, 'ca-ngua': { seats: 4 }, 'ty-phu': { seats: 6 } })) {
+    const E = await import(`../public/games/${f}.js`), n = f === 'ca-ngua' ? 3 : 4, first = new Set();
+    for (let k = 0; k < 100; k++) {
+      const g = E.create(E.cleanOpts(opts), Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i }))), ids = g.ps.filter((p) => !p.bot).map((p) => +p.id.slice(1));
+      assert.ok(g.ps.length > n && ids.length === n && ids.every((x, i) => ids[(i + 1) % n] === (x + 1) % n), `${f}: ${ids}`);
+      first.add(ids[0]);
+    }
+    assert.equal(first.size, f === 'colors' ? 1 : n, f);
+  }
+}
+
 // The host's wifi goes without a word: no close, only no answer any more. Somebody who still answers keeps the room.
 async function silent() {
   const a = await new Phone('SILE', 'An', 'xep-mau').join(), b = await new Phone('SILE', 'Binh').join();
@@ -284,6 +345,8 @@ try {
     shown('ca-ngua', 'KNGU', { seats: 4 }, 4),
     shown('ty-phu', 'KTYP', { seats: 6 }),
     silent(),
+    swapped(),
+    circles(),
     slow(),
     older(),
     forgotten(),

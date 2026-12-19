@@ -37,6 +37,7 @@ const topH = () => document.documentElement.style.setProperty('--toph', $top.off
 if ($top) topH(), new ResizeObserver(topH).observe($top), addEventListener('resize', topH); // the observer waits while the tab is hidden
 const $where = document.getElementById('where');
 const $exit = document.getElementById('exit');
+const SWAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v15m0 0-3.5-3.5M7 19l3.5-3.5M17 20V5m0 0-3.5 3.5M17 5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const KICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20.5c0-3.6 3.1-6 7-6 1.6 0 3.1.4 4.3 1.1M15.5 19.5h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const EXIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const $kick = document.getElementById('kick'); // the host shows somebody out, also in the middle of a game
@@ -106,7 +107,7 @@ function connect(code, game, again = false) {
     else if (m.t === 'rtc') voice.receiveSignal(m);
     else if (m.t === 'sfu') voice.receiveRelay(m);
     else if (m.t === 'state') takeState(m);
-    else if (m.t === 'err') toast(m.msg);
+    else if (m.t === 'err' || m.t === 'note') toast(m.msg);
     else if (m.t === 'ping') ws.send('ping'); // the room asks whether the host is still there
     else if (m.t === 'coins') shop.earned(m);
     else if (m.t === 'gone') {
@@ -313,16 +314,27 @@ function needNameView() {
 }
 
 /* ---------- Lobby ---------- */
+// People sit at the table in the order of this list. Two of them change places when one asks and the other says yes.
+const swapBtn = (p) => (p.id === S.me || !p.online || S.room.swap?.to === p.id ? '' : `<button class="ghost swap" data-a="swap" data-id="${p.id}" title="${t`Xin đổi chỗ với ${esc(p.name)}`}" aria-label="${t`Xin đổi chỗ với ${esc(p.name)}`}">${SWAP}</button>`);
+function swapNote() {
+  const R = S.room, to = R.players.find((p) => p.id === R.swap?.to);
+  if (to) return `<p class="hint swapnote">${t`Đã xin đổi chỗ với ${`<b>${esc(to.name)}</b>`}, đang chờ trả lời.`} <button class="ghost" data-a="swap-no" data-id="${to.id}">${t`Rút lại`}</button></p>`;
+  return R.players.length > 1 ? `<p class="hint swapnote">${t`Mọi người ngồi quanh bàn theo thứ tự này. Bấm ${SWAP} để xin đổi chỗ.`}</p>` : '';
+}
+function swapAsk() {
+  const R = S.room, who = (R.swap?.from || []).map((id) => R.players.find((p) => p.id === id)).filter(Boolean);
+  return who.length ? `<div class="swapask"><div class="frinv" role="alert"><ul>${who.map((p) => `<li><p>${t`${`<b>${esc(p.name)}</b>`} muốn đổi chỗ với bạn`}</p><button class="btn" data-a="swap-yes" data-id="${p.id}">${t`Đồng ý`}</button><button class="ghost" data-a="swap-no" data-id="${p.id}">${t`Không`}</button></li>`).join('')}</ul></div></div>` : '';
+}
 function lobbyView() {
   const R = S.room, host = isHost(), g = GAMES[R.game];
   if (R.solo) return shell(g.cls, `<div class="status"><b>${tableName(g.n)}</b></div><div class="panel solo"><h3>${t`Luật chơi`}</h3>${optsOf(R, host)}<div class="acts">${B('start', t('Bắt đầu ván'), { cls: 'btn big' })}<a class="ghost rk-link" href="#${R.game}">${t`Thôi`}</a></div></div>`);
-  const players = `<ul class="plist">${R.players.map((p) => `<li class="${p.w?.frame || p.w?.name ? 'worn' : ''}">${wear.frameHTML(p.w?.frame)}${wear.auraHTML(p.w?.name)}<span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span class="nm">${wear.nameTag(esc(p.name), p.w?.name)}</span>${wear.nameBits(p.w, (g) => GAMES[g]?.n || '')}${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === (R.owner || R.host) ? `<span class="tag">${t`Chủ phòng`}</span>` : p.id === R.host ? `<span class="tag">${t`Giữ phòng giúp`}</span>` : ''}${friends.playerBtn(p)}${host && p.id !== S.me && p.id !== R.owner ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</li>`).join('')}</ul>`;
+  const players = `<ul class="plist">${R.players.map((p) => `<li class="${p.w?.frame || p.w?.name ? 'worn' : ''}">${wear.frameHTML(p.w?.frame)}${wear.auraHTML(p.w?.name)}<span class="dot${p.online ? '' : ' off'}" title="${p.online ? t('Đang kết nối') : t('Mất kết nối')}"></span><span class="nm">${wear.nameTag(esc(p.name), p.w?.name)}</span>${wear.nameBits(p.w, (g) => GAMES[g]?.n || '')}${p.id === S.me ? `<span class="tag">${t`Bạn`}</span>` : ''}${p.id === (R.owner || R.host) ? `<span class="tag">${t`Chủ phòng`}</span>` : p.id === R.host ? `<span class="tag">${t`Giữ phòng giúp`}</span>` : ''}${p.id === S.me ? '' : `<span class="do">${friends.playerBtn(p)}${swapBtn(p)}${host && p.id !== R.owner ? B('kick', t('Mời ra'), { cls: 'ghost', data: `data-id="${p.id}"` }) : ''}</span>`}</li>`).join('')}</ul>`;
   const opts = optsOf(R, host);
-  return shell(g.cls + ' lobby', `<div class="status"><b>${t`${g.n} · phòng chờ`}</b>${netBadge()}</div>
+  return shell(g.cls + ' lobby', `${swapAsk()}<div class="status"><b>${t`${g.n} · phòng chờ`}</b>${netBadge()}</div>
    <div class="cols" style="margin-top:0">
     <div class="panel"><h3>${t`Mã phòng`}</h3><div class="code-big">${esc(R.code)}</div><p class="hint">${t`Gửi mã này cho bạn bè, hoặc gửi đường link.`}</p>
      <div class="row">${B('copy', t('Chép link mời'), { cls: 'ghost' })}${B('leave', host && !R.owner ? t('Đóng phòng') : t('Rời phòng'), { cls: 'ghost' })}</div>
-     <h3 style="margin-top:20px">${t`Người chơi · ${R.players.length}`}</h3>${players}${shop.questsBox()}${friends.lobbyBox()}</div>
+     <h3 style="margin-top:20px">${t`Người chơi · ${R.players.length}`}</h3>${players}${swapNote()}${shop.questsBox()}${friends.lobbyBox()}</div>
     <div class="panel"><h3>${t`Luật chơi`}</h3>${opts}
      <div class="acts">${host ? B('start', t('Bắt đầu ván'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng bắt đầu…`}</p>`}</div></div>
    </div>`);
@@ -724,6 +736,9 @@ function onClick(e) {
     case 'guide': import('./guide.js').then((g) => (guideMod = g).openGuide(b.dataset.g)); return;
     case 'drop-room': return dropRoom(b.dataset.code);
     case 'leave': return R.players.length > 1 && isHost() ? leaveTable() : goOut(false);
+    case 'swap': return send({ t: 'swap', id: b.dataset.id });
+    case 'swap-yes': return send({ t: 'swap', id: b.dataset.id, yes: true });
+    case 'swap-no': return send({ t: 'swap', id: b.dataset.id, yes: false });
     case 'kick': return send({ t: 'kick', id: b.dataset.id });
     case 'kick-list': return kickList();
     case 'kick-ask': return kickAsk(b.dataset.id);

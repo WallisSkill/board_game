@@ -43,7 +43,7 @@ ${ul([
       h: 'Chuẩn bị',
       html: `${ul([
   'Chủ phòng chọn số ghế quanh bàn (3 đến 8). Ghế nào chưa có người thì máy ngồi vào. Nếu số người trong phòng nhiều hơn số ghế đã chọn, mỗi người vẫn có một ghế.',
-  'Chỗ ngồi, vai và nhân vật được chia ngẫu nhiên. Mỗi nhân vật có 3 hoặc 4 máu và một tài riêng.',
+  'Mọi người ngồi theo thứ tự trong phòng chờ, máy ngồi xen vào bất kỳ chỗ nào. Vai và nhân vật được chia ngẫu nhiên. Mỗi nhân vật có 3 hoặc 4 máu và một tài riêng.',
   'Mỗi người rút số lá bằng số máu tối đa của mình (Cảnh sát trưởng có thêm 1 máu nên rút thêm 1 lá).',
   'Chủ phòng bật/tắt bốn bản mở rộng trong phòng chờ: High Noon, Gold Rush, Dodge City (nhân vật), Dodge City (lá bài).',
   'Cảnh sát trưởng đi trước, rồi lần lượt theo chiều kim đồng hồ.',

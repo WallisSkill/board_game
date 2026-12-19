@@ -43,7 +43,7 @@ ${ul([
       h: 'Setting up',
       html: `${ul([
   'The host picks the number of seats (3 to 8). Bots take the seats nobody fills. If more people are in the room than seats were picked, everyone still gets one.',
-  'Seats, roles and characters are dealt at random. A character has 3 or 4 health and one skill.',
+  'You sit in the order of the waiting room, with the bots anywhere in between. Roles and characters are dealt at random. A character has 3 or 4 health and one skill.',
   'Everyone draws as many cards as their full health (the Sheriff has 1 extra health, so draws 1 more).',
   'In the lobby the host can switch four expansions on or off: High Noon, Gold Rush, Dodge City (characters) and Dodge City (cards).',
   'The Sheriff goes first, then play goes clockwise.',
