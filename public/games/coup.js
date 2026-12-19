@@ -647,7 +647,7 @@ export function view(g, pid) {
     o: g.o,
     turn: g.turn,
     myTurn,
-    ps: g.ps.map((q) => ({ name: q.name, bot: q.bot, alive: q.alive, coins: q.coins, n: q.cards.length, lost: q.lost, side: q.side, said: q.said, cards: over ? q.cards.map((c) => c.k) : null, ...(q.left && !q.alive && { gone: true }) })),
+    ps: g.ps.map((q) => ({ name: q.name, bot: q.bot, alive: q.alive, coins: q.coins, n: q.cards.length, lost: q.lost, side: q.side, said: q.said, cards: over ? q.cards.map((c) => c.k) : null, ...(q.left && (!q.alive || over) && { gone: true }) })),
     hand: p ? p.cards.map(card) : [],
     seen: p ? p.seen : {},
     roles: rolesIn(g),
