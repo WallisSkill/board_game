@@ -12,6 +12,7 @@ import * as dungeon from '../public/games/dungeon.js';
 import * as coup from '../public/games/coup.js';
 import * as horses from '../public/games/ca-ngua.js';
 import * as tycoon from '../public/games/ty-phu.js';
+import * as house from '../public/games/dung-vao.js';
 import * as wolf from '../public/games/werewolf.js';
 
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
@@ -101,7 +102,7 @@ const people = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 
 }
 
 /* ---------- Whole ranked games ---------- */
-const GAMES = { uno, bang, kittens, dungeon, coup, horses, tycoon, wolf }, MANY = +(process.argv[2] || 150);
+const GAMES = { uno, bang, kittens, dungeon, coup, horses, tycoon, house, wolf }, MANY = +(process.argv[2] || 150);
 const realNow = Date.now;
 let clock = realNow();
 Date.now = () => clock;
@@ -127,15 +128,19 @@ function move(E, g, id) {
     if (!P) return { k: 'roll' };
     return P.k === 'bid' ? rnd([{ k: 'bid', n: P.least }, { k: 'drop' }]) : P.k === 'buy' ? { k: 'buy', yes: true } : P.k === 'fest' ? { k: 'fest', s: +Object.keys(v.own).find((s) => v.own[s].o === v.me && !v.own[s].mort) } : P.k === 'fly' ? { k: 'fly' } : P.k === 'debt' ? rnd([{ k: 'scrape' }, { k: 'settle' }]) : { k: 'answer' };
   }
+  if (E === house) {
+    const c = v.choice, r = rnd(v.rooms.map((R, x) => x).filter((x) => v.rooms[x].can.length)), own = c?.can && rnd(c.can);
+    return c ? { k: c.k, yes: Math.random() < 0.5, no: !c.pairs && c.k !== 'tome', ...c.pairs?.[0], c: c.pairs?.[0]?.c ?? own, t: own, id: c.cards ? rnd(c.cards).id : own, mine: c.pairs?.[0]?.mine ?? c.mine?.[0], g: c.least } : { k: 'place', r, s: rnd(v.rooms[r]?.can || [0]) };
+  }
   if (E === wolf) {
     if (v.phase === 'reveal') return { k: 'ready' };
     if (v.ask) return { k: 'night', b: rnd(v.ask.buttons)?.k || 'ok', i: (v.ask.pick?.ok || []).slice(0, v.ask.pick?.n) };
     return v.phase === 'vote' ? { k: 'vote', i: rnd([0, 1, 2, 3, -1]) } : { k: 'shoot', i: -1 };
   }
 }
-assert.deepEqual(ladders(GAMES).filter((l) => !l.mode).map((l) => l.key), ['uno', 'solo-uno', 'bang', 'solo-bang', 'kittens', 'solo-kittens', 'dungeon', 'solo-dungeon', 'coup', 'solo-coup', 'horses', 'solo-horses', 'tycoon', 'solo-tycoon', 'wolf'], 'Ma Sói has no solo');
+assert.deepEqual(ladders(GAMES).filter((l) => !l.mode).map((l) => l.key), ['uno', 'solo-uno', 'bang', 'solo-bang', 'kittens', 'solo-kittens', 'dungeon', 'solo-dungeon', 'coup', 'solo-coup', 'horses', 'solo-horses', 'tycoon', 'solo-tycoon', 'house', 'solo-house', 'wolf'], 'Ma Sói has no solo');
 // Every expansion has ladders of its own.
-assert.deepEqual(ladders(GAMES).filter((l) => l.mode).map((l) => l.key).join(' '), 'uno.flip solo-uno.flip uno.nomercy solo-uno.nomercy bang.events solo-bang.events bang.gold solo-bang.gold bang.dodge solo-bang.dodge kittens.drum solo-kittens.drum kittens.cool solo-kittens.cool kittens.alley solo-kittens.alley kittens.lives solo-kittens.lives dungeon.bg solo-dungeon.bg dungeon.mm solo-dungeon.mm coup.reform coup.inq solo-coup.inq horses.fields solo-horses.fields horses.tricks solo-horses.tricks tycoon.news solo-tycoon.news tycoon.roles solo-tycoon.roles tycoon.goals solo-tycoon.goals');
+assert.deepEqual(ladders(GAMES).filter((l) => l.mode).map((l) => l.key).join(' '), 'uno.flip solo-uno.flip uno.nomercy solo-uno.nomercy bang.events solo-bang.events bang.gold solo-bang.gold bang.dodge solo-bang.dodge kittens.drum solo-kittens.drum kittens.cool solo-kittens.cool kittens.alley solo-kittens.alley kittens.lives solo-kittens.lives dungeon.bg solo-dungeon.bg dungeon.mm solo-dungeon.mm coup.reform coup.inq solo-coup.inq horses.fields solo-horses.fields horses.tricks solo-horses.tricks tycoon.news solo-tycoon.news tycoon.roles solo-tycoon.roles tycoon.goals solo-tycoon.goals house.back solo-house.back house.all solo-house.all');
 assert.deepEqual([ladder(GAMES, 'solo-uno.flip').ranked.opts(2).flip, ladder(GAMES, 'uno').ranked.opts(4).flip, ladder(GAMES, 'dungeon').ranked.opts(4).mm], [true, false, false]);
 for (const key of ['uno.', 'uno.x', 'uno.flip.flip', 'wolf.flip', 'solo-coup.reform', 'uno.constructor', 'solo-wolf', 'solo-', 'constructor', 'solo-constructor', '', undefined, null]) assert.equal(ladder(GAMES, key), null);
 assert.equal(changes([{ elo: 1000 }, { elo: 1000 }], (p, i) => i === 0).size, 2);
@@ -188,12 +193,13 @@ for (const { key, game: name, mode, ranked } of ladders(GAMES)) {
         clock += Math.max(0, E.nextTick(g));
         E.tick(g);
       }
-      for (const p of left) if (E === uno || E === horses || ((E === kittens || E === coup || E === tycoon) && !g.pend) || (E === dungeon && g.E && !g.E.pending)) assert.ok(E === dungeon && !g.E.players.some((x) => x.id === p) || E.isOut(g, p), `${name}: someone who left is still in`);
+      for (const p of left) if (E === uno || E === horses || E === house || ((E === kittens || E === coup || E === tycoon) && !g.pend) || (E === dungeon && g.E && !g.E.pending)) assert.ok(E === dungeon && !g.E.players.some((x) => x.id === p) || E.isOut(g, p), `${name}: someone who left is still in`);
     }
     const won = E.outcome(g);
     if (!won) continue;
     if (won.length) seen.won++; else seen.none++;
     if (['uno', 'kittens', 'dungeon', 'coup', 'horses', 'tycoon'].includes(name)) assert.ok(won.length <= 1 && !won.some((x) => left.has(x)), `${name}: someone who left has won`);
+    if (name === 'house') assert.ok(!won.some((x) => left.has(x)), 'house: someone who left has won'); // a tie is shared
     for (const p of people(size)) JSON.stringify(E.view(g, p.id));
     seen.ms += clock - begun;
     assert.equal(E.nextTick(g), null);

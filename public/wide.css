@@ -10,7 +10,7 @@
 .band.playing .more :is(.mt-cols,.mm-cols,.co-cols){display:grid;grid-template-columns:1fr;gap:12px;margin-top:0}
 .band.playing .more :is(.mt-log,.mm-log,.dm-log,.co-log){max-height:none}
 /* A log opens at its end by itself. Scrolling it there from a script had the whole page laid out once more per move. */
-:is(.mt-log,.mm-log,.dm-log,.co-log,.cn-log,.tp-log){display:flex;flex-direction:column-reverse}:is(.mt-log,.mm-log,.dm-log,.co-log,.cn-log,.tp-log)>ol{flex:none}
+:is(.mt-log,.mm-log,.dm-log,.co-log,.cn-log,.tp-log,.dv-log){display:flex;flex-direction:column-reverse}:is(.mt-log,.mm-log,.dm-log,.co-log,.cn-log,.tp-log,.dv-log)>ol{flex:none}
 /* A computer: the game takes the height under the header (--toph, app.js), the table whatever the rest leaves. */
 @media (min-width:761px) and (min-height:561px){
   .band.playing.playing{height:calc(100dvh - var(--toph,64px));min-height:0;display:flex;flex-direction:column;padding-top:clamp(6px,1.6vh,16px)}

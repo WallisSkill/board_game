@@ -8,6 +8,7 @@ import * as dungeon from '../public/games/dungeon.js';
 import * as coup from '../public/games/coup.js';
 import * as horses from '../public/games/ca-ngua.js';
 import * as tycoon from '../public/games/ty-phu.js';
+import * as house from '../public/games/dung-vao.js';
 import * as wolf from '../public/games/werewolf.js';
 
 const MANY = +(process.argv[2] || 150), rnd = (a) => a[Math.floor(Math.random() * a.length)], maybe = () => Math.random() < 0.5;
@@ -22,8 +23,9 @@ const OPTS = {
   coup: (n) => ({ seats: n, reform: maybe(), inq: maybe() }),
   horses: (n) => ({ seats: n, need: 2, fields: maybe(), tricks: maybe(), team: maybe(), jump: maybe() }),
   tycoon: (n) => ({ seats: n, rounds: 20, news: maybe(), roles: maybe(), goals: maybe() }),
+  house: (n) => ({ seats: n, back: rnd(['no', 'only', 'mix']), le: maybe(), le2: maybe(), ouija: maybe() }),
 };
-const GAMES = { uno, bang, kittens, dungeon, coup, horses, tycoon };
+const GAMES = { uno, bang, kittens, dungeon, coup, horses, tycoon, house };
 
 for (const [name, E] of Object.entries(GAMES)) {
   const seen = { left: 0, stood: 0, ended: 0, again: 0, long: 0 };
