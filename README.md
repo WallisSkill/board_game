@@ -93,6 +93,7 @@ Trang chạy ở https://board-game.wis237.online. Tên miền khai báo trong `
 - `public/`: giao diện (`app.js`, `art.js`, `style.css`). Dữ liệu vai Ma Sói ở `public/ws-roles.js`, dùng chung cho server và trình duyệt.
 - `public/guide.js`: khung "Hướng dẫn chơi" dùng chung; nội dung từng game nằm ở `public/guides/<mã game>.js`.
 - `public/i18n.js`: hai ngôn ngữ, dùng chung cho server và trình duyệt. Câu tiếng Việt trong code là khoá; bản tiếng Anh nằm ở `public/lang/en-*.js`. Nút VI / EN ở đầu trang, hiệu ứng khói khi đổi ở `public/smoke.js`.
+- `npm run test:fast` chạy đủ các file test đó tám file một lúc, khoảng một phút. Trên GitHub chúng được chia ra tám máy (`test/shard.mjs`, `.github/workflows/ci.yml`); gộp vào main mà code y hệt bản PR vừa xanh thì không test lại, deploy luôn.
 - `test/`: `npm test` kiểm tra mọi câu đều có đủ hai ngôn ngữ (`test/i18n.mjs`), chạy các kịch bản luật và mô phỏng hàng trăm ván Ma Sói ngẫu nhiên.
 
 ### Viết chữ cho người chơi đọc
