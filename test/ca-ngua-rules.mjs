@@ -290,6 +290,17 @@ test('partners', () => {
   assert.equal(l.phase, 'play');
   H.gone(l, 'p3');
   assert.deepEqual([l.phase, H.outcome(l).sort()], ['over', ['p0', 'p2']]);
+  // Done, and waiting for a partner who then walks out: that is enough, whoever's turn it is.
+  for (const turn of [0, 1, 2]) {
+    const d = table([[61, 60, -1, -1], HOME, [5, -1, -1, -1], HOME], null, { ...team, need: 2 });
+    d.turn = turn;
+    H.gone(d, 'p2');
+    assert.deepEqual([d.phase, H.outcome(d)], ['over', ['p0']], `turn ${turn}`);
+  }
+  // Not done yet: plays on alone, and the other team's partner leaving changes nothing for this one.
+  const e = table([[61, 10, -1, -1], HOME, [5, -1, -1, -1], HOME], null, { ...team, need: 2 });
+  H.gone(e, 'p2');
+  assert.equal(e.phase, 'play');
 });
 
 /* ---------- Leaving ---------- */

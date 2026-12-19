@@ -461,6 +461,9 @@ export function gone(g, pid) {
   say(g, m`${p.name} bỏ ván, ngựa của họ rời bàn.`);
   const rest = playing(g);
   if (rest.length < 2 || (rest.length === 2 && mate(g, rest[0]) === rest[1])) return win(g, rest[0], true);
+  // Their partner had only been waiting for them: with nobody left to wait for, that one has won.
+  const j = g.team ? (i + 2) % 4 : i;
+  if (!g.ps[j].out && ready(g, j)) return win(g, j);
   if (g.turn === i) next(g);
   settle(g, 0); // a way may be free now, for whoever is choosing
 }
