@@ -3,6 +3,7 @@
 // is redrawn all the time. The server decides everything (src/friends.js); people are named by their code, k.
 import { t, tr, m, getLang } from './i18n.js';
 import { frameHTML, titleHTML, badgeHTML, nameTag, auraHTML } from './wear.js';
+import { copy } from './copy.js';
 import { badge, gameOf, isLadder, ladderName, needLogin, login, confirm, inRank } from './rank.js';
 
 let C = null; // { S, GAMES, esc, toast, render, newRoom }
@@ -351,8 +352,7 @@ export async function click(a, b) {
     }
     case 'fr-ask': return ask(k);
     case 'fr-copy': {
-      const url = `${location.href.split('#')[0]}#ban-${L.code}`;
-      return navigator.clipboard?.writeText(url).then(() => C.toast(t`Đã chép link kết bạn.`), () => C.toast(url));
+      return copy(`${location.origin}/#ban-${L.code}`, () => C.toast(t`Đã chép link kết bạn.`));
     }
     case 'fr-yes': return act('yes');
     case 'fr-no': return act('no');

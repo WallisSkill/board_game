@@ -31,4 +31,12 @@ export default {
   'Máy này đang có người chơi trong phòng nên không vào xem được.': 'Somebody plays in this room on this device, so it cannot watch.',
   'Đã đủ người xem.': 'There are enough people watching already.',
   'Bạn đã thôi xem.': 'You have stopped watching.',
+  'Đăng nhập trước đã': 'Sign in first',
+  'Đăng nhập và vào xem': 'Sign in and watch',
+  'Chép link này': 'Copy this link',
+  'Máy không cho trang tự chép. Giữ vào link rồi chọn Sao chép.': 'Your device does not let the page copy by itself. Hold the link and choose Copy.',
+  'Bạn đang mở trang bên trong Messenger, Zalo hoặc một ứng dụng khác.': 'You have opened this page inside Messenger, Zalo or another app.',
+  'Google không cho đăng nhập ở đây. Bấm nút ba chấm ở góc màn hình, chọn Mở bằng trình duyệt, hoặc chép link rồi dán vào Chrome hay Safari.': 'Google does not allow signing in here. Press the three dots in the corner and choose Open in browser, or copy the link and paste it into Chrome or Safari.',
+  'Chép link trang này': 'Copy the link to this page',
+  'Đã chép link trang này.': 'Link to this page copied.',
 };
