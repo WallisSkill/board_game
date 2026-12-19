@@ -10,6 +10,7 @@ import { coinsHTML, profileBox, untilText, bestElo, toEffects } from './shop.js'
 import { RANKED } from './cosmetics.js';
 import { micHTML } from './mic.js';
 import { tierOf, forever } from './vip.js';
+import { feedbackView, click as saysClick } from './feedback-admin.js';
 
 let C = null; // { S, GAMES, named, esc, B, toast, render, setToken, fmt }
 let me = null; // /api/me: { on, client, dev, user: { name, admin, ratings }, bans, size }; null while loading
@@ -84,11 +85,17 @@ const google = () => (gsi ||= new Promise((ok, no) => {
   document.head.append(Object.assign(document.createElement('script'), { src: 'https://accounts.google.com/gsi/client?hl=' + getLang(), async: true, onload: () => ok(window.google.accounts.id), onerror: () => { gsi = null; no(); } }));
 }));
 const PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>';
+const TALK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 7.2v4M12 14h.01"/></svg>';
 export function topButton() {
   const b = document.getElementById('acct');
   b.hidden = !on() || C.S.route === 'room';
   b.innerHTML = `${PERSON}<span>${me?.user ? C.esc(me.user.name) : t`Đăng nhập`}</span>${me?.user ? coinsHTML(me.user.coins) : ''}`;
   b.setAttribute('aria-label', me?.user ? t`Hồ sơ của ${me.user.name}` : t`Đăng nhập`);
+  const f = document.getElementById('fb'); // writing to the owner (feedback.js): in a game it waits in the guide and behind "Thông tin"
+  f.hidden = b.hidden;
+  f.innerHTML = `${TALK}<span>${t`Góp ý`}</span>`;
+  f.title = t`Hỗ trợ và góp ý`;
+  f.setAttribute('aria-label', t`Hỗ trợ và góp ý`);
 }
 let then = null; // what to do once signed in
 export function login(next) {
@@ -363,7 +370,7 @@ export function profileView() {
   const how = (x) => (x.won === 1 ? t`Thắng` : x.won === 0 ? t`Thua` : x.won === -1 ? t`Bỏ trận` : t`Không phân thắng bại`);
   return page(`<h1>${t`Hồ sơ`}</h1><div class="rk-cols"><div>
     <div class="panel"><label class="field">${t`Tên hiện trong phòng và trên bảng xếp hạng`}<input id="rkname" maxlength="20" autocomplete="nickname" value="${C.esc(me.user.name)}"></label>
-     <div class="row">${C.B('rk-name', t`Đổi tên`, { cls: 'btn' })}${C.B('rk-logout', t`Đăng xuất`, { cls: 'ghost' })}${me.user.admin || me.user.mod ? `<a class="ghost rk-link" href="#quan-tri">${t`Trang quản trị`}</a>` : ''}</div></div>
+     <div class="row">${C.B('rk-name', t`Đổi tên`, { cls: 'btn' })}${C.B('rk-logout', t`Đăng xuất`, { cls: 'ghost' })}${me.user.admin || me.user.mod ? `<a class="ghost rk-link" href="#quan-tri">${t`Trang quản trị`}${me.user.unread ? ` <i class="fb-n">${me.user.unread}</i>` : ''}</a>` : ''}</div></div>
     ${profileBox()}
     <div class="panel"><ul class="rk-games">${(Object.keys(me.user.ratings).filter(isLadder).length ? Object.keys(C.GAMES).flatMap((g) => modesOf(g).flatMap((m) => both(g, m))).filter((l) => me.user.ratings[l]) : Object.keys(C.GAMES).map((g) => both(g)[0])).map((k) => { const r = mine(k); return `<li><a href="#rank-${k}">${badge(r.elo)}<span><b>${named(k)}</b><small>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</small></span><strong>${r.elo}</strong></a></li>`; }).join('')}</ul></div>
     ${passPanel()}
@@ -372,7 +379,7 @@ export function profileView() {
 }
 
 /* ---------- The owner's page: what ranked matches do without ---------- */
-let shelf = 'ma-soi', hero = null;
+let shelf = 'says', hero = null;
 let purses = null; // /api/admin/coins: { list: [{ k, name, coins }], log }, once the page shows them
 // The owner sees all of it; a helper (me.user.mod, src/staff.js) only bans and VIP.
 const owner = () => !!me?.user?.admin;
@@ -385,8 +392,9 @@ export function adminView() {
     return page(`<p class="wait">${t`Đang tải…`}</p>`);
   }
   const tab = (g, name, n = 0) => `<button data-a="rk-shelf" data-g="${g}" ${shelf === g ? 'aria-current="page"' : ''}>${name}${n ? `<i>${n}</i>` : ''}</button>`;
-  const tabs = `<nav class="rk-tabs">${owner() ? tab('coins', t`Xu của người chơi`) : ''}${tab('vip', 'VIP')}${tab('punish', t`Cấm người chơi`)}${owner() ? tab('mods', t`Quản trị viên`) + Object.entries(C.GAMES).map(([k, g]) => tab(k, g.n, admin.bans[k].length)).join('') : ''}</nav>`;
+  const tabs = `<nav class="rk-tabs">${owner() ? tab('says', t`Góp ý`, me.user.unread) + tab('coins', t`Xu của người chơi`) : ''}${tab('vip', 'VIP')}${tab('punish', t`Cấm người chơi`)}${owner() ? tab('mods', t`Quản trị viên`) + Object.entries(C.GAMES).map(([k, g]) => tab(k, g.n, admin.bans[k].length)).join('') : ''}</nav>`;
   const head = `<div class="rk-head"><h1>${t`Trang quản trị`}</h1>${tabs}</div>${owner() ? '' : `<p class="hint">${t`Bạn là quản trị viên tạm thời đến ${new Date(me.user.mod).toLocaleString('vi-VN')}: được cấm người chơi và cấp VIP.`}</p>`}`;
+  if (shelf === 'says') return page(head + feedbackView({ C, api, when, seen: (n) => { if (me?.user && n != null) me.user.unread = n; } }));
   if (shelf === 'coins') return page(head + pursesView());
   if (shelf === 'vip') return page(head + vipView());
   if (shelf === 'punish') return page(head + punishView());
@@ -698,6 +706,7 @@ export async function click(a, b) {
       history = admin = purses = vips = punished = helpers = null;
       return load();
     case 'rk-shelf': shelf = g; return C.render();
+    case 'rk-says': return saysClick(b);
     case 'rk-coins': return giveCoins(b);
     case 'rk-vip': return giveVip(b);
     case 'rk-vok': return approveVip(b);

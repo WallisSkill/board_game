@@ -362,8 +362,6 @@ function after() {
   if (!v || !table) return;
   capWarn(v, C.S.room.code, v.ps.length === 2 ? t`Xào bài đủ ${v.cap?.max} lần thì ván dừng, ai còn nhiều máu hơn thắng.` : t`Xào bài đủ ${v.cap?.max} lần thì ván dừng, phe nào còn nhiều máu nhất so với lúc đầu thắng.`);
   preloaded ||= allImgs().map((src) => Object.assign(new Image(), { src }));
-  const lg = document.querySelector('.mt-log');
-  if (lg) lg.scrollTop = lg.scrollHeight;
   const fresh = lastSeq == null ? [] : (v.fx || []).filter((f) => f.seq > lastSeq);
   lastSeq = Math.max(lastSeq ?? 0, ...(v.fx || []).map((f) => f.seq));
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

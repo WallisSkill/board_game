@@ -1,6 +1,6 @@
 /* Cá Ngựa: a folk-print board on a mat, in a village yard. Everything here starts with cn. Loaded by ca-ngua.js. */
 .cn0{--c:#d23b2a;--d:#8c1d14;--l:#f7a58f}.cn1{--c:#2c67c4;--d:#173c7c;--l:#8fb7f2}.cn2{--c:#e6a313;--d:#946205;--l:#ffd874}.cn3{--c:#2d9455;--d:#135a30;--l:#8fdba6}
-.cn{--gold:#ffcf5a;background:radial-gradient(ellipse 70% 60% at 50% 34%,#3f7351,#1d4433 60%,#102a20);min-height:calc(100vh - 66px)}
+.cn{--gold:#ffcf5a;background:radial-gradient(ellipse 70% 60% at 50% 34%,#3f7351,#1d4433 60%,#102a20);min-height:calc(100vh - 66px);min-height:calc(100dvh - var(--toph,66px))}
 .cn.playing{background:radial-gradient(ellipse 80% 70% at 50% 45%,rgba(22,54,40,.5),rgba(7,20,14,.93)),var(--nen,linear-gradient(#2a5a42,#2a5a42)) center/cover}
 .cn .wrap{max-width:1280px}
 .cn .status{color:#d5e6d2}.cn .status b{color:var(--gold)}

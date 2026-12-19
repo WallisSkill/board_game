@@ -34,7 +34,7 @@
 .panel.solo{max-width:760px;margin:0 auto}
 
 /* Ranked, profile and owner's pages */
-.rk{background:linear-gradient(180deg,#2a1522,#1d0f18 60%);min-height:calc(100vh - 66px)}
+.rk{background:linear-gradient(180deg,#2a1522,#1d0f18 60%);min-height:calc(100vh - 66px);min-height:calc(100dvh - var(--toph,66px))}
 .rk h1{font-size:clamp(30px,4.4vw,44px);margin-bottom:16px}.rk-head h1{margin:0}
 .rk h2{font-size:24px;margin:28px 0 12px}
 .rk-head{display:grid;gap:14px;margin-bottom:20px}

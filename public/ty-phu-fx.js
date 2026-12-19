@@ -91,6 +91,9 @@ function frame() {
     const i = +el.dataset.pc;
     if (!v.ps[i]) continue;
     const p = placeOf(v, i);
+    const now = `${p.left} ${p.top} ${p.z} ${p.big}`;
+    if (el.was === now) continue; // it stands still
+    el.was = now;
     Object.assign(el.style, { left: p.left, top: p.top, zIndex: p.z, scale: p.big });
   }
   const roll = line.find((e) => e.f.k === 'roll' && e.end > now);

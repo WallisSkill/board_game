@@ -73,4 +73,4 @@ export function tableVars(n) {
 }
 // What a wide screen shows below the table: on upright phones a sheet behind a button (body.more-open).
 export const moreBtn = (label, at = '') => `<button class="ghost morebtn" data-a="more" data-v="${at}">${label}</button>`;
-export const moreBox = (inner) => `<div class="moreshade" data-a="more"></div><div class="more"><button class="ghost moreend" data-a="more" aria-label="${t`Đóng`}">×</button>${inner}</div>`;
+export const moreBox = (inner) => `<div class="moreshade" data-a="more"></div><div class="more"><button class="ghost moreend" data-a="more" aria-label="${t`Đóng`}">×</button>${inner}<p class="fb-more"><button class="ghost" data-a="feedback">${t`Báo lỗi, góp ý`}</button></p></div>`;

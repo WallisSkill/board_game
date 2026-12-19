@@ -214,8 +214,6 @@ export function view() {
 
 function after(v) {
   if (C.S.view !== v || !document.querySelector('.co-table')) return;
-  const lg = document.querySelector('.co-log');
-  if (lg) lg.scrollTop = lg.scrollHeight;
   playFx(v, C.S.room.code);
 }
 

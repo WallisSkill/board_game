@@ -19,7 +19,7 @@ import { langSwitch } from './lang-switch.js';
 import * as chat from './chat.js';
 import * as voice from './voice.js';
 import { fill as fillMic } from './mic.js';
-import { checkVersion } from './version.js';
+import { checkVersion, VERSION } from './version.js';
 import { smokeSwap, smokeAgain } from './smoke.js';
 import * as rank from './rank.js';
 import * as friends from './friends.js';
@@ -33,7 +33,8 @@ addTexts('en', EN);
 const $app = document.getElementById('app');
 // The height of the header: on a computer a game takes the rest of the screen, and no more (wide.css).
 const $top = document.querySelector('.top');
-const topH = () => document.documentElement.style.setProperty('--toph', $top.offsetHeight + 'px');
+let toph = 0;
+const topH = () => $top.offsetHeight !== toph && document.documentElement.style.setProperty('--toph', (toph = $top.offsetHeight) + 'px');
 if ($top) topH(), new ResizeObserver(topH).observe($top), addEventListener('resize', topH); // the observer waits while the tab is hidden
 const $where = document.getElementById('where');
 const $exit = document.getElementById('exit');
@@ -480,7 +481,7 @@ function render() {
   if (!more || document.querySelector('.mt-ask,.mm-ask,.dm-ask,.co-ask')) document.body.classList.remove('more-open');
   else more.scrollTop = at;
   rank.header();
-  if ($top) topH(); // the header may have just gained or lost a button
+  if ($top && document.hidden) topH(); // the header may have just gained or lost a button. In sight, the observer says so, without a layout of its own
   rank.seen();
   friends.drawButton();
   document.body.dataset.route = S.route;
@@ -734,6 +735,11 @@ function onClick(e) {
     case 'vc-mic': return voice.mic();
     case 'vc-mute': return voice.silence(b.dataset.id);
     case 'guide': import('./guide.js').then((g) => (guideMod = g).openGuide(b.dataset.g)); return;
+    case 'feedback': // loaded when it is asked for
+      document.body.classList.remove('more-open');
+      guideMod?.closeGuide();
+      import('./feedback.js').then((f) => f.openFeedback({ GAMES, game: S.route === 'room' ? S.room?.game : '', api: rank.api, toast, esc, name: rank.myName(), version: VERSION }));
+      return;
     case 'drop-room': return dropRoom(b.dataset.code);
     case 'leave': return R.players.length > 1 && isHost() ? leaveTable() : goOut(false);
     case 'swap': return send({ t: 'swap', id: b.dataset.id });

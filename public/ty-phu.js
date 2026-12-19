@@ -66,6 +66,7 @@ function clock() {
     el.textContent = s <= +(el.dataset.late || 99) ? s : '';
   }
 }
+let feed = []; // the latest lines of the log, the newest first: a phone held upright shows them under the buttons
 const timer = (v, late = 99) => `<span class="tp-clock" data-tpt="${v.until}" data-late="${late}"></span>`;
 const mineOf = (v, i) => LANDS.filter((s) => v.own[s]?.o === i);
 const hue = (s) => (SQUARES[s].r != null ? REGIONS[SQUARES[s].r].c : '#d23b2a');
@@ -208,19 +209,18 @@ export function view() {
   const goal = v.goal && v.phase === 'play' ? `<p class="tp-goal" title="${GOALS[v.goal.k].d}"><b>${GOALS[v.goal.k].n}</b> ${GOALS[v.goal.k].d} <i>${v.goal.now}/${GOALS[v.goal.k].need}</i></p>` : '';
   queueMicrotask(() => {
     if (C.S.view !== v || !document.querySelector('.tp-table')) return;
-    const lg = document.querySelector('.tp-log');
-    if (lg) lg.scrollTop = lg.scrollHeight;
     animate(v);
   });
   Object.values(TP_IMG.fx).forEach(painted); // fetched now, so that they are here when somebody goes broke
   const ground = ['nen', 'giua'].map((k) => (painted(TP_IMG[k]) ? `--${k}:url(${TP_IMG[k]})` : '')).filter(Boolean).join(';');
+  if ((idle && !roll) || v.log.length < 4) feed = v.log.filter((x) => x !== v.msg).slice(-9).reverse(); // not before the dice have landed
   return `<section class="band tp playing" style="${ground}"><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${v.o.rounds ? t`Vòng ${v.round}/${v.o.rounds}` : t`Vòng ${v.round}`}${PACKS.filter((x) => v.o[x.k]).map((x) => ` · ${x.n}`).join('')}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <div class="tp-table" data-n="${seats.length}">
     <div class="tp-seats" data-n="${seats.length}">${seats.map((i) => seat(v, i, T)).join('')}</div>
     <div class="tp-board">${SQUARES.map((_, s) => square(v, s, U, marks)).join('')}${middle(v, U, roll, idle)}<div class="tp-top">${v.ps.map((p, i) => { if (!p.alive) return ''; const s = placeOf(v, i); return `<span class="tp-pc${v.turn === i && v.phase === 'play' ? ' on' : ''}" data-pc="${i}" style="left:${s.left};top:${s.top};z-index:${s.z}">${token(i)}</span>`; }).join('')}</div></div>
     <div class="tp-side"><p class="msg tp-msg" aria-live="polite">${roll ? t`${esc(v.ps[roll.who].name)} tung xúc xắc…` : esc(v.msg)} ${now}</p>${goal}
-     <div class="tp-ctl">${U.closed ? over : controls(v, U, idle)}</div></div>
+     <div class="tp-ctl">${U.closed ? over : controls(v, U, idle)}</div><ol class="tp-feed" aria-hidden="true">${feed.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
    </div>
    ${U.closed ? '' : over}${U.deal && v.can?.offer && idle ? trade(v, U) : ''}
    ${moreBox(`<div class="tp-cols"><div class="tp-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>${v.o.roles ? `<ul class="tp-key">${v.ps.map((p, i) => (p.role ? `<li data-info="tp:role:${p.role}">${roleIcon(p.role)}<b>${ROLES[p.role].n} · ${esc(p.name)}</b><span>${ROLES[p.role].d}</span></li>` : '')).join('')}</ul>` : ''}<ul class="tp-law">${rules(v.o).map((x) => `<li>${x}</li>`).join('')}</ul><ul class="tp-key">${REGIONS.map((r, k) => `<li>${regionIcon(k)}<b>${r.n}</b><span>${inRegion(k).map((s) => `${SQUARES[s].n} ${SQUARES[s].p}`).join(', ')}</span></li>`).join('')}</ul></div>`)}

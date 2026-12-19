@@ -25,9 +25,11 @@
   body:has(.playing) #acct{display:none}
   body:has(.playing) :is(#chatb,#voiceb,#micb){width:36px;min-height:36px}
 
+  html:has(.band.playing){overscroll-behavior-y:none} /* a game fills the screen: a drag must not pull up the dark under it */
+
   /* The column. A seat that leans over the edge must not make the page wider. */
   .band.playing{overflow-x:clip}
-  .band.playing.playing{--hh:calc(var(--hw,80px)*1.4);padding:6px 8px calc(var(--hh) + 16px);min-height:calc(100dvh - 44px);display:flex}
+  .band.playing.playing{--hh:calc(var(--hw,80px)*1.4);padding:6px 8px calc(var(--hh) + 16px);min-height:calc(100dvh - var(--toph,45px));display:flex}
   .band.playing.playing>.wrap{flex:1;min-width:0;max-width:560px;display:flex;flex-direction:column;gap:6px}
   .band.playing.playing .status{margin:0;gap:4px 10px;font-size:13px;flex-wrap:nowrap;white-space:nowrap;min-height:32px;overflow:hidden}
   .band.playing.playing .status>b{display:none}

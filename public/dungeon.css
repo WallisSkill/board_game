@@ -7,7 +7,7 @@
     repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 64px),
     repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 2px,transparent 2px 128px),
     linear-gradient(#2c2539,#1a1523 75%);
-  min-height:calc(100vh - 66px)}
+  min-height:calc(100vh - 66px);min-height:calc(100dvh - var(--toph,66px))}
 .dm .wrap{max-width:1160px}
 .dm .status{color:#cfc3dc;margin-bottom:8px}
 .dm .status b{color:var(--fire)}
@@ -49,8 +49,7 @@
 .mid .dm-ring path.on{stroke:#ffc145;filter:drop-shadow(0 0 2px rgba(255,193,69,.7))}
 .low .dm-ring path.on{stroke:#ff5848;filter:drop-shadow(0 0 3px rgba(255,88,72,.9))}
 .dm-hp{position:absolute;right:-9%;bottom:15%;z-index:1;min-width:calc(var(--md)*.34);padding:0 .25em;border-radius:99px;background:var(--bone);color:#8c1f18;font:800 calc(var(--md)*.23)/calc(var(--md)*.32) "Baloo 2",sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
-.dm-medal.low .dm-face{animation:dmlow 1.3s ease-in-out infinite}
-@keyframes dmlow{50%{box-shadow:0 0 0 3px #14101b,0 0 22px 5px rgba(255,70,50,.7)}}
+.dm-medal.low .dm-face{box-shadow:0 0 0 3px #14101b,0 0 22px 5px rgba(255,70,50,.7)}
 .dm-medal.hit{animation:dmhit .42s}.dm-medal.hit .dm-face{filter:brightness(1.7) saturate(1.6)}
 .dm-medal.guard{animation:dmguard .3s}
 @keyframes dmhit{20%{transform:translate(-7px,3px) rotate(-4deg)}45%{transform:translate(6px,-3px) rotate(3deg)}70%{transform:translate(-4px,1px)}}
@@ -64,7 +63,7 @@
     radial-gradient(ellipse at 50% 50%,#6a5c80,#4a4060 58%,#332b44);
   box-shadow:0 0 0 10px #2a2338,0 0 0 13px #7d6a52,0 26px 50px rgba(0,0,0,.6),inset 0 0 60px rgba(0,0,0,.5);overflow:hidden}
 .dm-runes{position:absolute;left:50%;top:50%;height:88%;aspect-ratio:1;translate:-50% -50%;scale:1.62 1;color:#ffcf8a;opacity:.34}
-.dm-runes>g{transform-origin:200px 200px;animation:dmspin 140s linear infinite}
+.dm-runes{animation:dmspin 140s linear infinite} /* the whole picture turns: turning what is in it would draw it anew */
 @keyframes dmspin{to{transform:rotate(360deg)}}
 .dm-torch{position:absolute;top:74px;width:15px;height:62px;border-radius:4px 4px 8px 8px;background:linear-gradient(90deg,#3d2413,#7a4a26 45%,#3d2413);box-shadow:0 0 0 2px #1c1422}
 .dm-torch.l{left:3.5%}.dm-torch.r{right:3.5%}
