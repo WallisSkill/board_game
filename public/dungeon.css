@@ -7,7 +7,7 @@
     repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 64px),
     repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 2px,transparent 2px 128px),
     linear-gradient(#2c2539,#1a1523 75%);
-  min-height:calc(100vh - 66px)}
+  min-height:calc(100vh - 66px);min-height:calc(100dvh - var(--toph,66px))}
 .dm .wrap{max-width:1160px}
 .dm .status{color:#cfc3dc;margin-bottom:8px}
 .dm .status b{color:var(--fire)}

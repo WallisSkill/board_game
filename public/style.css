@@ -5,7 +5,7 @@
 /* Two quick taps are two presses, never a zoom (iPhones zoom on them). Two fingers still zoom. */
 html,*{touch-action:manipulation}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;min-height:100vh;min-height:100dvh} /* on a phone 100vh counts the strip under the address bar too, and the page would scroll into it */
 h1,h2,h3{font-family:"Baloo 2","Be Vietnam Pro",sans-serif;line-height:1.05;margin:0}
 h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(26px,4vw,36px)}
 a{color:inherit}
@@ -30,7 +30,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .ghost{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:transparent;font-weight:600}
 .big{font-size:18px;padding:14px 28px}
 /* Werewolf */
-.ws{background:linear-gradient(180deg,#0c1230,#1a2350 60%,#121836);min-height:calc(100vh - 66px);position:relative}
+.ws{background:linear-gradient(180deg,#0c1230,#1a2350 60%,#121836);min-height:calc(100vh - 66px);min-height:calc(100dvh - var(--toph,66px));position:relative}
 .ws .deco{position:absolute;right:max(5vw,16px);top:18px;width:90px;height:90px;border-radius:50%;background:var(--moon);box-shadow:0 0 60px 20px rgba(244,236,210,.18);opacity:.9}
 .ws .wrap{position:relative;max-width:860px}
 .ws .lead{color:#c9cfee;max-width:62ch}
@@ -81,7 +81,7 @@ summary{cursor:pointer;color:#c9cfee;min-height:44px;display:flex;align-items:ce
 .roster svg{width:36px;height:36px;flex:none}
 .roster small{display:block;color:#aab2d8;font-size:13px}
 /* Color game */
-.cm{background:radial-gradient(ellipse at 50% 35%,#7e2142,#3d0d20 70%);min-height:calc(100vh - 66px)}
+.cm{background:radial-gradient(ellipse at 50% 35%,#7e2142,#3d0d20 70%);min-height:calc(100vh - 66px);min-height:calc(100dvh - var(--toph,66px))}
 .cm .wrap{max-width:1000px}
 .opps{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
 .opp{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.25);border:2px solid transparent}

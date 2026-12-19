@@ -1,7 +1,7 @@
 /* Coup: a council chamber after dark. Ink and brass, one lamp over the table; every character has a colour. Loaded by coup.js. */
 .co,.gd-pics,#cofx{--duke:#9a5bd0;--assassin:#66717f;--captain:#2f82d4;--ambassador:#a39a2c;--contessa:#d5432f;--inquisitor:#2b9a6c}
 .r-duke{--rc:#9a5bd0}.r-assassin{--rc:#66717f}.r-captain{--rc:#2f82d4}.r-ambassador{--rc:#a39a2c}.r-contessa{--rc:#d5432f}.r-inquisitor{--rc:#2b9a6c}
-.co{--gold:#e8bd55;background:radial-gradient(ellipse 60% 52% at 50% 26%,#57452a,#241c10 60%,#100c07);min-height:calc(100vh - 66px)}
+.co{--gold:#e8bd55;background:radial-gradient(ellipse 60% 52% at 50% 26%,#57452a,#241c10 60%,#100c07);min-height:calc(100vh - 66px);min-height:calc(100dvh - var(--toph,66px))}
 .co .wrap{max-width:1180px}
 .co .status{color:#d8c9a8}.co .status b{color:var(--gold)}
 .co .seg{flex-wrap:wrap}.co .seg button.on{background:var(--gold)}
@@ -165,7 +165,7 @@
 @media (max-width:375px) and (min-height:561px){.band.co .co-act{padding:2px 4px;gap:4px}.band.co .co-act b{font-size:12px}.band.co .co-act small{font-size:10px}}
 /* A phone on its side: the table on the left, your dock on the right. */
 @media (max-height:560px) and (orientation:landscape){
-  .co.playing{padding:4px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));min-height:calc(100dvh - 40px)}
+  .co.playing{padding:4px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));min-height:calc(100dvh - var(--toph,41px))}
   .co.playing .wrap{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) min(46vw,390px);gap:0 8px}
   .co.playing .wrap>:is(.status,.more,.ctl){grid-column:1/-1}.co.playing .status{font-size:12px;gap:2px 12px;margin:0}.co.playing .status>b{display:none}
   .co .co-msg{grid-column:1/-1;font-size:13px;min-height:0;margin:0;max-width:none;line-height:1.3;text-align:left}
