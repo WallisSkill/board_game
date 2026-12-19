@@ -10,7 +10,7 @@
 // There is one clock: whatever is waited for ends at g.at + g.wait.
 import { m, loc, fail } from '../i18n.js';
 import { seated } from './table.js';
-import { SQUARES, SIZE, JAIL, LANDS, TOP, REGIONS, EVENTS, ROLES, GOALS, GOAL, LEVELS, LATE, rent, wealth, raisable, buildCost, mortgage, redeem, sellBack, whole, inRegion } from '../ty-phu-data.js';
+import { SQUARES, SIZE, JAIL, LANDS, TOP, REGIONS, EVENTS, ROLES, GOALS, GOAL, money, LEVELS, LATE, rent, wealth, raisable, buildCost, mortgage, redeem, sellBack, whole, inRegion } from '../ty-phu-data.js';
 import { deed } from './deeds.js';
 
 export const title = 'Cờ Tỷ Phú';
@@ -61,7 +61,7 @@ const sn = (s) => m(SQUARES[s].n);
 const alive = (g) => g.ps.map((_, i) => i).filter((i) => g.ps[i].alive);
 const others = (g, i) => alive(g).filter((j) => j !== i);
 const mine = (g, i) => LANDS.filter((s) => g.own[s]?.o === i);
-const money = (n) => Math.max(0, Math.round(+n || 0));
+const amount = (n) => Math.max(0, Math.round(+n || 0));
 
 function fx(g, e) {
   g.seq++;
@@ -137,7 +137,7 @@ function next(g) {
   if (g.o.rounds && g.round >= g.o.rounds) {
     const i = richest(g);
     win(g, i);
-    return say(g, m`Hết ${g.round} vòng: ${N(g, i)} giàu nhất với ${wealth(g, i)} triệu và thắng ván này!`);
+    return say(g, m`Hết ${g.round} vòng: ${N(g, i)} giàu nhất với ${money(wealth(g, i))} và thắng ván này!`);
   }
   g.round++;
   if (!g.o.rounds && g.round === LATE + 1) say(g, m`Giá cả leo thang: từ vòng này, mỗi vòng tiền thuê tăng thêm 10%.`);
@@ -160,7 +160,7 @@ function pay(g, i, n, to, then = 'end') {
   if (p.cash < n) {
     if (p.cash + raisable(g, i) < n) return broke(g, i, to);
     g.pend = { k: 'debt', who: i, owe: n, to, then };
-    return say(g, m`${p.name} thiếu tiền: phải bán nhà hoặc cầm đất để trả ${n} triệu.`);
+    return say(g, m`${p.name} thiếu tiền: phải bán nhà hoặc cầm đất để trả ${money(n)}.`);
   }
   p.cash -= n;
   give(g, i, n, to);
@@ -207,7 +207,7 @@ function wage(g, i) {
   const p = g.ps[i], n = WAGE + (p.role === 'dau' ? 80 : 0) + (p.role === 'nong' ? mine(g, i).length * 20 : 0);
   p.laps++;
   gain(g, i, n);
-  say(g, m`${p.name} qua Sân Nhà, nhận ${n} triệu.`);
+  say(g, m`${p.name} qua Sân Nhà, nhận ${money(n)}.`);
 }
 function walk(g, i, n) {
   const p = g.ps[i], from = p.at, to = (from + n + SIZE) % SIZE;
@@ -248,10 +248,10 @@ function stop(g, i) {
     case 'jail': return arrest(g, i);
     case 'event': return story(g, i);
     case 'toll':
-      say(g, m`${p.name} qua Trạm Thu Phí, trả ${TOLL} triệu vào hũ Xổ Số.`);
+      say(g, m`${p.name} qua Trạm Thu Phí, trả ${money(TOLL)} vào hũ Xổ Số.`);
       return pay(g, i, TOLL, 'pot');
     case 'lot':
-      say(g, m`${p.name} trúng Xổ Số, ôm trọn hũ ${g.pot} triệu!`);
+      say(g, m`${p.name} trúng Xổ Số, ôm trọn hũ ${money(g.pot)}!`);
       gain(g, i, g.pot);
       g.pot = POT;
       return finish(g);
@@ -275,8 +275,8 @@ function charge(g, i, s) {
   }
   g.ps[o].got += n;
   deed(g.ps[o], 'rent', n);
-  if (half) say(g, m`${p.name} dừng ở ${sn(s)}, dùng Phiếu Giảm Giá nên chỉ trả ${N(g, o)} ${n} triệu.`);
-  else say(g, m`${p.name} dừng ở ${sn(s)}, trả ${N(g, o)} ${n} triệu tiền thuê.`);
+  if (half) say(g, m`${p.name} dừng ở ${sn(s)}, dùng Phiếu Giảm Giá nên chỉ trả ${N(g, o)} ${money(n)}.`);
+  else say(g, m`${p.name} dừng ở ${sn(s)}, trả ${N(g, o)} ${money(n)} tiền thuê.`);
   pay(g, i, n, o);
 }
 
@@ -327,16 +327,16 @@ function auction(g, s) {
   if (!g.o.auction) return finish(g);
   g.pend = { k: 'bid', sq: s, high: 0, by: null, out: [] };
   if (!bidders(g).length) return finish(g);
-  say(g, m`Đấu giá ${sn(s)}, khởi điểm ${floor(s)} triệu.`);
+  say(g, m`Đấu giá ${sn(s)}, khởi điểm ${money(floor(s))}.`);
 }
 function bid(g, i, n) {
   const P = g.pend;
   if (P.out.includes(i)) fail('Bạn đã thôi đấu giá mảnh đất này.');
   if (P.by === i) fail('Bạn đang trả giá cao nhất.');
-  if (n < least(P)) fail(m`Phải trả ít nhất ${least(P)} triệu.`);
+  if (n < least(P)) fail(m`Phải trả ít nhất ${money(least(P))}.`);
   if (n > g.ps[i].cash) fail('Bạn không đủ tiền.');
   Object.assign(P, { high: n, by: i });
-  say(g, m`${N(g, i)} trả ${n} triệu cho ${sn(P.sq)}.`);
+  say(g, m`${N(g, i)} trả ${money(n)} cho ${sn(P.sq)}.`);
 }
 // Nobody else is left to bid, or the hammer falls.
 function hammer(g) {
@@ -344,7 +344,7 @@ function hammer(g) {
   if (by == null) say(g, m`Không ai mua ${sn(sq)}.`);
   else {
     take(g, by, sq, high);
-    say(g, m`${N(g, by)} thắng đấu giá ${sn(sq)} với ${high} triệu.`);
+    say(g, m`${N(g, by)} thắng đấu giá ${sn(sq)} với ${money(high)}.`);
   }
   finish(g);
 }
@@ -396,16 +396,16 @@ function buyBack(g, i, s) {
   g.ps[i].cash -= n;
   x.mort = false;
   fx(g, { k: 'pay', who: i, to: 'bank', n });
-  say(g, m`${N(g, i)} chuộc lại ${sn(s)} với ${n} triệu.`);
+  say(g, m`${N(g, i)} chuộc lại ${sn(s)} với ${money(n)}.`);
 }
 
 /* ---------- Trading ---------- */
 // Half a trade: { l: lands, n: money }, checked against what that player has. Land with buildings stays where it is.
 function half(g, i, x) {
-  const l = [...new Set(Array.isArray(x?.l) ? x.l : [])], n = money(x?.n);
+  const l = [...new Set(Array.isArray(x?.l) ? x.l : [])], n = amount(x?.n);
   if (l.some((s) => !Number.isInteger(s) || g.own[s]?.o !== i)) fail('Có mảnh đất không còn thuộc về người đó.');
   if (l.some((s) => g.own[s].lv)) fail('Phải bán hết nhà trên đất trước khi trao đổi.');
-  if (n > g.ps[i].cash) fail(m`${N(g, i)} không có đủ ${n} triệu.`);
+  if (n > g.ps[i].cash) fail(m`${N(g, i)} không có đủ ${money(n)}.`);
   return { l, n };
 }
 function offer(g, i, a) {
@@ -448,7 +448,7 @@ function roll(g) {
     }
     p.jail = 0;
     if (p.role === 'luat') return walk(g, i, d[0] + d[1]);
-    say(g, m`${p.name} ở đủ ba lượt, trả ${FINE} triệu và ra khỏi Trại Giam.`);
+    say(g, m`${p.name} ở đủ ba lượt, trả ${money(FINE)} và ra khỏi Trại Giam.`);
     return pay(g, i, FINE, 'pot', 'walk');
   }
   g.dbl = same ? g.dbl + 1 : 0;
@@ -471,7 +471,7 @@ function leave(g, how) {
     if (p.cash < FINE) fail('Bạn không đủ tiền.');
     p.cash -= FINE;
     give(g, g.turn, FINE, 'pot');
-    say(g, m`${p.name} nộp ${FINE} triệu để ra khỏi Trại Giam.`);
+    say(g, m`${p.name} nộp ${money(FINE)} để ra khỏi Trại Giam.`);
   }
   p.jail = 0;
 }
@@ -515,11 +515,11 @@ const DO = {
       return auction(g, sq);
     }
     take(g, i, sq, SQUARES[sq].p);
-    say(g, m`${N(g, i)} mua ${sn(sq)} với ${SQUARES[sq].p} triệu.`);
+    say(g, m`${N(g, i)} mua ${sn(sq)} với ${money(SQUARES[sq].p)}.`);
     finish(g);
   }],
   bid: ['bid', (g, i, a) => {
-    bid(g, i, money(a.n));
+    bid(g, i, amount(a.n));
     if (closed(g)) hammer(g);
   }],
   drop: ['bid', (g, i) => {
@@ -546,7 +546,7 @@ const DO = {
   }],
   settle: ['debt', (g, i) => {
     const { owe, to, then } = g.pend;
-    if (g.ps[i].cash < owe) fail(m`Bạn còn thiếu ${owe - g.ps[i].cash} triệu.`);
+    if (g.ps[i].cash < owe) fail(m`Bạn còn thiếu ${money(owe - g.ps[i].cash)}.`);
     pay(g, i, owe, to, then);
   }],
   scrape: ['debt', (g, i) => scrape(g, i, g.pend.owe)], // sells for them until it is enough
@@ -581,7 +581,7 @@ function check(g) {
     p.done++;
     p.cash += GOAL;
     fx(g, { k: 'goal', who: i, c: p.goal });
-    say(g, m`${p.name} xong nhiệm vụ mật “${m(G.n)}”, được thưởng ${GOAL} triệu.`);
+    say(g, m`${p.name} xong nhiệm vụ mật “${m(G.n)}”, được thưởng ${money(GOAL)}.`);
     p.goal = newGoal(g, p);
   }
   const i = g.o.mono ? alive(g).find((j) => REGIONS.filter((_, r) => whole(g, j, r)).length >= 3) : null;

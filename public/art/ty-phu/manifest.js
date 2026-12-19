@@ -34,14 +34,6 @@ export const TP_IMG = {
     "lot": "/art/ty-phu/o-lot.webp",
     "toll": "/art/ty-phu/o-toll.webp"
   },
-  "token": {
-    "dieu": "/art/ty-phu/quan-dieu.webp",
-    "non": "/art/ty-phu/quan-non.webp",
-    "phe": "/art/ty-phu/quan-phe.webp",
-    "thuyen": "/art/ty-phu/quan-thuyen.webp",
-    "trau": "/art/ty-phu/quan-trau.webp",
-    "xich": "/art/ty-phu/quan-xich.webp"
-  },
   "role": {
     "bao": "/art/ty-phu/nghe-bao.webp",
     "dau": "/art/ty-phu/nghe-dau.webp",
@@ -80,6 +72,5 @@ export const TP_IMG = {
     "thang": "/art/ty-phu/fx-thang.webp"
   },
   "home": "/art/ty-phu/home.webp",
-  "nen": "/art/ty-phu/nen.webp",
-  "giua": "/art/ty-phu/giua.webp"
+  "nen": "/art/ty-phu/nen.webp"
 };

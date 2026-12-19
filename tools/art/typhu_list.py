@@ -40,11 +40,6 @@ SPECIAL = {
     'lot': 'a golden lottery ticket with three white lottery balls, red edges, sparkles, no writing',
     'event': 'a rolled out old parchment scroll with one big red question mark shape, wooden rollers',
 }
-TOKEN = {
-    'non': 'a vietnamese conical palm leaf hat with a pink silk ribbon', 'xich': 'a vintage vietnamese cyclo, three wheeled pedal rickshaw with a red padded passenger seat and canopy in front, thin spoked wheels, side view',
-    'phe': 'a small silver metal drip coffee filter sitting on top of a glass cup with dark coffee and condensed milk layers', 'thuyen': 'a round woven bamboo basket boat with a wooden paddle',
-    'trau': 'the head of a friendly dark grey water buffalo with big curved horns, carved and painted wood, facing the viewer', 'dieu': 'a colourful diamond shaped paper kite with a red tail',
-}
 ROLE = {
     'kts': 'an architect, young woman with round glasses and a yellow safety helmet', 'lai': 'a cheerful market trader, middle aged woman with a checkered scarf and a basket of fruit',
     'luat': 'a sharp lawyer, man in a dark suit with neat hair, golden scales of justice beside him', 'dau': 'a confident investor, woman in a green blazer, golden rising arrow behind her',
@@ -70,10 +65,8 @@ S = {'w': 1024, 'h': 1024}
 PICTURES = {
     'home': {'pos': f'a red cyclo rickshaw on a winding road through Vietnam at golden sunset, green rice terrace mountains far on the left, old imperial gate and glowing modern skyscrapers by the sea on the right, coconut palms, lanterns, grand adventure, {STYLE}', 'neg': NEG, 'w': 1344, 'h': 768},
     'nen': {'pos': 'old wooden table top covered with a faded teal travel map of mountains and rivers, seen straight from above, compass and dried leaves near the edges, dark muted teal, even soft light, low contrast, gouache texture, fills the whole picture', 'neg': NEG + ', perspective, people, bright, horizon, sky, objects in the middle', 'w': 1344, 'h': 840},
-    'giua': {'pos': 'ancient vietnamese bronze drum pattern, concentric circles with flying birds and a star in the middle, dark teal green patina, low contrast, seen straight from above, fills the whole picture, gouache texture', 'neg': NEG + ', bright, people, perspective, objects', **S},
     **{f'dat-{slug(k)}': {'pos': f'{v}, {SCENE}{STYLE}', 'neg': NEG + ', dark', 'w': 1152, 'h': 896} for k, v in PLACE.items()},
     **{f'o-{k}': {'pos': f'{v}, {ONE}{PAINT}', 'neg': NEG, **S, **({} if k == 'toll' else {'src': f'o-{k}', 'den': 0.92 if k == 'home' else 0.84})} for k, v in SPECIAL.items()},
-    **{f'quan-{k}': {'pos': f'{v}, {ONE.replace("cream", "light grey")}{PAINT}', 'neg': NEG + ', base, stand, person', **S, 'src': f'quan-{k}', 'den': 0.9 if k in ('xich', 'phe', 'trau') else 0.8} for k, v in TOKEN.items()},
     **{f'nghe-{k}': {'pos': f'portrait of {v}, vietnamese, head and shoulders, facing the viewer, friendly, centered, plain warm cream background, {STYLE}', 'neg': NEG + ', two people, full body, hands, extra fingers', **S} for k, v in ROLE.items()},
     **{f'chuyen-{k}': {'pos': f'{v}, simple strong composition, few details, humorous, {STYLE}', 'neg': NEG, **S} for k, v in EVENT.items()},
     'fx-pha-san': {'pos': f'a broken cracked red piggy bank with one last coin and moths flying out, sad, shards, {BLACK}{STYLE}', 'neg': BNEG, **S},

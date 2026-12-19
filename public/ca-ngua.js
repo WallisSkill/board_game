@@ -3,10 +3,12 @@
 // moves on it (dice, horses) is timed by ca-ngua-fx.js: until that has come to rest, nothing is offered and nothing told.
 import { moreBtn, moreBox } from './seats.js';
 import { FIELDS, TRICKS } from './ca-ngua-cards.js';
-import { SIDES, board, horse, die, yardAt, cardFace, trickIcon, fieldIcon, fieldsOf, cellAt } from './ca-ngua-art.js';
+import { SIDES, board, horse, die, block, yardAt, cardFace, trickIcon, fieldIcon, fieldsOf, cellAt } from './ca-ngua-art.js';
 import { CN_IMG } from './art/ca-ngua/manifest.js';
 import { painted, whenPainted } from './pics.js';
-import { follow, animate, placeOf, resting, rolling } from './ca-ngua-fx.js';
+import { follow, animate, placeOf, stand, resting, rolling } from './ca-ngua-fx.js';
+import { covers, init as lean } from './table3d.js';
+import { thing, skinPic, housePic, halo } from './figures.js';
 import { turnOrder } from './turns.js';
 import { explain, holdHint } from './reader.js';
 import { t, loc } from './i18n.js';
@@ -15,6 +17,7 @@ let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 
 export function init(ctx) {
   C = ctx;
+  lean();
   const css = new URL('./ca-ngua.css', import.meta.url).href; // the same version as this file
   if (!document.querySelector(`link[href="${css}"]`)) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: css }));
   setInterval(clock, 250);
@@ -62,6 +65,7 @@ export function opts(R, host) {
 }
 
 /* ---------- Helpers ---------- */
+const ride = (i, n = '') => horse(C.S.view.ps[i].c, n, '', skinPic(C.S, i)); // the rider of seat i
 const nameOf = (v, i) => `<b>${C.esc(v.ps[i]?.name ?? '')}</b>`;
 const rotOf = (v) => (2 - (v.ps[v.me]?.c ?? 2) + 4) % 4; // quarter turns that bring your stable to the foot
 function clock() {
@@ -79,7 +83,7 @@ explain('cn', (kind, k) => {
   if (kind === 'field') return FIELDS[k] && { pic: `<span class="cn-fpic">${fieldIcon(k)}</span>`, name: FIELDS[k].n, sub: t`Ô đặc biệt`, text: FIELDS[k].d };
   const v = C.S.view, p = v?.ps?.[k];
   if (kind !== 'seat' || !p) return null;
-  return { pic: horse(p.c), name: C.esc(p.name), sub: t`Chuồng ${SIDES[p.c].n}`, text: p.out ? t`Đã rời bàn.` : t`${p.done}/${v.o.need} ngựa đã lên chuồng, đá được ${p.kicks} ngựa.` };
+  return { pic: ride(+k), name: C.esc(p.name), sub: t`Chuồng ${SIDES[p.c].n}`, text: p.out ? t`Đã rời bàn.` : t`${p.done}/${v.o.need} ngựa đã lên chuồng, đá được ${p.kicks} ngựa.` };
 });
 
 /* ---------- What you may choose ---------- */
@@ -115,14 +119,21 @@ function does(v, x) {
 const pct = (u) => `${((u / 15) * 100).toFixed(2)}%`;
 function yard(v, i, rot, T) {
   const p = v.ps[i], { x, y } = yardAt((p.c + rot) % 4), on = v.phase === 'play' && v.turn === i, pal = v.team && v.me >= 0 && i === (v.me + 2) % 4;
-  return `<div class="cny cn${p.c}${on ? ' turn' : ''}${i === v.me ? ' me' : ''}${p.out ? ' out' : ''}" data-seat="${i}" data-info="cn:seat:${i}" style="left:${pct(x)};top:${pct(y)}">${T.tag(i, i === v.me)}
+  return `<div class="cny cn${p.c}${housePic(C.S, i) && !p.out ? ' housed' : ''}${on ? ' turn' : ''}${i === v.me ? ' me' : ''}${p.out ? ' out' : ''}" data-seat="${i}" data-info="cn:seat:${i}" style="left:${pct(x)};top:${pct(y)}">${T.tag(i, i === v.me)}
    <span class="cn-nm"><b>${C.esc(p.name)}</b>${pal ? `<small>${t`đồng đội`}</small>` : ''}${v.o.tricks && i !== v.me && !p.out ? `<span class="cn-n" title="${t`${p.n} Thẻ Mưu`}"><i></i>${p.n}</span>` : ''}<span class="cn-home" title="${t`${p.done}/${v.o.need} ngựa đã lên chuồng`}">${Array.from({ length: v.o.need }, (_, n) => `<i class="${n < p.done ? 'on' : ''}"></i>`).join('')}</span></span>
    ${p.out ? `<span class="cn-left">${t`Đã rời bàn`}</span>` : ''}</div>`;
 }
-function pieces(v, rot, marks) {
-  return v.ps.flatMap((p, i) => (p.out ? [] : p.h.map((_, k) => {
-    const s = placeOf(v, i, k, rot), can = marks.has(i + '-' + k), tag = can ? 'button' : 'span';
-    return `<${tag} class="cn-h ${s.cls}${can ? ' can' : ''}${p.mud[k] ? ' mud' : ''}${p.ward[k] ? ' ward' : ''}" data-h="${i}-${k}" ${can ? `data-a="cn-h" data-p="${i}" data-k="${k}" aria-label="${t`Ngựa ${k + 1} của ${C.esc(p.name)}`}"` : ''} style="left:${s.left};top:${s.top};z-index:${s.z}">${horse(p.c, k + 1)}</${tag}>`;
+// aims: the squares you may press now; whoever stands before one of them lets it be seen.
+function pieces(v, rot, marks, aims) {
+  const stables = v.ps.map((p, i) => {
+    const pic = !p.out && housePic(C.S, i), { x, y } = yardAt((p.c + rot) % 4);
+    return pic ? `<span class="b3-p cn-b" style="left:${pct(x + 4.95)};top:${pct(y + 1.95)}">${halo(thing(C.S, i, 'house'))}<span class="b3-fig"><img src="${pic}" alt=""></span></span>` : '';
+  }).join('');
+  return stables + v.ps.flatMap((p, i) => (p.out ? [] : p.h.map((_, k) => {
+    const skin = skinPic(C.S, i) && thing(C.S, i, 'skin');
+    const s = placeOf(v, i, k, rot), can = marks.has(i + '-' + k), tag = can ? 'button' : 'span', home = s.cls === 'home';
+    const veil = !can && aims.some((a) => covers(s, a, 1.9)), won = v.phase === 'over' && (i === v.winner || (v.team && i === (v.winner + 2) % 4));
+    return `<${tag} class="b3-p cn-h cn${p.c} ${s.cls}${can ? ' can' : ''}${veil ? ' veil' : ''}${won ? ' won' : ''}${v.turn === i && v.phase === 'play' && !home ? ' mine' : ''}${p.mud[k] ? ' mud' : ''}${p.ward[k] ? ' ward' : ''}" data-h="${i}-${k}" ${can ? `data-a="cn-h" data-p="${i}" data-k="${k}" aria-label="${t`Ngựa ${k + 1} của ${C.esc(p.name)}`}"` : ''} style="${stand(s)}">${skin ? `${halo(skin)}<i class="cn-disc"></i>` : '<i class="b3-sh"></i>'}<span class="b3-fig">${ride(i, k + 1)}</span></${tag}>`;
   }))).join('');
 }
 
@@ -130,7 +141,7 @@ function pieces(v, rot, marks) {
 function buttons(v, U) {
   const { B } = C, { list, step } = choosing(v, U), p = v.ps[v.me];
   const whose = (i) => (i === v.me ? '' : ` <small>${t`của ${C.esc(v.ps[i].name)}`}</small>`);
-  const tile = (i, k, text) => `<button class="cn-go" data-a="cn-pick" data-p="${i}" data-k="${k}">${horse(v.ps[i].c, k + 1)}<span><b>${t`Ngựa ${k + 1}`}${whose(i)}</b><small>${text}</small></span></button>`;
+  const tile = (i, k, text) => `<button class="cn-go" data-a="cn-pick" data-p="${i}" data-k="${k}">${ride(i, k + 1)}<span><b>${t`Ngựa ${k + 1}`}${whose(i)}</b><small>${text}</small></span></button>`;
   if (!U.card && v.st === 'roll') return `<button id="cn-roll" class="btn big cn-roll" data-a="cn-roll">${die(p.last[0] || 6, 'sm')}${t`Tung xúc xắc`}</button>`;
   const back = U.card || U.own ? `<div class="ctl">${B('cn-back', t('Chọn lại'), { cls: 'ghost' })}</div>` : '';
   const head = U.card ? `<p class="cn-q"><b>${TRICKS[U.card].n}</b>: ${step === 'pips' ? t`chọn mặt xúc xắc` : step === 'other' ? t`chọn ngựa đối thủ` : t`chọn ngựa`}</p>` : '';
@@ -156,16 +167,16 @@ function hand(v, U, idle) {
 function race(v) {
   const most = Array.from({ length: v.o.need }, (_, n) => 62 - n).reduce((a, b) => a + b, 0);
   const far = (p) => p.h.slice().sort((a, b) => b - a).slice(0, v.o.need).reduce((a, x) => a + x + 1, 0);
-  return `<ul class="cn-race">${v.ps.map((p, i) => `<li class="cn${p.c}${p.out ? ' gone' : ''}${v.turn === i && v.phase === 'play' ? ' on' : ''}">${horse(p.c)}<span class="who">${C.esc(p.name)}</span><span class="bar"><i style="width:${((far(p) / most) * 100).toFixed(1)}%"></i></span><b>${p.done}/${v.o.need}</b></li>`).join('')}</ul>`;
+  return `<ul class="cn-race">${v.ps.map((p, i) => `<li class="cn${p.c}${p.out ? ' gone' : ''}${v.turn === i && v.phase === 'play' ? ' on' : ''}">${ride(i)}<span class="who">${C.esc(p.name)}</span><span class="bar"><i style="width:${((far(p) / most) * 100).toFixed(1)}%"></i></span><b>${p.done}/${v.o.need}</b></li>`).join('')}</ul>`;
 }
 // The dice as they lie: the last throw, with those already used put back.
 function dice(v, roll, idle) {
   const d = roll?.d || (v.dice.length ? v.dice : v.fx.findLast((f) => f.k === 'roll')?.d), rest = v.left.slice();
-  if (!d) return Array.from({ length: v.o.dice }, () => die(6, 'used')).join('');
+  if (!d || roll) return Array.from({ length: v.o.dice }, () => die(6, 'used')).join(''); // in the air they are over the board
   return d.map((x, n) => {
     const at = rest.indexOf(x);
     if (at >= 0) rest.splice(at, 1);
-    return die(x, idle && v.dice.length && at < 0 ? 'used' : '', `data-die="${n}"`);
+    return block(x, idle && v.dice.length && at < 0 ? 'data-used' : '', `--yaw:${n ? -20 : 18}deg`);
   }).join('');
 }
 
@@ -176,8 +187,8 @@ function ending(v, U) {
   const won = v.winner === v.me || (pal != null && pal === v.me), all = (p) => p.h.reduce((a, x) => a + x + 1, 0);
   const list = v.ps.map((p, i) => ({ p, w: (i === v.winner || i === pal ? 1e6 : 0) - (p.out ? 1e6 : 0) + p.done * 1000 + all(p) })).sort((a, b) => b.w - a.w);
   const head = won ? (v.team ? t('Đội bạn thắng!') : t('Bạn thắng!')) : pal != null ? t`${esc(w.name)} và ${esc(v.ps[pal].name)} thắng!` : t`${esc(w.name)} thắng!`;
-  return `<div class="shade"><div class="dlg cn-over" role="dialog" aria-label="${t`Kết thúc ván`}"><div class="cn-won">${horse(w.c)}${pal != null ? horse(v.ps[pal].c) : ''}</div><h2>${head}</h2>
-    <ol class="cn-rank">${list.map(({ p }) => `<li>${horse(p.c)}<span>${esc(p.name)}</span><small>${p.out ? t`đã rời bàn` : t`${p.done} ngựa lên chuồng, đá ${p.kicks}`}</small></li>`).join('')}</ol>
+  return `<div class="shade"><div class="dlg cn-over" role="dialog" aria-label="${t`Kết thúc ván`}"><div class="cn-won">${ride(v.winner)}${pal != null ? ride(pal) : ''}</div><h2>${head}</h2>
+    <ol class="cn-rank">${list.map(({ p }) => `<li>${ride(v.ps.indexOf(p))}<span>${esc(p.name)}</span><small>${p.out ? t`đã rời bàn` : t`${p.done} ngựa lên chuồng, đá ${p.kicks}`}</small></li>`).join('')}</ol>
     <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : C.waitHost()}${B('cn-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
 }
 
@@ -196,6 +207,8 @@ export function view() {
     const at = cellAt((v.ps[x.p].c + rot) % 4, x.to);
     return `<button class="cn-to cn${v.ps[x.p].c}${x.hit != null ? ' hit' : ''}" data-a="cn-to" data-p="${x.p}" data-to="${x.to}" style="left:${pct(at.x)};top:${pct(at.y)}" aria-label="${t`Ngựa ${x.k + 1}`}: ${does(v, x)}"></button>`;
   }).join('') : '';
+  const aims = !ch ? [] : ch.list.flatMap((x) => [x.to != null && x.p != null && cellAt((v.ps[x.p].c + rot) % 4, x.to), x.k != null && x.p != null && placeOf(v, x.p, x.k, rot), x.j != null && placeOf(v, x.i, x.j, rot)]).filter(Boolean);
+  const thrown = roll ? roll.d.map((n, x) => block(n, `data-die="${x}"`, `left:${x ? 57 : roll.d.length > 1 ? 43 : 50}%;top:${x ? 52 : 48}%;--yaw:${x ? 19 : -13}deg`)).join('') : '';
   const spots = fieldsOf(v.o).flatMap((f) => [0, 1, 2, 3].map((q) => cellAt(q, f.at)).map((p) => `<i class="cn-spot" data-info="cn:field:${f.k}" style="left:${pct(p.x)};top:${pct(p.y)}"></i>`)).join('');
 
   let now = '', ctl = '';
@@ -209,14 +222,14 @@ export function view() {
   const msg = roll ? t`${esc(v.ps[roll.who].name)} tung xúc xắc…` : esc(v.msg);
   queueMicrotask(() => {
     if (C.S.view !== v || !document.querySelector('.cn-table')) return;
-    animate(v, rot);
+    animate(v, rot, (i, kind) => thing(C.S, i, kind));
   });
   Object.values(CN_IMG.fx).forEach(painted); // fetched now, so that the first kick has its scene
   const ground = ['nen', 'go'].map((k) => (painted(CN_IMG[k]) ? `--${k}:url(${CN_IMG[k]})` : '')).filter(Boolean).join(';');
   return `<section class="band cn playing" style="${ground}"><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Cần ${v.o.need} ngựa lên chuồng`}${PACKS.filter((x) => (x.k === 'team' ? v.team : v.o[x.k])).map((x) => ` · ${x.n}`).join('')}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <div class="cn-table" data-n="${v.ps.length}">
-    <div class="cn-board"><div class="cn-mat" aria-hidden="true"></div>${board(rot, v.o)}${spots}${v.ps.map((_, i) => yard(v, i, rot, T)).join('')}<div class="cn-top">${pieces(v, rot, marks)}${ends}</div></div>
+    <div class="cn-board b3"><div class="b3-flat"><div class="cn-ground"><div class="cn-mat" aria-hidden="true"></div>${board(rot, v.o)}${spots}${v.ps.map((_, i) => yard(v, i, rot, T)).join('')}${ends}</div><div class="cn-top b3-up">${pieces(v, rot, marks, aims)}${thrown}</div></div></div>
     <div class="cn-side${U.card ? ' picking' : ''}"><p class="msg cn-msg" aria-live="polite">${msg} ${now}</p>
      <div class="cn-dice cn${v.ps[roll ? roll.who : v.turn].c}">${dice(v, roll, idle)}${mine ? `<span class="cn-clock" data-cnt="${v.until}"></span>` : ''}</div>
      <div class="cn-ctl">${ctl}${U.closed ? over : ''}</div>${hand(v, U, idle)}${race(v)}</div>

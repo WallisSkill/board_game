@@ -2,10 +2,12 @@
 // after another on a time line, each as long as the server counts for it (SHOW). Every push redraws #app, so nothing is tied
 // to an element: each frame asks where a horse is at this moment and puts it there. With reduced motion, or in a hidden
 // tab, there is no time line and everything is at once where it belongs.
-import { GATE, SHOW } from './games/ca-ngua.js';
+import { GATE, TOP, SHOW } from './games/ca-ngua.js';
 import { cellAt, stallAt, cardFace } from './ca-ngua-art.js';
 import { CN_IMG } from './art/ca-ngua/manifest.js';
 import { painted } from './pics.js';
+import { tumble, onScreen } from './table3d.js';
+import { stepAt } from './step-fx.js';
 import { t } from './i18n.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,8 +62,14 @@ export const resting = () => Date.now() >= end;
 export const rolling = () => line.find((e) => e.f.k === 'roll' && e.end > Date.now())?.f || null;
 
 /* ---------- Where a horse is ---------- */
-const spot = (c, at, k, rot) => (at < 0 ? { ...stallAt((c + rot) % 4, k), s: 'home' } : { ...cellAt((c + rot) % 4, at), s: at > GATE ? 'up' : 'run' });
-const mix = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, s: u < 0.5 ? a.s : b.s });
+// look: 1 to the left, -1 to the right. A rider looks where the way goes on, and at home towards the middle of the board.
+const way = (c, at, rot) => { const q = (c + rot) % 4, dx = at < TOP ? cellAt(q, at + 1).x - cellAt(q, at).x : 0; return dx > 0.1 ? -1 : 1; };
+const spot = (c, at, k, rot) => {
+  if (at >= 0) return { ...cellAt((c + rot) % 4, at), s: at > GATE ? 'up' : 'run', look: way(c, at, rot) };
+  const p = stallAt((c + rot) % 4, k);
+  return { x: p.x, y: p.y + 0.5, s: 'home', look: p.x < 7.5 ? -1 : 1 };
+};
+const mix = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, s: u < 0.5 ? a.s : b.s, look: u < 0.5 ? a.look : b.look });
 const hop = (p, u, high) => ({ ...p, lift: Math.sin(Math.PI * u) * high });
 const part = (now, at, ms) => Math.min(1, Math.max(0, (now - at) / ms));
 function on({ f, at }, c, k, rot, now) {
@@ -90,13 +98,16 @@ function whereNow(v, i, k, rot) {
 }
 export function placeOf(v, i, k, rot) {
   const p = whereNow(v, i, k, rot), pct = (u) => `${((u / 15) * 100).toFixed(2)}%`;
-  return { cls: p.s, left: pct(p.x), top: pct(p.y - (p.lift || 0)), z: Math.round(p.y * 4) + (p.lift ? 60 : 0), turn: p.turn || 0 };
+  return { x: p.x, y: p.y, cls: p.s, left: pct(p.x), top: pct(p.y), lift: +((p.lift || 0) * 1.25).toFixed(3), turn: p.turn || 0, look: p.look };
 }
+
+export const stand = (p) => `left:${p.left};top:${p.top};--z:${p.lift};--spin:${p.turn.toFixed(0)}deg;--f:${p.look}`;
 
 /* ---------- Frames ---------- */
 let shown = null; // what is on the screen: { v, rot }
-export function animate(v, rot) {
-  shown = { v, rot };
+// has(seat, kind): what they have bought and put on (figures.js).
+export function animate(v, rot, has) {
+  shown = { v, rot, has };
   if (!running && !resting()) frame();
 }
 function frame() {
@@ -104,25 +115,23 @@ function frame() {
   const table = document.querySelector('.cn-table');
   if (!shown || !table || resting()) return;
   running = true;
-  const { v, rot } = shown, now = Date.now();
+  const { v, rot, has } = shown, now = Date.now();
   for (const el of table.querySelectorAll('[data-h]')) {
     const [i, k] = el.dataset.h.split('-').map(Number);
     if (!v.ps[i]) continue;
-    const p = placeOf(v, i, k, rot);
-    Object.assign(el.style, { left: p.left, top: p.top, zIndex: p.z, rotate: p.turn ? `${p.turn}deg` : '' });
+    const p = placeOf(v, i, k, rot), at = `${p.left} ${p.top} ${p.lift} ${p.turn} ${p.look}`;
+    if (el.was === at) continue; // it stands still
+    el.was = at;
+    el.style.cssText = stand(p);
     for (const s of ['home', 'run', 'up']) el.classList.toggle(s, p.cls === s);
   }
   const roll = line.find((e) => e.f.k === 'roll' && e.end > now);
-  if (roll) for (const el of table.querySelectorAll('[data-die]')) {
-    // Faces change while it tumbles, and the last part of the time shows what it came to.
-    const x = +el.dataset.die, u = part(now, roll.at, SHOW.roll * 0.78);
-    el.dataset.n = u < 1 ? 1 + ((Math.floor(now / 75) * 5 + x * 3) % 6) : roll.f.d[x];
-    el.style.transform = u < 1 && u > 0 ? `translateY(${-Math.abs(Math.sin(u * 9)) * (1 - u) * 34}px) rotate(${(1 - u) * (x ? -620 : 560)}deg)` : '';
-  }
+  // The dice roll over the middle of the board; the last part of the time shows what they came to.
+  if (roll) for (const el of table.querySelectorAll('[data-die]')) tumble(el, part(now, roll.at, SHOW.roll * 0.72), roll.f.d[+el.dataset.die], +el.dataset.die);
   for (const e of line) {
     if (e.at > now || told.has(e.f.seq)) continue;
     told.add(e.f.seq);
-    tell(e.f, v, rot);
+    tell(e.f, v, rot, has);
   }
   requestAnimationFrame(frame);
 }
@@ -138,10 +147,10 @@ function layer() {
   return el;
 }
 function put(html, p, cls, frames, opt, size = 0) {
-  const r = document.querySelector('.cn-board')?.getBoundingClientRect();
-  if (!r) return;
+  const r = document.querySelector('.cn-board')?.getBoundingClientRect(), at = onScreen(p.x / 15, p.y / 15);
+  if (!r || !at) return;
   const el = Object.assign(document.createElement('div'), { className: cls, innerHTML: html });
-  Object.assign(el.style, { left: Math.max(60, Math.min(innerWidth - 60, r.left + (p.x / 15) * r.width)) + 'px', top: r.top + (p.y / 15) * r.height + 'px' });
+  Object.assign(el.style, { left: Math.max(60, Math.min(innerWidth - 60, at.x)) + 'px', top: at.y + 'px' });
   if (size) el.style.width = size * r.width + 'px';
   layer().append(el);
   el.animate(frames, { fill: 'both', easing: 'ease-out', ...opt }).finished.then(() => el.remove(), () => el.remove());
@@ -151,8 +160,16 @@ const word = (s, p, cls = '', delay = 0) => put(s, p, 'cn-word ' + cls, [{ trans
 const ring = (p, delay = 0) => put('', p, 'cn-ring', [{ transform: T(0, 0.2), opacity: 1 }, { transform: T(0, 1), opacity: 0 }], { duration: 600, delay });
 // A painted scene over the board, for what matters most.
 const scene = (k, p, size, ms, delay = 0) => painted(CN_IMG.fx[k]) && put(`<img src="${CN_IMG.fx[k]}" alt="">`, p, 'cn-scene ' + k, [{ transform: T(16, 0.3), opacity: 0 }, { transform: T(0, 1.08), opacity: 1, offset: 0.18 }, { transform: T(0, 1), opacity: 1, offset: 0.72 }, { transform: T(-18, 1.12), opacity: 0 }], { duration: ms, delay }, size);
-function tell(f, v, rot) {
+// Dust, petals or sparks under whoever has bought some, at every square and more of it where they stop.
+function tracks(f, c, rot, x) {
+  if (!x) return;
+  const at = (n, big) => stepAt(spot(c, n, f.h, rot), 15, x, big);
+  if (!f.steps) return at(f.from), void setTimeout(() => at(f.to, true), f.way);
+  for (let n = f.from + 1; n <= f.to; n++) setTimeout(() => at(n, n === f.to), (n - f.from) * SHOW.step);
+}
+function tell(f, v, rot, has) {
   if (!v.ps[f.who]) return;
+  if (f.k === 'move') tracks(f, v.ps[f.who].c, rot, has(f.who, 'step'));
   const c = v.ps[f.who].c, yard = { x: (stallAt((c + rot) % 4, 0).x + stallAt((c + rot) % 4, 3).x) / 2, y: stallAt((c + rot) % 4, 0).y + 1 };
   if (f.k === 'move') {
     const p = spot(c, f.to, f.h, rot);

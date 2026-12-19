@@ -1,0 +1,160 @@
+"""The figures on the Cá Ngựa and Cờ Tỷ Phú boards (figures_list.py), packed into public/art/nhan-vat.
+Usage: python pack_figures.py <rawdir> <public dir> [check.png]. PICK is the seed of each."""
+import os
+import sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from scipy import ndimage
+from pack2 import cover, cut, manifest, onto, save, trim
+
+raw, out = sys.argv[1], sys.argv[2] + '/art/nhan-vat'
+PICK = {'ban-ky-ky-lan': 8, 'ban-ky-bach-ho': 3, 'ban-ky-ngua-sat': 4, 'ban-nv-vua-rong': 2, 'nv-co': 5, 'nv-di': 6, 'nv-cap': 1, 'nv-phuot': 1, 'nv-trau': 1, 'nv-xich': 1, 'ky-si': 1, 'nha-1': 3, 'nha-2': 2, 'nha-3': 3, 'nha-4': 3, 'dat-nuoc': 2}
+SHADOW = {'ky-si': 80}
+FLOOR = {'ban-nha-lang-tuyet-1': 0.918, 'ban-nha-pho-co-1': 0.922, 'ban-nha-vu-tru-1': 0.93}  # nothing stands lower than this: it is light on the ground
+MIRROR = {'ban-ky-ngua-sat'}  # painted looking to the right; riders look to the left
+# Where a building is as pale as its backdrop, a line drawn round it by hand (in 270ths of the picture) says what belongs to it.
+LINE = {
+    'nha-1': [(50, 48), (92, 42), (212, 50), (232, 92), (200, 96), (200, 150), (218, 152), (219, 180), (224, 238), (203, 238), (202, 222), (108, 242), (60, 230), (60, 152), (72, 150), (68, 92), (52, 90)],
+    'nha-3': [(26, 96), (40, 52), (70, 36), (118, 25), (220, 44), (244, 92), (240, 196), (262, 204), (258, 226), (236, 238), (192, 240), (100, 247), (20, 224), (18, 204), (30, 198)],
+    'nha-4': [(28, 50), (44, 44), (62, 50), (63, 60), (90, 58), (104, 40), (124, 60), (136, 38), (165, 42), (166, 33), (183, 29), (202, 35), (201, 60), (204, 112), (222, 122), (240, 130), (256, 160), (264, 192), (246, 224), (190, 244), (120, 246), (60, 230), (22, 205), (16, 182), (22, 164), (38, 162), (32, 110)],
+}
+pic = lambda k: Image.open(f'{raw}/{k}_{PICK[k]}.png').convert('RGB')
+
+
+def building(k):
+    """Cut out of a backdrop that runs from light to dark: the backdrop is worked out from the edges of the picture, and a
+    darker shade of it is its shadow."""
+    im = pic(k)
+    a = np.asarray(im, np.float32)
+    h, w = a.shape[:2]
+    y, x = np.mgrid[-1:1:h * 1j, -1:1:w * 1j]
+    T = np.stack([np.ones_like(x), x, y, x * x, y * y, x * y], 2)
+    edge = np.zeros((h, w), bool)
+    edge[:50], edge[-24:], edge[:, :30], edge[:, -30:] = True, True, True, True
+    bg = np.zeros_like(a)
+    for c in range(3):
+        keep = edge.copy()
+        for _ in range(4):
+            q = np.linalg.lstsq(T[keep], a[..., c][keep], rcond=None)[0]
+            bg[..., c] = T @ q
+            keep = edge & (abs(a[..., c] - bg[..., c]) < 14)
+    shade = (a * bg).sum(2) / (bg * bg).sum(2)
+    off = np.abs(a - bg * shade[..., None]).max(2)
+    back = ((np.abs(a - bg).max(2) < 15) | ((off < 10) & (shade > 0.42) & (shade < 1.03)))
+    if k in LINE:
+        m = Image.new('L', (w, h))
+        ImageDraw.Draw(m).polygon([(x0 * w / 270, y0 * h / 270) for x0, y0 in LINE[k]], fill=255)
+        back = (np.asarray(m) == 0) | (np.abs(a - bg).max(2) < 12)
+    lab, _ = ndimage.label(back)
+    rim = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    keep = ndimage.binary_opening(~np.isin(lab, rim[rim > 0]), iterations=5)
+    lab, n = ndimage.label(keep)
+    keep = ndimage.binary_fill_holes(lab == 1 + int(np.argmax(ndimage.sum(keep, lab, range(1, n + 1)))))
+    o = im.convert('RGBA')
+    o.putalpha(Image.fromarray((ndimage.binary_erosion(keep, iterations=2) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.4)))
+    return trim(o, 0.004)
+
+
+def out_of(k):
+    """Cut out, and the backdrop gone as well where it shows between legs or through a handle: grey, smooth, shut in."""
+    im = pic(k)
+    o = cut(im, near=22, shadow=SHADOW.get(k, 95))
+    a, al = np.asarray(im, np.float32), np.asarray(o.getchannel('A')).copy()
+    light, plain = a.mean(2), a.max(2) - a.min(2)
+    calm = ndimage.generic_gradient_magnitude(light, ndimage.sobel) < 26
+    lab, n = ndimage.label(ndimage.binary_opening((plain < 20) & (light > 105) & (light < 222) & (al > 0) & calm, iterations=2))
+    size = ndimage.sum(lab > 0, lab, range(1, n + 1)) if n else []
+    hole = np.isin(lab, [i + 1 for i in range(n) if size[i] > 2200])
+    hole = ndimage.binary_dilation(hole, iterations=5) & (plain < 34) & (light > 80)
+    al = np.minimum(al, 255 - np.asarray(Image.fromarray((hole * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1))))
+    o.putalpha(Image.fromarray(al))
+    return trim(o, 0.004)
+
+
+def outline(k):
+    """Cut out along its outline: backdrop is all that can be reached from the edge without crossing a sharp line, so white and
+    grey things stay whole and soft shadows go. What shows of the backdrop inside (between legs, through a handle) goes too."""
+    im = pic(k)
+    a, b = np.asarray(im, np.float32), np.asarray(im.filter(ImageFilter.GaussianBlur(1.6)), np.float32)
+    h, w = b.shape[:2]
+    line = np.max([np.hypot(ndimage.sobel(b[..., c], 1), ndimage.sobel(b[..., c], 0)) / 8 for c in range(3)], 0)
+    hue = np.median(np.concatenate([b[:12].reshape(-1, 3), b[:, :12].reshape(-1, 3), b[:, -12:].reshape(-1, 3)]), 0)
+    tint = lambda v: v - v.mean(-1, keepdims=True)
+    calm = (line < 2.6) & (np.abs(tint(b) - tint(hue)).max(2) < 30)
+    calm[:3] = calm[-3:] = calm[:, :3] = calm[:, -3:] = True
+    calm = ndimage.binary_erosion(calm, iterations=2, border_value=1)  # a narrow gap in a line is no way in
+    lab, n = ndimage.label(calm)
+    rim = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    back = np.isin(lab, rim[rim > 0])
+    near = np.stack([ndimage.gaussian_filter(np.where(back, b[..., c], 0), 60) / np.maximum(ndimage.gaussian_filter(back.astype(np.float32), 60), 1e-3) for c in range(3)], 2)
+    for i in range(1, n + 1):  # shut in, and of the colour the backdrop has round there
+        m = lab == i
+        if i not in rim and m.sum() > 500 and np.abs(b[m].mean(0) - near[m].mean(0)).max() < 22:
+            back |= m
+    keep = ndimage.binary_opening(~ndimage.binary_dilation(back, iterations=4), iterations=2)
+    keep[round(h * FLOOR.get(k, 1)):] = False
+    low = round(h * 0.86)  # thin streaks on the ground are what is left of a shadow
+    keep[low:] = ndimage.binary_opening(keep, iterations=6)[low:]
+    lab, n = ndimage.label(keep)
+    size = ndimage.sum(keep, lab, range(1, n + 1))
+    o = im.convert('RGBA')
+    o.putalpha(Image.fromarray((np.isin(lab, [i + 1 for i in range(n) if size[i] > 0.3 * size.max()]) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.2)))
+    return trim(o, 0.004)
+
+
+def team(im, hue, sat, val):
+    """The same rider for another stable: what is red changes its colour, and the grey coat of the horse takes a tint of it."""
+    a = np.asarray(im.convert('HSV')).astype(np.float32).copy()
+    H, S, V = a[..., 0].copy(), a[..., 1].copy(), a[..., 2].copy()
+    yy, xx = np.mgrid[0:im.height, 0:im.width]
+    face = (abs(xx / im.width - 0.41) < 0.075) & (abs(yy / im.height - 0.2) < 0.065)
+    red = ((H < 10) | (H > 238)) & (S > 110) & ~face
+    coat = (S < 105) & (H > 130) & (H < 200) & (V > 45) & ~face
+    a[..., 0][red] = hue
+    a[..., 1][red] = np.clip(S[red] * sat, 0, 255)
+    a[..., 2][red] = np.clip(V[red] * val, 0, 255)
+    a[..., 0][coat] = hue
+    a[..., 1][coat] = 150 * sat * np.clip((240 - V[coat]) / 110, 0.15, 1)
+    a[..., 2][coat] = np.clip(V[coat] * 1.12 * val, 0, 255)
+    o = Image.fromarray(a.astype('uint8'), 'HSV').convert('RGBA')
+    o.putalpha(im.getchannel('A'))
+    return o
+
+
+url = lambda f: f'/art/nhan-vat/{f}'
+M, seen = {'person': {}, 'rider': [], 'house': [], 'land': url('dat-nuoc.webp')}, []
+for k in ('co', 'xich', 'cap', 'phuot', 'trau', 'di'):
+    im = onto(out_of('nv-' + k), 260, 285, foot=True)
+    save(im, f'{out}/nv-{k}.webp', 22_000)
+    M['person'][k] = url(f'nv-{k}.webp')
+    seen.append(im)
+r = onto(out_of('ky-si'), 440, 480, foot=True)
+for k, c in {'do': (0, 1, 1), 'cham': (153, 1, 1.05), 'vang': (30, 1.02, 1.2), 'luc': (98, 0.95, 0.9)}.items():
+    im = team(r, *c).resize((260, 284), Image.LANCZOS)
+    save(im, f'{out}/ky-si-{k}.webp', 22_000)
+    M['rider'].append(url(f'ky-si-{k}.webp'))
+    seen.append(im)
+for k in (1, 2, 3, 4):
+    im = onto(building(f'nha-{k}'), 230, 250, foot=True)
+    save(im, f'{out}/nha-{k}.webp', 18_000)
+    M['house'].append(url(f'nha-{k}.webp'))
+    seen.append(im)
+# ---------- For sale: one file each, named after its look in public/cosmetics-list.js ----------
+for f in sorted(os.listdir(raw)):
+    k, seed = f[:-4].rsplit('_', 1)
+    if not k.startswith('ban-') or not f.endswith('.png') or int(seed) != PICK.get(k, 1):
+        continue
+    PICK[k] = int(seed)
+    tall = outline(k)
+    if k in MIRROR:
+        tall = tall.transpose(Image.FLIP_LEFT_RIGHT)
+    im = onto(tall, 230, 250, foot=True) if k.startswith('ban-nha') else onto(tall, 260, 285, foot=True)
+    save(im, f'{out}/ban/{k[4:]}.webp', 22_000)
+    seen.append(im)
+save(cover(pic('dat-nuoc'), 760, 760), f'{out}/dat-nuoc.webp', 80_000)
+manifest(f'{out}/manifest.js', 'FIG_IMG', M, 'pack_figures.py')
+if len(sys.argv) > 3:
+    W = Image.new('RGB', (8 * 270, -(-len(seen) // 8) * 295), (190, 150, 100))
+    for i, im in enumerate(seen):
+        W.paste(im, (i % 8 * 270 + 5, i // 8 * 295 + 290 - im.height), im)
+    W.save(sys.argv[3])

@@ -1,6 +1,6 @@
 // Hướng dẫn chơi Cờ Tỷ Phú. Every rule here mirrors public/games/ty-phu.js; update both together.
 // Names, prices and stories come from the same tables the game uses, so they cannot drift apart.
-import { SQUARES, REGIONS, EVENTS, ROLES, GOALS, GOAL, LEVELS, inRegion, rent } from '../ty-phu-data.js';
+import { SQUARES, REGIONS, EVENTS, ROLES, GOALS, GOAL, LEVELS, inRegion, rent, money } from '../ty-phu-data.js';
 import { CASH, WAGE, FINE, FLIGHT, TOLL, POT } from '../games/ty-phu.js';
 
 // An item may start with {tproom:0}: the pictures to show beside it (see guide.js).
@@ -14,7 +14,7 @@ const sections = [
     h: 'Mục tiêu',
     html: () => `<p>Đi một vòng Việt Nam từ Mộc Châu tới Sài Gòn, mua đất, xây nhà và thu tiền thuê của người dừng chân. <b>Hết số vòng đã chọn, ai có tổng tài sản lớn nhất thì thắng.</b> Chọn “Đến cùng” thì chơi tới khi chỉ còn một người; từ vòng 31, mỗi vòng tiền thuê tăng thêm 10%.</p>
 <p>Tổng tài sản là tiền mặt, cộng giá đất (đất đang cầm tính một nửa), cộng tiền đã xây nhà.</p>
-<p>Chơi được 2 đến 6 người. Ghế trống có máy ngồi vào. Mỗi người bắt đầu với ${CASH} triệu, người đi sau được thêm một chút.</p>`,
+<p>Chơi được 2 đến 6 người. Ghế trống có máy ngồi vào. Mỗi người bắt đầu với ${money(CASH)}, người đi sau được thêm một chút.</p>`,
   },
   {
     id: 'mot-luot',
@@ -22,7 +22,7 @@ const sections = [
     html: () => ul([
       'Trước khi tung, bạn có thể xây nhà, bán nhà, cầm hoặc chuộc đất, và đề nghị trao đổi.',
       'Tung hai xúc xắc, đi theo chiều kim đồng hồ rồi làm theo ô mình dừng.',
-      `Đi qua hoặc dừng ở Sân Nhà thì nhận ${WAGE} triệu.`,
+      `Đi qua hoặc dừng ở Sân Nhà thì nhận ${money(WAGE)}.`,
       'Tung được đôi thì được tung thêm. Đôi ba lần liền thì vào Trại Giam.',
       'Để quá 45 giây thì máy tung thay.',
     ]),
@@ -37,8 +37,8 @@ ${ul(REGIONS.map((r, k) => `{region:${k}} <b>${r.n}</b>: ${inRegion(k).map((s) =
   {
     id: 'tien-thue',
     h: 'Tiền thuê và xây nhà',
-    html: () => `<p>Dừng ở đất của người khác thì trả tiền thuê. Mỗi mảnh đất xây được bốn cấp, mỗi cấp tốn nửa giá đất. Ví dụ Huế, giá ${SQUARES[13].p} triệu:</p>
-${ul(LEVELS.map((n, lv) => `<b>${n}</b>: thuê ${base(13, lv)} triệu`))}
+    html: () => `<p>Dừng ở đất của người khác thì trả tiền thuê. Mỗi mảnh đất xây được bốn cấp, mỗi cấp tốn nửa giá đất. Ví dụ Huế, giá ${money(SQUARES[13].p)}:</p>
+${ul(LEVELS.map((n, lv) => `<b>${n}</b>: thuê ${money(base(13, lv))}`))}
 ${ul([
 'Không cần có trọn vùng vẫn xây được. Mỗi vòng chỉ xây thêm một cấp trên mỗi mảnh đất.',
 'Có <b>trọn một vùng</b> thì tiền thuê cả vùng gấp đôi, và mới xây được Khu Nghỉ Dưỡng.',
@@ -49,12 +49,12 @@ ${ul([
     id: 'o-dac-biet',
     h: 'Các ô đặc biệt',
     html: () => ul([
-      `{square:0} <b>Sân Nhà</b>: nơi xuất phát, đi qua nhận ${WAGE} triệu.`,
-      `{square:8} <b>Trại Giam</b>: dừng ở đây là bị giữ. Trước khi tung, nộp ${FINE} triệu hoặc dùng Giấy Bảo Lãnh để ra. Không thì tung được đôi mới ra; lần thứ ba vẫn không được thì phải nộp tiền rồi đi.`,
+      `{square:0} <b>Sân Nhà</b>: nơi xuất phát, đi qua nhận ${money(WAGE)}.`,
+      `{square:8} <b>Trại Giam</b>: dừng ở đây là bị giữ. Trước khi tung, nộp ${money(FINE)} hoặc dùng Giấy Bảo Lãnh để ra. Không thì tung được đôi mới ra; lần thứ ba vẫn không được thì phải nộp tiền rồi đi.`,
       '{square:16} <b>Lễ Hội</b>: chọn một mảnh đất của bạn, tiền thuê ở đó gấp đôi tới khi có Lễ Hội ở nơi khác.',
-      `{square:24} <b>Sân Bay</b>: trả ${FLIGHT} triệu để bay tới ô nào cũng được. Bay qua Sân Nhà vẫn nhận lương.`,
-      `{square:10} <b>Trạm Thu Phí</b>: trả ${TOLL} triệu vào hũ Xổ Số.`,
-      `{square:22} <b>Xổ Số</b>: ôm trọn cái hũ. Hũ luôn có ít nhất ${POT} triệu, cộng mọi khoản phạt và phí của cả bàn.`,
+      `{square:24} <b>Sân Bay</b>: trả ${money(FLIGHT)} để bay tới ô nào cũng được. Bay qua Sân Nhà vẫn nhận lương.`,
+      `{square:10} <b>Trạm Thu Phí</b>: trả ${money(TOLL)} vào hũ Xổ Số.`,
+      `{square:22} <b>Xổ Số</b>: ôm trọn cái hũ. Hũ luôn có ít nhất ${money(POT)}, cộng mọi khoản phạt và phí của cả bàn.`,
       '{square:3} <b>Chuyện Dọc Đường</b>: rút một câu chuyện và làm theo.',
     ]),
   },
@@ -93,7 +93,7 @@ ${ul(Object.keys(ROLES).map((k) => `{trade:${k}} <b>${ROLES[k].n}</b>: ${ROLES[k
   {
     id: 'nhiem-vu-mat',
     h: 'Bản mở rộng: Nhiệm Vụ Mật',
-    html: () => `<p>Mỗi người giữ kín một nhiệm vụ. Làm xong thì được thưởng <b>${GOAL} triệu</b>, cả bàn biết bạn vừa làm gì, và bạn nhận nhiệm vụ mới.</p>
+    html: () => `<p>Mỗi người giữ kín một nhiệm vụ. Làm xong thì được thưởng <b>${money(GOAL)}</b>, cả bàn biết bạn vừa làm gì, và bạn nhận nhiệm vụ mới.</p>
 ${ul(Object.keys(GOALS).map((k) => `<b>${GOALS[k].n}</b>: ${GOALS[k].d}`))}`,
   },
   {

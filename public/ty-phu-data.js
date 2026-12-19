@@ -1,7 +1,21 @@
 // Cờ Tỷ Phú: the board, the events, the trades people play and the secret goals, in tables shared by the server
 // (public/games/ty-phu.js) and the browser. A journey through Vietnam of our own: 32 squares, seven regions from the
 // mountains in the north to the delta, three markets, and corners that send people home, to jail, to a festival or anywhere.
-import { loc } from './i18n.js';
+import { loc, m } from './i18n.js';
+
+// Money is counted in millions. From a thousand of them on it is said in billions: 5000 is "5 tỷ", 1660 is "1,66 tỷ". Never
+// rounded, so that everybody can reckon with it. money() is for sentences, cash() for a small place. Both are messages.
+const billions = (n) => [Math.trunc(n / 1000), String(Math.abs(n) % 1000).padStart(3, '0').replace(/0+$/, '')];
+export function money(n) {
+  if (Math.abs(n) < 1000) return m`${n} triệu`;
+  const [a, b] = billions(n);
+  return b ? m`${a},${b} tỷ` : m`${a} tỷ`;
+}
+export function cash(n) {
+  if (Math.abs(n) < 1000) return m`${n} tr`;
+  const [a, b] = billions(n);
+  return b ? m`${a},${b} tỷ##ngắn` : m`${a} tỷ##ngắn`;
+}
 
 // The regions, in the order they are met. c: their colour, d: a darker one for letters on it.
 export const REGIONS = loc([
@@ -108,10 +122,10 @@ export const GOALS = loc({
   cho: { n: 'Vua chợ', d: 'Có 2 khu chợ.', need: 2, now: (g, i) => MARKETS.filter((s) => g.own[s]?.o === i).length },
   xay: { n: 'Thợ xây', d: 'Có tổng cộng 6 cấp nhà.', need: 6, now: levels },
   khu: { n: 'Khai trương', d: 'Có một mảnh đất xây tới Khách Sạn.', need: 3, now: (g, i) => Math.max(0, ...lands(g, i).map((s) => g.own[s].lv)) },
-  mat: { n: 'Két sắt đầy', d: 'Có 2200 triệu tiền mặt.', need: 2200, now: (g, i) => g.ps[i].cash },
+  mat: { n: 'Két sắt đầy', d: 'Có 2,2 tỷ tiền mặt.', need: 2200, money: true, now: (g, i) => g.ps[i].cash },
   vong: { n: 'Chân đi không mỏi', d: 'Qua Sân Nhà 4 lần.', need: 4, now: (g, i) => g.ps[i].laps },
-  thue: { n: 'Ngồi mát ăn bát vàng', d: 'Thu tổng cộng 500 triệu tiền thuê.', need: 500, now: (g, i) => g.ps[i].got },
+  thue: { n: 'Ngồi mát ăn bát vàng', d: 'Thu tổng cộng 500 triệu tiền thuê.', need: 500, money: true, now: (g, i) => g.ps[i].got },
 }, ['n', 'd']);
 
 // The pieces people move.
-export const TOKENS = ['non', 'xich', 'phe', 'thuyen', 'trau', 'dieu'];
+export const TOKENS = ['co', 'xich', 'cap', 'phuot', 'trau', 'di'];

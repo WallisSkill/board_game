@@ -1,0 +1,45 @@
+/* A board that lies on the table in front of you, for Cá Ngựa and Cờ Tỷ Phú (table3d.js). A .b3 keeps the place of the board on
+   the page; its .b3-flat is the board itself, --s by --s, leaning back by --t and drawn out by --k, or it would look squat.
+   .b3-up is a layer on it for what stands up: a .b3-p is a point on the board, and the .b3-fig in it faces you. The sizes
+   --fw (width of the near edge), --fh (height of it all) and --ft (from the top down to the middle of the board) follow from --t
+   and --k and are given with them, in parts of --s: see tools/tilt.mjs. Nothing here moves by itself but transform and opacity. */
+.b3{position:relative;width:calc(var(--s)*var(--fw));height:calc(var(--s)*var(--fh))}
+.b3-flat{position:absolute;left:50%;top:calc(var(--s)*var(--ft));width:var(--s);height:var(--s);margin:calc(var(--s)*-.5) 0 0 calc(var(--s)*-.5);transform-style:preserve-3d;transform:perspective(calc(var(--s)*2.4)) rotateX(var(--t)) scaleY(var(--k))}
+.b3-up{position:absolute;inset:0;transform-style:preserve-3d;transform:translateZ(1px);pointer-events:none}
+.b3-p{position:absolute;width:0;height:0;padding:0;border:0;background:none;transform-style:preserve-3d;pointer-events:none}
+.b3-fig{--w:calc(var(--u)*1.1);position:absolute;left:calc(var(--w)*-.5);bottom:0;width:var(--w);transform-origin:50% 100%;transform:translateZ(calc(var(--u)*var(--z,0))) scaleY(calc(1/var(--k))) rotateX(calc(var(--t)*-1)) scale(var(--b,1));transition:opacity .2s}
+.b3-fig>*{display:block;width:100%;transform-origin:50% 100%}
+/* Its shadow on the board grows faint as it jumps */
+.b3-sh{position:absolute;left:calc(var(--u)*-.42);top:calc(var(--u)*-.24);width:calc(var(--u)*1.2);height:calc(var(--u)*.46);border-radius:50%;background:radial-gradient(closest-side,rgba(20,8,0,.62),rgba(20,8,0,.32) 55%,transparent);opacity:calc(1 - var(--z,0)*.28)}
+/* What stands before something you may press lets it be seen */
+.b3-p.veil>.b3-fig{opacity:.42}
+/* Their turn: they cannot stand still */
+.b3-p.on>.b3-fig>*{animation:b3hop .62s cubic-bezier(.3,.1,.5,1) infinite alternate}
+@keyframes b3hop{0%,12%{transform:scale(1.05,.94)}100%{transform:translateY(-9%) scale(.98,1.03)}}
+.b3-p.won>.b3-fig>*{animation:b3joy .46s cubic-bezier(.2,.6,.4,1) infinite alternate}
+@keyframes b3joy{0%{transform:scale(1.08,.9)}40%{transform:translateY(-8%) rotate(-5deg)}100%{transform:translateY(-26%) rotate(5deg)}}
+.b3-p.lost>.b3-fig>*{animation:b3fall .7s ease-in both}
+@keyframes b3fall{0%{transform:none}20%{transform:rotate(-7deg)}35%{transform:rotate(6deg)}70%{transform:rotate(86deg)}78%{transform:rotate(80deg)}84%{transform:rotate(86deg);opacity:1}100%{transform:rotate(86deg);opacity:0}}
+
+/* What has been bought: the light under the richest figures (figures.js), and what flies up at a step (step-fx.js) */
+.fg-halo{position:absolute;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gl) 85%,#fff) 0,color-mix(in srgb,var(--gl) 55%,transparent) 45%,transparent);pointer-events:none}
+.fg-halo>u{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 8%,var(--gl) 12% 14%,transparent 18% 33%,var(--gl) 37% 39%,transparent 43% 58%,var(--gl) 62% 64%,transparent 68% 83%,var(--gl) 87% 89%,transparent 93%);-webkit-mask:radial-gradient(closest-side,transparent 68%,#000 72% 92%,transparent 96%);mask:radial-gradient(closest-side,transparent 68%,#000 72% 92%,transparent 96%);animation:fgturn 7s linear infinite}.fg-halo.l4>u{animation-duration:14s;opacity:.7}
+@keyframes fgturn{to{transform:rotate(360deg)}}
+.b3-p>.fg-halo{left:calc(var(--u)*-.95);top:calc(var(--u)*-.8);width:calc(var(--u)*1.9);height:calc(var(--u)*1.6)}
+#stepfx{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+
+/* A die with six sides, lying on the table. --d is its edge, --yaw how it lies. The number on top is data-n. */
+.cube{--h:calc(var(--d)/2);position:relative;display:inline-block;flex:none;width:var(--d);height:var(--d);transform-style:preserve-3d;transform:perspective(calc(var(--d)*8)) rotateX(36deg) rotateZ(var(--yaw,12deg))}
+.cube>s{position:absolute;inset:0;transform-style:preserve-3d;text-decoration:none}
+.cube b{--dz:var(--d);position:absolute;inset:0;margin:0;box-shadow:none!important;border-radius:calc(var(--d)*.13)!important;backface-visibility:hidden}
+.cube b:nth-child(1){transform:translateZ(var(--h))}.cube b:nth-child(6){transform:rotateY(180deg) translateZ(var(--h))}
+.cube b:nth-child(2){transform:rotateY(90deg) translateZ(var(--h))}.cube b:nth-child(5){transform:rotateY(-90deg) translateZ(var(--h))}
+.cube b:nth-child(3){transform:rotateX(90deg) translateZ(var(--h))}.cube b:nth-child(4){transform:rotateX(-90deg) translateZ(var(--h))}
+.cube[data-n="6"]>s{transform:rotateY(180deg)}.cube[data-n="2"]>s{transform:rotateY(-90deg)}.cube[data-n="5"]>s{transform:rotateY(90deg)}.cube[data-n="3"]>s{transform:rotateX(-90deg)}.cube[data-n="4"]>s{transform:rotateX(90deg)}
+/* The sides away from the light. Which they are depends on what lies on top, so each side has a shade of its own. */
+.cube b::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#3a1d0c;opacity:.13}.cube[data-n="1"] b:nth-child(1)::after,.cube[data-n="2"] b:nth-child(2)::after,.cube[data-n="3"] b:nth-child(3)::after,.cube[data-n="4"] b:nth-child(4)::after,.cube[data-n="5"] b:nth-child(5)::after,.cube[data-n="6"] b:nth-child(6)::after{opacity:0}
+.cube b{overflow:hidden}
+/* Lying on the board */
+.b3-up .cube{position:absolute;margin:calc(var(--d)*-.5) 0 0 calc(var(--d)*-.5);transform:translateZ(var(--h)) scaleY(calc(1/var(--k))) rotateZ(var(--yaw,12deg))}
+.b3-up .cube::before{content:"";position:absolute;inset:-6% -34% -34% -6%;border-radius:30%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);transform:translateZ(calc(var(--h)*-1))}
+@media (prefers-reduced-motion:reduce){.b3-p>.b3-fig>*,.fg-halo>u{animation:none!important}}

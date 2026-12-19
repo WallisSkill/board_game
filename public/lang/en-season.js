@@ -128,4 +128,9 @@ export default {
   'Số xu phải là số nguyên, tối đa {0} mỗi lần.': 'The number of coins must be whole, at most {0} at a time.',
   'Không tìm thấy người chơi này.': 'This player was not found.',
   '{0} chỉ còn {1} xu, không trừ được nhiều hơn.': '{0} has only {1} {1?coin:coins}; you cannot take more.',
+  'Tòa nhà': 'Buildings',
+  'Hiệu ứng bước đi': 'Step effects',
+  'Nhân vật của bạn đứng trên bàn, cả bàn đều thấy. Mỗi trò mặc một nhân vật riêng. Màu đội vẫn hiện dưới chân để không ai nhầm.': 'Who you are on the board, for the whole table to see. Each game has a character of its own. Your colour still shows under their feet, so nobody is mixed up.',
+  'Cờ Tỷ Phú: cả bốn cấp nhà bạn xây đều đổi theo bộ. Cá Ngựa: tòa nhà đứng ở góc chuồng của bạn. Cả bàn đều thấy.': 'Tycoon Road: all four steps you build come from the set. Horse Race: the building stands in the corner of your yard. The whole table sees it.',
+  'Bay lên dưới chân nhân vật của bạn ở mỗi ô, trong Cờ Tỷ Phú và Cá Ngựa. Bấm vào để xem thử.': 'Flies up under your character at every square, in Tycoon Road and Horse Race. Press one to see it.',
 };

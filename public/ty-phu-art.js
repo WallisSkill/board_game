@@ -3,6 +3,8 @@
 // box of 100 by 100, so that they still read on a square of forty pixels.
 import { SQUARES, TOKENS, EVENTS, inRegion } from './ty-phu-data.js';
 import { TP_IMG } from './art/ty-phu/manifest.js';
+import { FIG_IMG } from './art/nhan-vat/manifest.js';
+import { cube } from './table3d.js';
 import { painted } from './pics.js';
 
 const svg = (inner, cls = '') => `<svg class="tpi ${cls}" viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
@@ -40,17 +42,15 @@ export const squareIcon = (s) => { const q = SQUARES[s]; return or(q.p ? TP_IMG.
 export const regionIcon = (r) => or(TP_IMG.land[inRegion(r)[0]], REGION[r]);
 
 /* ---------- Pieces ---------- */
-const TOKEN = {
-  non: '<path d="M50 14L94 68c-26 14-62 14-88 0z" fill="#f3d68a"/><path d="M50 14L94 68c-12 6-28 9-44 9z" fill="#d9b050"/><path d="M34 34h32M24 48h52M14 61h72" stroke="#a87a26" stroke-width="3"/><path d="M28 72c4 20 40 20 44 0" fill="none" stroke="#e4578a" stroke-width="5"/>',
-  xich: '<circle cx="24" cy="74" r="15" fill="none" stroke="#2b2b33" stroke-width="6"/><circle cx="78" cy="74" r="15" fill="none" stroke="#2b2b33" stroke-width="6"/><path d="M10 34c0-18 34-22 40 0v32H10z" fill="#d23b2a"/><path d="M10 34c0-18 34-22 40 0z" fill="#ff7a5c"/><path d="M16 46h28v18H16z" fill="#ffe0a0"/><path d="M50 60h16l12 14M66 60V38h12" fill="none" stroke="#2b2b33" stroke-width="6" stroke-linecap="round"/>',
-  phe: '<path d="M22 44h50v34c0 10-8 16-18 16H40c-10 0-18-6-18-16z" fill="#fff"/><path d="M28 52h38v24c0 8-5 12-12 12H40c-7 0-12-4-12-12z" fill="#5a2f14"/><path d="M72 52c18-2 18 26 0 26" fill="none" stroke="#fff" stroke-width="7"/><path d="M26 18h42v20H26z" fill="#aab6c8"/><path d="M18 36h58v8H18z" fill="#7a8698"/><path d="M38 10h18v8H38z" fill="#7a8698"/>',
-  thuyen: '<path d="M6 50c4 34 84 34 88 0z" fill="#b5762e"/><ellipse cx="50" cy="50" rx="44" ry="14" fill="#6b3f1c"/><ellipse cx="50" cy="50" rx="35" ry="9" fill="#e0ac62"/><path d="M14 62c20 12 52 12 72 0M24 72c16 8 36 8 52 0" stroke="#7a4a1c" stroke-width="3" fill="none"/><path d="M62 50L84 10" stroke="#5a3a1c" stroke-width="6" stroke-linecap="round"/><path d="M80 4l12 6-6 16-10-6z" fill="#5a3a1c"/>',
-  trau: '<path d="M26 34C8 34 2 20 8 6c4 12 14 16 28 18zM74 34c18 0 24-14 18-28-4 12-14 16-28 18z" fill="#e8dcc0"/><path d="M28 26h44c6 14 2 30-4 42-4 14-8 24-18 24s-14-10-18-24c-6-12-10-28-4-42z" fill="#5b616e"/><path d="M34 68h32c0 14-6 24-16 24s-16-10-16-24z" fill="#8b93a3"/><circle cx="36" cy="46" r="5" fill="#fff"/><circle cx="64" cy="46" r="5" fill="#fff"/><circle cx="37" cy="47" r="2.6" fill="#111"/><circle cx="63" cy="47" r="2.6" fill="#111"/><circle cx="43" cy="80" r="3" fill="#2b2f38"/><circle cx="57" cy="80" r="3" fill="#2b2f38"/>',
-  dieu: '<path d="M50 4l36 34-36 34L14 38z" fill="#2f9a6a"/><path d="M50 4l36 34H50z" fill="#ffd24a"/><path d="M14 38h36v34z" fill="#e4578a"/><path d="M50 72c10 6-8 10 2 16s14 2 18 8" fill="none" stroke="#d23b2a" stroke-width="5" stroke-linecap="round"/>',
-};
-// Who is who at the table: the piece and the colour belong to the seat.
+// Who is who at the table: the person and the colour belong to the seat. Until they are painted, a pawn stands in.
 export const SEAT = ['#e4573d', '#3f7fe0', '#f0b429', '#34a86a', '#b05ad0', '#26b3bd'];
-export const token = (i, cls = '') => `<span class="tp-token ${cls}" style="--pc:${SEAT[i]}">${or(TP_IMG.token[TOKENS[i]], TOKEN[TOKENS[i]])}</span>`;
+const pawn = (i) => `<svg class="tpi" viewBox="0 0 91 100" aria-hidden="true"><path d="M24 96c0-24 8-34 12-44h20c4 10 12 20 12 44z" fill="${SEAT[i]}" stroke="#fff6dc" stroke-width="3"/><circle cx="46" cy="34" r="21" fill="${SEAT[i]}" stroke="#fff6dc" stroke-width="3"/><ellipse cx="39" cy="27" rx="7" ry="5" fill="#fff" opacity=".5"/></svg>`;
+export const person = (i, skin) => (skin ? img(skin) : painted(FIG_IMG.person[TOKENS[i]]) ? img(FIG_IMG.person[TOKENS[i]]) : pawn(i));
+// skin: the picture of what they have bought (figures.js), in place of the one of the seat.
+export const token = (i, cls = '', skin = null) => `<span class="tp-token ${skin ? '' : `k-${TOKENS[i]}`} ${cls}" style="--pc:${SEAT[i]}">${person(i, skin)}</span>`;
+// What has been built: a stall, a guest house, a hotel, a resort.
+const HOUSE = ['<path d="M18 54h64v40H18z" fill="#fff0cf"/><path d="M10 34h80l6 22H4z" fill="#d23b2a"/><path d="M30 34h14l-3 22H24zM58 34h14l5 22H60z" fill="#fff"/>', '<path d="M18 46h64v48H18z" fill="#ffe2a8"/><path d="M50 12l42 36H8z" fill="#d8641f"/><path d="M42 66h16v28H42z" fill="#6b3a1c"/>', '<path d="M22 10h56v84H22z" fill="#7fb4e8"/><path d="M30 20h12v10H30zM58 20h12v10H58zM30 38h12v10H30zM58 38h12v10H58zM30 56h12v10H30zM58 56h12v10H58z" fill="#fff6c0"/><path d="M42 74h16v20H42z" fill="#8a6420"/>', '<path d="M8 44h84v50H8z" fill="#fff0cf"/><path d="M8 44l12-24 12 24zM68 44l12-24 12 24zM34 44L50 8l16 36z" fill="#f0b000"/><path d="M42 70h16v24H42z" fill="#8a6420"/><path d="M16 54h14v12H16zM70 54h14v12H70z" fill="#7fb4e8"/>'];
+export const house = (lv, skin) => (skin ? img(skin) : or(FIG_IMG.house[lv - 1], HOUSE[lv - 1]));
 
 /* ---------- Trades and events ---------- */
 const ROLE = {
@@ -74,13 +74,15 @@ const STORY = {
   jail: SPECIAL.jail,
 };
 // For tools/art/typhu_sketches.mjs, which has them painted over.
-export const SKETCH = { token: TOKEN, special: SPECIAL };
+export const SKETCH = { special: SPECIAL };
 export const eventCard = (c) => `<span class="tp-card k-${kind(c)}"><span class="pic">${or(TP_IMG.event[c], STORY[kind(c)])}</span><span><b>${EVENTS[c].n}</b><small>${EVENTS[c].d}</small></span></span>`;
 
-/* ---------- Dice, coins, houses ---------- */
+/* ---------- Dice and coins ---------- */
 export const die = (n, cls = '', attrs = '') => `<span class="tp-die ${cls}" data-n="${n}" ${attrs}>${'<i></i>'.repeat(7)}</span>`;
+const side = (n) => `<b class="tp-die" data-n="${n}">${'<i></i>'.repeat(7)}</b>`;
+export const block = (n, attrs = '', style = '') => cube(side, n, attrs, style);
 export const coin = '<svg class="tp-coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#b9770a"/><circle cx="12" cy="11" r="10" fill="#f7c948"/><circle cx="12" cy="11" r="7" fill="none" stroke="#b9770a" stroke-width="1.4"/><path d="M9.5 8.5h5v5h-5z" fill="#b9770a"/></svg>';
 
 // The front page: a road from the hills past the old gate to the towers by the sea.
 export const homeArt = () => (TP_IMG.home ? `<img src="${TP_IMG.home}" alt="">` : HOME);
-const HOME = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="tpsky" x2="0" y2="1"><stop stop-color="#123a5c"/><stop offset=".55" stop-color="#e88a5a"/><stop offset="1" stop-color="#ffd98a"/></linearGradient></defs><path fill="url(#tpsky)" d="M0 0h400v240H0z"/><circle cx="210" cy="112" r="30" fill="#fff0b8"/><path d="M0 134c30-50 60-60 84-34s50 6 76 34v40H0z" fill="#2f6f5c"/><path d="M0 152c40-24 70-4 110-8s60 0 90 10v30H0z" fill="#3f9142"/><path d="M180 150h220v40H180z" fill="#2b8fa8"/><g fill="#3a2a5c"><path d="M286 152V70h20v82zM312 152V44l11-20 11 20v108zM342 152V84h18v68zM366 152V62h22v90z"/></g><g fill="#ffe27a"><path d="M291 78h4v6h-4zM298 92h4v6h-4zM291 108h4v6h-4zM319 54h8v5h-8zM319 70h8v5h-8zM319 86h8v5h-8zM319 102h8v5h-8zM347 92h4v6h-4zM353 108h4v6h-4zM371 72h4v6h-4zM379 88h4v6h-4zM371 104h4v6h-4z"/></g><g transform="translate(196 96) scale(.62)">${REGION[2]}</g><path d="M0 186c90-30 170 6 250-12s110-6 150 2v64H0z" fill="#e0b066"/><path d="M-6 236c60-40 150-34 214-40s110-18 198-10" fill="none" stroke="#6b4a2a" stroke-width="34"/><path d="M-6 236c60-40 150-34 214-40s110-18 198-10" fill="none" stroke="#fff3cf" stroke-width="3" stroke-dasharray="12 10"/><g transform="translate(232 148) scale(.5)">${TOKEN.xich}</g><g transform="translate(132 160) scale(.42)">${TOKEN.non}</g><g transform="translate(318 146) scale(.4)">${TOKEN.trau}</g></svg>`;
+const HOME = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="tpsky" x2="0" y2="1"><stop stop-color="#123a5c"/><stop offset=".55" stop-color="#e88a5a"/><stop offset="1" stop-color="#ffd98a"/></linearGradient></defs><path fill="url(#tpsky)" d="M0 0h400v240H0z"/><circle cx="210" cy="112" r="30" fill="#fff0b8"/><path d="M0 134c30-50 60-60 84-34s50 6 76 34v40H0z" fill="#2f6f5c"/><path d="M0 152c40-24 70-4 110-8s60 0 90 10v30H0z" fill="#3f9142"/><path d="M180 150h220v40H180z" fill="#2b8fa8"/><g fill="#3a2a5c"><path d="M286 152V70h20v82zM312 152V44l11-20 11 20v108zM342 152V84h18v68zM366 152V62h22v90z"/></g><g fill="#ffe27a"><path d="M291 78h4v6h-4zM298 92h4v6h-4zM291 108h4v6h-4zM319 54h8v5h-8zM319 70h8v5h-8zM319 86h8v5h-8zM319 102h8v5h-8zM347 92h4v6h-4zM353 108h4v6h-4zM371 72h4v6h-4zM379 88h4v6h-4zM371 104h4v6h-4z"/></g><g transform="translate(196 96) scale(.62)">${REGION[2]}</g><path d="M0 186c90-30 170 6 250-12s110-6 150 2v64H0z" fill="#e0b066"/><path d="M-6 236c60-40 150-34 214-40s110-18 198-10" fill="none" stroke="#6b4a2a" stroke-width="34"/><path d="M-6 236c60-40 150-34 214-40s110-18 198-10" fill="none" stroke="#fff3cf" stroke-width="3" stroke-dasharray="12 10"/><g transform="translate(232 148) scale(.5)"><circle cx="24" cy="74" r="15" fill="none" stroke="#2b2b33" stroke-width="6"/><circle cx="78" cy="74" r="15" fill="none" stroke="#2b2b33" stroke-width="6"/><path d="M10 34c0-18 34-22 40 0v32H10z" fill="#d23b2a"/><path d="M10 34c0-18 34-22 40 0z" fill="#ff7a5c"/><path d="M16 46h28v18H16z" fill="#ffe0a0"/><path d="M50 60h16l12 14M66 60V38h12" fill="none" stroke="#2b2b33" stroke-width="6" stroke-linecap="round"/></g><g transform="translate(132 160) scale(.42)"><path d="M50 14L94 68c-26 14-62 14-88 0z" fill="#f3d68a"/><path d="M50 14L94 68c-12 6-28 9-44 9z" fill="#d9b050"/><path d="M34 34h32M24 48h52M14 61h72" stroke="#a87a26" stroke-width="3"/><path d="M28 72c4 20 40 20 44 0" fill="none" stroke="#e4578a" stroke-width="5"/></g><g transform="translate(318 146) scale(.4)"><path d="M26 34C8 34 2 20 8 6c4 12 14 16 28 18zM74 34c18 0 24-14 18-28-4 12-14 16-28 18z" fill="#e8dcc0"/><path d="M28 26h44c6 14 2 30-4 42-4 14-8 24-18 24s-14-10-18-24c-6-12-10-28-4-42z" fill="#5b616e"/><path d="M34 68h32c0 14-6 24-16 24s-16-10-16-24z" fill="#8b93a3"/><circle cx="36" cy="46" r="5" fill="#fff"/><circle cx="64" cy="46" r="5" fill="#fff"/><circle cx="37" cy="47" r="2.6" fill="#111"/><circle cx="63" cy="47" r="2.6" fill="#111"/><circle cx="43" cy="80" r="3" fill="#2b2f38"/><circle cx="57" cy="80" r="3" fill="#2b2f38"/></g></svg>`;

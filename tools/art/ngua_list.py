@@ -24,7 +24,6 @@ LNEG = NEG + ', grey background, white background, ground, rider, people, round 
 TOP = 'orthographic view straight from above, even soft light, low contrast, seamless texture, fills the whole picture, '
 TNEG = NEG + ', perspective, horizon, sky, building, house, roof, wall, people, animal, object, bright spot'
 PICTURES = {
-    'horse': {'pos': f'a carved and lacquered wooden toy horse head game piece on a round base, deep red glossy lacquer, carved dark red mane with golden edges, big friendly eye, side view facing left, studio light, plain pale grey background, {PAINT}', 'neg': NEG + ', full body, legs, real horse, two horses, dark background', 'w': 1024, 'h': 1024, 'src': 'horse', 'den': 0.78},
     'home': {'pos': f'four racing horses galloping along a village dirt track at sunset, red horse in front, blue, golden and green tinted horses behind, flying manes, big dust clouds, huge red sun, green hills, thatched village houses and bamboo far away, dynamic, {PAINT}', 'neg': NEG + ', riders, people', 'w': 1344, 'h': 768, 'src': 'home', 'den': 0.86},
     'nen': {'pos': f'old mossy dark green brick pavement of a village yard, square bricks, moss in the joints, few fallen bamboo leaves, dark muted green, {TOP}{PAINT}', 'neg': TNEG, 'w': 1344, 'h': 840},
     'giay': {'pos': 'sheet of old handmade vietnamese do paper, warm cream colour, fine plant fibres, faint stains, flat, seen straight from above, even light, fills the whole picture', 'neg': NEG + ', objects, folds, torn, dark, pattern', 'w': 1024, 'h': 1024},
