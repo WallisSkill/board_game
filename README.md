@@ -31,6 +31,8 @@ Board game online cho cả nhóm: mỗi người mở trên điện thoại củ
 
 ## Phòng chơi
 
+- **Vào xem**: chủ phòng bật ở phòng chờ hoặc bấm con mắt trong ván (mặc định tắt, phòng rank không có). Người xem vào bằng link `#xem-XXXX` hoặc nút Vào xem, thấy đúng những gì người đang được chọn thấy, và đổi sang người khác lúc nào cũng được. Họ không có ghế, không đánh, không nhắn, không giữ phòng mở. Ai đang có ghế trong phòng thì không xem bài người khác được. Máy chủ ở `src/worker.js` (`peer`, `eyed`, `show`), giao diện ở `public/eyes.js`, kiểm thử: `node test/watch.mjs`.
+
 - Chủ phòng bấm **Đóng phòng** là phòng bị xóa ngay. Chủ phòng mất kết nối quá 5 phút thì phòng tự xóa. Phòng không ai đụng tới trong 24 giờ và chủ phòng không còn mở thì cũng xóa.
 - Cloudflare tính tiền theo thời gian phòng thức, không theo số người. Phòng im lặng 10 giây là ngủ, mọi người vẫn giữ kết nối; có thao tác, tin nhắn hoặc hết giờ thì phòng dậy và đọc lại ván từ bộ nhớ lưu. Vì vậy trạng thái ván chỉ được nằm trong `g`, không để trong biến của module.
 - Kiểm thử: `node test/room.mjs` (phòng thật trên máy: ngủ, dậy, vào lại, đóng) và `node --import ./test/twin.mjs test/<game>.sim.mjs` (ván đọc lại từ bộ nhớ lưu phải chạy y như cũ).

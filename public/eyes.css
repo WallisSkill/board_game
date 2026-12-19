@@ -1,0 +1,18 @@
+/* Watching (eyes.js): the bar under the header, and the number of people who watch */
+body.watching .top{flex-wrap:wrap;row-gap:4px}
+#eyes{order:20;flex:1 0 100%;min-width:0;display:flex;align-items:center;gap:8px;height:34px;color:#ffe9b0;font-size:14px}#eyes[hidden]{display:none}
+#eyes>svg{flex:none;width:20px;height:20px}#eyes>.lab{flex:none;font-weight:600}
+#eyes>.who{position:relative;display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px}#eyes>.who::-webkit-scrollbar{display:none}
+#eyes button{position:relative;flex:none;max-width:150px;min-height:30px;padding:2px 12px;border:1px solid rgba(255,233,176,.35);border-radius:99px;background:rgba(255,255,255,.07);color:inherit;font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#eyes button[aria-pressed=true]{background:#ffe9b0;border-color:#ffe9b0;color:#2a1420;font-weight:700}
+#eyes button.turn::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#5ad19a}
+.eyeb{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:28px;padding:1px 9px;border:1px solid rgba(255,255,255,.28);border-radius:99px;background:rgba(0,0,0,.22);color:inherit;font-size:13px;line-height:1.2}.eyeb svg{width:17px;height:17px}.eyeb.off{opacity:.6}
+.eyeset{margin:14px 0 0;display:grid;gap:8px}.eyeset .row{margin:0}.eyeset .hint{margin:0}
+@media (max-width:760px){.eyeb{min-height:26px;padding:0 7px;font-size:12px}}
+/* A phone on its side: the line under the header belongs to the game, so the bar lies over the buttons they do not need */
+@media (max-height:560px) and (orientation:landscape){
+  body.watching:has(.playing) .top{flex-wrap:nowrap;backdrop-filter:none}
+  body.watching:has(.playing) #eyes{position:fixed;z-index:13;right:max(8px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));max-width:min(54vw,520px);height:34px;padding:0 8px;border-radius:99px;background:rgba(29,15,24,.94);box-shadow:0 0 0 1px rgba(255,233,176,.35),0 4px 14px rgba(0,0,0,.5)}
+  #eyes button{min-height:26px;font-size:12.5px}
+  body.watching:has(#exit:not([hidden])) .playing .status{left:112px}
+}

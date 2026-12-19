@@ -41,6 +41,10 @@ const HOST_AWAY = 5 * 60 * 1000; // a room nobody is connected to closes after t
 // A host whose connection is gone for HOST_LEND (a reload is quicker) lends the room to somebody who is here, and has it
 // back the moment they return. A line can also die without a word: a host who has not pinged for SILENT is asked, and is
 // gone without an answer within ANSWER.
+// Watching (S.watch, off unless the host allows it): whoever is let in sees the table as one of the players sees it, cards and
+// all, and may look over another shoulder at any time. They have no seat: nothing they send reaches the game, they cannot
+// write or talk, and they do not keep a room open. Everybody at the table is told who watches. Never in ranked matches.
+const EYES = 20; // at most this many in one room
 const SWAP_AGAIN = 20 * 1000; // after a no, before the same person is asked to change places again
 const HOST_LEND = 10 * 1000, SILENT = 25 * 1000, ANSWER = 8 * 1000;
 // What costs money here is the time a room is awake, not how many phones are connected. The sockets are therefore
@@ -140,6 +144,7 @@ export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.socks = new Map(); // WebSocket -> player id
+    this.eyes = new Map(); // WebSocket -> { name, uid, of } of somebody who only watches; of: whose view they want
     this.timer = null;
     this.chatSent = new WeakMap(); // WebSocket -> what chat.update() last sent there
     this.noSwap = new Map(); // who asked + who said no -> when; only the last seconds matter, so never stored
@@ -149,8 +154,9 @@ export class Room extends DurableObject {
     this.relay = new Relay(this); // voice through Cloudflare, in big rooms
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answered without waking the room
     for (const ws of ctx.getWebSockets()) {
-      const { id, chat } = ws.deserializeAttachment() || {};
-      if (id) this.socks.set(ws, id);
+      const { id, chat, eye } = ws.deserializeAttachment() || {};
+      if (eye) this.eyes.set(ws, eye);
+      else if (id) this.socks.set(ws, id);
       if (chat) this.chatSent.set(ws, chat);
     }
     ctx.blockConcurrencyWhile(async () => {
@@ -170,7 +176,7 @@ export class Room extends DurableObject {
   // at: when the room closes by itself, if nobody is connected.
   info() {
     const S = this.s;
-    return S?.players.length ? { open: true, at: !S.rank && S.empty ? S.empty + HOST_AWAY : null, rank: !!S.rank, playing: !!S.g, full: S.players.length >= this.E.maxPlayers } : { open: false };
+    return S?.players.length ? { open: true, at: !S.rank && S.empty ? S.empty + HOST_AWAY : null, rank: !!S.rank, playing: !!S.g, full: S.players.length >= this.E.maxPlayers, ...(S.watch && { watch: true }) } : { open: false };
   }
   // May this person bring a friend (src/friends.js)? Only somebody who sits here themselves.
   guestPass(uid) {
@@ -454,6 +460,7 @@ export class Room extends DurableObject {
   // Send a connection away. It may take a moment to close, and must not come back as a player if the room sleeps first.
   dismiss(ws, code, reason, msg) {
     this.socks.delete(ws);
+    this.eyes.delete(ws);
     try {
       ws.serializeAttachment(null);
       if (msg) ws.send(JSON.stringify(msg));
@@ -477,6 +484,7 @@ export class Room extends DurableObject {
   }
 
   webSocketError(ws) {
+    if (this.eyes.delete(ws)) return void (this.s && this.broadcast());
     const id = this.socks.get(ws);
     if (!this.socks.delete(ws)) return;
     if (this.s.rank) {
@@ -568,6 +576,8 @@ export class Room extends DurableObject {
     }
     const S = this.s;
     const err = (msg) => ws.send(JSON.stringify({ t: 'err', msg }));
+    if (m.t === 'join' && m.watch) return this.peer(ws, m);
+    if (this.eyes.has(ws)) return this.eyed(ws, m, err);
 
     if (m.t === 'join') {
       const who = ws.deserializeAttachment() || {};
@@ -586,7 +596,7 @@ export class Room extends DurableObject {
       if (S.rank) Object.assign(p, { in: true, off: null });
       else if (!p) {
         const full = S.g ? say('Ván đang diễn ra, chờ ván sau nhé.') : S.players.length >= this.E.maxPlayers ? say('Phòng đã đủ người.') : null;
-        if (full) return this.dismiss(ws, 4001, 'full', { t: 'gone', full: true, msg: full });
+        if (full) return this.dismiss(ws, 4001, 'full', { t: 'gone', full: true, ...(S.watch && { watch: true }), msg: full });
         // The browser picks its token before it first connects. A second join from the same phone (a double tap, or
         // a line that dropped before the answer came) then brings back the same player instead of adding another.
         const token = /^[a-z0-9]{16,40}$/.test(m.token) && !S.players.some((x) => x.token === m.token) ? m.token : rid(16);
@@ -673,6 +683,23 @@ export class Room extends DurableObject {
         case 'swap': // two of them change places in the waiting room, which is how they sit at the table (games/table.js)
           if (S.g || S.rank || m.id === pid || !this.swap(pid, S.players.find((p) => p.id === m.id), m.yes, err)) return;
           break;
+        case 'watch': // the host lets people watch, or sends them all away
+          if (!isHost || S.rank) return;
+          S.watch = !!m.on;
+          if (!S.watch) for (const w of [...this.eyes.keys()]) this.dismiss(w, 4001, 'no watching', { t: 'gone', msg: say('Chủ phòng đã tắt chế độ xem.') });
+          this.ctx.storage.put('s', S);
+          return this.broadcast(); // the game itself has not moved
+        case 'stand': { // from a seat in the waiting room to watching
+          if (S.g || S.rank || !S.watch) return;
+          if (isHost) return err(say('Chủ phòng giao phòng cho người khác rồi mới xem được.'));
+          const p = S.players.find((x) => x.id === pid);
+          if (p.id === S.owner) S.owner = null;
+          this.socks.delete(ws);
+          this.remove(pid, say('Bạn đã chuyển sang xem ở máy khác.'));
+          this.watching(ws, { name: p.name, uid: p.uid || null, of: null });
+          this.attach(ws, { wear: p.w || null, vip: p.vip || 0 }); // for when they sit down again
+          break;
+        }
         case 'host':
           if (!isHost || !S.players.some((p) => p.id === m.id)) return;
           S.host = m.id;
@@ -684,6 +711,72 @@ export class Room extends DurableObject {
       return err(e.msg || e.message || say('Có lỗi xảy ra.'));
     }
     this.commit();
+  }
+
+  /* ---------- Watching ---------- */
+  // Somebody asks to watch. Whoever has a seat here gets that instead: nobody looks at the others' cards from a chair.
+  peer(ws, m) {
+    const S = this.s, who = ws.deserializeAttachment() || {}, no = (msg, more) => this.dismiss(ws, 4001, 'not watching', { t: 'gone', msg, ...more });
+    if (!S.players.length) return no(say`Không tìm thấy phòng ${who.code}.`);
+    const seat = S.players.find((p) => (who.uid ? p.uid === who.uid : p.token === m.token));
+    if (seat) return this.onMsg(ws, JSON.stringify({ ...m, watch: undefined }));
+    if (S.rank) return no(say('Trận đấu rank không cho vào xem.'));
+    if (!S.watch) return no(say('Chủ phòng chưa mở chế độ xem.'));
+    if (!who.member) return no(say('Hãy đăng nhập để vào xem.'), { login: true });
+    if (who.other?.playing) return no(say`Bạn đang chơi dở một ván ở phòng ${who.other.code}. Rời ván đó rồi mới vào phòng khác được.`, { busy: who.other });
+    const here = new Set(this.socks.values());
+    if (m.dev && S.players.some((p) => p.dev === m.dev && here.has(p.id))) return no(say('Máy này đang có người chơi trong phòng nên không vào xem được.'));
+    if (this.eyes.size >= EYES) return no(say('Đã đủ người xem.'));
+    this.watching(ws, { name: cleanName(who.name || m.name), uid: who.uid || null, of: typeof m.of === 'string' ? m.of.slice(0, 20) : null });
+    ws.send(JSON.stringify({ t: 'hello', eye: true, code: S.code, ver: this.env.VERSION?.id }));
+    this.broadcast();
+  }
+  watching(ws, eye) {
+    this.eyes.set(ws, eye);
+    this.chatSent.delete(ws);
+    this.attach(ws, { eye, id: null, voice: false, sfu: null, chat: null });
+  }
+  // What somebody who watches may ask for: another view, a seat, or the way out.
+  eyed(ws, m, err) {
+    const S = this.s;
+    if (m.t === 'eye') {
+      const eye = { ...this.eyes.get(ws), of: String(m.of || '').slice(0, 20) };
+      this.watching(ws, eye);
+      this.show(ws);
+      return this.syncEyes(ws);
+    }
+    if (m.t === 'leave') return this.dismiss(ws, 4001, 'left', { t: 'gone', msg: say('Bạn đã thôi xem.') }), this.broadcast();
+    if (m.t !== 'join') return m.t === 'act' ? err(say('Bạn đang xem nên không đánh được.')) : undefined;
+    if (S.g) return err(say('Ván đang diễn ra, chờ ván sau nhé.'));
+    if (S.players.length >= this.E.maxPlayers) return err(say('Phòng đã đủ người.'));
+    this.eyes.delete(ws);
+    this.chatSent.delete(ws);
+    this.attach(ws, { eye: null });
+    return this.onMsg(ws, JSON.stringify(m));
+  }
+  // Everybody in the game, bots as well, in the order of the table.
+  seats() {
+    return (this.s.g && (this.s.g.ps || this.s.g.players)) || [];
+  }
+  // Whose view one of them gets now: the one they asked for, else the first person at the table.
+  viewOf(eye) {
+    const list = this.seats();
+    return (list.find((p) => p.id === eye.of) || list.find((p) => !p.bot) || list[0])?.id || null;
+  }
+  show(ws, room = this.room()) {
+    const { g } = this.s, of = this.viewOf(this.eyes.get(ws));
+    try {
+      ws.send(JSON.stringify({ t: 'state', me: of, now: Date.now(), ver: this.env.VERSION?.id, room, eye: { of, seats: this.seats().map((p) => ({ id: p.id, name: p.name })) }, view: g ? this.E.view(g, of) : null }));
+    } catch {}
+  }
+  // They read what that player reads, and write nothing.
+  syncEyes(only) {
+    for (const ws of only ? [only] : this.eyes.keys()) {
+      const { now, msg } = chat.update(this.s, this.E, this.viewOf(this.eyes.get(ws)), this.chatSent.get(ws));
+      if (!msg) continue;
+      this.chatSent.set(ws, now);
+      try { ws.send(JSON.stringify({ ...msg, to: null, why: say('Bạn đang xem nên không nhắn được.') })); } catch {}
+    }
   }
 
   commit() {
@@ -746,11 +839,12 @@ export class Room extends DurableObject {
     return [...new Set([...this.socks].filter(([ws]) => ws.deserializeAttachment()?.voice).map(([, id]) => id))];
   }
 
-  broadcast() {
+  // What everybody may know about the room.
+  room() {
     const S = this.s;
     const online = new Set(this.socks.values()), talk = new Set(this.voiced());
     const seats = S.g && (S.g.ps || S.g.players);
-    const room = {
+    return {
       code: S.code,
       game: S.game,
       host: S.host,
@@ -760,13 +854,19 @@ export class Room extends DurableObject {
       vcap: relayed(this.env, this.E) ? this.E.maxPlayers : voice.MAX, // how many may be in voice
       ...(S.g && S.m?.won && { won: S.m.won }),
       ...(S.rank && { rank: { ladder: this.ladder, over: S.rank.over, until: S.g ? null : S.rank.at + RANK_JOIN } }),
+      ...(S.watch && { watch: true, eyes: [...this.eyes.values()].map((e) => e.name) }),
     };
+  }
+
+  broadcast() {
+    const S = this.s, room = this.room();
     const asks = Object.entries(S.swaps || {}), swaps = (id) => asks.some((x) => x.includes(id)) && { swap: { to: S.swaps[id], from: asks.filter((x) => x[1] === id).map((x) => x[0]) } };
     for (const [ws, pid] of this.socks) {
       try {
         ws.send(JSON.stringify({ t: 'state', me: pid, now: Date.now(), ver: this.env.VERSION?.id, room: { ...room, ...swaps(pid) }, view: S.g ? this.E.view(S.g, pid) : null }));
       } catch {}
     }
+    for (const ws of this.eyes.keys()) this.show(ws, room);
     this.syncChat();
     this.syncVoice();
   }
@@ -795,6 +895,7 @@ export class Room extends DurableObject {
         ws.send(JSON.stringify(msg));
       } catch {}
     }
+    this.syncEyes();
   }
 
   // Either the game's clock or the end of the room.
