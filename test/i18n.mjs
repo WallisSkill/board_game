@@ -33,7 +33,7 @@ for (const f of files) {
 // Data tables register their strings when loaded (the ones that need no browser).
 globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.document ??= { addEventListener() {}, documentElement: { classList: { add() {} }, style: { setProperty() {} } }, createElement: () => ({}), head: { append() {} } };
-for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/dungeon.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/season-rules.js', 'public/quests.js', 'public/cosmetics.js', 'public/shop.js', 'public/games/mien-tay.js', 'public/games/meo-min.js', 'public/games/dungeon.js', 'public/games/colors.js', 'public/ca-ngua.js', 'public/games/ca-ngua.js', 'public/ty-phu.js', 'public/games/ty-phu.js']) await import(new URL(f, ROOT));
+for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/dungeon.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/season-rules.js', 'public/quests.js', 'public/cosmetics.js', 'public/shop.js', 'public/games/mien-tay.js', 'public/games/meo-min.js', 'public/games/dungeon.js', 'public/games/colors.js', 'public/ca-ngua.js', 'public/games/ca-ngua.js', 'public/ty-phu.js', 'public/games/ty-phu.js', 'public/dung-vao.js', 'public/games/dung-vao.js']) await import(new URL(f, ROOT));
 const inCode = files.map(source).join('\n');
 for (const k of tableKeys) if (!(k in EN)) fail(`a table string has no English text: ${JSON.stringify(k)}`);
 const holes = (s) => [...new Set([...s.matchAll(/\{(\d+)/g)].map((x) => x[1]))].sort().join();
@@ -70,7 +70,7 @@ for (const f of readdirSync(new URL('public/guides/', ROOT)).filter((x) => x.end
 // Every card, character and so on is pictured in the guide, and both languages show the same pictures.
 {
   const pics = async (f) => (await import(new URL('public/guides/' + f, ROOT))).default.sections.flatMap((s) => [...s.html.matchAll(/data-pic="([^"]+)"/g)].flatMap((x) => x[1].split(' ')));
-  const mt = await import(new URL('public/mien-tay-art.js', ROOT)), cm = await import(new URL('public/cm-cards.js', ROOT)), mm = await import(new URL('public/meo-min-cards.js', ROOT)), ma = await import(new URL('public/meo-min-art.js', ROOT)), dc = await import(new URL('public/dungeon-cards.js', ROOT)), co = await import(new URL('public/coup-cards.js', ROOT)), cn = await import(new URL('public/ca-ngua-cards.js', ROOT)), ty = await import(new URL('public/ty-phu-data.js', ROOT));
+  const mt = await import(new URL('public/mien-tay-art.js', ROOT)), cm = await import(new URL('public/cm-cards.js', ROOT)), mm = await import(new URL('public/meo-min-cards.js', ROOT)), ma = await import(new URL('public/meo-min-art.js', ROOT)), dc = await import(new URL('public/dungeon-cards.js', ROOT)), co = await import(new URL('public/coup-cards.js', ROOT)), cn = await import(new URL('public/ca-ngua-cards.js', ROOT)), ty = await import(new URL('public/ty-phu-data.js', ROOT)), dv = await import(new URL('public/dung-vao-data.js', ROOT));
   const want = {
     'mien-tay.js': Object.entries({ card: mt.CARD, char: mt.CHAR, event: mt.EVENT, item: mt.ITEM, role: mt.ROLE }).flatMap(([k, t]) => Object.keys(t).map((id) => k + ':' + id)),
     'xep-mau.js': [...Object.keys(cm.VN), ...Object.keys(cm.WVN).map((v) => 'w.' + v)],
@@ -79,6 +79,7 @@ for (const f of readdirSync(new URL('public/guides/', ROOT)).filter((x) => x.end
     'coup.js': [...Object.keys(co.ROLES).map((k) => 'court:' + k), 'side:0', 'side:1'],
     'ca-ngua.js': [...Object.keys(cn.TRICKS).map((k) => 'trick:' + k), ...Object.keys(cn.FIELDS).filter((k) => k !== 'mua2').map((k) => 'field:' + k), 'horse:0', 'die:6'],
     'ty-phu.js': [...ty.REGIONS.map((_, r) => 'region:' + r), ...Object.keys(ty.ROLES).map((k) => 'trade:' + k), 'square:8'],
+    'dung-vao.js': [...Object.keys(dv.KINDS).map((k) => 'curse:' + k), ...Object.keys(dv.ROOMS).map((k) => 'haunt:' + k), 'foe:g', 'foe:v', 'bone:g', 'bone:v'],
   };
   for (const [f, ids] of Object.entries(want)) {
     const [vi, en] = await Promise.all([pics(f), pics('en/' + f)]);
@@ -288,6 +289,28 @@ for (let n = 0; n < 60 && bad < 40; n++) {
     }
   }
   look(Y.view(g, 'h0'), 'Cờ Tỷ Phú');
+}
+// Đừng Vào Đó: players who press anything at all, with bots, in every mix of expansions.
+const V = await import('../public/games/dung-vao.js');
+for (let n = 0; n < 90 && bad < 40; n++) {
+  const g = V.create({ seats: 2 + (n % 4), back: ['no', 'only', 'mix'][n % 3], le: n % 2, le2: n % 5 > 1, ouija: n % 4 > 1, even: n % 7 > 0 }, people(1 + (n % 3)));
+  for (let k = 0; k < 3000 && g.phase === 'play'; k++) {
+    const id = 'h' + (k % (1 + (n % 3))), v = V.view(g, id), c = v.choice || {}, r = Math.floor(Math.random() * 3), own = rnd(c.can || []);
+    if (k % 3 === 0) look(v, 'Đừng Vào Đó');
+    const any = [{ k: 'place', r, s: rnd(v.rooms[r].can) }, { k: 'place', r, s: 0 }, { k: 'place', r: 7, s: 0 }, { k: c.k, ...rnd(c.pairs || [{}]), c: own, t: own, id: own, g: c.least, d: 0, yes: n % 2, hit: n % 2, mine: rnd(c.mine || []), ...(c.cards && { id: rnd(c.cards).id }) }, { k: c.k }, { k: 'take', c: 9 }, { k: 'light', g: 9 }, { k: 'knife', id: -1 }, { k: 'box', id: -1 }, { k: 'tome' }, { k: 'invite' }, { k: 'raven' }, { k: 'crypt' }, { k: 'yard' }, { k: 'flip' }];
+    try {
+      V.act(g, id, rnd(any), true);
+    } catch (e) {
+      refusal(e, 'Đừng Vào Đó');
+    }
+    if (n % 7 === 6 && k === 60) V.gone(g, id);
+    if (g.phase !== 'play') break;
+    if (Math.random() < 0.7) {
+      clock += V.nextTick(g) || 0;
+      V.tick(g);
+    }
+  }
+  look(V.view(g, 'h0'), 'Đừng Vào Đó');
 }
 Date.now = now;
 // Ma Sói: random roles and random moves, every player looking at every step.

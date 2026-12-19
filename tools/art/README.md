@@ -90,3 +90,13 @@ All SDXL base, from words alone or painted very freely over the page's own SVG d
 1. `node sketch.mjs typhu_sketches.mjs <rawdir>` turns the special squares into sketches.
 2. `python paint2.py typhu_list.py <rawdir> 1,2 [key ...]` paints them; `... sheet out.jpg` shows every seed beside the others.
 3. `python pack_typhu.py <rawdir> ../../public` packs the picked seeds (`PICK`) and writes `public/art/ty-phu/manifest.js` (TP_IMG).
+
+## Đừng Vào Đó
+
+All SDXL base, 35 cards, 18 rooms, five friends, tokens and effects, with `sketch.mjs`, `paint2.py` and `pack2.py`:
+
+1. `python paint2.py dungvao_list.py <rawdir> 1,2 [key ...]` paints them from words alone; `... sheet out.jpg` shows every seed beside the others.
+2. `node sketch.mjs dungvao_sketches.mjs <rawdir>` draws a coffin and an envelope first, which words alone do not bring about; they are painted over (den 0.72).
+3. `python pack_dungvao.py <rawdir> ../../public` packs the picked seeds (`PICK`) and writes `public/art/dung-vao/manifest.js` (DV_IMG).
+
+Lesson: what has to stand on black (tokens, effects) must not share the style words of the cards: their violet shadows end up behind it.

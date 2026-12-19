@@ -67,7 +67,7 @@ export function ownGlow(S) {
 /* ---------- At the table ---------- */
 const style = (el, k, v) => el.style.getPropertyValue(k) !== (v || '') && (v ? el.style.setProperty(k, v) : el.style.removeProperty(k)); // a write on <body> costs the whole page, even of the same
 const PLATE = '.mm-nm,.dm-nm'; // these two games have no box round a seat: the frame goes round the name
-const NAME = '.rn,.co-nm>b,.cn-nm>b,.tp-nm>b,.dm-nm>b,.mm-nm>b,.nm>b,.opp>span>b'; // the name itself, in each game
+const NAME = '.rn,.co-nm>b,.cn-nm>b,.tp-nm>b,.dv-nm>b,.dm-nm>b,.mm-nm>b,.nm>b,.opp>span>b'; // the name itself, in each game
 export function dress(S) {
   const R = S.route === 'room' && !S.gone ? S.room : null, v = R && S.view, who = R?.players || [];
   const at = (i) => who.find((p) => p.i === i)?.w, has = (w, k) => w?.[k] && item(w[k]);
@@ -84,7 +84,7 @@ export function dress(S) {
   for (const [el, i] of seats) {
     const w = at(i), own = has(w, 'back');
     el.style.setProperty('--cb', own ? backOf(own) : 'initial'); // not the one of whoever's turn it is
-    if (!w || el.matches('.co-me,.dm-me')) continue; // your own corner shows no name
+    if (!w || el.matches('.co-me,.dm-me,.dv-me')) continue; // your own corner shows no name
     nameOn(el.querySelector(NAME), w.name);
     if (w.name && item(w.name)) {
       const box = el.querySelector(PLATE) || el;

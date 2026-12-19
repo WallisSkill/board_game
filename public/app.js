@@ -9,6 +9,7 @@ import * as DM from './dungeon.js';
 import * as CO from './coup.js';
 import * as CH from './ca-ngua.js';
 import * as TP from './ty-phu.js';
+import * as DV from './dung-vao.js';
 import { around, seatVars, tableVars, layHand } from './seats.js';
 import { mixCount, capWarn } from './cap.js';
 import { turnOrder, rings, ringHTML } from './turns.js';
@@ -63,6 +64,7 @@ const GAMES = {
   coup: CO.meta,
   'ca-ngua': CH.meta,
   'ty-phu': TP.meta,
+  'dung-vao': DV.meta,
 };
 for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['n', 'sub']); // the other games' meta comes ready from their own files
 
@@ -350,7 +352,7 @@ function lobbyView() {
      <div class="acts">${host ? B('start', t('Bắt đầu ván'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng bắt đầu…`}</p>${S.eye ? B('sit', t('Vào chơi'), { cls: 'btn big' }) : ''}`}</div></div>
    </div>`);
 }
-const optsOf = (R, host) => (R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : R.game === 'meo-min' ? MM.opts(R, host) : R.game === 'ham-nguc' ? DM.opts(R, host) : R.game === 'coup' ? CO.opts(R, host) : R.game === 'ca-ngua' ? CH.opts(R, host) : R.game === 'ty-phu' ? TP.opts(R, host) : cmOpts(R, host));
+const optsOf = (R, host) => (R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : R.game === 'meo-min' ? MM.opts(R, host) : R.game === 'ham-nguc' ? DM.opts(R, host) : R.game === 'coup' ? CO.opts(R, host) : R.game === 'ca-ngua' ? CH.opts(R, host) : R.game === 'ty-phu' ? TP.opts(R, host) : R.game === 'dung-vao' ? DV.opts(R, host) : cmOpts(R, host));
 function wsOpts(R, host) {
   return lobbyHTML(R, host);
 }
@@ -478,19 +480,19 @@ function render() {
   else if (!S.name && !solo) html = needNameView();
   else if (!S.room) html = shell(solo ? GAMES[S.soloGame].cls : 'ws', `<p class="wait">${solo ? t`Đang chia bài…` : t`Đang vào phòng ${esc(S.code)}…`}</p>`);
   else if (!S.view) html = S.room.rank ? rank.waitView(GAMES[S.room.game].cls) : lobbyView();
-  else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : S.room.game === 'coup' ? CO.view() : S.room.game === 'ca-ngua' ? CH.view() : S.room.game === 'ty-phu' ? TP.view() : cmView();
+  else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : S.room.game === 'coup' ? CO.view() : S.room.game === 'ca-ngua' ? CH.view() : S.room.game === 'ty-phu' ? TP.view() : S.room.game === 'dung-vao' ? DV.view() : cmView();
   if (S.route === 'room') html += rank.early();
   const at = document.querySelector('.more')?.scrollTop || 0;
-  // The two boards are drawn over: every figure is a layer, and a new one blinks.
-  if (S.route === 'room' && S.view && !S.gone && BOARDS.includes(S.room?.game)) patch($app, html);
+  // The two boards and the house are drawn over: every figure and picture is a layer, and a new one blinks.
+  if (S.route === 'room' && S.view && !S.gone && (BOARDS.includes(S.room?.game) || S.room?.game === 'dung-vao')) patch($app, html);
   else $app.innerHTML = html;
   fillMic($app); // the mic slider on the profile page
   wear.dress(S);
   rings($app);
   const glow = wear.ownGlow(S);
-  if (glow) for (const r of $app.querySelectorAll('.turnring.screen,:is(.co-me,.dm-me,.me)>.turnring')) r.style.setProperty('--tc', glow);
+  if (glow) for (const r of $app.querySelectorAll('.turnring.screen,:is(.co-me,.dm-me,.dv-me,.me)>.turnring')) r.style.setProperty('--tc', glow);
   const more = document.querySelector('.more');
-  if (!more || document.querySelector('.mt-ask,.mm-ask,.dm-ask,.co-ask')) document.body.classList.remove('more-open');
+  if (!more || document.querySelector('.mt-ask,.mm-ask,.dm-ask,.co-ask,.dv-ask')) document.body.classList.remove('more-open');
   else more.scrollTop = at;
   eyes.draw();
   rank.header();
@@ -532,7 +534,7 @@ let guideMod = null; // guide.js, once it has been opened
 function applyLang() {
   document.documentElement.lang = getLang();
   document.title = BRAND;
-  document.querySelector('meta[name="description"]').content = t`WiS BoardGame, board game online cùng bạn bè: Ma Sói, UNO, Cuộc Chiến Viễn Tây, Mèo Nổ, Loạn Chiến Hầm Ngục, Cuộc Chiến Vương Quyền, Cá Ngựa, Cờ Tỷ Phú. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
+  document.querySelector('meta[name="description"]').content = t`WiS BoardGame, board game online cùng bạn bè: Ma Sói, UNO, Cuộc Chiến Viễn Tây, Mèo Nổ, Loạn Chiến Hầm Ngục, Cuộc Chiến Vương Quyền, Cá Ngựa, Cờ Tỷ Phú, Đừng Vào Đó. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
   $logo.innerHTML = brand;
   const typed = document.getElementById('code')?.value || '';
   $join.innerHTML = joinBox();
@@ -681,6 +683,7 @@ function onClick(e) {
   if (a.startsWith('co-')) return CO.click(a, b);
   if (a.startsWith('cn-')) return CH.click(a, b);
   if (a.startsWith('tp-')) return TP.click(a, b);
+  if (a.startsWith('dv-')) return DV.click(a, b);
   if (a.startsWith('rk-')) return rank.click(a, b);
   if (a.startsWith('sh-')) return shop.click(a, b);
   if (a.startsWith('fr-')) return a === 'fr-game' && rank.closeDialog(), friends.click(a, b);
@@ -780,7 +783,7 @@ function onClick(e) {
       if (['over', 'end'].includes(S.view?.phase)) return go();
       return rank.confirm(t`Dừng ván để đổi luật?`, R.solo ? t`Ván đang chơi sẽ bỏ dở. Bạn chọn lại luật rồi bắt đầu ván mới.` : t`Ván đang chơi sẽ bỏ dở và mọi người về phòng chờ.`, t`Dừng ván`, go);
     }
-    case 'opt': return send({ t: 'opts', opts: { [b.dataset.k]: +b.dataset.v } });
+    case 'opt': return send({ t: 'opts', opts: { [b.dataset.k]: Number.isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v } });
     // Ma Sói
     case 'sel': S.ui.sel = S.ui.sel === i ? null : i; return render();
     case 'ready': return act({ k: 'ready' });
@@ -840,7 +843,7 @@ function newRoom(game) {
 }
 let wasHere; // the account's name the last time we heard
 friends.init({ S, GAMES, esc, toast, render, newRoom });
-for (const G of [MT, MM, DM, CO, CH, TP]) G.init({ S, esc, B, act, toast, render, isHost, waitHost, netBadge, tableName });
+for (const G of [MT, MM, DM, CO, CH, TP, DV]) G.init({ S, esc, B, act, toast, render, isHost, waitHost, netBadge, tableName });
 shop.init({ S, GAMES, esc, B, toast, api: rank.api, me: rank.who, confirm: rank.confirm, top: rank.topButton, render: () => (S.route === 'room' ? render() : keepPlace(render)) });
 rank.init({
   // The account's name, as soon as it is known. A room opened from a link may have been waiting for one.

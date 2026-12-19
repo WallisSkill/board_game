@@ -24,8 +24,9 @@ const press = {
   coup: (v) => (v.choice ? (v.choice.k === 'swap' ? { k: 'swap', ids: v.choice.cards.slice(0, v.choice.keep).map((c) => c.id) } : { k: v.choice.k, id: v.hand[0]?.id }) : v.react?.asked ? { k: 'pass' } : v.myTurn ? (v.can.coup ? { k: 'do', a: 'coup', t: v.can.coup[0] } : { k: 'do', a: 'tax' }) : null),
   'ca-ngua': (v) => (!v.myTurn ? null : v.st === 'roll' ? { k: 'roll' } : v.moves.length ? { k: 'move', p: v.moves[0].p, h: v.moves[0].k, d: v.moves[0].d } : null),
   'ty-phu': (v) => (v.pend ? (v.pend.who !== v.me ? null : v.pend.k === 'buy' ? { k: 'buy', yes: true } : v.pend.k === 'fly' ? { k: 'fly' } : v.pend.k === 'deal' ? { k: 'answer' } : v.pend.k === 'debt' ? { k: v.ps[v.me].cash < v.pend.owe ? 'scrape' : 'settle' } : null) : v.myTurn ? { k: 'roll' } : null),
+  'dung-vao': (v) => { const c = v.choice, r = v.rooms.findIndex((R) => R.can.length); return c ? { k: c.k, no: true, ...c.pairs?.[0], c: c.can?.[0], t: c.can?.[0], id: c.cards ? c.cards[0].id : c.can?.[0], mine: c.mine?.[0], g: c.least } : v.myTurn ? { k: 'place', r, s: v.rooms[r].can.at(-1) } : null; },
 };
-assert.deepEqual(['ma-soi', ...Object.keys(press)].map(hasBots), [false, true, true, true, true, true, true, true]);
+assert.deepEqual(['ma-soi', ...Object.keys(press)].map(hasBots), [false, true, true, true, true, true, true, true, true]);
 
 for (const [game, move] of Object.entries(press)) {
   for (let n = 0; n < 12; n++) {
@@ -80,5 +81,5 @@ for (const [game, move] of Object.entries(press)) {
   assert.equal(got[1].view, null);
   s.close();
 }
-console.log('OK: six games against the bots, without a server');
+console.log('OK: eight games against the bots, without a server');
 process.exit();

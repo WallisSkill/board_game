@@ -7,6 +7,7 @@ import { homeArt as dungeonArt } from './dungeon-art.js';
 import { homeArt as coupArt } from './coup-art.js';
 import { homeArt as horseArt } from './ca-ngua-art.js';
 import { homeArt as tycoonArt } from './ty-phu-art.js';
+import { homeArt as hauntedArt } from './dung-vao-art.js';
 import { WIS, BOARDGAME } from './logo.js';
 import { VERSION } from './version.js';
 import { t, loc } from './i18n.js';
@@ -34,6 +35,8 @@ const SHOW = loc({
     head: 'Ra quân, đá ngựa, lên chuồng', text: 'Bốn con ngựa, một vòng đua và đủ kiểu bị đá về nhà ngay trước cửa chuồng. Thêm Đường Làng, Thẻ Mưu và Đồng Đội 2–2 nếu muốn ván đua kịch tính hơn.' },
   'ty-phu': { seats: [2, 6], art: tycoonArt, bg: '#123a5c', at: '60% 88%', small: '70% 60%',
     head: 'Đi khắp đất nước, mua hết những gì mua được', text: 'Từ Mộc Châu tới Sài Gòn, gom đất, xây nhà nghỉ thành khu nghỉ dưỡng và chờ người khác ghé vào trả tiền. Đấu giá, trao đổi, cầm đất, và ai giàu nhất khi hết vòng thì thắng.' },
+  'dung-vao': { seats: [2, 5], art: hauntedArt, bg: '#0d1a2c', at: '70% 50%', small: '72% 45%',
+    head: 'Vào trước thì được chọn, vào sâu thì gặp ma', text: 'Ba người một phòng là ma tỉnh dậy. Giành lá bài nguyền ít điểm, gom đúng bộ để khử, và đừng là người nhiều Ma nhất. Có đủ Lâu Đài Dracula, hai bản giới hạn và Bảng Cầu Cơ.' },
 }, ['head', 'text']);
 const PLAIN = { seats: null, art: () => '', bg: '#3a1c2e', at: '50%', small: '50%', head: '', text: '' }; // a game without an entry still shows up
 const show = (g) => SHOW[g.k] || { ...PLAIN, text: g.sub };

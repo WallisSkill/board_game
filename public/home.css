@@ -91,7 +91,7 @@ body:is([data-route=home],[data-route=cover]) .top :is(.langs,#acct){background:
 .home .hm-more{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin-top:8px;font-size:15px}
 .hm-more button{min-height:44px;padding:0;border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-weight:600}
 .hm-games>.hm-back{grid-area:back;position:relative;margin-inline:var(--side)}
-.hm-strip{grid-area:strip;position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:12px;margin-inline:var(--side);overflow-x:auto;scrollbar-width:none}
+.hm-strip{grid-area:strip;position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(112px,1fr);gap:12px;margin-inline:var(--side);overflow-x:auto;scrollbar-width:none}
 .hm-strip a{position:relative;overflow:hidden;height:clamp(84px,14vh,126px);border-radius:14px;border:3px solid rgba(255,255,255,.22);background:var(--bg);text-decoration:none;-webkit-tap-highlight-color:transparent}
 .hm-strip a:hover{border-color:rgba(244,236,210,.6)}
 .hm-strip a[aria-current]{border-color:var(--moon)}

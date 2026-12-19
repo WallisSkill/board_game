@@ -264,7 +264,7 @@ async function swapped() {
 }
 // Every game keeps the circle of the waiting room, also with bots in between, and starts it with anybody.
 async function circles() {
-  for (const [f, opts] of Object.entries({ colors: { bots: 2 }, 'mien-tay': { seats: 7 }, 'meo-min': { seats: 6 }, dungeon: { seats: 6 }, coup: { seats: 6 }, 'ca-ngua': { seats: 4 }, 'ty-phu': { seats: 6 } })) {
+  for (const [f, opts] of Object.entries({ colors: { bots: 2 }, 'mien-tay': { seats: 7 }, 'meo-min': { seats: 6 }, dungeon: { seats: 6 }, coup: { seats: 6 }, 'ca-ngua': { seats: 4 }, 'ty-phu': { seats: 6 }, 'dung-vao': { seats: 5 } })) {
     const E = await import(`../public/games/${f}.js`), n = f === 'ca-ngua' ? 3 : 4, first = new Set();
     for (let k = 0; k < 100; k++) {
       const g = E.create(E.cleanOpts(opts), Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i }))), ids = g.ps.filter((p) => !p.bot).map((p) => +p.id.slice(1));
@@ -336,6 +336,7 @@ try {
     play('coup', 'COUP', { seats: 6 }),
     play('ca-ngua', 'NGUA', { seats: 4 }),
     play('ty-phu', 'TYPH', { seats: 6 }),
+    play('dung-vao', 'DVAO', { seats: 5, back: 'mix', le: true, le2: true, ouija: true }),
     shown('ma-soi', 'KWOL', { roles: { wolf: 1, seer: 1 } }),
     shown('xep-mau', 'KUNO', { bots: 0 }),
     shown('mien-tay', 'KBAN', { seats: 6 }),
@@ -344,6 +345,7 @@ try {
     shown('coup', 'KCOU', { seats: 6 }),
     shown('ca-ngua', 'KNGU', { seats: 4 }, 4),
     shown('ty-phu', 'KTYP', { seats: 6 }),
+    shown('dung-vao', 'KDVA', { seats: 5 }, 5),
     silent(),
     swapped(),
     circles(),
@@ -351,7 +353,7 @@ try {
     older(),
     forgotten(),
   ]);
-  console.log('OK: rooms sleep, wake and go on, all seven games', JSON.stringify(await get('/seen')));
+  console.log('OK: rooms sleep, wake and go on, all nine games', JSON.stringify(await get('/seen')));
 } finally {
   await worker.dispose();
 }

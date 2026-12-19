@@ -10,6 +10,7 @@ const LOAD = {
   coup: () => import('./games/coup.js'),
   'ca-ngua': () => import('./games/ca-ngua.js'),
   'ty-phu': () => import('./games/ty-phu.js'),
+  'dung-vao': () => import('./games/dung-vao.js'),
 };
 export const hasBots = (game) => game in LOAD;
 const ME = 'me';
