@@ -111,7 +111,7 @@ export default {
       h: 'Chuẩn bị',
       html: `<ol>
         <li>Cần 4–24 người, mỗi người một điện thoại. Chủ phòng bấm <b>Tạo phòng mới</b> rồi gửi mã phòng hoặc link mời.</li>
-        <li>Thứ tự vào phòng chính là thứ tự chỗ ngồi (vòng tròn). Người thuần gấu và Kẻ mất ngủ dựa vào thứ tự này.</li>
+        <li>Thứ tự trong phòng chờ chính là thứ tự chỗ ngồi (vòng tròn). Người thuần gấu và Kẻ mất ngủ dựa vào thứ tự này. Hai người đồng ý thì đổi chỗ cho nhau được.</li>
         <li>Chủ phòng chọn vai: bấm một <b>bộ gợi ý</b> theo số người, rồi bật/tắt từng vai. Có ô tìm và các nút lọc theo loại vai; chạm vào tên vai để đọc đủ mô tả. Chỗ còn trống tự thành Dân làng.</li>
         <li><b>Thanh cân bằng</b> cộng trọng số các vai (số dương giúp dân, số âm giúp sói). Gần 0 là cân bằng.</li>
         <li>Phải có ít nhất một con sói thật sự (Sói trắng, Sói móm, Sói ngủ đông không tính), và tổng số sói cùng Ma cà rồng phải ít hơn một nửa số người.</li>

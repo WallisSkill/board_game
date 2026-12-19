@@ -61,6 +61,12 @@ body:is([data-route=home],[data-route=cover]) .top #pals:not([aria-expanded="tru
 #frlobby:not(:empty){margin-top:20px}
 .plist li .frgo{margin-left:auto;min-height:38px;padding:4px 16px;font-size:14px}
 .plist .frsent{margin-left:auto}
+/* Two people changing places in the waiting room (app.js): the button on a line, and the question to the other one. */
+.plist .do{margin-left:auto;display:flex;align-items:center;gap:6px}.plist .do:empty{display:none}.plist li .do>*{margin-left:0}
+.plist li .swap{display:inline-grid;place-items:center;width:38px;padding:0;flex:none}
+.swap svg,.swapnote svg{width:18px;height:18px}.swapnote svg{vertical-align:-4px}
+.plist+.swapnote{margin:12px 0 20px}.swapnote .ghost{min-height:34px;padding:2px 12px;font-size:13.5px;margin:2px 0 2px 4px}
+.swapask{position:fixed;z-index:27;left:50%;top:calc(var(--toph,60px) + 8px);transform:translateX(-50%);width:min(440px,calc(100vw - 20px))}.swapask .frinv{animation:none}.swapask .frinv .ghost{flex:none}
 .frall{margin-top:10px;min-height:40px;padding:5px 16px;font-size:14px}
 
 @media (max-width:560px){

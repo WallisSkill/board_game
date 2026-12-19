@@ -10,6 +10,7 @@
 // Three expansions: o.fields puts special squares on the track, o.tricks deals trick cards (both in ca-ngua-cards.js), and
 // o.team makes partners of the two who sit opposite each other. p.mud and p.ward say which horses are stuck or protected.
 import { m, loc, fail } from '../i18n.js';
+import { seated } from './table.js';
 import { FIELDS, TRICKS, HOLD } from '../ca-ngua-cards.js';
 import { deed } from './deeds.js';
 
@@ -155,7 +156,7 @@ function say(g, s) {
 export function create(opts, players) {
   const o = cleanOpts(opts), humans = players.slice(0, maxPlayers);
   const names = shuffle(BOTS.slice()).slice(0, Math.max(0, o.seats - humans.length));
-  const list = shuffle([...humans.map((p) => ({ id: p.id, name: p.name, bot: false })), ...names.map((name, i) => ({ id: 'bot' + i, name: m(name), bot: true }))]);
+  const list = seated(humans.map((p) => ({ id: p.id, name: p.name, bot: false })), names.map((name, i) => ({ id: 'bot' + i, name: m(name), bot: true })));
   const n = list.length;
   if (n < 2) fail('Cần ít nhất 2 người chơi: mời bạn bè hoặc thêm máy.');
   const g = { o, phase: 'play', seq: 0, fx: [], log: [], msg: '', ps: [], turn: rint(n), st: 'roll', dice: [], left: [], more: false, turns: 0, played: false, fix: null, team: o.team && n === 4, at: Date.now(), wait: 0, winner: null };

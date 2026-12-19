@@ -41,6 +41,7 @@ const HOST_AWAY = 5 * 60 * 1000; // a room nobody is connected to closes after t
 // A host whose connection is gone for HOST_LEND (a reload is quicker) lends the room to somebody who is here, and has it
 // back the moment they return. A line can also die without a word: a host who has not pinged for SILENT is asked, and is
 // gone without an answer within ANSWER.
+const SWAP_AGAIN = 20 * 1000; // after a no, before the same person is asked to change places again
 const HOST_LEND = 10 * 1000, SILENT = 25 * 1000, ANSWER = 8 * 1000;
 // What costs money here is the time a room is awake, not how many phones are connected. The sockets are therefore
 // hibernatable: between events the room may be thrown out of memory while everybody stays connected, and the next
@@ -141,6 +142,7 @@ export class Room extends DurableObject {
     this.socks = new Map(); // WebSocket -> player id
     this.timer = null;
     this.chatSent = new WeakMap(); // WebSocket -> what chat.update() last sent there
+    this.noSwap = new Map(); // who asked + who said no -> when; only the last seconds matter, so never stored
     this.chatTimes = new Map(); // player id -> recent send times; only the last seconds matter, so never stored
     this.voiceSent = new WeakMap(); // WebSocket -> the last voice plan sent there
     this.rtcTimes = new Map(); // player id -> recent signal times
@@ -223,7 +225,41 @@ export class Room extends DurableObject {
     }
     this.commit();
   }
+  // S.swaps: who asks whom, one at a time. yes: true says yes to them, false says no or takes back what one asked, and
+  // without it one asks. True when something has changed.
+  swap(from, to, yes, err) {
+    if (!to) return false;
+    const S = this.s, me = S.players.find((p) => p.id === from), asks = (S.swaps ||= {}), here = [...this.socks.values()];
+    const tell = (id, msg) => { for (const [w, p] of this.socks) if (p === id) try { w.send(JSON.stringify({ t: 'note', msg })); } catch {} };
+    if (yes === false) {
+      if (asks[from] === to.id) return delete asks[from];
+      if (asks[to.id] !== from) return false;
+      this.noSwap.set(to.id + from, Date.now());
+      tell(to.id, say`${me.name} chưa muốn đổi chỗ.`);
+      return delete asks[to.id];
+    }
+    if (asks[to.id] === from) { // both want it
+      const L = S.players, i = L.indexOf(me), j = L.indexOf(to);
+      [L[i], L[j]] = [to, me];
+      this.unask(from);
+      this.unask(to.id);
+      tell(from, say`Đã đổi chỗ với ${to.name}.`);
+      tell(to.id, say`Đã đổi chỗ với ${me.name}.`);
+      return true;
+    }
+    if (yes || asks[from] === to.id) return false; // they have taken it back; or asked already
+    if (!here.includes(to.id)) return err(say`${to.name} đang mất kết nối.`), false;
+    if (Date.now() - (this.noSwap.get(from + to.id) || 0) < SWAP_AGAIN) return err(say`${to.name} vừa từ chối, lát nữa hãy hỏi lại.`), false;
+    asks[from] = to.id;
+    return true;
+  }
+  // Nobody asks this one to change places any more, and they ask nobody.
+  unask(id) {
+    const asks = this.s.swaps || {};
+    for (const k of Object.keys(asks)) if (k === id || asks[k] === id) delete asks[k];
+  }
   remove(id, msg) {
+    this.unask(id);
     this.s.players = this.s.players.filter((p) => p.id !== id);
     for (const [w, pid] of this.socks) if (pid === id) this.dismiss(w, 4001, 'left', { t: 'gone', msg });
   }
@@ -583,6 +619,7 @@ export class Room extends DurableObject {
           if (!isHost || S.g) return;
           if (S.players.length < this.E.minPlayers && !this.E.allowBots) return err(say`Cần ít nhất ${this.E.minPlayers} người.`);
           S.g = this.E.create(S.opts, S.players.map((p) => ({ id: p.id, name: p.name })));
+          S.swaps = {};
           chat.openAll(S);
           break;
         case 'act':
@@ -633,6 +670,9 @@ export class Room extends DurableObject {
           if (!isHost || S.rank || m.id === pid || !S.players.some((p) => p.id === m.id)) return;
           if (m.id === S.owner) return err(say('Đây là phòng của người đó, bạn chỉ đang giữ giúp.'));
           return this.up(m.id, say('Chủ phòng đã mời bạn ra.'));
+        case 'swap': // two of them change places in the waiting room, which is how they sit at the table (games/table.js)
+          if (S.g || S.rank || m.id === pid || !this.swap(pid, S.players.find((p) => p.id === m.id), m.yes, err)) return;
+          break;
         case 'host':
           if (!isHost || !S.players.some((p) => p.id === m.id)) return;
           S.host = m.id;
@@ -721,9 +761,10 @@ export class Room extends DurableObject {
       ...(S.g && S.m?.won && { won: S.m.won }),
       ...(S.rank && { rank: { ladder: this.ladder, over: S.rank.over, until: S.g ? null : S.rank.at + RANK_JOIN } }),
     };
+    const asks = Object.entries(S.swaps || {}), swaps = (id) => asks.some((x) => x.includes(id)) && { swap: { to: S.swaps[id], from: asks.filter((x) => x[1] === id).map((x) => x[0]) } };
     for (const [ws, pid] of this.socks) {
       try {
-        ws.send(JSON.stringify({ t: 'state', me: pid, now: Date.now(), ver: this.env.VERSION?.id, room, view: S.g ? this.E.view(S.g, pid) : null }));
+        ws.send(JSON.stringify({ t: 'state', me: pid, now: Date.now(), ver: this.env.VERSION?.id, room: { ...room, ...swaps(pid) }, view: S.g ? this.E.view(S.g, pid) : null }));
       } catch {}
     }
     this.syncChat();

@@ -11,6 +11,7 @@
 //   duel    the cats in left choose a move
 // g.deck[0] is the top of the deck.
 import { m, loc, fail } from '../i18n.js';
+import { seated } from './table.js';
 import { CARDS, GHOSTS, PACKS, isBomb, comboOf } from '../meo-min-cards.js';
 import { deed } from './deeds.js';
 
@@ -131,7 +132,7 @@ export function create(opts, players, rank) {
   const o = cleanOpts(opts);
   const humans = players.slice(0, maxPlayers);
   const names = shuffle(BOTS.slice()).slice(0, Math.max(0, o.seats - humans.length));
-  const list = shuffle([...humans.map((p) => ({ id: p.id, name: p.name, bot: false })), ...names.map((name, i) => ({ id: 'bot' + i, name: m(name), bot: true }))]);
+  const list = seated(humans.map((p) => ({ id: p.id, name: p.name, bot: false })), names.map((name, i) => ({ id: 'bot' + i, name: m(name), bot: true })));
   const n = list.length;
   if (n < 2) fail('Cần ít nhất 2 người chơi: mời bạn bè hoặc thêm máy.');
   const tier = n <= 3 ? 0 : n <= 6 ? 1 : 2;
