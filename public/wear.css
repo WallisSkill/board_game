@@ -16,25 +16,29 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
  * An empty box over the edge of what it frames (frameOf in wear-art.js gives --ring, --m1 and its mirror image --m2, --glow).
  * ::before is the ring and ::after its corners. .l1 to .l5: first only the ring, then two corners, four and a glow, then a
  * crest and a ring that turns, and at the top a second ring and a light running along it. */
-@property --spin{syntax:"<angle>";inherits:true;initial-value:0deg}
-:where(.worn){position:relative}
+:where(.worn,.lit){position:relative}
 .wf{position:absolute;inset:-4px;border-radius:inherit;pointer-events:none;font-style:normal;--w:3px;--orn:22px;--out:8px}
 .wf::before,.wf::after,.wf u{content:"";position:absolute;inset:0;border-radius:inherit}
-.wf::before,.wf .in,.wf .run{padding:var(--w);background:var(--ring);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.wf:not(.l4,.l5)::before{background:var(--ring)}
+/* A ring that turns: <u> is cut out to a ring, and what turns inside it is a wheel of the colours (as in turns.css). */
+.wf:is(.l4,.l5)::before{content:none}
+.wf :is(.ring,.in,.run){container-type:size;overflow:hidden}
+.wf :is(.ring,.in,.run)::before{content:"";position:absolute;left:50%;top:50%;width:calc(100cqw + 100cqh + 12px);aspect-ratio:1;margin:calc(-50cqw - 50cqh - 6px);background:var(--ring);animation:wfspin var(--lap,7s) linear infinite}
+.wf::before,.wf .ring,.wf .in,.wf .run{padding:var(--w);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .wf:is(.l2,.l3,.l4,.l5)::after{inset:calc(-1*var(--out));border-radius:0;background:var(--m1) 0 0/var(--orn) no-repeat,var(--m2) 100% 100%/var(--orn) no-repeat}
 .wf:is(.l3,.l4,.l5)::after{background:var(--m1) 0 0/var(--orn) no-repeat,var(--m2) 100% 0/var(--orn) no-repeat,var(--m1) 0 100%/var(--orn) no-repeat,var(--m2) 100% 100%/var(--orn) no-repeat}
 .wf.l3{filter:drop-shadow(0 0 5px var(--glow))}
-.wf.l4{--w:4px;--orn:20px;filter:drop-shadow(0 0 7px var(--glow));animation:wfspin 7s linear infinite}
-.wf.l5{--w:5px;--orn:24px;--out:11px;filter:drop-shadow(0 0 4px var(--glow)) drop-shadow(0 0 10px color-mix(in srgb,var(--glow) 55%,transparent));animation:wfspin 5s linear infinite}
+.wf.l4{--w:4px;--orn:20px;filter:drop-shadow(0 0 7px var(--glow))}
+.wf.l5{--w:5px;--orn:24px;--out:11px;filter:drop-shadow(0 0 4px var(--glow)) drop-shadow(0 0 10px color-mix(in srgb,var(--glow) 55%,transparent));--lap:5s}
 .wf .crest{inset:auto;left:50%;top:-21px;width:34px;height:34px;margin-left:-17px;border-radius:0;background:var(--m1) center/contain no-repeat;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
 .wf.l5 .crest{top:-31px;width:46px;height:46px;margin-left:-23px;animation:wffloat 2.4s ease-in-out infinite}
 .wf .in{inset:7px;border-radius:9px;padding:1.5px;opacity:.8}
-.wf .run{--w:5px;background:conic-gradient(from calc(var(--spin)*-2),transparent 0 70%,#fff 84%,transparent 90%)}
+.wf .run{--w:5px}.wf .run::before{background:conic-gradient(transparent 0 70%,#fff 84%,transparent 90%);animation-duration:calc(var(--lap,7s)/2);animation-direction:reverse}
 /* At a table and in lists the crest must not reach into the line above. */
 :where(.opp,.cos,.mts,.cny,.tps,.mm-nm,.dm-nm,.roster div,li)>.wf.wf .crest{top:-18px;width:29px;height:29px;margin-left:-14.5px}
-@keyframes wfspin{to{--spin:360deg}}
+@keyframes wfspin{to{transform:rotate(360deg)}}
 @keyframes wffloat{50%{transform:translateY(-4px) scale(1.07)}}
-@media (prefers-reduced-motion:reduce){.wf,.wf *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.wf,.wf *,.wf ::before{animation:none!important}}
 /* Won in a season: the metal of the rank, and which season it was. */
 .wf-s{--ring:linear-gradient(135deg,var(--b),var(--a) 25%,var(--b) 50%,var(--a) 75%,var(--b));--a:#59616e;--b:#aab4c2}
 .wf-s.bronze{--a:#7a4422;--b:#e0a06a}.wf-s.silver{--a:#8494a8;--b:#f4f8fc}.wf-s.gold{--a:#b9770a;--b:#ffe486}.wf-s.plat{--a:#1d8f89;--b:#b5fff4}.wf-s.gem{--a:#4757d6;--b:#d3e0ff}
@@ -77,7 +81,7 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
   :is(.opp,.cos,.mts,.cny,.tps,.mm-nm,.dm-nm)>.wt svg{width:11px;height:9px}
   :is(.opp,.cos,.mts,.cny,.tps,.mm-nm,.dm-nm)>.wf{inset:-2px;--w:2px}
   :is(.opp,.cos,.mts,.cny,.tps,.mm-nm,.dm-nm)>.wf:is(.l2,.l3,.l4,.l5){--orn:13px;--out:4px}
-  :is(.opp,.cos,.mts,.cny,.tps,.mm-nm,.dm-nm)>.wf:is(.l4,.l5){animation:none} /* a ring turning all game long costs a phone its battery */
+  :is(.opp,.cos,.mts,.cny,.tps,.mm-nm,.dm-nm)>.wf ::before{animation:none} /* a ring turning all game long costs a phone its battery */
   :is(.opp,.cos,.mts,.cny,.tps,.mm-nm,.dm-nm)>.wf .crest{top:-13px;width:20px;height:20px;margin-left:-10px}
   :is(.opp,.cos,.mts,.cny,.tps,.mm-nm,.dm-nm)>.wf .in{inset:4px;padding:1px}
   :is(.opp,.cos,.mts,.cny,.tps,.mm-nm,.dm-nm)>.wf .run{--w:3px}
@@ -248,6 +252,8 @@ h3.rk-fx{color:#ffe08a}
 .nfx:is(.l4,.l5)::after,.nfx.l5::before{content:"✦";position:absolute;right:-.7em;top:-.15em;font-size:.62em;line-height:1;-webkit-text-fill-color:#fff;color:#fff;background:none;text-shadow:0 0 4px var(--ng),0 0 8px var(--ng);animation:wntw 1.9s ease-in-out infinite;pointer-events:none}
 .nfx.n-royal::after{content:"♛";font-size:.7em;top:-.2em}
 .nfx.l5::before{content:"✧";top:auto;right:-.45em;bottom:-.05em;font-size:.5em;animation-delay:-.95s}
+/* These seats cut a long name off at its end, and the stars with it: none there */
+:is(.mts,.tps,.cny,.cos) b.nfx.nfx{margin-right:0}:is(.mts,.tps,.cny,.cos) b.nfx.nfx::before,:is(.mts,.tps,.cny,.cos) b.nfx.nfx::after{content:none}
 @keyframes wnshine{from{background-position:100% 0}to{background-position:-50% 0}}
 @keyframes wnroyal{from{background-position:150% 0,0 0}to{background-position:-100% 0,-300% 0}}
 @keyframes wnflow{to{background-position:-300% 0}}
@@ -265,17 +271,26 @@ h3.rk-fx{color:#ffe08a}
   background:radial-gradient(75% 140% at 30% 50%,color-mix(in srgb,var(--ng) 50%,transparent),transparent 72%)}
 .nfxa.l2{opacity:.55;background:linear-gradient(100deg,color-mix(in srgb,var(--n1) 45%,transparent),transparent 50%,color-mix(in srgb,var(--n2) 45%,transparent))}
 .nfxa:is(.l3,.l4,.l5){opacity:.7;box-shadow:inset 0 0 16px color-mix(in srgb,var(--ng) 65%,transparent);
-  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.45) 50%,transparent 62%) 0 0/250% 100%,linear-gradient(90deg,color-mix(in srgb,var(--n1) 40%,transparent),color-mix(in srgb,var(--n2) 40%,transparent),color-mix(in srgb,var(--n3) 40%,transparent),color-mix(in srgb,var(--n1) 40%,transparent)) 0 0/300% 100%;
-  animation:nfxsweep 4s linear infinite}
+  background:none}
+/* Two sheets that only slide past (never a background that moves: that is drawn anew every time): the colours, and the light */
+.nfxa u{position:absolute;display:none;top:0;bottom:0;left:0}
+.nfxa:is(.l3,.l4,.l5) u,.nfxa:is(.n-fire,.n-rainbow,.n-galaxy) u:first-child{display:block}
+.nfxa u:first-child{width:400%;--c1:color-mix(in srgb,var(--n1) 40%,transparent);--c2:color-mix(in srgb,var(--n2) 40%,transparent);--c3:color-mix(in srgb,var(--n3) 40%,transparent);background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c1)) 0 0/50% 100%;animation:nfxflow 4s linear infinite}
+.nfxa u:last-child{width:100%;background:linear-gradient(105deg,transparent 18%,rgba(255,255,255,.45) 50%,transparent 82%);animation:nfxsweep 4s linear infinite}
 .nfxa.l5{opacity:.85;box-shadow:inset 0 0 26px var(--ng),inset 0 0 6px #fff}
-.nfxa.n-fire{background:linear-gradient(0deg,color-mix(in srgb,var(--n3) 75%,transparent),color-mix(in srgb,var(--n2) 45%,transparent) 45%,transparent 90%) 0 0/100% 200%;animation:nfxfire 1s ease-in-out infinite alternate}
-.nfxa.n-rainbow{background:linear-gradient(90deg,#ff5f6d,#ffb347,#fff36b,#5cf08a,#4fc3ff,#a77bff,#ff7ac8,#ff5f6d) 0 0/300% 100%;opacity:.5;animation:nfxflow 4s linear infinite}
-.nfxa.n-galaxy{background:linear-gradient(90deg,color-mix(in srgb,var(--n2) 60%,transparent),color-mix(in srgb,var(--n3) 45%,transparent),color-mix(in srgb,var(--n2) 60%,transparent)) 0 0/300% 100%;animation:nfxflow 7s linear infinite}
+.nfxa.n-fire{background:none}.nfxa.n-fire u:first-child{width:100%;height:200%;background:linear-gradient(0deg,color-mix(in srgb,var(--n3) 75%,transparent),color-mix(in srgb,var(--n2) 45%,transparent) 45%,transparent 90%);animation:nfxfire 1s ease-in-out infinite alternate}
+.nfxa.n-rainbow{background:none;opacity:.5}.nfxa.n-rainbow u:first-child{background-image:linear-gradient(90deg,#ff5f6d,#ffb347,#fff36b,#5cf08a,#4fc3ff,#a77bff,#ff7ac8,#ff5f6d)}
+.nfxa.n-galaxy{background:none}.nfxa.n-galaxy u:first-child{background-image:linear-gradient(90deg,color-mix(in srgb,var(--n2) 60%,transparent),color-mix(in srgb,var(--n3) 45%,transparent),color-mix(in srgb,var(--n2) 60%,transparent));animation-duration:7s}
 .nfxa:is(.l4,.l5)::before,.nfxa.l5::after{content:"";position:absolute;inset:0;animation:nfxtw 2.6s ease-in-out infinite;
   background:radial-gradient(circle at 8% 30%,#fff 0 1px,transparent 2.5px),radial-gradient(circle at 22% 75%,#fff 0 1.5px,transparent 3px),radial-gradient(circle at 38% 20%,#fff 0 1px,transparent 2.5px),radial-gradient(circle at 55% 80%,#fff 0 1px,transparent 2.5px),radial-gradient(circle at 70% 25%,#fff 0 1.5px,transparent 3px),radial-gradient(circle at 86% 65%,#fff 0 1px,transparent 2.5px),radial-gradient(circle at 95% 22%,#fff 0 1px,transparent 2.5px)}
 .nfxa.l5::after{transform:scaleX(-1) translateY(8%);animation-delay:-1.3s}
-@keyframes nfxsweep{from{background-position:120% 0,0 0}to{background-position:-120% 0,-300% 0}}
-@keyframes nfxflow{to{background-position:-300% 0}}
-@keyframes nfxfire{from{background-position:0 0}to{background-position:0 30%;opacity:.9}}
+@keyframes nfxsweep{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+@keyframes nfxflow{from{transform:translateX(-50%)}}
+@keyframes nfxfire{from{transform:translateY(-50%)}to{transform:translateY(-36%);opacity:.9}}
 @keyframes nfxtw{0%,100%{opacity:.25}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.nfxa,.nfxa::before,.nfxa::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.nfxa u,.nfxa::before,.nfxa::after{animation:none!important}.nfxa u:last-child{display:none}}
+/* Letters that shimmer have to be drawn anew for every picture on the screen. In a game they keep their colours but stand
+   still, and so does the sign of SVIP, while the light round them goes on running; on a phone in lists and the chat too.
+   The shop still shows everything move. */
+:is(.band.playing,.band.ws-on) :is(.nfx,.wf-vip.svip b){animation:none}
+@media (max-width:760px),(max-height:560px){:is(li,#chat) .nfx,li .wf-vip.svip b,#chat small.svip,.chatpeek b.svip{animation:none}}

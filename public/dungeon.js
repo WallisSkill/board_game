@@ -292,8 +292,6 @@ export function view() {
 
 function after(v) {
   if (C.S.view !== v || !document.querySelector('.dm-table')) return;
-  const lg = document.querySelector('.dm-log');
-  if (lg) lg.scrollTop = lg.scrollHeight;
   playFx(v, C.S.room.code);
   capWarn(v, C.S.room.code, t`Hết vòng ${v.cap?.max} thì ai có máu + khiên nhiều nhất thắng.`, true);
 }

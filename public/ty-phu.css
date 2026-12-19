@@ -146,6 +146,7 @@
   .tp .tp-dlg{max-width:720px}.tp-dlg .tp-chips{flex-wrap:wrap;min-height:0;max-height:120px;overflow:auto}.tp-dlg h2{display:none}.tp-dlg .seg{margin:0 0 6px}.tp .tp-over .tp-token.xl{display:none}.tp-over ol{grid-template-columns:1fr 1fr;margin:6px 0 8px}.tp .tp-over{max-width:640px}.tp .tp-over .acts{flex-wrap:nowrap}.tp .tp-over .acts>*{padding-inline:14px;white-space:nowrap}
 }
 @media (max-width:760px),(max-height:560px){.tps>.nexttag{font-size:9.5px;padding:0 6px 1px}.tps>.turnring{border-radius:15px;inset:-4px}.tps>.turnring b{font-size:9px}}
+@media (max-width:760px),(max-height:560px){.tpc.can{animation:none;outline:3px solid var(--gold)}} /* up to thirty squares at once */
 @media (prefers-reduced-motion:reduce){.tpc.can{animation:none;outline:3px solid var(--gold)}.tpc.party::after{animation:none}#tpfx{display:none}}
 /* The seats stand one above the other, with a title on the lower edge: the tags keep to the right of it */
 .tps>.nexttag{left:auto;right:14px;transform:translate(0,-72%)}.tps>.turnring b{left:auto;right:18px;transform:translate(0,-55%)}

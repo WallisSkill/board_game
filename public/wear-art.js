@@ -23,7 +23,7 @@ export const picture = (m, flip = false, cast = false) => once(`${m.join()} ${fl
 // What the style sheet needs (wear.css): the ring, what sits on its corners and its top, and the light around it.
 export const frameOf = (x) => once(x.id, () => {
   const [name, colors, own, glow] = x.art.split('|'), c = words(colors), m = name && [name, ...words(own)];
-  const run = x.level > 3 ? `conic-gradient(from var(--spin),${[...c, ...c, c[0]].join()})` : `linear-gradient(125deg,${[...c, ...c, c[0]].join()})`;
+  const run = x.level > 3 ? `conic-gradient(${[...c, ...c, c[0]].join()})` : `linear-gradient(125deg,${[...c, ...c, c[0]].join()})`;
   return `--ring:${run};${m ? `--m1:${picture(m, false, x.level > 3)};--m2:${picture(m, true, x.level > 3)};` : ''}${glow ? `--glow:${glow};` : ''}`;
 });
 

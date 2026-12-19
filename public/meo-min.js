@@ -256,8 +256,6 @@ export function view() {
 
 function after(v) {
   if (C.S.view !== v || !document.querySelector('.mm-table')) return;
-  const lg = document.querySelector('.mm-log');
-  if (lg) lg.scrollTop = lg.scrollHeight;
   const at = document.getElementById('mm-at');
   if (at) at.oninput = () => setSpot(+at.value);
   playFx(v, C.S.room.code);

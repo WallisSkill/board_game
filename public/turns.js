@@ -21,7 +21,7 @@ export function turnOrder(n, turn, dir, plays) {
 // that a gold frame never looks like a turn. Drawn anew each time, it carries on where it was rather than starting over.
 const LAP = 2.2; // seconds per round
 // tag: a word on it as well, for the others' seats - a frame that is bought can have a light running round it too.
-export const ringHTML = (cls = '', tag = false) => `<i class="turnring ${cls}" aria-hidden="true" style="animation-delay:${(-(performance.now() / 1000) % LAP).toFixed(2)}s">${tag ? `<b>${t`Đang đánh`}</b>` : ''}</i>`;
+export const ringHTML = (cls = '', tag = false) => `<i class="turnring ${cls}" aria-hidden="true" style="animation-delay:${(-(performance.now() / 1000) % LAP).toFixed(2)}s"><s></s>${tag ? `<b>${t`Đang đánh`}</b>` : ''}</i>`;
 export function rings(root) {
   for (const el of root.querySelectorAll(':is(.opp,.cos,.mts,.mms,.dms,.cny,.tps,.co-me,.dm-me).turn')) {
     if (el.querySelector(':scope>.turnring')) continue;

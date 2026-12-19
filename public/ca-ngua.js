@@ -209,8 +209,6 @@ export function view() {
   const msg = roll ? t`${esc(v.ps[roll.who].name)} tung xúc xắc…` : esc(v.msg);
   queueMicrotask(() => {
     if (C.S.view !== v || !document.querySelector('.cn-table')) return;
-    const lg = document.querySelector('.cn-log');
-    if (lg) lg.scrollTop = lg.scrollHeight;
     animate(v, rot);
   });
   Object.values(CN_IMG.fx).forEach(painted); // fetched now, so that the first kick has its scene

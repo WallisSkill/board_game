@@ -15,7 +15,7 @@ export const frameHTML = (id) => {
   const x = item(id);
   if (!x) return '';
   if (x.season) return `<i class="wf wf-s ${x.rank}" aria-hidden="true"><b>${t`M${x.season}`}</b></i>`;
-  return `<i class="wf l${x.level}${x.vip ? ` wf-vip ${x.tier}` : ''}" style='${frameOf(x)}' aria-hidden="true">${x.level > 3 ? '<u class="crest"></u>' : ''}${x.level > 4 ? '<u class="in"></u><u class="run"></u>' : ''}${x.vip ? `<b>${x.tier.toUpperCase()}</b>` : ''}</i>`;
+  return `<i class="wf l${x.level}${x.vip ? ` wf-vip ${x.tier}` : ''}" style='${frameOf(x)}' aria-hidden="true">${x.level > 3 ? '<u class="ring"></u><u class="crest"></u>' : ''}${x.level > 4 ? '<u class="in"></u><u class="run"></u>' : ''}${x.vip ? `<b>${x.tier.toUpperCase()}</b>` : ''}</i>`;
 };
 export const titleHTML = (id) => {
   const x = item(id);
@@ -45,7 +45,7 @@ export function nameTag(text, id, cls = '') {
 // The light of a name, over the whole box it stands in (a seat, a line of a list): put inside that box, last.
 export function auraHTML(id) {
   const x = nameLook(id);
-  return x ? `<i class="nfxa ${x.cls.slice(1).join(' ')}" style="${x.vars.map(([k, v]) => `${k}:${v}`).join(';')}" aria-hidden="true"></i>` : '';
+  return x ? `<i class="nfxa ${x.cls.slice(1).join(' ')}" style="${x.vars.map(([k, v]) => `${k}:${v}`).join(';')}" aria-hidden="true"><u></u><u></u></i>` : '';
 }
 // The same on a name already on the page.
 export function nameOn(el, id) {
@@ -65,7 +65,7 @@ export function ownGlow(S) {
 }
 
 /* ---------- At the table ---------- */
-const style = (el, k, v) => (v ? el.style.setProperty(k, v) : el.style.removeProperty(k));
+const style = (el, k, v) => el.style.getPropertyValue(k) !== (v || '') && (v ? el.style.setProperty(k, v) : el.style.removeProperty(k)); // a write on <body> costs the whole page, even of the same
 const PLATE = '.mm-nm,.dm-nm'; // these two games have no box round a seat: the frame goes round the name
 const NAME = '.rn,.co-nm>b,.cn-nm>b,.tp-nm>b,.dm-nm>b,.mm-nm>b,.nm>b,.opp>span>b'; // the name itself, in each game
 export function dress(S) {
@@ -88,7 +88,7 @@ export function dress(S) {
     nameOn(el.querySelector(NAME), w.name);
     if (w.name && item(w.name)) {
       const box = el.querySelector(PLATE) || el;
-      if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+      box.classList.add('lit'); // something to stand in (wear.css); asking for its style here would have the page worked out once more per seat
       box.insertAdjacentHTML('beforeend', auraHTML(w.name));
     }
     const plate = el.querySelector(PLATE) || el;

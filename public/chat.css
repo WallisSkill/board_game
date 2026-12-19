@@ -109,7 +109,7 @@
 /* Whoever is talking: a green microphone on the corner of their seat (voice.js). */
 #app .talkmic{position:absolute;z-index:6;top:-9px;right:-9px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#2fbf6f;color:#fff;box-shadow:0 0 0 2px #0d2a1a,0 0 12px rgba(95,227,154,.8);pointer-events:none;animation:talkmic 1s ease-in-out infinite}
 #app .talkmic svg{width:15px;height:15px}
-@keyframes talkmic{50%{transform:scale(1.15);box-shadow:0 0 0 2px #0d2a1a,0 0 18px rgba(95,227,154,1)}}
+@keyframes talkmic{50%{transform:scale(1.2)}}
 @media (prefers-reduced-motion:reduce){#app .talkmic{animation:none}}
 @media (max-width:400px){:is(#voiceb,#micb){width:38px;min-height:38px}}
 @media (max-height:560px) and (orientation:landscape){

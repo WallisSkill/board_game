@@ -209,8 +209,6 @@ export function view() {
   const goal = v.goal && v.phase === 'play' ? `<p class="tp-goal" title="${GOALS[v.goal.k].d}"><b>${GOALS[v.goal.k].n}</b> ${GOALS[v.goal.k].d} <i>${v.goal.now}/${GOALS[v.goal.k].need}</i></p>` : '';
   queueMicrotask(() => {
     if (C.S.view !== v || !document.querySelector('.tp-table')) return;
-    const lg = document.querySelector('.tp-log');
-    if (lg) lg.scrollTop = lg.scrollHeight;
     animate(v);
   });
   Object.values(TP_IMG.fx).forEach(painted); // fetched now, so that they are here when somebody goes broke
