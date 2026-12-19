@@ -30,13 +30,14 @@ export async function codeOf(env, user) {
 // The row of two people, whoever asked; null when there is none.
 const rowOf = (env, x, y) => env.DB.prepare('SELECT * FROM friends WHERE (a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1)').bind(x, y).first();
 const byCode = (env, k) => (CODE.test(k) ? env.DB.prepare('SELECT id, name, code, room FROM users WHERE code = ?').bind(k).first() : null);
-// The game somebody is in the middle of, { g, rk }, or null. but: a room that does not count (the one they are asked into).
-async function busy(env, u, but) {
+// Where somebody sits: play, the game they are in the middle of, { g, rk }; watch, the room when its host lets people watch,
+// { r, g }. Neither is there when it is not so. but: a room that does not count (the one they are asked into).
+async function sits(env, u, but) {
   try {
     const at = await seatOf(env, u);
-    return at?.playing && at.code !== but ? { g: at.game, rk: at.rank } : null;
+    return { ...(at?.playing && at.code !== but && { play: { g: at.game, rk: at.rank } }), ...(at?.watch && { watch: { r: at.code, g: at.game } }) };
   } catch {
-    return null; // not worth a failed list
+    return {}; // not worth a failed list
   }
 }
 export async function friendIds(env, uid) {
@@ -57,12 +58,10 @@ async function list(env, user) {
     else if (!r.ok) out.asks.push(one);
   }
   const on = new Set(await hub(env).here(results.filter((r) => r.ok === 1).map((r) => r.id)));
-  // Those who are here and in the middle of a game: which one, and whether it counts for the ladder.
+  // Those who are here and in the middle of a game: which one, whether it counts for the ladder, and where to watch it.
   await Promise.all(results.filter((r) => on.has(r.id)).map(async (r) => {
     const f = out.friends.find((x) => x.k === r.code);
-    f.on = true;
-    const p = await busy(env, r);
-    if (p) f.play = p;
+    Object.assign(f, { on: true }, await sits(env, r));
   }));
   return out;
 }
@@ -181,7 +180,7 @@ async function invite(env, user, q, room, rooms) {
   if (!r) no(say('Bạn phải đang ở trong phòng thì mới rủ được.'));
   if (r.full) no(say('Phòng đã đủ người.'));
   if (r.playing) no(say('Ván đang diễn ra, chờ ván sau nhé.'));
-  const play = await busy(env, q, room);
+  const { play } = await sits(env, q, room);
   if (!(await hub(env).may(user.id, `invite ${q.id} ${room}`, 1, AGAIN))) return { ok: true, again: true, ...(play && { play }) };
   // Somebody who is playing gets it too: their page keeps it quiet until their game is over (public/friends.js).
   const on = await tell(env, q.id, { t: 'invite', k: await codeOf(env, user), name: user.name, room, game: r.game }, LATER);

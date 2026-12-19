@@ -198,6 +198,7 @@ export class Room extends DurableObject {
     return {
       code: S.code, game: S.game, rank: !!S.rank, host: p.id === S.host && !S.owner, on: here.has(p.id), others: S.players.some((x) => x !== p && here.has(x.id)),
       playing: !!S.rank || (!!S.g && !this.E.outcome(S.g) && !this.E.isOut(S.g, p.id)),
+      ...(S.watch && !S.rank && { watch: true }),
     };
   }
   // The same account leaves from outside: it has sat down in another room (moved), or asks for it on the front page.

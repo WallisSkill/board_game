@@ -30,6 +30,7 @@ import * as wear from './wear.js';
 import { atTable, BOARDS } from './cosmetics.js';
 import { patch } from './patch.js';
 import * as eyes from './eyes.js';
+import { copy } from './copy.js';
 
 addTexts('en', EN);
 
@@ -476,8 +477,8 @@ function render() {
   else if (S.route === 'profile') html = rank.profileView();
   else if (S.route === 'admin') html = rank.adminView();
   else if (S.route === 'shop') html = shop.shopView();
-  else if (S.gone) html = shell('ws', scene(S.goneRank ? t('Bạn đã rời trận') : t('Không vào được phòng'), esc(tr(S.gone)), '', (S.goneRank ? B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${S.goneRank}"` }) : S.goneLogin ? B('sign-join', t`Đăng nhập và vào phòng`, { cls: 'btn big' }) : S.goneBusy ? `<a class="btn big rk-link" href="#phong-${esc(S.goneBusy.code)}">${t`Về ván đang chơi`}</a>${B('switch', t`Rời ván đó và vào đây`, { cls: 'ghost' })}` : S.goneFull ? (S.goneWatch ? B('peer', t`Vào xem`, { cls: 'btn big' }) : '') + B('retry', t`Thử lại`, { cls: S.goneWatch ? 'ghost' : 'btn big' }) : '') + `<a class="${S.goneRank || S.goneLogin || S.goneBusy || S.goneFull ? 'ghost rk-link' : 'btn'}" href="#tro-choi" style="text-decoration:none">${t`Về trang chủ`}</a>`));
-  else if (!S.name && !solo) html = needNameView();
+  else if (S.gone) html = shell('ws', scene(S.goneRank ? t('Bạn đã rời trận') : S.goneLogin && S.watching ? t('Đăng nhập trước đã') : t('Không vào được phòng'), esc(tr(S.gone)), '', (S.goneRank ? B('rk-again', t`Tìm trận khác`, { cls: 'btn big', data: `data-g="${S.goneRank}"` }) : S.goneLogin ? B('sign-join', S.watching ? t`Đăng nhập và vào xem` : t`Đăng nhập và vào phòng`, { cls: 'btn big' }) : S.goneBusy ? `<a class="btn big rk-link" href="#phong-${esc(S.goneBusy.code)}">${t`Về ván đang chơi`}</a>${B('switch', t`Rời ván đó và vào đây`, { cls: 'ghost' })}` : S.goneFull ? (S.goneWatch ? B('peer', t`Vào xem`, { cls: 'btn big' }) : '') + B('retry', t`Thử lại`, { cls: S.goneWatch ? 'ghost' : 'btn big' }) : '') + `<a class="${S.goneRank || S.goneLogin || S.goneBusy || S.goneFull ? 'ghost rk-link' : 'btn'}" href="#tro-choi" style="text-decoration:none">${t`Về trang chủ`}</a>`));
+  else if (!S.name && !solo && !S.watching) html = needNameView();
   else if (!S.room) html = shell(solo ? GAMES[S.soloGame].cls : 'ws', `<p class="wait">${solo ? t`Đang chia bài…` : t`Đang vào phòng ${esc(S.code)}…`}</p>`);
   else if (!S.view) html = S.room.rank ? rank.waitView(GAMES[S.room.game].cls) : lobbyView();
   else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : S.room.game === 'coup' ? CO.view() : S.room.game === 'ca-ngua' ? CH.view() : S.room.game === 'ty-phu' ? TP.view() : S.room.game === 'dung-vao' ? DV.view() : cmView();
@@ -585,6 +586,14 @@ function keepPlace(redraw) {
 function dropSocket() {
   if (S.ws) { S.ws.onclose = null; S.ws.close(); S.ws = null; }
 }
+// A link to watch: signing in comes first, and nothing is asked of the room before that.
+function toWatch() {
+  if (!rank.needLogin()) return connect(S.code);
+  Object.assign(S, { gone: t`Hãy đăng nhập để vào xem.`, goneLogin: true });
+  render();
+  signJoin();
+}
+const signJoin = () => rank.login(() => { const code = S.code; S.code = null; if (location.hash.split('-')[1]?.toUpperCase() === code) route(); }); // #phong-… or #xem-…
 function route() {
   const h = location.hash.slice(1);
   const m = h.match(/^(phong|xem)-([A-Z0-9]{4,8})$/i); // xem: to watch
@@ -595,7 +604,8 @@ function route() {
     if (S.route !== 'room' || S.code !== code || (watch && !S.watching && S.gone)) {
       Object.assign(S, { route: 'room', code, watching: watch, eye: null, goneWatch: null, room: null, view: null, gone: null, goneRank: null, goneLogin: null, goneBusy: null, goneFull: null, known: null, game: null, ui: {} });
       S.want = S.create; // the game, should the room still have to be made
-      if (S.name) connect(code, S.create), (S.create = null);
+      if (watch) rank.ready.then(() => S.route === 'room' && S.code === code && S.watching && toWatch());
+      else if (S.name) connect(code, S.create), (S.create = null);
     }
   } else if (h.startsWith('may-') && hasBots(h.slice(4))) {
     rank.cancel();
@@ -704,7 +714,7 @@ function onClick(e) {
       history.replaceState(null, '', '#' + k);
       return showGame(k);
     }
-    case 'sign-join': return rank.login(() => { const code = S.code; S.code = null; if (location.hash.slice(7).toUpperCase() === code) route(); });
+    case 'sign-join': return signJoin();
     case 'retry': {
       Object.assign(S, { gone: null, goneFull: null, goneBusy: null });
       connect(S.code, S.want);
@@ -730,9 +740,7 @@ function onClick(e) {
     case 'stand': return send({ t: 'stand' });
     case 'sit': return send({ t: 'join', name: S.name, token: tokenFor(S.code), dev: DEV });
     case 'eye-link': {
-      const url = location.href.split('#')[0] + '#xem-' + R.code;
-      navigator.clipboard?.writeText(url).then(() => toast('Đã chép link xem.'), () => toast(url));
-      return;
+      return void copy(`${location.origin}/#xem-${R.code}`, () => toast('Đã chép link xem.'));
     }
     case 'exit': return leaveTable();
     case 'exit-close': rank.closeDialog(); return goOut(false);
@@ -744,9 +752,7 @@ function onClick(e) {
     }
     case 'enter': if (saveName()) { connect(S.code, S.create); S.create = null; render(); } return;
     case 'copy': {
-      const url = location.href.split('#')[0] + '#phong-' + R.code;
-      navigator.clipboard?.writeText(url).then(() => toast('Đã chép link mời.'), () => toast(url));
-      return;
+      return void copy(`${location.origin}/#phong-${R.code}`, () => toast('Đã chép link mời.')); // without what Facebook and others add to an address
     }
     case 'lang': {
       const top = $langs.contains(b);

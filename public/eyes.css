@@ -1,5 +1,6 @@
 /* Watching (eyes.js): the bar under the header, and the number of people who watch */
 body.watching .top{flex-wrap:wrap;row-gap:4px}
+body.watching:has(.playing) .top:has(#exit:not([hidden])) .where{flex:1 1 0;min-width:0} /* a long name gives way, or the buttons take a line of their own */
 #eyes{order:20;flex:1 0 100%;min-width:0;display:flex;align-items:center;gap:8px;height:34px;color:#ffe9b0;font-size:14px}#eyes[hidden]{display:none}
 #eyes>svg{flex:none;width:20px;height:20px}#eyes>.lab{flex:none;font-weight:600}
 #eyes>.who{position:relative;display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px}#eyes>.who::-webkit-scrollbar{display:none}

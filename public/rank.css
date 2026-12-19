@@ -102,7 +102,9 @@
 .rk-end .rk-gift{flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 14px;border-radius:14px;background:rgba(255,206,74,.14);color:#ffe08a;font-weight:600;text-align:center}
 .rk-gift .rk-badge{width:24px}.rk-gift .ghost{min-height:36px;padding:2px 14px}
 .dm-dlg .rk-d.up{color:#1d7a39}.dm-dlg .rk-d.down{color:#b3261e}
-.rk-shade{z-index:30}
+.rk-shade{z-index:30}.toast{z-index:40} /* what a button in a dialog says is seen over it */
+.copyme{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.3);color:inherit;font-size:16px}
+.inapp{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:rgba(255,210,120,.14);border:1px solid rgba(255,210,120,.5);display:grid;gap:10px;justify-items:start}.inapp p{margin:0}
 .rk-shade .dlg p{margin:10px 0 0}
 .rk-google{display:grid;place-items:center;min-height:56px;margin-top:16px;color-scheme:light}
 .rk-pass{margin-top:14px;padding-top:2px;border-top:1px solid var(--line);text-align:left}
