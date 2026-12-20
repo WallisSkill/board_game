@@ -58,7 +58,7 @@ export const due = (seq) => !line.some((e) => e.f.seq === seq && e.at > Date.now
  * The squares run clockwise from the lower left corner of a board of 9 by 9. */
 export const cell = (s) => (s <= 8 ? { x: 0, y: 8 - s } : s <= 16 ? { x: s - 8, y: 0 } : s <= 24 ? { x: 8, y: s - 16 } : { x: 32 - s, y: 8 });
 // Up to six stand on one square, each in a place of their own.
-const PLACE = [[0.3, 0.52], [0.7, 0.52], [0.5, 0.7], [0.28, 0.88], [0.72, 0.88], [0.5, 0.36]];
+const PLACE = [[0.3, 0.74], [0.7, 0.74], [0.5, 0.82], [0.28, 0.92], [0.72, 0.92], [0.5, 0.66]];
 const spot = (s, i) => { const c = cell(s); return { x: c.x + PLACE[i][0], y: c.y + PLACE[i][1] }; };
 const mix = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
 function whereNow(v, i) {
@@ -77,7 +77,7 @@ export function placeOf(v, i) {
   const p = whereNow(v, i), pct = (u) => `${((u / 9) * 100).toFixed(2)}%`;
   return { x: p.x, y: p.y, left: pct(p.x), top: pct(p.y), lift: +((p.lift || 0) * 1.2).toFixed(3), big: +(p.big || 1).toFixed(3), look: p.y < 1 ? -1 : 1 }; // along the far side the way goes to the right
 }
-export const stand = (p) => `left:${p.left};top:${p.top};--z:${p.lift};--b:${p.big};--f:${p.look}`;
+export const stand = (p) => `left:${p.left};top:${p.top};--z:${p.lift};--b:${p.big};--f:${p.look};z-index:${Math.round((p.y + p.lift) * 10)}`; // who stands lower on the screen stands before the others
 // Broke, and not yet off the board: they fall over first.
 export const falling = (i) => line.some((e) => e.f.k === 'out' && e.f.who === i && e.end > Date.now());
 
