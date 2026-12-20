@@ -1,4 +1,5 @@
 import { ROLES, SPECIAL, icon, CN, cardHTML } from './art.js';
+import { scatter } from './scatter.js';
 import { coverView, gamesView, showGame, joinBox, brand, BRAND } from './home.js';
 import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf, cardLabel, cardText } from './cm-cards.js';
 import { wsFx } from './fx-werewolf.js';
@@ -318,7 +319,7 @@ let coverAt = 0; // when the cover came up
 function frontView() {
   const games = Object.entries(GAMES).map(([k, g]) => ({ k, name: g.n, sub: g.sub, bot: hasBots(k), ladder: rank.firstLadder(k) }));
   const x = { games, rooms: openRooms(), esc };
-  return S.route === 'cover' ? coverView({ ...x, age: Date.now() - coverAt }) : gamesView({ ...x, pick: S.pick, guest: rank.needLogin() });
+  return S.route === 'cover' ? coverView({ ...x, at: coverAt }) : gamesView({ ...x, pick: S.pick, guest: rank.needLogin() });
 }
 function needNameView() {
   return shell('ws', `<div class="setup"><h1>${t`Vào phòng ${esc(S.code)}`}</h1><div class="panel" style="margin-top:20px;text-align:left">
@@ -528,6 +529,7 @@ function render() {
   if (S.route !== 'room' || !S.view) capWarn({}, null);
   else if (S.room.game === 'xep-mau') capWarn(S.view, S.room.code, t`Xào bài đủ ${S.view.cap?.max} lần thì ván dừng, ai còn ít lá nhất thắng.`);
   smokeAgain();
+  if (S.route === 'cover') scatter(); // last: the header has its final width and place
 }
 
 /* ---------- Language ---------- */
