@@ -1,6 +1,8 @@
 // The cover and the games page (home.js).
 export default {
   '{0} trò chơi, mỗi người một điện thoại, không phải cài đặt gì.': '{0} games, one phone each, nothing to install.',
+  'Một người tạo phòng, gửi mã bốn ký tự cho cả nhóm là vào bàn. Điện thoại giữ bài, chia lượt và tính điểm thay bạn.': 'One of you opens a room and sends the four-character code around. The phones hold the cards, pass the turns and keep the score.',
+  'Trên kệ còn': 'Also on the shelf:',
   'Cả nhóm quanh một bàn, dù mỗi người một nơi.': 'Everyone around one table, wherever you are.',
   'Vào chơi': 'Play now',
   'Có mã phòng?': 'Got a room code?',
