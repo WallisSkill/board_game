@@ -192,11 +192,18 @@ function pass(g, i, j, f, n) {
 
 /* ---------- Cards in front of somebody ---------- */
 const unset = (p, c) => { if (c.set) for (const x of p.cards) if (x !== c && x.set === c.set) delete x.set; };
-// These leave the count: a set that loses one is no longer complete, and a Lockbox on one of them is only a box again.
+// These leave the count: a set that loses one is no longer complete, and a Lockbox on one of them is only a box again, as is
+// every Lockbox that lies on that one.
 function loosen(p, list) {
+  const rests = (c) => c.on != null && (list.some((x) => x.id === c.on) || rests(under(p, c))), boxed = p.cards.filter(rests);
   for (const c of list) unset(p, c);
   for (const c of list) delete c.set;
-  for (const c of p.cards) if (c.on != null && list.some((x) => x.id === c.on)) (delete c.on), unset(p, c), delete c.set, delete c.spent;
+  for (const c of boxed) {
+    if (list.some((x) => x.id === c.on)) delete c.on;
+    unset(p, c);
+    delete c.set;
+    delete c.spent;
+  }
 }
 function dispel(g, i, list) {
   const p = g.ps[i];
