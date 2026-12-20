@@ -1,4 +1,4 @@
-// A board seen from your chair, with figures that stand up on it, and dice with six sides: Cá Ngựa and Cờ Tỷ Phú.
+// A board seen from your chair (Cá Ngựa), with figures that stand up on it, and dice with six sides: Cá Ngựa and Cờ Tỷ Phú.
 // How it is made to lean is in table3d.css.
 export function init() {
   const css = new URL('./table3d.css', import.meta.url).href; // the same version as this file

@@ -1,4 +1,4 @@
-/* A board that lies on the table in front of you, for Cá Ngựa and Cờ Tỷ Phú (table3d.js). A .b3 keeps the place of the board on
+/* A board that lies on the table in front of you, for Cá Ngựa (table3d.js). Cờ Tỷ Phú has the figures and the dice from here too, but its board is flat (.tp-stage in ty-phu.css). A .b3 keeps the place of the board on
    the page; its .b3-flat is the board itself, --s by --s, leaning back by --t and drawn out by --k, or it would look squat.
    .b3-up is a layer on it for what stands up: a .b3-p is a point on the board, and the .b3-fig in it faces you. The sizes
    --fw (width of the near edge), --fh (height of it all) and --ft (from the top down to the middle of the board) follow from --t

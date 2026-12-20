@@ -135,16 +135,16 @@ function middle(v, U, roll, idle) {
 
 // What stands on the board: the buildings, the people, and the dice in the middle.
 function standing(v, U, marks, roll, idle) {
-  const built = Object.entries(v.own).filter(([, x]) => x.lv).map(([s, x]) => { const { x: cx, y: cy } = cell(+s); const look = thing(C.S, x.o, 'house'); return `<span class="b3-p tp-b l${x.lv}${look?.level > 3 ? ' rich' : ''}" data-b="${s}" style="${look ? `--gl:${look.art};` : ''}left:${((cx + 0.5) / 9) * 100}%;top:${((cy + 0.42) / 9) * 100}%"><span class="b3-fig">${house(x.lv, housePic(C.S, x.o, x.lv))}</span></span>`; }).join('');
+  const built = Object.entries(v.own).filter(([, x]) => x.lv).map(([s, x]) => { const { x: cx, y: cy } = cell(+s); const look = thing(C.S, x.o, 'house'); return `<span class="b3-p tp-b l${x.lv}${look?.level > 3 ? ' rich' : ''}" data-b="${s}" style="${look ? `--gl:${look.art};` : ''}left:${((cx + 0.5) / 9) * 100}%;top:${((cy + 0.46) / 9) * 100}%;z-index:${cy * 10 + 4}"><span class="b3-fig">${house(x.lv, housePic(C.S, x.o, x.lv))}</span></span>`; }).join('');
   const aims = [...marks].map((s) => { const c = cell(s); return { x: c.x + 0.5, y: c.y + 0.5 }; });
   const folk = v.ps.map((p, i) => {
     const down = !p.alive && falling(i);
     if (!p.alive && !down) return '';
-    const s = placeOf(v, i), cls = [v.turn === i && v.phase === 'play' && 'on', down && 'lost', v.phase === 'over' && i === v.winner && 'won', aims.some((a) => covers(s, a, 1.6)) && 'veil'].filter(Boolean).join(' ');
+    const s = placeOf(v, i), cls = [v.turn === i && v.phase === 'play' && 'on', down && 'lost', v.phase === 'over' && i === v.winner && 'won', aims.some((a) => covers(s, a, 0.9)) && 'veil'].filter(Boolean).join(' ');
     return `<span class="b3-p tp-pc ${cls}" data-pc="${i}" style="--pc:${SEAT[i]};${stand(s)}"><i class="b3-sh"></i>${halo(thing(C.S, i, 'skin'))}<i class="tp-base"></i><span class="b3-fig">${person(i, skinPic(C.S, i))}</span></span>`;
   }).join('');
   const d = roll?.d || (v.dice.length ? v.dice : null);
-  const dice = looked(v, U, idle) != null ? '' : (d || [1, 6]).map((n, x) => block(n, `data-die="${x}" ${d ? '' : 'data-used'}`, `left:${x ? 56.5 : 43.5}%;top:${x ? 50.5 : 48.5}%;--yaw:${x ? 17 : -14}deg`)).join('');
+  const dice = looked(v, U, idle) != null ? '' : (d || [1, 6]).map((n, x) => block(n, `data-die="${x}" ${d ? '' : 'data-used'}`, `left:${x ? 56.5 : 43.5}%;top:${x ? 50 : 48.5}%;--yaw:${x ? 17 : -14}deg`)).join('');
   return built + folk + dice;
 }
 
