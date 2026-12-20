@@ -7,15 +7,16 @@
 @media (max-width:560px){body:not([data-route=home]) .top .wis svg+svg{display:none}} /* the header holds more buttons there */
 
 /* Pictures: an <img>, or an <svg> painted with a background (art.js) */
-.home :is(.hm-art,.hm-fan a,.hm-strip a)>:is(img,svg){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--at)}
-.home :is(.hm-art,.hm-fan a,.hm-strip a)>svg.ph.scene{background-position:var(--at)}
-.home :is(.hm-fan a,.hm-strip a)>:is(img,svg){object-position:var(--small)}
-.home :is(.hm-fan a,.hm-strip a)>svg.ph.scene{background-position:var(--small)}
+.home :is(.hm-art,.hm-card .pic,.hm-strip a)>:is(img,svg){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--at)}
+.home :is(.hm-art,.hm-card .pic,.hm-strip a)>svg.ph.scene{background-position:var(--at)}
+.home :is(.hm-card .pic,.hm-strip a)>:is(img,svg){object-position:var(--small)}
+.home :is(.hm-card .pic,.hm-strip a)>svg.ph.scene{background-position:var(--small)}
 
 /* The header lies on the picture; the room code is in it. */
 body:is([data-route=home],[data-route=cover]){--bar:64px}
 body:is([data-route=home],[data-route=cover]) .top{position:absolute;left:0;right:0;min-height:var(--bar);background:none;border:0;backdrop-filter:none}
 body[data-route=cover] .top .logo{display:none}
+body[data-route=cover] .top{pointer-events:none}body[data-route=cover] .top>*{pointer-events:auto} /* a card may lie beside the buttons */
 #joinbar{order:-1;display:flex;align-items:center;gap:8px;margin-left:auto}
 #joinbar[hidden]{display:none}
 #joinbar:not([hidden])~#langs .langs{margin-left:6px}
@@ -36,28 +37,35 @@ body:is([data-route=home],[data-route=cover]) .top :is(.langs,#acct){background:
 .hm-back button svg{width:20px;height:20px}
 
 /* ---------- The cover ---------- */
-.hm-table{position:relative;overflow:hidden;min-height:max(600px,100vh);min-height:max(600px,100dvh);display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:24px;padding:calc(var(--bar) + 2vh) max(16px,env(safe-area-inset-left)) 0;text-align:center;
+.hm-table{position:relative;overflow:hidden;min-height:max(600px,100vh);min-height:max(600px,100dvh);display:grid;grid-template:"a hero b" 1fr "c hero d" 1fr/minmax(0,1fr) minmax(0,min(37vw,600px)) minmax(0,1fr);gap:clamp(18px,3.5vh,40px) clamp(14px,2vw,36px);padding:calc(var(--bar) + 18px) max(26px,env(safe-area-inset-left)) 34px;
   background:radial-gradient(ellipse 60% 62% at 50% 40%,rgba(38,6,16,.72),rgba(29,15,24,.05) 75%),linear-gradient(rgba(29,15,24,.35),rgba(29,15,24,0) 30%,rgba(29,15,24,0) 60%,rgba(29,15,24,.8)),url(/img/scenes/table.webp) center/cover,#1d0f18}
-.hm-hero{display:flex;flex-direction:column;align-items:center;gap:8px}
+.hm-hero{grid-area:hero;align-self:center;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 /* The two lines of the logo, with the same sizes and distance between them. */
-.hm-cover h1{line-height:0;font-size:min(20vw,19vh,180px);margin-bottom:.14em}
+.hm-cover h1{line-height:0;font-size:min(15vw,19vh,180px);margin-bottom:.14em}
 .hm-cover .wis{flex-direction:column;align-items:center;gap:.29em;filter:drop-shadow(0 .02em .05em rgba(0,0,0,.7))}
 .hm-cover .wis svg+svg{height:.33em;fill:#c9c9d2}
-.hm-hero p{margin:0;max-width:60ch;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.hm-hero p{margin:0;max-width:60ch;text-wrap:balance;text-shadow:0 1px 8px rgba(0,0,0,.9)}
 .hm-hero .hm-tag{font:700 clamp(19px,2.2vw,28px)/1.2 "Baloo 2",sans-serif;margin-top:6px;text-wrap:balance}
 .hm-hero>.btn{margin-top:14px;min-height:58px;padding:0 44px;font-size:20px;display:inline-flex;align-items:center;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.hm-hero .hm-rest{margin-top:10px;font-size:15px;line-height:1.75;text-wrap:balance}
+.hm-rest a{font-weight:700;text-underline-offset:3px;white-space:nowrap}
 .hm-hero .hm-back{margin-top:10px;justify-content:center}
 
-/* The games, held like a hand. --w: a card; --ov: how much of it the next one covers, more when they would not fit. */
-.hm-fan{--w:clamp(104px,min(15.5vw,25vh),212px);--ov:max(var(--w)*.14,(var(--n)*var(--w) - 88vw)/(var(--n) - .99));--turn:min(6deg,26deg/var(--n));display:flex;justify-content:center;padding-bottom:calc(var(--w)*.1);margin-bottom:calc(var(--w)*-.22)}
-.hm-fan a{position:relative;flex:none;width:var(--w);aspect-ratio:5/7;margin-inline:calc(var(--ov)/-2);border-radius:calc(var(--w)*.08);border:calc(var(--w)*.035) solid #f4ecd2;background:var(--bg);overflow:hidden;text-decoration:none;box-shadow:0 10px 26px rgba(0,0,0,.55);transform-origin:50% 160%;
-  transform:translateY(calc(var(--far)*var(--far)*var(--w)*.012)) rotate(calc(var(--d)*var(--turn)));transition:transform .18s ease;animation:hm-deal .55s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(var(--i)*80ms + 150ms + var(--age))}
-.hm-fan a::after,.hm-strip a::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(20,8,16,0) 45%,rgba(20,8,16,.9))}
-.hm-fan b{position:absolute;z-index:1;left:8%;right:4%;bottom:30%;text-align:left;font:800 calc(var(--w)*.135)/1 "Baloo 2",sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.9)}
-.hm-fan a:not(:last-child) b{right:calc(var(--ov)*1 + 3px)} /* only as wide as the next card leaves it */
-.hm-fan a::after{background:linear-gradient(rgba(20,8,16,0) 30%,rgba(20,8,16,.85) 72%)}
-.hm-fan a:is(:hover,:focus-visible){transform:translateY(calc(var(--w)*-.2)) rotate(calc(var(--d)*var(--turn))) scale(1.04);z-index:2}
-@keyframes hm-deal{from{transform:translateY(60vh) rotate(0);opacity:0}}
+/* Four games thrown on the table, each with its words. The grid gives each its room; scatter.js moves it away from there
+   (--x, --y) and turns it (--r), another way at each visit. */
+.hm-card{--x:0px;--y:0px;position:relative;place-self:center;display:flex;flex-direction:column;width:min(100%,var(--w,clamp(184px,15.5vw,280px)));border-radius:18px;border:8px solid #f4ecd2;background:#f4ecd2;color:#2a0d12;text-decoration:none;box-shadow:0 14px 34px rgba(0,0,0,.6);transform:translate(var(--x),var(--y)) rotate(var(--r));transition:transform .18s ease;animation:hm-deal .6s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(var(--i)*110ms + 150ms + var(--age))}
+.hm-card .pic{position:relative;flex:1 1 auto;min-height:clamp(84px,32vh - 182px,190px);border-radius:11px;overflow:hidden;background:var(--bg)}
+.hm-card .txt{display:block;padding:9px 6px 3px}
+.hm-card b{display:block;font:800 clamp(20px,1.65vw,25px)/1.05 "Baloo 2",sans-serif;text-wrap:balance}
+.hm-card strong{display:block;margin-top:4px;font-size:15px;line-height:1.3;color:#a3301f;text-wrap:balance}
+.hm-card .long{display:block;margin-top:5px;font-size:13.5px;line-height:1.4}
+.hm-card small{display:block;margin-top:6px;font-size:13px;font-weight:700;color:#6b4a44}
+.hm-hero+.hm-card{grid-area:a;--r:-6deg}
+.hm-hero+.hm-card+.hm-card{grid-area:b;--r:5deg}
+.hm-hero+.hm-card+.hm-card+.hm-card{grid-area:c;--r:4deg}
+.hm-hero+.hm-card+.hm-card+.hm-card+.hm-card{grid-area:d;--r:-5deg}
+.hm-table .hm-card:is(:hover,:focus-visible){transform:translate(var(--x),var(--y)) scale(1.04);z-index:2}
+@keyframes hm-deal{from{transform:translateY(60vh) rotate(70deg);opacity:0}}
 
 .home .how{background:#f4ecd2;color:#2a0d12}
 .home .how .wrap{max-width:1180px}
@@ -101,11 +109,13 @@ body[data-route=home] #rk-pill{left:auto;right:5vw;bottom:calc(clamp(84px,14vh,1
 
 @media (max-width:1000px) and (min-width:761px){#joinbar label{display:none}}
 @media (max-height:720px) and (min-width:761px){.hm-text{display:none}}
+/* The long words of the cards on the cover, only where there is room for them. */
+@media (max-height:860px),(max-width:1500px){.hm-card .long{display:none}}
 /* Tablet held upright: the words go below the picture's subject. */
 @media (min-width:761px) and (orientation:portrait){
-  .hm-table{justify-content:space-evenly;padding-bottom:0}
-  .hm-fan{--w:min(25vw,22vh);margin-top:auto}
-  .hm-hero{margin-top:auto}
+  .hm-table{grid-template:"a b" auto "hero hero" auto "c d" auto/minmax(0,1fr) minmax(0,1fr);row-gap:12px;padding-bottom:26px}
+  .hm-card{--w:min(37vw,340px)}.hm-card .pic{min-height:clamp(84px,30vh - 222px,200px)}
+  .hm-cover h1{font-size:min(12vw,12vh)}
   .hm-stage{align-items:flex-end;padding-bottom:28px}
   .hm-stage.tall .hm-art>:is(img,svg){left:0;width:100%}
   .hm-stage .hm-art::after,.hm-stage.tall .hm-art::after{background:linear-gradient(rgba(20,8,16,.5),rgba(20,8,16,0) 110px),linear-gradient(transparent 25%,var(--bg) 72%)}
@@ -124,10 +134,14 @@ body[data-route=home] #rk-pill{left:auto;right:5vw;bottom:calc(clamp(84px,14vh,1
   .hm-cover{--bar:112px}
   body[data-route=home]{display:flex;flex-direction:column;min-height:100dvh}
   body[data-route=home]>main{flex:1;display:grid}
-  .hm-table{min-height:max(560px,100dvh);gap:16px;padding-inline:12px;background:radial-gradient(ellipse 90% 50% at 50% 42%,rgba(38,6,16,.78),rgba(29,15,24,.1) 80%),linear-gradient(rgba(29,15,24,.7),rgba(29,15,24,0) 30%,rgba(29,15,24,0) 60%,rgba(29,15,24,.8)),url(/img/scenes/table.webp) center/cover,#1d0f18}
-  .hm-cover h1{font-size:min(32vw,17vh)}
+  .hm-table{min-height:max(560px,100dvh);background:radial-gradient(ellipse 90% 50% at 50% 42%,rgba(38,6,16,.78),rgba(29,15,24,.1) 80%),linear-gradient(rgba(29,15,24,.7),rgba(29,15,24,0) 30%,rgba(29,15,24,0) 60%,rgba(29,15,24,.8)),url(/img/scenes/table.webp) center/cover,#1d0f18}
+  .hm-cover h1{font-size:min(22vw,11.5vh)}
   .hm-hero p{padding-inline:10px;font-size:15.5px}.hm-hero .hm-tag{font-size:21px}
-  .hm-fan{--w:clamp(96px,min(31vw,20vh),150px);--ov:max(var(--w)*.14,(var(--n)*var(--w) - 86vw)/(var(--n) - .99));--turn:min(7deg,34deg/var(--n))}
+  .hm-table{grid-template:"a b" auto "hero hero" auto "c d" auto/minmax(0,1fr) minmax(0,1fr);gap:8px 10px;padding:calc(var(--bar) + 8px) 12px 16px}
+  .hm-hero{gap:5px}.hm-hero>.btn{margin-top:6px;min-height:52px}
+  .hm-hero .hm-first,.hm-hero .hm-rest,.hm-card .long{display:none}
+  .hm-card{border-width:5px;border-radius:13px;--w:37vw}.hm-card .pic{border-radius:9px;min-height:56px}
+  .hm-card .txt{padding:6px 4px 2px}.hm-card b{font-size:18px}.hm-card strong{font-size:12.5px;line-height:1.25;margin-top:2px}.hm-card small{font-size:12px;margin-top:3px}
   .home .how ol{grid-template-columns:minmax(0,1fr)}
 
   .hm-games{--bar:0px;grid-template:"back" auto "stage" 1fr "strip" auto/minmax(0,1fr);gap:0;min-height:0;padding-bottom:0;overflow:clip}
@@ -154,6 +168,16 @@ body[data-route=home] #rk-pill{left:auto;right:5vw;bottom:calc(clamp(84px,14vh,1
   #rk-pill a{white-space:normal;line-height:1.25;font-size:14px}
 }
 
+/* Short screens of phones held upright: the four games still fit under the name. */
+@media (max-width:760px) and (max-height:859px) and (orientation:portrait){
+  .hm-table{gap:12px;padding-bottom:18px}.hm-card small{display:none}.hm-card .pic{min-height:42px}
+  .hm-cover h1{font-size:min(17vw,9vh)}.hm-hero .hm-tag{font-size:19px;margin-top:2px}.hm-hero>.btn{min-height:48px;font-size:18px}
+}
+@media (max-width:760px) and (max-height:745px) and (orientation:portrait){
+  .hm-table{gap:10px;padding-bottom:16px}.hm-hero>p:not(.hm-tag){display:none}
+  .hm-card .pic{min-height:38px}.hm-card b{font-size:15.5px}.hm-card strong{font-size:12px}.hm-cover h1{font-size:min(16vw,8vh)}
+}
+
 /* Phone on its side: the other games on the right, two in a row. */
 @media (max-height:560px) and (orientation:landscape){
   body:is([data-route=home],[data-route=cover]){--bar:46px}
@@ -161,15 +185,16 @@ body[data-route=home] #rk-pill{left:auto;right:5vw;bottom:calc(clamp(84px,14vh,1
   body:is([data-route=home],[data-route=cover]) #acct{width:36px;min-height:36px;padding:0;justify-content:center;border-radius:50%}body:is([data-route=home],[data-route=cover]) #acct span{display:none}
   body:is([data-route=home],[data-route=cover]) .top{padding-inline:max(16px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
 
-  .hm-table{min-height:max(290px,100dvh);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:0 12px;padding-top:var(--bar);padding-right:0}
+  .hm-table{min-height:max(290px,100dvh);grid-template:"hero a b" 1fr "hero c d" 1fr/minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:12px;padding-block:calc(var(--bar) + 8px) 12px}
   .hm-hero{gap:4px}
   .hm-cover h1{font-size:min(16vw,27vh)}
   .hm-hero p{font-size:13.5px}.hm-hero .hm-tag{font-size:17px;margin-top:2px}
   .hm-hero>.btn{min-height:44px;padding:0 32px;font-size:17px;margin-top:6px}
   .hm-hero .hm-back{margin-top:4px;flex-wrap:nowrap;overflow-x:auto;max-width:100%;justify-content:flex-start}
   .hm-back h2{display:none}
-  .hm-fan{--w:clamp(84px,min(15vw,38vh),150px);--ov:max(var(--w)*.14,(var(--n)*var(--w) - 43vw)/(var(--n) - .99));margin-bottom:0;align-self:center}
-  .hm-fan b{bottom:12%}
+  .hm-hero .hm-first,.hm-card .long,.hm-hero .hm-rest,.hm-hero:has(.hm-back)>p:not(.hm-tag){display:none}
+  .hm-card{border-width:4px;border-radius:12px;--w:74%}.hm-card .pic{border-radius:8px;min-height:40px}
+  .hm-card .txt{padding:4px 4px 1px}.hm-card b{font-size:16px}.hm-card strong{font-size:12px;line-height:1.25;margin-top:1px}.hm-card small{display:none}
 
   .hm-games{--side:max(16px,env(safe-area-inset-left));--strip:clamp(172px,31vw,264px);grid-template:"stage strip" minmax(0,1fr)/minmax(0,1fr) var(--strip);gap:0;height:100vh;height:100dvh;min-height:280px;padding-bottom:0}
   .hm-stage{align-items:flex-end;padding:var(--bar) 12px 12px var(--side)}
@@ -187,4 +212,4 @@ body[data-route=home] #rk-pill{left:auto;right:5vw;bottom:calc(clamp(84px,14vh,1
   .hm-strip b{left:6px;bottom:6px;font-size:clamp(12.5px,1.9vw,15px)}
   body[data-route=home] #rk-pill{top:96px;right:auto;left:16px;bottom:auto}
 }
-@media (prefers-reduced-motion:reduce){.hm-fan a{animation:none}}
+@media (prefers-reduced-motion:reduce){.hm-card{animation:none}}

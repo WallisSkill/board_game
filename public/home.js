@@ -8,6 +8,7 @@ import { homeArt as coupArt } from './coup-art.js';
 import { homeArt as horseArt } from './ca-ngua-art.js';
 import { homeArt as tycoonArt } from './ty-phu-art.js';
 import { homeArt as hauntedArt } from './dung-vao-art.js';
+import { place, throwAnew } from './scatter.js';
 import { WIS, BOARDGAME } from './logo.js';
 import { VERSION } from './version.js';
 import { t, loc } from './i18n.js';
@@ -57,6 +58,8 @@ const T = loc({
   create: 'Tạo phòng rủ bạn',
   bots: 'Chơi với máy',
   rank: 'Đấu rank',
+  first: 'Một người tạo phòng, gửi mã bốn ký tự cho cả nhóm là vào bàn. Điện thoại giữ bài, chia lượt và tính điểm thay bạn.',
+  rest: 'Trên kệ còn',
   guide: 'Hướng dẫn chơi',
   fill: 'thiếu người có máy ngồi vào',
   humans: 'cần người thật, không có máy',
@@ -86,14 +89,26 @@ function resume(rooms, games, esc) {
 }
 const paint = (s) => `--bg:${s.bg};--at:${s.at};--small:${s.small}`;
 
-// games: [{ k, name, sub, bot, ladder }] in the order to show them. age: how long ago the cover came up, so that redrawing
-// it does not deal the cards again.
-export function coverView({ games, rooms, esc, age }) {
-  const mid = (games.length - 1) / 2, bots = games.filter((g) => g.bot).map((g) => g.name).join(', ');
+// Four games lie about on the table, others at each visit (at: when it began), in other places (scatter.js); the rest are
+// named below the button.
+let dealt = [], dealtAt = null;
+function deal(games, at) {
+  if (at !== dealtAt) dealtAt = at, throwAnew(), dealt = games.map((g) => [Math.random(), g.k]).sort((a, b) => a[0] - b[0]).slice(0, 4).map((x) => x[1]);
+  return [dealt.map((k) => games.find((g) => g.k === k)).filter(Boolean), games.filter((g) => !dealt.includes(g.k))];
+}
+const lying = (g, i) => {
+  const s = show(g), [a, b] = s.seats || [];
+  return `<a class="hm-card" href="#${g.k}" data-k="${g.k}" style="${paint(s)};--i:${i};${place(g.k)}"><span class="pic">${s.art()}</span><span class="txt"><b>${g.name}</b><strong>${s.head}</strong><span class="long">${s.text}</span>${a ? `<small>${t`${a}–${b} người`}</small>` : ''}</span></a>`;
+};
+
+// games: [{ k, name, sub, bot, ladder }] in the order to show them. at: when the cover came up, so that redrawing it does not
+// deal the cards again.
+export function coverView({ games, rooms, esc, at }) {
+  const [out, rest] = deal(games, at), bots = games.filter((g) => g.bot).map((g) => g.name).join(', ');
   return `<div class="home hm-cover">
-  <section class="hm-table">
-    <div class="hm-hero"><h1>${brand}</h1><p class="hm-tag">${T.tag}</p><p>${t`${games.length} trò chơi, mỗi người một điện thoại, không phải cài đặt gì.`}</p><a class="btn big" href="#tro-choi">${T.go}</a>${resume(rooms, games, esc)}</div>
-    <nav class="hm-fan" aria-label="${T.games}" style="--n:${games.length};--age:${-Math.min(age, 9999)}ms">${games.map((g, i) => `<a href="#${g.k}" style="${paint(show(g))};--i:${i};--d:${i - mid};--far:${Math.abs(i - mid)}">${show(g).art()}<b>${g.name}</b></a>`).join('')}</nav>
+  <section class="hm-table" style="--age:${-Math.min(Date.now() - at, 9999)}ms">
+    <div class="hm-hero"><h1>${brand}</h1><p class="hm-tag">${T.tag}</p><p>${t`${games.length} trò chơi, mỗi người một điện thoại, không phải cài đặt gì.`} <span class="hm-first">${T.first}</span></p><a class="btn big" href="#tro-choi">${T.go}</a>${rest.length ? `<p class="hm-rest">${T.rest} ${rest.map((g) => `<a href="#${g.k}">${g.name}</a>`).join(', ')}.</p>` : ''}${resume(rooms, games, esc)}</div>
+    ${out.map(lying).join('')}
   </section>
   <section class="band how"><div class="wrap"><h2>${T.how}</h2><ol>${[...T.steps, [T.play, t`Thiếu người thì máy ngồi vào chỗ trống, trong ${bots}.`]].map(([n, x]) => `<li><b>${n}</b>${x}</li>`).join('')}</ol><p>${T.foot}</p>${VERSION ? `<p class="ver">${t`Phiên bản ${VERSION}`}</p>` : ''}</div></section>
   </div>`;
