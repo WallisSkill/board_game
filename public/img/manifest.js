@@ -103,6 +103,7 @@ export const SCENE_IMG = {
   "fx_pass": "/img/fx/pass.webp",
   "fx_roulette": "/img/fx/roulette.webp",
   "fx_roulette-dk": "/img/fx/roulette-dk.webp",
+  "fx_chaos": "/img/fx/chaos.webp",
   "fx_dump": "/img/fx/dump.webp",
   "fx_skipAll": "/img/fx/skipAll.webp",
   "fx_out": "/img/fx/out.webp",
@@ -120,5 +121,10 @@ export const CARD_IMG = {
   "fin": "/img/cards/fin.webp",
   "sd": "/img/cards/sd.webp",
   "coin-mercy": "/img/cards/coin-mercy.webp",
-  "coin-x2": "/img/cards/coin-x2.webp"
+  "coin-x2": "/img/cards/coin-x2.webp",
+  "wdump-dk": "/img/cards/wdump-dk.webp",
+  "r+8-dk": "/img/cards/r+8-dk.webp",
+  "fin-dk": "/img/cards/fin-dk.webp",
+  "sd-dk": "/img/cards/sd-dk.webp",
+  "roul-dk": "/img/cards/roul-dk.webp"
 };

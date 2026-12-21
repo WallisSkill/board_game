@@ -177,6 +177,7 @@ function preload(v) {
   if (v.o?.flip) keys.push('flip', 'roulette-dk');
   if (v.o?.nomercy) keys.push('swap', 'pass', 'dump', 'roulette', 'out');
   if (v.o?.plus) keys.push('burst', 'splash');
+  if (v.o?.chaos) keys.push('chaos');
   for (const k of keys) {
     if (asked.has(k) || reduced.matches) continue;
     const url = getComputedStyle(document.documentElement).getPropertyValue('--art-fx_' + k).match(/url\(["']?(.+?)["']?\)/)?.[1];
@@ -467,8 +468,9 @@ const RUN = {
   },
 
   // "UNO Flip!" and "UNO No Mercy".
-  flip(x) {
+  flip(x, v) {
     const P = pileBox(), night = x.side === 'D';
+    if (v?.o?.chaos) art('chaos', P, Math.min(innerWidth, 640), 1300); // "Hỗn Mang Quái Dị": the storm turns the table over
     // The old side is sucked into the flip card, uncovering the other side.
     const shut = x.snap?.animate(
       [{ clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${P.x}px ${P.y}px)` }, { clipPath: `circle(0px at ${P.x}px ${P.y}px)` }],
@@ -517,7 +519,7 @@ const RUN = {
       if (i !== x.who && !p.out) pop('fx-ban', '⊘', chipBox(i) || seatBox(i), { dur: 1000 });
     });
   },
-  // "Không Khoan Nhượng+".
+  // "Vô Nhân Đạo".
   again(x) {
     pop('fx-bubble', t('Thêm lượt!'), above(x.who), { dur: 1200 });
   },

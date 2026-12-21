@@ -44,7 +44,7 @@
 .fx-back.dk{border-color:#e9d8ff;background:repeating-linear-gradient(45deg,#1a1240 0 8px,#2d1f5e 8px 16px)}
 html.art-cardback_night .fx-back.dk{background:var(--art-cardback_night) center/cover no-repeat,#1a1240}
 
-/* "Không Khoan Nhượng+": each player's coin, and the choice of its side. */
+/* "Vô Nhân Đạo": each player's coin, and the choice of its side. */
 .coin{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:6px;vertical-align:-5px;border-radius:50%;background:#3a2a14;border:2px solid #f2c94c;color:#f2c94c;font:800 11px/1 "Baloo 2",sans-serif;overflow:hidden;flex:none}
 .coin img{width:100%;height:100%;object-fit:cover;pointer-events:none}
 .coin.x2{border-color:#e5383b;color:#ff9a7a}
@@ -70,3 +70,45 @@ html.art-cardback_night .fx-back.dk{background:var(--art-cardback_night) center/
   .band.cm.playing .status>.chip:first-of-type{flex:none}.chip.mine .lw{display:none}.chip.mine .ln{display:inline}}
 /* The smallest phones on their side: the mode's name and the watch button only; the hand shows its own size. */
 @media (max-height:560px) and (orientation:landscape) and (max-width:720px){.band.cm.playing .status>:is(.chip.mine,.chip.coinchip){display:none}}
+
+/* A draw card doubled by the Double Coin shows its new number. */
+.card.x2{box-shadow:0 0 0 3px #f2c94c,0 0 16px rgba(229,56,59,.85)}
+.card .x2b{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);padding:1px 8px;border-radius:999px;background:#c1121f;border:2px solid #f2c94c;color:#fff;font:800 clamp(12px,2.4vw,17px)/1.15 "Baloo 2",sans-serif;text-decoration:none;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+
+/* "Vô Nhân Đạo": a red, burning name, and a red glow round the table. Only opacity moves. */
+.inhum{position:relative;display:inline-block;color:#ff4d4d;font-weight:800;letter-spacing:.02em;text-shadow:0 0 4px #ff1a1a,0 0 10px #d10000,0 1px 0 #3a0000}
+.inhum::after{content:attr(data-t);position:absolute;inset:0;color:transparent;text-shadow:0 0 8px #ff0000,0 0 18px #ff2a00,0 0 30px #b00000;pointer-events:none;animation:inhum-burn 1.1s ease-in-out infinite alternate}
+@keyframes inhum-burn{0%{opacity:.25}40%{opacity:.9}55%{opacity:.55}100%{opacity:1}}
+.chip.inhum-chip{background:#2a0606;border:1px solid #ff3b3b;box-shadow:0 0 10px rgba(255,30,30,.45)}
+.band.cm.inhumane .cm-felt{border-color:rgba(255,70,70,.55)}
+.band.cm.inhumane .cm-felt::after{content:"";position:absolute;inset:-4px;border-radius:inherit;pointer-events:none;box-shadow:0 0 22px 4px rgba(230,20,20,.55),inset 0 0 50px rgba(200,0,0,.3);animation:inhum-glow 2.6s ease-in-out infinite alternate}
+@keyframes inhum-glow{from{opacity:.35}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.inhum::after,.band.cm.inhumane .cm-felt::after{animation:none;opacity:.8}}
+
+/* Held or pointed at, a coin says what it does (coin-tip.js). */
+.coin,[data-coin]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.coin-tip{position:fixed;z-index:60;left:0;top:0;padding:8px 12px;border-radius:12px;background:#1d0f0a;border:2px solid #f2c94c;color:#f4ecd2;box-shadow:0 6px 20px rgba(0,0,0,.6);font-size:13.5px;line-height:1.4;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+.coin-tip.on{opacity:1;transform:none}
+.coin-tip b{display:block;font-size:14.5px;color:#f2c94c}
+.coin-tip small{display:block;margin-top:4px;font-weight:700;color:#ffb3a1}
+
+/* "Hỗn Mang Quái Dị" (Monstrous Chaos): every colour of both sides at once. The name shimmers in two offset copies that
+   jitter (transform only); the table has a slowly turning ring of all eight colours and the painted storm behind it. */
+.chaos-name{position:relative;display:inline-block;font-weight:800;color:#fff;text-shadow:0 0 6px #ff2bd6,0 0 12px #6b2bff}
+.chaos-name::before,.chaos-name::after{content:attr(data-t);position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
+.chaos-name::before{color:#ff2a2a;animation:chaos-jit 1.7s steps(2,end) infinite}
+.chaos-name::after{color:#14e0d0;animation:chaos-jit 1.3s steps(2,end) infinite reverse}
+@keyframes chaos-jit{0%{transform:translate(-1px,0);opacity:.8}25%{transform:translate(1.5px,-1px);opacity:.5}50%{transform:translate(-1.5px,1px);opacity:.85}75%{transform:translate(1px,.5px);opacity:.4}100%{transform:translate(0,0);opacity:.7}}
+.chip.chaos-chip{background:linear-gradient(90deg,#3a0a2a,#1a0a3a 50%,#062a2a);border:1px solid #c64bff;box-shadow:0 0 10px rgba(200,60,255,.45)}
+.band.cm.chaos .cm-felt{border-color:rgba(200,90,255,.55);overflow:hidden}
+.band.cm.chaos .cm-felt::before{content:"";position:absolute;inset:-30%;border-radius:50%;pointer-events:none;opacity:.32;
+  background:conic-gradient(var(--r),var(--o),var(--y),var(--t),var(--g),var(--b),var(--v),var(--p),var(--r));animation:chaos-turn 24s linear infinite}
+html.art-fx_chaos .band.cm.chaos .cm-felt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--art-fx_chaos) center/contain no-repeat;mix-blend-mode:screen;animation:chaos-breathe 5s ease-in-out infinite alternate}
+@keyframes chaos-turn{to{transform:rotate(1turn)}}
+@keyframes chaos-breathe{from{opacity:.18;transform:scale(.92) rotate(-6deg)}to{opacity:.5;transform:scale(1.06) rotate(6deg)}}
+html.art-fx_chaos .fx-art-chaos{display:block;background-image:var(--art-fx_chaos);animation-name:fx-art-spin}
+@media (prefers-reduced-motion:reduce){.chaos-name::before,.chaos-name::after,.band.cm.chaos .cm-felt::before,html.art-fx_chaos .band.cm.chaos .cm-felt::after{animation:none}}
+@media (max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait),(max-height:560px) and (orientation:landscape){.band.cm.chaos .status>.chip.side{display:none}}
+/* Nine or ten at a double-sided table: the backs of a hand in one short row, so the seats keep their size. */
+.cm-table:is([data-n="9"],[data-n="10"]) .opp .backs{flex-wrap:nowrap;overflow:hidden;max-width:100%;margin-top:2px}
+.cm-table:is([data-n="9"],[data-n="10"]) .opp .mini{width:12px;height:17px;font-size:7px;line-height:13px;border-width:1.5px;margin-right:-3px}

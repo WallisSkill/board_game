@@ -20,6 +20,8 @@ KINDS = {
                 'purple background, glowing, storybook game icon, painterly', PEOPLE_NEG),
     'icon_d': (1024, 1024, 'no humans, game icon, single symbol, centered, flat bold shapes, clean, simple white background, '
                'storybook game icon, painterly, vivid colors', PEOPLE_NEG + 'coin, coins, medal, medallion, book, box, '),
+    'icon_n': (1024, 1024, 'no humans, game icon, single symbol, centered, flat bold shapes, clean, simple dark purple background, '
+               'glowing, storybook game icon, painterly, vivid colors', PEOPLE_NEG + 'coin, coins, medal, medallion, book, box, '),
     'sfull': (1344, 768, 'storybook illustration, dark fantasy, painterly, highly detailed, dramatic lighting, wide angle',
               'people, person, '),
     'scene': (1344, 768, 'no humans, dark, painterly, highly detailed', PEOPLE_NEG),
@@ -120,7 +122,7 @@ G['xmcard'] = [  # Xếp Màu round emblems -> public/img/cards/<key>.webp
     ('wcol-dk', 'medal_n', 'crosshair target reticle over a color wheel with purple orange teal pink segments'),
     ('wild-dk', 'medal_n', 'round disc with four segments purple orange teal pink, glowing star in the middle'),
 ]
-G['xmplus'] = [  # Xếp Màu, mode "Không Khoan Nhượng+": round emblems -> public/img/cards/<key>.webp
+G['xmplus'] = [  # Xếp Màu, mode "Vô Nhân Đạo": round emblems -> public/img/cards/<key>.webp
     ('wdump', 'medal_d', 'whirlpool drain swallowing a cascade of red yellow green blue playing cards, swirling vortex'),
     ('r+8', 'medal_d', 'two thick curved arrows chasing each other in a circle around a tall leaning pile of playing cards'),
     ('fin', 'medal_d', 'blazing flaming sword striking down through a fan of playing cards, explosion of sparks'),
@@ -133,6 +135,14 @@ G['xmplus2'] = [  # redos without the medallion that turned every picture into a
     ('r+8', 'icon_d', 'two big thick curved red arrows forming a circle and chasing each other, tall pile of playing cards in the center'),
     ('sd', 'icon_d', 'giant ocean wave made of hundreds of playing cards crashing down, spray'),
     ('fin', 'icon_d', 'flaming sword stabbing down into a stack of playing cards, explosion of sparks'),
+]
+G['xmchaos'] = [  # mode "Monstrous Chaos": night faces of the No Mercy / Vô Nhân Đạo cards, and the table's chaos swirl
+    ('wdump-dk', 'icon_n', 'whirlpool vortex swallowing purple, orange, teal and pink playing cards, swirl, top view'),
+    ('r+8-dk', 'icon_n', 'two thick glowing magenta curved arrows forming a circle and chasing each other, pile of playing cards in the center'),
+    ('fin-dk', 'icon_n', 'glowing violet sword stabbing down into a stack of playing cards, explosion of purple sparks'),
+    ('sd-dk', 'icon_n', 'giant dark ocean wave made of hundreds of glowing playing cards crashing down under a moon'),
+    ('roul-dk', 'icon_n', 'color wheel with four segments purple orange teal pink and a small pointer at the top, glowing'),
+    ('chaos', 'fxb', 'chaotic swirling vortex of red, violet, teal, orange and pink energy, shattered playing cards spinning, monstrous eyes in the storm'),
 ]
 G['xmscene'] = [
     ('table_night', 'scene', 'from above, tabletop, dark wood table, deep violet velvet tablecloth with silver embroidery border, '

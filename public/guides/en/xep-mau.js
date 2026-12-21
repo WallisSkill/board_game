@@ -12,7 +12,7 @@ export default {
       id: 'chuan-bi',
       h: 'Setting up and dealing',
       html: `<ul>
-<li>One player creates a room (the host) and sends the code or the link to friends. A room holds up to 8 people. The host can add 0–5 bots. You need at least 2 players, bots included.</li>
+<li>One player creates a room (the host) and sends the code or the link to friends. A room holds up to 8 people, or 10 in Inhumane and Monstrous Chaos. Switch to rules with fewer seats and the last people to sit down move to watching; once there is room they press Play now to sit down again. The host can add 0–5 bots. You need at least 2 players, bots included.</li>
 <li>The host picks how many cards each player gets (5–10, normally 7), the game mode and the extra rules, then presses <b>Start the game</b>.</li>
 <li>The deck is shuffled. The first number card is turned up in the middle, and its colour is the colour in play. Who goes first is random. Turns follow the seating until someone plays a Reverse.</li>
 <li>The classic deck has 108 cards. Each colour (Red, Yellow, Green, Blue) has one 0, two of each number from 1 to 9, two Skip, two Reverse and two Draw Two. There are also 4 Wild and 4 Wild Draw Four.</li>
@@ -43,7 +43,7 @@ export default {
 </ul>
 <p data-pic="r.+1 b.flip w.w+2 t.+5 v.skipAll w.wcol"><b>UNO Flip! mode</b>: Draw One, Flip, Wild Draw Two (Light Side); Draw Five, Skip Everyone, Wild Draw Color (Dark Side).</p>
 <p data-pic="b.+4 r.dump y.skipAll w.r+4 w.+6 w.+10 w.roul"><b>UNO No Mercy mode</b>: Draw Four, Discard All, Skip Everyone, Wild Reverse Draw 4, Wild Draw 6, Wild Draw 10, Wild Color Roulette. Each card is explained in the section on its mode below.</p>
-<p data-pic="r.10 w.wdump w.r+8 w.fin w.sd"><b>Ruthless+ mode</b>: 10s, Wild Purge, Wild U-Turn +8, Wild Last Strike, Wild Flood, and a coin for each player.</p>
+<p data-pic="r.10 w.wdump w.r+8 w.fin w.sd"><b>Inhumane mode</b>: 10s, Wild Purge, Wild U-Turn +8, Wild Last Strike, Wild Flood, and a coin for each player.</p>
 <p>If a special card is your last card, you win at once and the card has no effect.</p>`,
     },
     {
@@ -104,17 +104,32 @@ export default {
     },
     {
       id: 'khong-khoan-nhuong-plus',
-      h: 'Ruthless+ mode',
+      h: 'Inhumane mode',
       html: `<p>Every rule of the mode above, plus 24 more cards (192 in all) and a coin for each player.</p>
 <ul>
+<li><b>Knocked out</b>: only at <b>35 cards</b> or more (25 in the mode above). Roulette and drawing until you can play also stop at 35 cards.</li>
 <li data-pic="r.10 b.10"><b>10</b> (two in each colour): a number card that fits its colour or another 10. Once it is played you take another turn.</li>
 <li data-pic="w.wdump"><b>Wild Purge</b> (8 cards): play it at any time. Pick a colour and put every card of it in your hand under this one, then pick the colour that goes on.</li>
-<li data-pic="w.r+8"><b>Wild U-Turn +8</b> (4 cards): pick a colour, turn play around, and the next player in the new direction draws 8 and misses the turn. It stacks like the other draw cards.</li>
+<li data-pic="w.r+8"><b>Wild U-Turn +8</b> (4 cards): pick a colour, turn play around, and the next player in the new direction draws 8 and misses the turn. It stacks like the other draw cards: it goes on a +2, +4, Wild Reverse Draw 4, +6 or +8, but <i>not</i> on a +10 (unless a Double Coin makes it +16). A +10 does go on a +8.</li>
 <li data-pic="w.fin"><b>Wild Last Strike</b> (2 cards): pick a colour and show your hand to the table. The next player draws 1 card for each action card or colour changer you hold (number cards, 10s included, do not count) and misses the turn. With <b>7 or more</b> of them, the next player draws 25 and everyone else draws 5. It does not stack.</li>
 <li data-pic="w.sd"><b>Wild Flood</b> (2 cards): pick a colour. Everyone still in the game, you included, draws up to 24 cards.</li>
 <li><b>Coins</b>: before your first turn is over, pick a side of your coin for the whole game; with no choice it becomes a Rescue Coin. Everyone sees who picked which side. Each coin works once.
-<ul><li><b>Rescue Coin</b>: on your turn, put your whole hand under the discard pile and draw 7 new cards, then carry on with your turn. If you reach 25 cards while you still have it, it saves you instead of knocking you out.</li>
+<ul><li><b>Rescue Coin</b>: on your turn, put your whole hand under the discard pile and draw 7 new cards, then carry on with your turn. If you reach 35 cards while you still have it, it saves you instead of knocking you out.</li>
 <li><b>Double Coin</b>: play it with a draw card (+2, +4, Wild Reverse Draw 4, +6, +10, Wild U-Turn +8) to double that card: +8 becomes +16. The new value counts for stacking, so the next player has to answer with 16 or more, or with a Double Coin of their own.</li></ul></li>
+</ul>`,
+    },
+    {
+      id: 'hon-mang',
+      h: 'Monstrous Chaos mode',
+      html: `<p>Every mode at once: <b>200 double-sided cards</b> as in UNO Flip!, with the Inhumane rules, a coin for each player and room for 10.</p>
+<ul>
+<li data-pic="r.flip w.wdump w.fin"><b>Light Side</b> (Red, Yellow, Green, Blue): the whole Inhumane deck (192 cards) and 2 Flips in each colour.</li>
+<li data-pic="v.+5 o.skipAll t.dump p.10"><b>Dark Side</b> (Purple, Orange, Teal, Pink): in each colour two of each 0–9, three each of Draw Five, Reverse and Skip Everyone, two each of Discard All, 10 and Flip; plus 8 each of Wild Draw Color, Wild Color Roulette, Wild Draw 6, Wild Draw 10, Wild U-Turn +8 and Wild Purge, and 4 each of Wild Reverse Draw 4, Wild Last Strike and Wild Flood.</li>
+<li><b>Super stacking</b>: draws always pile up on both sides, in the order +2 &lt; +4 = Wild Reverse Draw 4 &lt; +5 &lt; +6 &lt; +8 &lt; +10. Facing a pile you may play a <b>Flip</b>: everything turns over, the pile stays and passes to the next player, who has to answer with a draw card of the new side or take it all.</li>
+<li><b>Coins</b>: as in Inhumane, on both sides. The Double Coin doubles any draw card, Draw Five included (+10).</li>
+<li><b>Roulette</b>: the player hit picks a colour of the side that is up. <b>Wild Draw Color</b>: whoever plays it picks, as in UNO Flip!.</li>
+<li>A 7 swaps hands and a 0 passes them along, on both sides. If you cannot play, draw until you can. No challenges. You are only out at <b>55 cards</b>. Wild Last Strike still makes them draw 25, Wild Flood still fills hands to 24.</li>
+<li>You see the backs of the other hands, as in UNO Flip!.</li>
 </ul>`,
     },
     {
@@ -122,7 +137,7 @@ export default {
       h: 'Winning',
       html: `<ul>
 <li>The first player to play their last card wins on the spot.</li>
-<li>UNO No Mercy and Ruthless+: the last player still in the game wins too.</li>
+<li>UNO No Mercy, Inhumane and Monstrous Chaos: the last player still in the game wins too.</li>
 <li>If there is nothing left to draw and nobody can play, the player with the fewest cards wins.</li>
 <li>The host presses <b>New game</b> to play again with the same rules, or <b>Back to lobby</b> to change them. During a game it is <b>Edit rules</b> in the bar at the top, which stops the game.</li>
 </ul>`,
@@ -136,7 +151,7 @@ export default {
 <li>When you pick a colour, pick the one you hold most of.</li>
 <li>UNO Flip!: look at the backs of the other hands before you decide to flip. Flip can make a bad hand of yours a good one.</li>
 <li>UNO No Mercy: use a 7 to swap with whoever has the fewest cards. Play Discard All when you hold many cards of that colour. And keep an eye on the number 25.</li>
-<li>Ruthless+: Wild Last Strike hits hardest when you hold many action cards. Wild Flood is only worth it when you hold far more cards than the others. Keep the Double Coin for answering a big pile of draws.</li>
+<li>Inhumane: Wild Last Strike hits hardest when you hold many action cards. Wild Flood is only worth it when you hold far more cards than the others. Keep the Double Coin for answering a big pile of draws.</li>
 </ul>`,
     },
     {

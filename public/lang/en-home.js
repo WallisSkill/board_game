@@ -14,7 +14,7 @@ export default {
   'Tạo phòng rủ bạn': 'Play with friends',
   'Chơi với máy thì không cần đăng nhập.': 'No sign-in needed against bots.',
   'Lập phòng thì cần đăng nhập.': 'Creating a room takes a sign-in.',
-  'Đánh theo màu hoặc số, đè +2 lên +2, thách thức lá +4, và nhớ hô UNO khi còn một lá. Có bốn kiểu luật: Luật thường, UNO Flip!, UNO No Mercy và Không Khoan Nhượng+.': 'Match colours or numbers, answer a +2 with a +2, challenge a +4, and remember to call UNO with one card left. Four sets of rules: Classic, UNO Flip!, UNO No Mercy and Ruthless+.',
+  'Đánh theo màu hoặc số, đè +2 lên +2, thách thức lá +4, và nhớ hô UNO khi còn một lá. Có năm kiểu luật: Luật thường, UNO Flip!, UNO No Mercy, Vô Nhân Đạo và Hỗn Mang Quái Dị.': 'Match colours or numbers, answer a +2 with a +2, challenge a +4, and remember to call UNO with one card left. Five sets of rules: Classic, UNO Flip!, UNO No Mercy, Inhumane and Monstrous Chaos.',
   'Đăng nhập Google, chọn trò chơi rồi bấm Tạo phòng rủ bạn.': 'Sign in with Google, pick a game and press Play with friends.',
   'Thiếu người thì máy ngồi vào chỗ trống, trong {0}.': 'Not enough people? Bots take the empty seats in {0}.',
   'Vào lại': 'Go back in',
