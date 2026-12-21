@@ -450,7 +450,8 @@ const colsDlg = (v, label, title, hint, a) => `<div class="shade"><div class="dl
 function coinDock(v, me) {
   const c = v.ps[me]?.coin;
   if (!c || v.phase !== 'play' || v.ps[me].out) return '';
-  if (!c.side) return `<div class="coinpick"><b>${t`Chọn mặt xu cho ván này:`}</b> <small class="hint">${t`Chưa chọn thì hết lượt đầu xu thành Xu Cứu.`}</small><div class="ctl">${['mercy', 'x2'].map((k) => `<button class="btn" data-a="coin" data-k="${k}" title="${COIN_TEXT[k]}">${coinHTML({ side: k })}${COIN_NAME[k]}</button>`).join('')}</div></div>`;
+  // One row, as tall as the buttons under the message, so the message stays in sight.
+  if (!c.side) return `<div class="coinpick" title="${t`Chưa chọn thì hết lượt đầu xu thành Xu Cứu.`}"><b>${t`Chọn mặt xu cho ván này:`}</b>${['mercy', 'x2'].map((k) => `<button class="btn" data-a="coin" data-k="${k}" title="${COIN_TEXT[k]}">${coinHTML({ side: k })}${COIN_NAME[k]}</button>`).join('')}</div>`;
   return '';
 }
 // UNO: what a card still needs before it goes, asked one at a time: the Double coin, the colour to discard, the new
@@ -483,7 +484,7 @@ function cmView() {
   const mode = modeOf(v.o), meOut = v.ps[me]?.out;
   const host = isHost();
   return `<section class="band cm playing${dark ? ' night' : ''}${lay.attr}><div class="wrap">
-   <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span>` : ''}${v.ps[me]?.coin?.side ? `<span class="chip coinchip">${coinHTML(v.ps[me].coin)}<span class="ct">${COIN_NAME[v.ps[me].coin.side]}${v.ps[me].coin.used ? ` · ${t`đã dùng`}` : ''}</span></span>` : ''}${netBadge()}</div>
+   <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip mine${v.hand.length >= v.limit - 5 ? ' hot' : ''}"><span class="lw">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span><span class="ln">${t`${v.hand.length}/${v.limit} lá`}</span></span>` : ''}${v.ps[me]?.coin?.side ? `<span class="chip coinchip">${coinHTML(v.ps[me].coin)}<span class="ct">${COIN_NAME[v.ps[me].coin.side]}${v.ps[me].coin.used ? ` · ${t`đã dùng`}` : ''}</span></span>` : ''}${netBadge()}</div>
    <div class="cm-table" data-n="${n}" style="${tableVars(n)}"><div class="cm-felt" aria-hidden="true">${T.flow}</div>${T.tag(me, true)}${v.phase === 'play' && v.turn === me ? ringHTML('screen') : ''}<div class="opps">${opps}</div>
    <div class="center">
     <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : `<span class="back"><span>${t`Rút`}</span></span>`}<span>${t`${v.deck} lá`}</span>${mixCount(v.cap)}${v.deckBack ? `<span class="peek">${t`Rút · thấy mặt sau`}</span>` : ''}</button>
