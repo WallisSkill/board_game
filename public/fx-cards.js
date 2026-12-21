@@ -88,8 +88,8 @@ export function cardFx(prev, next) {
       under = x.card;
       x.more = evs.some((f) => MODE_EVENTS.includes(f.k));
       cur[e.who]--;
-      const v = e.card.v, n = DRAWS[v] || 0;
-      if (v === 'rev' || v === 'r+4') dir = -dir;
+      const v = e.card.v, dbl = evs.find((f) => f.k === 'x2' && f.who === e.who && f.seq > e.seq), n = dbl ? dbl.n : DRAWS[v] || 0;
+      if (v === 'rev' || REV.includes(v)) dir = -dir;
       if (n) owed += n;
       x.dir = dir;
       x.n = n;
@@ -128,6 +128,8 @@ export function cardFx(prev, next) {
     } else if (e.k === 'dump') {
       if (e.who === me) x.src = e.cards.map((c) => handCardRect(prev, c.id));
       cur[e.who] -= e.n;
+    } else if (e.k === 'mercy') {
+      cur[e.who] = e.got;
     } else if (e.k === 'out') {
       hold.out.add(e.who);
       if (e.who !== me) hold.counts[e.who] ??= cur[e.who];
@@ -154,7 +156,8 @@ export function cardFx(prev, next) {
   };
 }
 
-const DRAWS = { '+1': 1, '+2': 2, 'w+2': 2, '+4': 4, 'r+4': 4, '+5': 5, '+6': 6, '+10': 10 };
+const DRAWS = { '+1': 1, '+2': 2, 'w+2': 2, '+4': 4, 'r+4': 4, '+5': 5, '+6': 6, '+10': 10, 'r+8': 8 };
+const REV = ['r+4', 'r+8'];
 const SPECIAL = new Set(['skip', 'rev', 'wild', ...Object.keys(DRAWS)]);
 // The next player still in the game, going round in direction d.
 function nextSeat(v, from, d) {
@@ -173,6 +176,7 @@ function preload(v) {
   const keys = ['burst', 'crack', 'clash', 'ring_r', 'ring_y', 'ring_g', 'ring_b', 'skipAll', 'splash'];
   if (v.o?.flip) keys.push('flip', 'roulette-dk');
   if (v.o?.nomercy) keys.push('swap', 'pass', 'dump', 'roulette', 'out');
+  if (v.o?.plus) keys.push('burst', 'splash');
   for (const k of keys) {
     if (asked.has(k) || reduced.matches) continue;
     const url = getComputedStyle(document.documentElement).getPropertyValue('--art-fx_' + k).match(/url\(["']?(.+?)["']?\)/)?.[1];
@@ -341,7 +345,7 @@ function art(key, at, size, dur = 900, paint = null) {
 }
 
 /* ---------- Events ---------- */
-const MODE_EVENTS = ['flip', 'swap', 'pass', 'dump', 'skipAll', 'roulette', 'out'];
+const MODE_EVENTS = ['flip', 'swap', 'pass', 'dump', 'skipAll', 'roulette', 'out', 'again', 'reveal', 'flood', 'mercy', 'x2'];
 const drawGap = (x) => Math.min(150, 1000 / Math.max(1, Math.min(x.n || 1, 12)));
 const DUR = {
   deal: (x, v) => dealCount(v) * dealGap(v) + 500,
@@ -358,6 +362,11 @@ const DUR = {
   skipAll: () => 600,
   roulette: () => 1050,
   out: () => 700,
+  again: () => 500,
+  reveal: (x) => 900 + Math.min(x.cards.length, 12) * 50,
+  flood: () => 900,
+  mercy: () => 900,
+  x2: () => 450,
 };
 const dealCount = (v) => v.ps.reduce((a, p) => a + p.n, 0);
 const dealGap = (v) => Math.min(60, 1600 / Math.max(1, dealCount(v)));
@@ -508,6 +517,40 @@ const RUN = {
       if (i !== x.who && !p.out) pop('fx-ban', '⊘', chipBox(i) || seatBox(i), { dur: 1000 });
     });
   },
+  // "Không Khoan Nhượng+".
+  again(x) {
+    pop('fx-bubble', t('Thêm lượt!'), above(x.who), { dur: 1200 });
+  },
+  x2(x) {
+    const P = pileBox();
+    art('burst', P, Math.min(innerWidth, 360), 900, ['r']);
+    pop('fx-bang', t`×2 = +${x.n}!`, P, { dur: 1100, sub: t('Xu Nhân Đôi') });
+  },
+  mercy(x, v) {
+    art('burst', seatSpot(x.who), Math.min(innerWidth, 320), 1000, ['y']);
+    pop('fx-bubble', t`Xu Cứu: ${x.n} lá → ${x.got} lá`, above(x.who), { dur: 1700 });
+    if (x.who === v.me) pop('fx-banner sun', t('Xu Cứu!'), { x: innerWidth / 2, y: pileBox().y }, { dur: 1400, sub: t('Bỏ cả tay, rút 7 lá mới') });
+  },
+  flood(x, v) {
+    const P = pileBox();
+    art('splash', P, Math.min(innerWidth, 560), 1200, ['b']);
+    pop('fx-banner', t('Ngập Bài!'), { x: innerWidth / 2, y: P.y }, { dur: 1500, sub: t('Mọi người rút cho đủ 24 lá') });
+  },
+  reveal(x, v, g) {
+    // The hand is fanned out over the table for a moment, then the next player pays.
+    const P = pileBox(), seat = { ...seatSpot(x.who), w: P.w * 0.4, r: 0 }, cards = x.cards.slice(0, 12), n = cards.length;
+    const w = Math.min(P.w * 0.62, (innerWidth * 0.9) / Math.max(1, n));
+    pop('fx-banner', x.big ? t`${x.n} lá chức năng: rút 25!` : t`${x.n} lá chức năng`, { x: innerWidth / 2, y: P.y - P.h * 0.9 }, { dur: 1700, sub: nameOf(v, x.who) });
+    cards.forEach((c, k) => {
+      const el = faceEl(c);
+      const to = { x: innerWidth / 2 + (k - (n - 1) / 2) * w, y: P.y, w: P.w * 0.62, r: (k - (n - 1) / 2) * 3 };
+      const end = fly(el, seat, to, { dur: 380, delay: k * 45, spin: 0, lift: 30, bounce: false });
+      later(end + 700, g, () => {
+        el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
+        setTimeout(() => el.remove(), 260);
+      });
+    });
+  },
   roulette(x, v) {
     const P = pileBox(), cols = v.cols || 'rygb', i = Math.max(0, cols.indexOf(x.col)), d = Math.max(P.w, P.h) * 1.15;
     art(v.side === 'D' ? 'roulette-dk' : 'roulette', P, d * 2.4, 1600);
@@ -636,7 +679,7 @@ function special(x, v, P, g) {
     });
     return;
   }
-  if (k === 'rev' || k === 'r+4') {
+  if (k === 'rev' || REV.includes(k)) {
     turnArrows(P, x.dir, tint);
     // Players light up one after another in the new direction.
     let i = x.who;

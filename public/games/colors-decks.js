@@ -1,4 +1,4 @@
-// Deck lists and card names for UNO and its two optional modes.
+// Deck lists and card names for UNO and its optional modes.
 // A card is { id, c, v } where c is a colour code ('w' = wild) and v its value.
 // Double-sided cards (mode "UNO Flip!") also carry b: { c, v }, the face currently turned down.
 
@@ -10,15 +10,21 @@ export const SIDE_COLS = { L: 'rygb', D: 'votp' };
 
 // Names of coloured cards (shown with their colour) and of wild cards.
 export const VN = loc({ skip: 'Skip', rev: 'Reverse', '+1': 'Draw One', '+2': 'Draw Two', '+4': 'Draw Four', '+5': 'Draw Five', skipAll: 'Skip Everyone', flip: 'Flip', dump: 'Discard All' });
-export const WVN = loc({ wild: 'Wild', '+4': 'Wild Draw Four', 'w+2': 'Wild Draw Two', wcol: 'Wild Draw Color', 'r+4': 'Wild Reverse Draw 4', '+6': 'Wild Draw 6', '+10': 'Wild Draw 10', roul: 'Wild Color Roulette' });
+export const WVN = loc({ wild: 'Wild', '+4': 'Wild Draw Four', 'w+2': 'Wild Draw Two', wcol: 'Wild Draw Color', 'r+4': 'Wild Reverse Draw 4', '+6': 'Wild Draw 6', '+10': 'Wild Draw 10', roul: 'Wild Color Roulette',
+  // Mode "Không Khoan Nhượng+": the site's own names.
+  wdump: 'Đổi Màu Xả Sạch', 'r+8': 'Quay Đầu +8', fin: 'Đòn Kết Liễu', sd: 'Ngập Bài' });
 
 // Cards that make the next player draw, and how many. Stacking: a draw card may be laid on a
 // pending draw whose card draws the same number or fewer.
-export const DRAW = { '+1': 1, '+2': 2, 'w+2': 2, '+4': 4, 'r+4': 4, '+5': 5, '+6': 6, '+10': 10 };
+export const DRAW = { '+1': 1, '+2': 2, 'w+2': 2, '+4': 4, 'r+4': 4, '+5': 5, '+6': 6, '+10': 10, 'r+8': 8 };
 // Wild draw cards that may be challenged (only legal without a card of the colour in play).
 export const CHALLENGEABLE = ['+4', 'w+2'];
 // Wild cards that make the next player draw until the chosen colour turns up.
 export const HUNT = ['wcol', 'roul'];
+// Wild cards that turn play around.
+export const REV = ['r+4', 'r+8'];
+// Number cards (0–10): the rest are action cards.
+export const isNum = (c) => /^\d+$/.test(c.v);
 
 export const isWild = (c) => c.c === 'w';
 export const drawN = (c) => DRAW[c.v] || 0;
@@ -65,16 +71,20 @@ export function nightFaces() {
   return d;
 }
 
-// "UNO No Mercy": 142 cards. Per colour: 0–9 twice, Skip, Reverse, Draw Two, Draw Four and
-// Discard All twice each, one Skip Everyone; plus 6 Wild Reverse Draw 4, 4 Wild Draw 6, 2 Wild Draw 10 and
-// 6 Wild Color Roulette.
-export function mercyFaces() {
+// "UNO No Mercy": 168 cards. Per colour: 0–9 twice, Draw Two, Skip, Reverse and Discard All three times each, Draw Four
+// and Skip Everyone twice each; plus 8 Wild Reverse Draw 4, 4 Wild Draw 6, 4 Wild Draw 10 and 8 Wild Color Roulette.
+// plus ("Không Khoan Nhượng+"): 24 more. Per colour a 10 twice (play again); plus 8 Đổi Màu Xả Sạch, 4 Quay Đầu +8,
+// 2 Đòn Kết Liễu and 2 Ngập Bài.
+export function mercyFaces(plus = false) {
   const d = [];
   for (const c of 'rygb') {
-    for (const v of ['0', ...NUMS, 'skip', 'rev', '+2', '+4', 'dump']) d.push({ c, v }, { c, v });
-    d.push({ c, v: 'skipAll' });
+    for (const v of ['0', ...NUMS]) d.push({ c, v }, { c, v });
+    for (const v of ['+2', 'skip', 'rev', 'dump']) d.push(...times(3, () => ({ c, v })));
+    for (const v of ['+4', 'skipAll', ...(plus ? ['10'] : [])]) d.push({ c, v }, { c, v });
   }
-  d.push(...times(6, () => ({ c: 'w', v: 'r+4' })), ...times(4, () => ({ c: 'w', v: '+6' })), ...times(2, () => ({ c: 'w', v: '+10' })), ...times(6, () => ({ c: 'w', v: 'roul' })));
+  const w = (n, v) => d.push(...times(n, () => ({ c: 'w', v })));
+  w(8, 'r+4'), w(4, '+6'), w(4, '+10'), w(8, 'roul');
+  if (plus) w(8, 'wdump'), w(4, 'r+8'), w(2, 'fin'), w(2, 'sd');
   return d;
 }
 
@@ -89,6 +99,6 @@ export function pairFaces(day, night, shuffle) {
 
 // ban: card values left out of the deck, in ranked matches.
 export function buildDeck(o, shuffle, ban = []) {
-  const faces = o.flip ? pairFaces(dayFaces(), nightFaces(), shuffle) : o.nomercy ? mercyFaces() : classicFaces().filter((f) => !ban.includes(f.v));
+  const faces = o.flip ? pairFaces(dayFaces(), nightFaces(), shuffle) : o.nomercy ? mercyFaces(o.plus) : classicFaces().filter((f) => !ban.includes(f.v));
   return shuffle(faces.map((f, id) => ({ ...f, id })));
 }

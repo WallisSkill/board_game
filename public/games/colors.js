@@ -2,7 +2,8 @@
 // Options: stacking draw cards, challenging a wild draw, and catching a player who forgot to call their last card.
 // Modes (at most one): "UNO Flip!" (double-sided deck that flips over) and "UNO No Mercy"
 // (harsher deck, stacking always on, 7-0 rule, draw until playable, knocked out at 25 cards).
-import { SIDE_COLS, CHALLENGEABLE, HUNT, isWild, drawN, colName, faceName, valName, buildDeck, classicFaces } from './colors-decks.js';
+// "Không Khoan Nhượng+" (o.plus) is No Mercy with 24 more cards and a coin for each player.
+import { SIDE_COLS, CHALLENGEABLE, HUNT, REV, isWild, isNum, drawN, colName, faceName, valName, buildDeck, classicFaces } from './colors-decks.js';
 import { m, loc, fail } from '../i18n.js';
 import { deed } from './deeds.js';
 
@@ -17,9 +18,12 @@ const CATCH_WINDOW = 2200; // ms a forgotten call stays catchable before a bot m
 const RANK_TURN = 30000; // in a ranked match an idle player draws and passes
 const MIXES = 7; // with o.cap the game stops once the discard pile has been reshuffled this often: the smallest hand wins
 export const MERCY_LIMIT = 25; // "UNO No Mercy": holding this many cards knocks you out
+export const FLOOD = 24; // Ngập Bài: everyone draws up to this many
+export const FIN_BIG = 7; // Đòn Kết Liễu: this many action cards in hand and the next player draws 25, everyone else 5
+export const COIN = { mercy: 'mercy', x2: 'x2' }; // the two sides of a player's coin in "Không Khoan Nhượng+"
 
 export function defaults() {
-  return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, noWildLast: true, cap: true, flip: false, nomercy: false };
+  return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, noWildLast: true, cap: true, flip: false, nomercy: false, plus: false };
 }
 // Ranked matches (src/rank.js): how many play, and by which rules.
 // cards: what the site's owner may ban (see src/bans.js). fits: is enough left to play with?
@@ -36,6 +40,7 @@ export const ranked = {
 export function cleanOpts(o) {
   const b = (v, d) => (v === undefined ? d : !!v);
   const flip = b(o.flip, false);
+  const plus = b(o.plus, false) && !flip; // "Không Khoan Nhượng+" is No Mercy with more
   return {
     bots: Math.max(0, Math.min(5, Math.floor(+o.bots || 0))),
     hand: Math.max(5, Math.min(10, Math.floor(+o.hand || 7))),
@@ -45,7 +50,8 @@ export function cleanOpts(o) {
     noWildLast: b(o.noWildLast, true),
     cap: b(o.cap, true),
     flip,
-    nomercy: b(o.nomercy, false) && !flip, // the two modes do not combine
+    nomercy: (b(o.nomercy, false) || plus) && !flip, // the two modes do not combine
+    plus,
   };
 }
 // Which toggles a mode overrides: "UNO No Mercy" always stacks and has no challenge.
@@ -84,9 +90,13 @@ const nextIdx = (g, k = 1) => stepFrom(g, g.turn, k);
 // least as many as the last one stacked (+2 on +2, +4 on +2 or +4, and so on).
 // With noWildLast, a wild card of any kind can never be a player's last card.
 const wildLast = (g, c, p) => g.o.noWildLast && isWild(c) && p?.hand.length === 1;
+// The coin of a player in "Không Khoan Nhượng+" that is still there to use: 'mercy', 'x2' or null.
+// A coin whose side was never chosen is a Mercy coin.
+const coinLeft = (g, p) => (g.o.plus && p && !p.coin.used ? p.coin.side || COIN.mercy : null);
 function canPlay(g, c, p) {
   if (wildLast(g, c, p)) return false;
-  if (g.pending) return stackOn(g) && drawN(c) > 0 && drawN(c) >= g.pending.m;
+  if (g.roul) return false;
+  if (g.pending) return stackOn(g) && drawN(c) > 0 && drawN(c) * (coinLeft(g, p) === COIN.x2 ? 2 : 1) >= g.pending.m;
   return isWild(c) || c.c === g.color || c.v === top(g).v;
 }
 
@@ -127,8 +137,10 @@ export function create(opts, players, rank) {
   while (!/^\d$/.test(deck[i].v)) i--;
   const first = deck.splice(i, 1)[0];
   const start = Math.floor(Math.random() * ps.length);
+  // "Không Khoan Nhượng+": a coin each. A bot picks its side at once; a person picks before their first turn is over.
+  if (o.plus) ps.forEach((p) => (p.coin = { side: p.bot ? (Math.random() < 0.6 ? COIN.mercy : COIN.x2) : null, used: false }));
   const g = {
-    o, phase: 'play', ps, deck, pile: [first], color: first.c, turn: start, dir: 1, side: 'L',
+    o, phase: 'play', ps, deck, pile: [first], color: first.c, turn: start, dir: 1, side: 'L', roul: null,
     drawn: null, said: false, pending: null, vuln: null, vulnAt: 0, idle: 0, seq: 0, fx: [],
     total: deck.length + 1 + ps.reduce((a, p) => a + p.hand.length, 0),
     msg: m`Lá đầu tiên đã lật. ${ps[start].name} đi trước.`,
@@ -168,8 +180,9 @@ function flipAll(g, pi) {
 }
 
 // Wild "Wild Draw Color" / "Wild Color Roulette": the next player draws until the chosen colour turns up, then loses the turn.
-function hunt(g, pi, col) {
-  const vi = nextIdx(g);
+// Wild cards never count as the colour. With "Wild Draw Color" the player of the card chooses it; with "Wild Color
+// Roulette" (No Mercy) the next player does, and the colour also goes on as the colour of play.
+function hunt(g, pi, col, vi = nextIdx(g)) {
   const V = g.ps[vi];
   let n = 0, hit = false;
   for (;;) {
@@ -187,6 +200,64 @@ function hunt(g, pi, col) {
   return hit ? m`${V.name} rút ${n} lá mới gặp màu ${colName(col)} và mất lượt` : m`${V.name} rút ${n} lá và mất lượt`;
 }
 
+// Roulette: the player to draw has chosen a colour.
+function rouletteDraw(g, col) {
+  const { by, who } = g.roul;
+  g.roul = null;
+  g.color = col;
+  g.msg = m`${g.ps[who].name} chọn màu ${colName(col)}. ${hunt(g, by, col, who)}.`;
+}
+
+// "Không Khoan Nhượng+", Mercy side of the coin: the whole hand goes under the discard pile and seven fresh cards are drawn.
+function useMercy(g, i, saved) {
+  const p = g.ps[i];
+  const n = p.hand.length;
+  p.coin.side ||= COIN.mercy;
+  p.coin.used = true;
+  g.pile.unshift(...p.hand);
+  p.hand = [];
+  const got = draw(g, p, 7).length;
+  if (g.drawn != null && g.turn === i) g.drawn = null;
+  fx(g, { k: 'mercy', who: i, n, got });
+  const note = m`${p.name} dùng Xu Cứu: bỏ ${n} lá xuống đáy chồng bỏ và rút ${got} lá mới`;
+  g.msg = saved ? m`${g.msg} ${p.name} ôm ${n} lá nhưng còn Xu Cứu: bỏ cả tay xuống đáy chồng bỏ và rút ${got} lá mới.` : m`${note}.`;
+}
+
+// Đòn Kết Liễu: the hand is shown to everyone; the next player draws one card for each action or wild card in it and
+// loses the turn. With FIN_BIG or more they draw 25 instead and everyone else but the player draws 5.
+function finalAttack(g, pi) {
+  const p = g.ps[pi];
+  const vi = nextIdx(g);
+  const n = p.hand.filter((c) => !isNum(c)).length;
+  const big = n >= FIN_BIG;
+  fx(g, { k: 'reveal', who: pi, cards: p.hand.map(face), n, big });
+  const hit = (i, k) => {
+    const got = draw(g, g.ps[i], k).length;
+    if (got) fx(g, { k: 'draw', who: i, n: got });
+    return got;
+  };
+  const got = hit(vi, big ? MERCY_LIMIT : n);
+  if (big) g.ps.forEach((q, i) => i !== pi && i !== vi && !q.out && hit(i, 5));
+  g.turn = stepFrom(g, vi, 1);
+  g.drawn = null;
+  g.said = false;
+  return big
+    ? m`${p.name} lật bài: ${n} lá chức năng! ${g.ps[vi].name} rút ${got} lá, mọi người khác rút 5`
+    : m`${p.name} lật bài: ${n} lá chức năng. ${g.ps[vi].name} rút ${got} lá và mất lượt`;
+}
+
+// Ngập Bài: everyone still in, the player too, draws up to FLOOD cards, starting with the next player.
+function flood(g, pi) {
+  let i = nextIdx(g), k = 0;
+  do {
+    const p = g.ps[i];
+    const got = p.hand.length < FLOOD ? draw(g, p, FLOOD - p.hand.length).length : 0;
+    if (got) fx(g, { k: 'draw', who: i, n: got });
+    i = stepFrom(g, i, 1);
+  } while (i !== nextIdx(g) && ++k < g.ps.length);
+  fx(g, { k: 'flood', who: pi });
+}
+
 // 0 in "UNO No Mercy": every hand moves one seat along the direction of play.
 function passHands(g, pi) {
   const seats = [];
@@ -200,7 +271,8 @@ function passHands(g, pi) {
   fx(g, { k: 'pass', who: pi, dir: g.dir });
 }
 
-function play(g, pi, hi, col, target) {
+// dcol: the colour Đổi Màu Xả Sạch discards. x2: the Double coin goes with this draw card.
+function play(g, pi, hi, col, target, dcol, x2) {
   const p = g.ps[pi];
   const prevColor = g.color;
   const c = p.hand.splice(hi, 1)[0];
@@ -208,20 +280,21 @@ function play(g, pi, hi, col, target) {
   // A challengeable wild draw is only legal when the player had no card of the colour in play.
   const legal = !(wild && CHALLENGEABLE.includes(c.v)) || !p.hand.some((x) => x.c === prevColor);
   g.pile.push(c);
-  g.color = wild ? col : c.c;
+  g.color = wild ? col || prevColor : c.c; // a roulette's colour comes later
   if (wild) deed(p, 'wild');
   g.idle = 0;
   fx(g, { k: 'play', who: pi, card: face(c) });
   let note = m`${p.name} đánh ${faceName(c, wild ? g.color : null)}`; // grows into one sentence, each step wrapping the last
-  if (c.v === 'dump') {
+  if (c.v === 'dump' || c.v === 'wdump') {
     // Discard every other card of that colour too, under the Discard All card.
-    const same = p.hand.filter((x) => x.c === c.c);
+    const dc = c.v === 'dump' ? c.c : dcol;
+    const same = p.hand.filter((x) => x.c === dc);
     if (same.length) {
-      p.hand = p.hand.filter((x) => x.c !== c.c);
+      p.hand = p.hand.filter((x) => x.c !== dc);
       g.pile.splice(g.pile.length - 1, 0, ...same);
-      fx(g, { k: 'dump', who: pi, n: same.length, col: c.c, cards: same.map(face) });
-      note = m`${note} và xả thêm ${same.length} lá ${colName(c.c)}`;
-    }
+      fx(g, { k: 'dump', who: pi, n: same.length, col: dc, cards: same.map(face) });
+      note = m`${note} và xả thêm ${same.length} lá ${colName(dc)}`;
+    } else if (c.v === 'wdump') note = m`${note}, không có lá ${colName(dc)} nào để xả`;
   }
   if (!p.hand.length) {
     g.phase = 'over';
@@ -251,6 +324,25 @@ function play(g, pi, hi, col, target) {
     k = 0;
     fx(g, { k: 'skipAll', who: pi });
     note = m`${note}, cả bàn mất lượt, ${p.name} đánh tiếp`;
+  } else if (c.v === '10') {
+    k = 0;
+    fx(g, { k: 'again', who: pi });
+    note = m`${note} và được đánh thêm lượt`;
+  } else if (c.v === 'fin') {
+    g.msg = m`${note}. ${finalAttack(g, pi)}.`;
+    return;
+  } else if (c.v === 'sd') {
+    flood(g, pi);
+    note = m`${note}: mọi người rút cho đủ ${FLOOD} lá`;
+  } else if (c.v === 'roul' && g.o.nomercy) {
+    // The next player chooses the colour to hunt for (rouletteDraw).
+    const vi = nextIdx(g);
+    g.roul = { by: pi, who: vi };
+    g.turn = vi;
+    g.drawn = null;
+    g.said = false;
+    g.msg = m`${note}. ${g.ps[vi].name} chọn một màu rồi rút tới khi gặp màu đó.`;
+    return;
   } else if (c.v === 'rev') {
     g.dir *= -1;
     if (alive(g) === 2) k = 2;
@@ -270,8 +362,14 @@ function play(g, pi, hi, col, target) {
     return;
   }
   if (drawN(c)) {
-    if (c.v === 'r+4') g.dir *= -1;
-    const each = drawN(c);
+    if (REV.includes(c.v)) g.dir *= -1;
+    let each = drawN(c);
+    if (x2) {
+      each *= 2;
+      p.coin.used = true;
+      fx(g, { k: 'x2', who: pi, n: each });
+      note = m`${note} kèm Xu Nhân Đôi thành rút ${each}`;
+    }
     const total = (g.pending?.n || 0) + each;
     g.pending = { n: total, m: each, by: pi, legal, prevColor, canChallenge: wild && CHALLENGEABLE.includes(c.v) && challengeOn(g) };
     const V = g.ps[nextIdx(g)].name;
@@ -368,7 +466,7 @@ function knockOut(g, i) {
 }
 
 // The game has gone on long enough: fewest cards wins, then fewest points in hand, then whoever would be next.
-const points = (c) => (/^\d$/.test(c.v) ? +c.v : isWild(c) ? 50 : 20);
+const points = (c) => (isNum(c) ? +c.v : isWild(c) ? 50 : 20);
 function timeUp(g) {
   const sum = (i) => g.ps[i].hand.reduce((a, c) => a + points(c), 0), n = g.ps.length, wait = (i) => ((i - g.turn) * g.dir + n) % n;
   const [w] = g.ps.map((p, i) => i).filter((i) => !g.ps[i].out).sort((a, b) => g.ps[a].hand.length - g.ps[b].hand.length || sum(a) - sum(b) || wait(a) - wait(b));
@@ -384,7 +482,7 @@ function settle(g) {
   // The clock starts again with every turn and every card, not with a call.
   const now = [g.turn, g.drawn, g.pile.length, g.deck.length].join();
   if (g.clock && g.now !== now) Object.assign(g, { now, at: Date.now() });
-  if (g.o.nomercy) g.ps.forEach((p, i) => g.phase === 'play' && !p.out && p.hand.length >= MERCY_LIMIT && knockOut(g, i));
+  if (g.o.nomercy) g.ps.forEach((p, i) => g.phase === 'play' && !p.out && p.hand.length >= MERCY_LIMIT && (coinLeft(g, p) === COIN.mercy ? useMercy(g, i, true) : knockOut(g, i)));
   if (g.phase !== 'play') return;
   if (g.vuln != null && (g.ps[g.vuln].out || g.ps[g.vuln].hand.length !== 1)) g.vuln = null;
   if (g.ps[g.turn].out) endTurn(g);
@@ -403,6 +501,7 @@ function settle(g) {
 
 // Why the card just tried cannot be played.
 function whyNot(g) {
+  if (g.roul) return m`Hãy chọn màu để rút.`;
   if (g.pending) return stackOn(g) ? m`Bạn phải rút ${g.pending.n} lá hoặc đè bằng lá rút ít nhất ${g.pending.m}.` : m`Bạn phải rút ${g.pending.n} lá.`;
   return isWild(top(g)) ? m`Lá này không khớp. Cần màu ${colName(g.color)}.` : m`Lá này không khớp. Cần màu ${colName(g.color)} hoặc ${valName(top(g))}.`;
 }
@@ -415,6 +514,9 @@ export function act(g, pid, a, isHost) {
     return Object.assign(g, fresh);
   }
   const r = doAct(g, pid, a);
+  // "Không Khoan Nhượng+": a coin still without a side once its player has acted on their turn is a Mercy coin.
+  const P = g.o.plus && g.ps.find((p) => p.id === pid);
+  if (P && !P.coin.side && ['play', 'take', 'challenge', 'draw', 'pass'].includes(a.k)) P.coin.side = COIN.mercy;
   settle(g);
   return r;
 }
@@ -440,8 +542,27 @@ function doAct(g, pid, a) {
     return;
   }
 
+  if (a.k === 'coin') {
+    // "Không Khoan Nhượng+": choose a side, any time before your first turn is over.
+    if (!g.o.plus || P.coin.side) fail('Bạn đã chọn mặt xu rồi.');
+    if (!Object.values(COIN).includes(a.side)) fail('Hãy chọn mặt xu.');
+    P.coin.side = a.side;
+    g.msg = a.side === COIN.mercy ? m`${P.name} chọn Xu Cứu.` : m`${P.name} chọn Xu Nhân Đôi.`;
+    return;
+  }
+
   if (g.turn !== me) fail('Chưa tới lượt bạn.');
   if (g.vuln != null && g.vuln !== me) g.vuln = null; // the catch window closes once the next player acts
+  if (g.roul) {
+    if (a.k !== 'pick') fail('Hãy chọn màu để rút.');
+    if (!cols(g).includes(a.col)) fail('Hãy chọn màu.');
+    return rouletteDraw(g, a.col);
+  }
+  if (a.k === 'mercy') {
+    if (coinLeft(g, P) !== COIN.mercy) fail('Bạn không còn Xu Cứu.');
+    if (g.drawn != null) fail('Chỉ được đánh lá vừa rút, hoặc bỏ lượt.');
+    return useMercy(g, me);
+  }
   switch (a.k) {
     case 'play': {
       const c = P.hand[a.i];
@@ -449,13 +570,22 @@ function doAct(g, pid, a) {
       if (g.drawn != null && c.id !== g.drawn) fail('Chỉ được đánh lá vừa rút, hoặc bỏ lượt.');
       if (wildLast(g, c, P)) fail('Không được kết thúc bằng lá Wild. Hãy rút bài.');
       if (!canPlay(g, c, P)) fail(whyNot(g));
-      if (isWild(c) && !cols(g).includes(a.col)) fail('Hãy chọn màu.');
+      const roulette = c.v === 'roul' && g.o.nomercy; // the next player chooses
+      if (isWild(c) && !roulette && !cols(g).includes(a.col)) fail('Hãy chọn màu.');
+      if (c.v === 'wdump') {
+        if (!cols(g).includes(a.dcol)) fail('Hãy chọn màu để xả.');
+        if (g.o.noWildLast && P.hand.every((x) => x === c || x.c === a.dcol)) fail('Không được kết thúc bằng lá Wild. Hãy chọn màu khác để xả.');
+      }
+      // The Double coin: asked for, or needed to stack this card.
+      const need = g.pending && drawN(c) < g.pending.m;
+      const x2 = !!drawN(c) && (!!a.x2 || need);
+      if (x2 && coinLeft(g, P) !== COIN.x2) fail('Bạn không còn Xu Nhân Đôi.');
       let target;
       if (g.o.nomercy && c.v === '7' && P.hand.length > 1) {
         const others = g.ps.map((p, i) => i).filter((i) => i !== me && !g.ps[i].out);
         target = others.length === 1 ? others[0] : others.includes(a.target) ? a.target : fail('Hãy chọn người để đổi bài.');
       }
-      return play(g, me, a.i, a.col, target);
+      return play(g, me, a.i, roulette ? undefined : a.col, target, a.dcol, x2);
     }
     case 'take':
       if (!g.pending) return;
@@ -488,6 +618,11 @@ export function gone(g, pid) {
   if (g.phase !== 'play' || g.ps[i].out) return;
   if (g.turn === i) g.pending = null;
   else if (g.pending?.by === i) g.pending.canChallenge = false; // no hand left to look at
+  if (g.roul?.who === i) {
+    // Nobody left to hunt for a colour: it stays as it was.
+    g.roul = null;
+    g.color = cols(g).includes(g.color) ? g.color : cols(g)[0];
+  }
   knockOut(g, i);
   settle(g);
 }
@@ -495,6 +630,12 @@ export function gone(g, pid) {
 function idle(g) {
   const p = g.ps[g.turn];
   if (g.vuln !== g.turn) g.vuln = null;
+  if (g.roul) {
+    rouletteDraw(g, cols(g)[Math.floor(Math.random() * 4)]);
+    g.msg = m`${p.name} để quá giờ: ${g.msg}`;
+    return true;
+  }
+  if (g.o.plus && !p.coin.side) p.coin.side = COIN.mercy;
   if (g.pending) take(g, g.turn);
   else {
     if (g.drawn == null) drawTurn(g, g.turn);
@@ -534,11 +675,20 @@ function botTurn(g) {
   if (!p.bot) return false;
   if (g.vuln != null && g.vuln !== g.turn) g.vuln = null;
   const me = g.turn;
+  if (g.roul) {
+    rouletteDraw(g, bestColor(g, p));
+    return true;
+  }
+  // A big hand and a Mercy coin: start again with seven.
+  if (coinLeft(g, p) === COIN.mercy && g.drawn == null && p.hand.length >= 18) {
+    useMercy(g, me);
+    return true;
+  }
   if (g.pending) {
     // Stack the smallest draw card that is allowed, keeping the big ones for later.
     const stackers = p.hand.map((c, i) => ({ c, i })).filter((o) => canPlay(g, o.c, p));
     if (stackers.length) {
-      const o = stackers.sort((a, b) => drawN(a.c) - drawN(b.c) || (isWild(a.c) ? 1 : 0) - (isWild(b.c) ? 1 : 0))[0];
+      const o = stackers.sort((a, b) => (drawN(a.c) < g.pending.m) - (drawN(b.c) < g.pending.m) || drawN(a.c) - drawN(b.c) || (isWild(a.c) ? 1 : 0) - (isWild(b.c) ? 1 : 0))[0];
       botPlay(g, me, o.i);
       return true;
     }
@@ -576,7 +726,16 @@ function botScore(g, me) {
       return same >= 2 ? 8 + same : 4.5;
     }
     if (c.v === 'flip') return minOpp <= 2 ? 9 : 4;
-    if (c.v === 'skipAll') return n > 1 ? 7.5 : 3;
+    if (c.v === 'skipAll' || c.v === '10') return n > 1 ? 7.5 : 3;
+    if (c.v === 'wdump') {
+      const most = Math.max(...cols(g).split('').map((k) => p.hand.filter((x) => x.c === k).length));
+      return most >= 2 ? 8 + most : 2.5;
+    }
+    if (c.v === 'fin') {
+      const acts = p.hand.filter((x) => x !== c && !isNum(x)).length;
+      return acts >= FIN_BIG ? 9.5 : nx <= 3 || acts >= 4 ? 8 : 1.5;
+    }
+    if (c.v === 'sd') return n >= minOpp + 10 ? 8 : 0.2; // everyone to 24: only worth it when far behind
     if (isWild(c)) {
       if (HUNT.includes(c.v)) return nx <= 3 ? 8.5 : 1.8;
       if (drawN(c)) return nx <= 3 ? 9 : 1.5;
@@ -590,18 +749,28 @@ function botScore(g, me) {
 function botPlay(g, me, i) {
   const p = g.ps[me];
   const c = p.hand[i];
-  let target;
+  let target, dcol;
   if (g.o.nomercy && c.v === '7') {
     // Swap with whoever holds the fewest cards.
     g.ps.forEach((q, j) => j !== me && !q.out && (target == null || q.hand.length < g.ps[target].hand.length) && (target = j));
   }
-  play(g, me, i, isWild(c) ? bestColor(g, p, c) : undefined, target);
+  if (c.v === 'wdump') {
+    // Discard the colour held most, unless that would end on this wild card.
+    const n = (k) => p.hand.filter((x) => x.c === k).length;
+    const ok = (k) => !g.o.noWildLast || p.hand.some((x) => x !== c && x.c !== k);
+    dcol = cols(g).split('').filter(ok).sort((a, b) => n(b) - n(a))[0];
+  }
+  // The Double coin: when it is needed to stack, or the next player is close to 25 or to winning.
+  const nx = g.ps[nextIdx(g)].hand.length;
+  const x2 = !!drawN(c) && coinLeft(g, p) === COIN.x2 && ((g.pending && drawN(c) < g.pending.m) || nx + 2 * drawN(c) >= MERCY_LIMIT || nx <= 2);
+  const col = isWild(c) && !(c.v === 'roul' && g.o.nomercy) ? bestColor(g, p, c, dcol) : undefined;
+  play(g, me, i, col, target, dcol, x2);
 }
 
-function bestColor(g, p, skip) {
+function bestColor(g, p, skip, gone) {
   const n = {};
   for (const k of cols(g)) n[k] = 0;
-  p.hand.forEach((c) => c !== skip && n[c.c] != null && n[c.c]++);
+  p.hand.forEach((c) => c !== skip && c.c !== gone && n[c.c] != null && n[c.c]++);
   return Object.keys(n).sort((a, b) => n[b] - n[a] || Math.random() - 0.5)[0];
 }
 
@@ -618,7 +787,7 @@ export function view(g, pid) {
     o: g.o,
     // In "UNO Flip!" everyone sees the turned-down faces of the others' hands (sorted, so the order
     // gives nothing away), but never their own.
-    ps: g.ps.map((p, i) => ({ name: p.name, bot: p.bot, n: p.hand.length, out: !!p.out, ...(p.left && { gone: true }), ...(g.o.flip && i !== me ? { back: sortHand(p.hand.map(backFace)) } : {}) })),
+    ps: g.ps.map((p, i) => ({ name: p.name, bot: p.bot, n: p.hand.length, out: !!p.out, ...(p.left && { gone: true }), ...(g.o.flip && i !== me ? { back: sortHand(p.hand.map(backFace)) } : {}), ...(p.coin && { coin: { side: p.coin.side, used: p.coin.used } }) })),
     hand: P ? P.hand.map(face) : [],
     ok: P ? P.hand.map((c) => myTurn && canPlay(g, c, P) && (g.drawn == null || g.drawn === c.id)) : [],
     top: face(top(g)),
@@ -628,7 +797,9 @@ export function view(g, pid) {
     deckBack: g.o.flip && g.deck.length ? backFace(g.deck[g.deck.length - 1]) : null,
     limit: g.o.nomercy ? MERCY_LIMIT : null,
     cap: g.o.cap ? { at: g.mix || 0, max: MIXES } : null,
-    rules: { stack: stackOn(g), challenge: challengeOn(g), sevenZero: !!g.o.nomercy },
+    rules: { stack: stackOn(g), challenge: challengeOn(g), sevenZero: !!g.o.nomercy, roulette: !!g.o.nomercy },
+    roul: g.roul,
+    coin: P ? coinLeft(g, P) : null, // my coin, still there to use
     turn: g.turn,
     dir: g.dir,
     deck: g.deck.length,

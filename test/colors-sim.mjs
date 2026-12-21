@@ -6,7 +6,8 @@ import { classicFaces, dayFaces, nightFaces, mercyFaces } from '../public/games/
 
 const N = +process.argv[2] || 400;
 const MAX_STEPS = 30000;
-const MODES = { classic: {}, flip: { flip: true }, nomercy: { nomercy: true } };
+const MODES = { classic: {}, flip: { flip: true }, nomercy: { nomercy: true }, plus: { plus: true } };
+const harsh = (mode) => mode === 'nomercy' || mode === 'plus'; // the No Mercy rules
 const rnd = (n) => Math.floor(Math.random() * n);
 const pick = (a) => a[rnd(a.length)];
 const assert = (ok, msg, g) => {
@@ -34,7 +35,8 @@ function check(g, mode) {
   if (g.phase === 'play') {
     assert(!g.ps[g.turn].out, 'turn on a knocked-out seat', g);
     assert(g.ps.filter((p) => !p.out).length >= 2, 'playing with fewer than two players', g);
-    if (mode === 'nomercy') assert(g.ps.every((p) => p.out || p.hand.length < G.MERCY_LIMIT), 'mercy rule missed', g);
+    if (harsh(mode)) assert(g.ps.every((p) => p.out || p.hand.length < G.MERCY_LIMIT), 'mercy rule missed', g);
+    if (g.roul) assert(g.turn === g.roul.who && !g.ps[g.turn].out, 'roulette waits on the wrong seat', g);
   } else {
     assert(g.winner >= 0 && !g.ps[g.winner].out, 'bad winner', g);
   }
@@ -53,7 +55,8 @@ function check(g, mode) {
     for (const [id, path] of seen) assert(own.has(id) || id === g.pile[g.pile.length - 1].id, `view leaks card ${id} at ${path}`, g);
     v.hand.forEach((c) => assert(Object.keys(c).join() === 'id,c,v', 'own hand carries more than its face', g));
     v.ps.forEach((q, i) => {
-      for (const k of Object.keys(q)) assert(['name', 'bot', 'n', 'out', 'back'].includes(k), `opponent field ${k} leaks`, g);
+      for (const k of Object.keys(q)) assert(['name', 'bot', 'n', 'out', 'back', 'coin'].includes(k), `opponent field ${k} leaks`, g);
+      assert(!!q.coin === (mode === 'plus'), 'coin shown outside Không Khoan Nhượng+', g);
       assert(q.n === g.ps[i].hand.length, 'wrong hand size', g);
       if (mode === 'flip' && i !== me) {
         const want = g.ps[i].hand.map((c) => c.b.c + c.b.v).sort().join();
@@ -85,6 +88,16 @@ function human(g, p, st) {
     const a = { k: 'play', i };
     if (c.c === 'w') a.col = pick(v.cols);
     if (v.rules.sevenZero && c.v === '7') a.target = pick(others);
+    if (c.v === 'roul' && v.rules.roulette) delete a.col; // the next player chooses
+    if (c.v === 'wdump') {
+      const rest = v.hand.filter((x) => x !== c);
+      const ok = v.cols.split('').filter((k) => !v.o.noWildLast || rest.some((x) => x.c !== k));
+      a.dcol = pick(ok);
+    }
+    if (v.coin === 'x2' && /^(\+2|\+4|r\+4|\+6|\+10|r\+8)$/.test(c.v) && (Math.random() < 0.3 || (v.pending && DRAWN[c.v] < v.pending.m))) {
+      a.x2 = true;
+      st.humanX2 = (st.humanX2 || 0) + 1;
+    }
     st.humanPlays[c.v] = (st.humanPlays[c.v] || 0) + 1;
     assert(tryAct(a), `legal play ${c.c}${c.v} refused: ${st.lastErr}`, g);
   };
@@ -98,6 +111,12 @@ function human(g, p, st) {
       assert(allCards(g).length === before, 'refused play changed the game', g);
     }
   }
+  if (v.roul) return must({ k: 'pick', col: pick(v.cols) });
+  if (v.ps[v.me].coin && !v.ps[v.me].coin.side && Math.random() < 0.7) {
+    must({ k: 'coin', side: pick(['mercy', 'x2']) });
+    return human(g, p, st); // look again with the side chosen
+  }
+  if (v.coin === 'mercy' && v.drawn == null && v.hand.length >= 14 && Math.random() < 0.3) return must({ k: 'mercy' });
   if (v.pending) {
     if (playable.length && Math.random() < 0.7) return playIdx(pick(playable));
     if (v.pending.canChallenge && Math.random() < 0.3) return must({ k: 'challenge' });
@@ -118,7 +137,7 @@ function runGame(mode, st) {
   const bots = Math.max(humans === 1 ? 1 : 0, rnd(Math.min(6, 9 - humans)));
   const opts = { ...MODES[mode], bots, hand: 5 + rnd(6), stack: Math.random() < 0.7, challenge: Math.random() < 0.7, catchCall: Math.random() < 0.7, noWildLast: Math.random() < 0.6, cap: Math.random() < 0.5 };
   const g = G.create(opts, Array.from({ length: humans }, (_, i) => ({ id: 'h' + i, name: 'Người ' + i })));
-  assert(!!g.o.flip === (mode === 'flip') && !!g.o.nomercy === (mode === 'nomercy'), 'options lost');
+  assert(!!g.o.flip === (mode === 'flip') && !!g.o.nomercy === harsh(mode) && !!g.o.plus === (mode === 'plus'), 'options lost');
   check(g, mode);
   let seq = g.seq, steps = 0;
   while (g.phase === 'play') {
@@ -160,7 +179,8 @@ function runGame(mode, st) {
   if (g.ps.filter((p) => !p.out).length === 1) st.lastStanding++;
 }
 
-const DECKS = { classic: classicFaces(), flip: [...dayFaces(), ...nightFaces()], nomercy: mercyFaces() };
+const DECKS = { classic: classicFaces(), flip: [...dayFaces(), ...nightFaces()], nomercy: mercyFaces(), plus: mercyFaces(true) };
+const DRAWN = { '+2': 2, '+4': 4, 'r+4': 4, '+6': 6, '+10': 10, 'r+8': 8 };
 let failed = false;
 for (const mode of Object.keys(MODES)) {
   const st = { games: 0, steps: 0, refused: 0, stalls: 0, noWildWins: 0, knockGames: 0, lastStanding: 0, fx: {}, botPlays: {}, humanPlays: {} };
@@ -172,11 +192,15 @@ for (const mode of Object.keys(MODES)) {
     const hUnplayed = values.filter((v) => !st.humanPlays[v]);
     assert(!hUnplayed.length, `${mode}: scripted humans never played ${hUnplayed.join(', ')}`);
     if (mode === 'flip') assert(st.fx.flip > 0, 'flip: no flips happened');
-    if (mode === 'nomercy') {
-      for (const k of ['out', 'swap', 'pass', 'roulette', 'dump', 'skipAll']) assert(st.fx[k] > 0, `nomercy: no ${k} events`);
-      assert(st.knockGames > 0, 'nomercy: the mercy rule never triggered');
+    if (harsh(mode)) {
+      for (const k of ['out', 'swap', 'pass', 'roulette', 'dump', 'skipAll']) assert(st.fx[k] > 0, `${mode}: no ${k} events`);
+      assert(st.knockGames > 0, `${mode}: the mercy rule never triggered`);
     }
-    if (mode !== 'nomercy') assert(!st.fx.out && !st.fx.swap && !st.fx.pass, `${mode}: no-mercy rules leaked into this mode`);
+    if (mode === 'plus') {
+      for (const k of ['again', 'reveal', 'flood', 'mercy', 'x2']) assert(st.fx[k] > 0, `plus: no ${k} events`);
+      assert(st.humanX2 > 0, 'plus: scripted humans never used the Double coin');
+    } else assert(!st.fx.again && !st.fx.reveal && !st.fx.flood && !st.fx.mercy && !st.fx.x2, `${mode}: Không Khoan Nhượng+ rules leaked into this mode`);
+    if (!harsh(mode)) assert(!st.fx.out && !st.fx.swap && !st.fx.pass, `${mode}: no-mercy rules leaked into this mode`);
     if (mode !== 'flip') assert(!st.fx.flip, `${mode}: flip happened outside UNO Flip!`);
     console.log(`ok ${mode}: ${st.games} games, avg ${(st.steps / st.games).toFixed(0)} steps, ${st.stalls} stalemates, ${st.knockGames} with knock-outs (${st.lastStanding} won by last standing), ${st.refused} illegal human moves refused, ${st.noWildWins} wins checked for noWildLast`);
     console.log('   fx', JSON.stringify(st.fx));

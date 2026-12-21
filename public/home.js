@@ -23,7 +23,7 @@ const SHOW = loc({
   'ma-soi': { seats: [4, 24], art: () => wolfArt, bg: '#0c1230', at: '50% 60%', small: '21% 50%', flip: true,
     head: 'Ai trong làng là sói?', text: 'Đêm xuống, sói chọn con mồi. Sáng ra, cả làng cãi nhau xem treo cổ ai. Điện thoại giữ kín vai của bạn và làm luôn quản trò.' },
   'xep-mau': { seats: [1, 8], art: () => fanArt, bg: '#2a1210', at: '50% 60%', small: '50% 70%',
-    head: 'Hết bài trước thì thắng', text: 'Đánh theo màu hoặc số, đè +2 lên +2, thách thức lá +4, và nhớ hô UNO khi còn một lá. Có ba kiểu luật: Luật thường, UNO Flip! và UNO No Mercy.' },
+    head: 'Hết bài trước thì thắng', text: 'Đánh theo màu hoặc số, đè +2 lên +2, thách thức lá +4, và nhớ hô UNO khi còn một lá. Có bốn kiểu luật: Luật thường, UNO Flip!, UNO No Mercy và Không Khoan Nhượng+.' },
   'mien-tay': { seats: [3, 8], art: westArt, bg: '#4a1a10', at: '50% 60%', small: '72% 60%',
     head: 'Ai cũng có súng, chỉ một người lộ mặt', text: 'Ai cũng biết Cảnh sát trưởng, còn lại đều giấu vai. Tính khoảng cách, chọn lúc nổ súng và đoán xem ai đang đứng về phía bạn.' },
   'meo-min': { seats: [2, 10], art: catArt, bg: '#0b2d37', at: '50% 25%', small: '50% 34%', tall: true,

@@ -114,5 +114,11 @@ export const CARD_IMG = {
   "flip": "/img/cards/flip.webp",
   "flip-dk": "/img/cards/flip-dk.webp",
   "roul": "/img/cards/roul.webp",
-  "wcol-dk": "/img/cards/wcol-dk.webp"
+  "wcol-dk": "/img/cards/wcol-dk.webp",
+  "wdump": "/img/cards/wdump.webp",
+  "r+8": "/img/cards/r+8.webp",
+  "fin": "/img/cards/fin.webp",
+  "sd": "/img/cards/sd.webp",
+  "coin-mercy": "/img/cards/coin-mercy.webp",
+  "coin-x2": "/img/cards/coin-x2.webp"
 };

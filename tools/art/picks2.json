@@ -84,7 +84,13 @@
   "flip": "raw/xmcard/flip_1.png",
   "flip-dk": "raw/xmcard/flip-dk_1.png",
   "roul": "raw/xmcard/roul_2.png",
-  "wcol-dk": "raw/xmcard/wcol-dk_2.png"
+  "wcol-dk": "raw/xmcard/wcol-dk_2.png",
+  "wdump": "raw/xmplus2/wdump_6.png",
+  "r+8": "raw/xmplus2/r+8_g2_0.68.png",
+  "fin": "raw/xmplus/fin_1.png",
+  "sd": "raw/xmplus2/sd_5.png",
+  "coin-mercy": "raw/xmplus/coin-mercy_2.png",
+  "coin-x2": "raw/xmplus/coin-x2_3.png"
  },
  "xmscene": {
   "table_night": "raw/xmscene/table_night_tint.png",
