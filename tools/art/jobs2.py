@@ -18,6 +18,8 @@ KINDS = {
                 'background, storybook game icon, painterly', PEOPLE_NEG),
     'medal_n': (1024, 1024, 'no humans, round emblem, circular medallion icon, centered, flat bold shapes, clean, simple dark '
                 'purple background, glowing, storybook game icon, painterly', PEOPLE_NEG),
+    'icon_d': (1024, 1024, 'no humans, game icon, single symbol, centered, flat bold shapes, clean, simple white background, '
+               'storybook game icon, painterly, vivid colors', PEOPLE_NEG + 'coin, coins, medal, medallion, book, box, '),
     'sfull': (1344, 768, 'storybook illustration, dark fantasy, painterly, highly detailed, dramatic lighting, wide angle',
               'people, person, '),
     'scene': (1344, 768, 'no humans, dark, painterly, highly detailed', PEOPLE_NEG),
@@ -117,6 +119,20 @@ G['xmcard'] = [  # Xếp Màu round emblems -> public/img/cards/<key>.webp
     ('roul', 'medal_d', 'color wheel with four segments red yellow green blue and a small pointer at the top'),
     ('wcol-dk', 'medal_n', 'crosshair target reticle over a color wheel with purple orange teal pink segments'),
     ('wild-dk', 'medal_n', 'round disc with four segments purple orange teal pink, glowing star in the middle'),
+]
+G['xmplus'] = [  # Xếp Màu, mode "Không Khoan Nhượng+": round emblems -> public/img/cards/<key>.webp
+    ('wdump', 'medal_d', 'whirlpool drain swallowing a cascade of red yellow green blue playing cards, swirling vortex'),
+    ('r+8', 'medal_d', 'two thick curved arrows chasing each other in a circle around a tall leaning pile of playing cards'),
+    ('fin', 'medal_d', 'blazing flaming sword striking down through a fan of playing cards, explosion of sparks'),
+    ('sd', 'medal_d', 'huge tidal wave made of playing cards crashing down, foam, dark storm'),
+    ('coin-mercy', 'medal_d', 'golden coin, embossed open palm holding a small glowing heart, soft warm halo, kind'),
+    ('coin-x2', 'medal_d', 'dark crimson iron coin, embossed twin crossed flames, menacing red glow, cracks'),
+]
+G['xmplus2'] = [  # redos without the medallion that turned every picture into a coin
+    ('wdump', 'icon_d', 'whirlpool vortex swallowing red, yellow, green and blue playing cards, swirl, top view'),
+    ('r+8', 'icon_d', 'two big thick curved red arrows forming a circle and chasing each other, tall pile of playing cards in the center'),
+    ('sd', 'icon_d', 'giant ocean wave made of hundreds of playing cards crashing down, spray'),
+    ('fin', 'icon_d', 'flaming sword stabbing down into a stack of playing cards, explosion of sparks'),
 ]
 G['xmscene'] = [
     ('table_night', 'scene', 'from above, tabletop, dark wood table, deep violet velvet tablecloth with silver embroidery border, '

@@ -44,6 +44,7 @@ export default {
 </ul>
 <p data-pic="r.+1 b.flip w.w+2 t.+5 v.skipAll w.wcol"><b>Chế độ UNO Flip!</b>: Draw One, Flip, Wild Draw Two (Mặt Sáng); Draw Five, Skip Everyone, Wild Draw Color (Mặt Tối).</p>
 <p data-pic="b.+4 r.dump y.skipAll w.r+4 w.+6 w.+10 w.roul"><b>Chế độ UNO No Mercy</b>: Draw Four, Discard All, Skip Everyone, Wild Reverse Draw 4, Wild Draw 6, Wild Draw 10, Wild Color Roulette. Cách dùng từng lá nằm ở mục của mỗi chế độ bên dưới.</p>
+<p data-pic="r.10 w.wdump w.r+8 w.fin w.sd"><b>Chế độ Không Khoan Nhượng+</b>: số 10, Đổi Màu Xả Sạch, Quay Đầu +8, Đòn Kết Liễu, Ngập Bài, và mỗi người một xu.</p>
 <p>Lá đặc biệt đánh ra làm lá cuối cùng thì bạn thắng luôn, hiệu ứng của lá không xảy ra.</p>`,
     },
     {
@@ -88,7 +89,7 @@ export default {
     {
       id: 'khong-khoan-nhuong',
       h: 'Chế độ UNO No Mercy',
-      html: `<p>Bộ 142 lá nặng đô. Mỗi màu (Đỏ, Vàng, Xanh lá, Xanh dương) có hai lá mỗi số 0–9, hai Skip, hai Reverse, hai Draw Two, hai Draw Four, hai Discard All, một Skip Everyone. Ngoài ra có 6 Wild Reverse Draw 4, 4 Wild Draw 6, 2 Wild Draw 10 và 6 Wild Color Roulette.</p>
+      html: `<p>Bộ 168 lá nặng đô. Mỗi màu (Đỏ, Vàng, Xanh lá, Xanh dương) có hai lá mỗi số 0–9, ba Draw Two, ba Skip, ba Reverse, ba Discard All, hai Draw Four, hai Skip Everyone. Ngoài ra có 8 Wild Reverse Draw 4, 4 Wild Draw 6, 4 Wild Draw 10 và 8 Wild Color Roulette.</p>
 <ul>
 <li><b>Luôn cộng dồn</b>, không có thách thức: đè lá rút bằng lá rút có số rút bằng hoặc lớn hơn. Draw Two → Draw Four / Wild Reverse Draw 4 → Wild Draw 6 → Wild Draw 10.</li>
 <li><b>Rút tới khi đánh được</b>: không đánh được thì rút liên tục cho tới khi được lá đánh được.</li>
@@ -97,9 +98,24 @@ export default {
 <li data-pic="w.+6 w.+10"><b>Wild Draw 6 / Wild Draw 10</b>: chọn màu, người kế tiếp rút 6 / 10.</li>
 <li data-pic="r.dump"><b>Discard All</b>: bỏ luôn mọi lá cùng màu với lá Discard All trên tay bạn. Hết bài là thắng.</li>
 <li data-pic="y.skipAll"><b>Skip Everyone</b>: mọi người khác mất lượt, bạn đánh tiếp.</li>
-<li data-pic="w.roul"><b>Wild Color Roulette</b>: bạn chọn màu. Người kế tiếp rút tới khi gặp lá màu đó (lá Wild không tính) hoặc tới khi đủ 25 lá và bị loại, giữ hết và mất lượt.</li>
+<li data-pic="w.roul"><b>Wild Color Roulette</b>: người kế tiếp <i>tự chọn</i> một màu, rồi rút tới khi gặp lá màu đó (lá Wild không tính) hoặc tới khi đủ 25 lá và bị loại, giữ hết và mất lượt. Màu họ chọn thành màu đang chơi.</li>
 <li data-pic="g.7 r.0"><b>Lá 7</b>: đổi cả tay bài với một người bạn chọn (nếu chỉ còn một đối thủ thì tự động đổi với người đó). <b>Lá 0</b>: mọi người chưa bị loại chuyền cả tay bài cho người kế tiếp theo chiều đang đi. Nếu 7 hoặc 0 là lá cuối cùng thì bạn thắng luôn, không đổi bài.</li>
 <li><b>Luật bị loại</b>: ai ôm từ <b>25 lá</b> trở lên (vì rút, bị đổi hay được chuyền bài) là bị loại ngay. Bài của họ được xáo vào nọc. Người bị loại ở lại xem tiếp. Khi chỉ còn một người, người đó thắng.</li>
+</ul>`,
+    },
+    {
+      id: 'khong-khoan-nhuong-plus',
+      h: 'Chế độ Không Khoan Nhượng+',
+      html: `<p>Mọi luật của chế độ bên trên, thêm 24 lá (bộ 192 lá) và mỗi người một xu.</p>
+<ul>
+<li data-pic="r.10 b.10"><b>Số 10</b> (hai lá mỗi màu): là lá số, khớp màu hoặc khớp số 10. Đánh xong bạn được đi thêm một lượt.</li>
+<li data-pic="w.wdump"><b>Đổi Màu Xả Sạch</b> (8 lá): đánh lúc nào cũng được. Chọn một màu để bỏ mọi lá màu đó trên tay xuống dưới lá này, rồi chọn màu đánh tiếp.</li>
+<li data-pic="w.r+8"><b>Quay Đầu +8</b> (4 lá): chọn màu, đảo chiều đi, người kế tiếp theo chiều mới rút 8 và mất lượt. Cộng dồn như các lá rút khác.</li>
+<li data-pic="w.fin"><b>Đòn Kết Liễu</b> (2 lá): chọn màu và lật bài trên tay cho cả bàn xem. Người kế tiếp rút 1 lá cho mỗi lá chức năng hay lá đổi màu bạn đang cầm (lá số, kể cả số 10, không tính) và mất lượt. Từ <b>7 lá</b> như vậy trở lên thì người kế tiếp rút 25 lá và mọi người khác rút 5. Lá này không cộng dồn.</li>
+<li data-pic="w.sd"><b>Ngập Bài</b> (2 lá): chọn màu. Mọi người chưa bị loại, kể cả bạn, rút cho đủ 24 lá.</li>
+<li><b>Xu</b>: trước khi hết lượt đầu tiên, mỗi người chọn một mặt xu cho cả ván; chưa chọn thì xu thành Xu Cứu. Cả bàn thấy ai chọn mặt nào. Mỗi xu dùng được một lần.
+<ul><li><b>Xu Cứu</b>: trong lượt của bạn, bỏ cả tay bài xuống đáy chồng bỏ rồi rút 7 lá mới, bạn vẫn đi tiếp lượt đó. Nếu bạn ôm từ 25 lá mà xu còn, xu tự cứu bạn thay vì bị loại.</li>
+<li><b>Xu Nhân Đôi</b>: đánh kèm một lá rút (+2, +4, Wild Reverse Draw 4, +6, +10, Quay Đầu +8) để nhân đôi lá đó: +8 thành +16. Giá trị mới tính cả khi cộng dồn, nên người sau phải đè bằng lá rút từ 16 trở lên, hoặc dùng Xu Nhân Đôi của chính họ.</li></ul></li>
 </ul>`,
     },
     {
@@ -107,7 +123,7 @@ export default {
       h: 'Thắng ván',
       html: `<ul>
 <li>Người đầu tiên đánh hết bài thắng ván ngay lập tức.</li>
-<li>UNO No Mercy: người cuối cùng chưa bị loại cũng thắng.</li>
+<li>UNO No Mercy và Không Khoan Nhượng+: người cuối cùng chưa bị loại cũng thắng.</li>
 <li>Nếu hết bài để rút và không ai đánh được, người ít bài nhất thắng.</li>
 <li>Chủ phòng bấm <b>Ván mới</b> để chơi tiếp với cùng luật, hoặc <b>Về phòng chờ</b> để đổi luật. Giữa ván thì bấm <b>Đổi luật</b> ở thanh trên cùng, ván đang chơi sẽ dừng.</li>
 </ul>`,
@@ -121,6 +137,7 @@ export default {
 <li>Khi chọn màu, hãy chọn màu bạn đang giữ nhiều nhất.</li>
 <li>UNO Flip!: nhìn mặt sau bài đối thủ để biết nên lật hay không. Flip có thể biến tay bài xấu của bạn thành tay bài tốt.</li>
 <li>UNO No Mercy: dùng lá 7 để đổi với người ít bài nhất. Discard All khi đang giữ nhiều lá cùng màu. Coi chừng con số 25.</li>
+<li>Không Khoan Nhượng+: Đòn Kết Liễu mạnh nhất khi bạn giữ nhiều lá chức năng. Ngập Bài chỉ đáng đánh khi bạn đang ôm nhiều bài hơn hẳn người khác. Giữ Xu Nhân Đôi cho lúc đè một chồng lá rút lớn.</li>
 </ul>`,
     },
     {

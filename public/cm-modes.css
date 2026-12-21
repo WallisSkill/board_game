@@ -43,3 +43,21 @@
 .card.dk b .emb{box-shadow:0 0 0 2px #e9d8ff}
 .fx-back.dk{border-color:#e9d8ff;background:repeating-linear-gradient(45deg,#1a1240 0 8px,#2d1f5e 8px 16px)}
 html.art-cardback_night .fx-back.dk{background:var(--art-cardback_night) center/cover no-repeat,#1a1240}
+
+/* "Không Khoan Nhượng+": each player's coin, and the choice of its side. */
+.coin{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:6px;vertical-align:-5px;border-radius:50%;background:#3a2a14;border:2px solid #f2c94c;color:#f2c94c;font:800 11px/1 "Baloo 2",sans-serif;overflow:hidden;flex:none}
+.coin img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.coin.x2{border-color:#e5383b;color:#ff9a7a}
+.coin.used{opacity:.4;filter:grayscale(1)}
+.chip.coinchip{display:inline-flex;align-items:center;gap:6px}
+.chip.coinchip .coin{margin-left:0}
+.coinpick{max-width:560px;margin:0;padding:8px 14px;border-radius:16px;background:#2b1a12;border:2px solid #f2c94c;text-align:center}
+.coinpick small{display:block}
+.coinpick .ctl{margin-top:6px}
+.coinpick .btn{display:inline-flex;align-items:center;gap:6px}
+.coinpick .btn .coin{margin-left:0;width:26px;height:26px}
+.cols4 small{display:block;font-weight:600;opacity:.85}
+@media (max-height:560px) and (orientation:landscape){
+  .cm .dock>.coinpick{position:fixed;left:50%;transform:translateX(-50%);bottom:min(96px,30dvh);z-index:6;width:min(440px,calc(100% - 24px));padding:6px 10px;font-size:13px}
+}
+@media (max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait){.band.cm .dock>.coinpick{width:100%;padding:6px 10px;font-size:14px}.chip.coinchip{padding:2px}.chip.coinchip .ct{display:none}}

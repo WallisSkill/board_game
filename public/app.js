@@ -1,7 +1,7 @@
 import { ROLES, SPECIAL, icon, CN, cardHTML } from './art.js';
 import { scatter } from './scatter.js';
 import { coverView, gamesView, showGame, joinBox, brand, BRAND } from './home.js';
-import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf, cardLabel, cardText } from './cm-cards.js';
+import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf, cardLabel, cardText, coinHTML, COIN_NAME, COIN_TEXT } from './cm-cards.js';
 import { wsFx } from './fx-werewolf.js';
 import { cardFx, cardFxReset } from './fx-cards.js';
 import * as MT from './mien-tay.js';
@@ -362,8 +362,9 @@ function cmOpts(R, host) {
   const o = R.opts, dis = host ? '' : 'disabled';
   const seg = (key, vals, lab) => `<div class="seg" role="group" aria-label="${lab}">${vals.map((k) => `<button class="${k === o[key] ? 'on' : ''}" data-a="opt" data-k="${key}" data-v="${k}" ${dis}>${k}</button>`).join('')}</div>`;
   // A mode may force a classic toggle on or off, or change what it covers (see toggleNote).
+  const shown = { ...o, nomercy: o.nomercy && !o.plus }; // "Không Khoan Nhượng+" carries No Mercy inside it
   const tg = (key, lab, hint) => {
-    const m = toggleNote(key, o), on = m?.forced ?? o[key];
+    const m = toggleNote(key, o), on = m?.forced ?? shown[key];
     return `<label class="chk"><input type="checkbox" id="opt-${key}" ${on ? 'checked' : ''} ${host && m?.forced == null ? '' : 'disabled'}><span>${lab}<small class="hint" style="display:block">${hint}</small>${m ? `<small class="mode-note">${m.note}</small>` : ''}</span></label>`;
   };
   const mode = modeOf(o);
@@ -371,6 +372,7 @@ function cmOpts(R, host) {
    <p>${t`Chế độ chơi`} <small class="hint">${t`(bật tối đa một chế độ)`}</small></p>
    ${tg('flip', MODE_NAME.flip, MODE_HINT.flip)}
    ${tg('nomercy', MODE_NAME.nomercy, MODE_HINT.nomercy)}
+   ${tg('plus', MODE_NAME.plus, MODE_HINT.plus)}
    <p>${t`Luật thêm`}${mode ? ` <small class="hint">${t`(với chế độ ${MODE_NAME[mode]})`}</small>` : ''}</p>
    ${tg('stack', t('Cộng dồn lá rút'), t('Bị Draw Two thì đè Draw Two hoặc Wild Draw Four, bị Wild Draw Four thì đè Wild Draw Four. Người cuối cùng rút hết.'))}
    ${tg('challenge', t('Thách thức Wild Draw Four'), t('Nghi người đánh Wild Draw Four còn bài cùng màu: thắng thì họ rút 4, thua thì bạn rút thêm 2.'))}
@@ -435,23 +437,53 @@ function wsView() {
 
 /* ---------- UNO ---------- */
 reader.explain('cm', (kind, k) => {
+  if (kind === 'coin') return COIN_NAME[k] && { pic: coinHTML({ side: k }), name: COIN_NAME[k], text: COIN_TEXT[k] };
   const [face, dk] = k.split(':'), c = { c: face[0], v: face.slice(1) };
   return { pic: cardHTML(c, 'tabindex="-1"', dk ? 'dk' : ''), name: cardLabel(c), text: cardText(c, S.room?.game === 'xep-mau' ? S.view?.rules : undefined) };
 });
 reader.explain('ws', (kind, k) => ROLES[k] && { pic: `<span class="round">${icon(k)}</span>`, name: ROLES[k].n, sub: ROLES[k].night || '', text: ROLES[k].d });
 const AVA = ['#f2b705', '#ff7a59', '#8fb3ff', '#5ad19a', '#e78fd1', '#ffd166', '#c9cfee', '#ff9a7a', '#9fe0ff', '#d0b3ff'];
+const DRAWN = { '+2': 2, '+4': 4, 'r+4': 4, '+6': 6, '+10': 10, 'r+8': 8 }; // the draw cards a Double coin goes with
+// A colour picker, with a way back to play another card instead.
+const colsDlg = (v, label, title, hint, a) => `<div class="shade"><div class="dlg" role="dialog" aria-label="${label}"><h2>${title}</h2>${hint ? `<p class="hint">${hint}</p>` : ''}<div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="${a}" data-c="${c}" style="background:var(--${c})">${CN[c]}${a === 'dcol' ? ` <small>${t`${v.hand.filter((x) => x.c === c).length} lá`}</small>` : ''}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>`;
+// "Không Khoan Nhượng+": choose the coin's side (its use is a button among the others, see cmView).
+function coinDock(v, me) {
+  const c = v.ps[me]?.coin;
+  if (!c || v.phase !== 'play' || v.ps[me].out) return '';
+  if (!c.side) return `<div class="coinpick"><b>${t`Chọn mặt xu cho ván này:`}</b> <small class="hint">${t`Chưa chọn thì hết lượt đầu xu thành Xu Cứu.`}</small><div class="ctl">${['mercy', 'x2'].map((k) => `<button class="btn" data-a="coin" data-k="${k}" title="${COIN_TEXT[k]}">${coinHTML({ side: k })}${COIN_NAME[k]}</button>`).join('')}</div></div>`;
+  return '';
+}
+// UNO: what a card still needs before it goes, asked one at a time: the Double coin, the colour to discard, the new
+// colour, the player to swap hands with.
+function cmPlay(i) {
+  const v = S.view, c = v.hand[i];
+  const ch = S.ui.cm?.i === i ? S.ui.cm : (S.ui.cm = { i });
+  const ask = (k) => ((ch.ask = k), render());
+  const n = DRAWN[c.v];
+  if (n && v.coin === 'x2' && ch.x2 == null) {
+    if (v.pending && n < v.pending.m) ch.x2 = true; // only doubled does it stack
+    else return ask('x2');
+  }
+  if (c.v === 'wdump' && !ch.dcol) return ask('dcol');
+  if (c.c === 'w' && !(c.v === 'roul' && v.rules?.roulette) && !ch.col) return ask('col');
+  // Lá 7 in "UNO No Mercy": pick who to swap hands with (unless it is the last card or only one opponent is left).
+  if (v.rules?.sevenZero && c.v === '7' && v.hand.length > 1 && v.ps.filter((p, j) => j !== v.me && !p.out).length > 1 && ch.target == null) return ask('target');
+  S.ui.cm = null;
+  render();
+  return act({ k: 'play', i, ...(ch.col && { col: ch.col }), ...(ch.dcol && { dcol: ch.dcol }), ...(ch.x2 && { x2: true }), ...(ch.target != null && { target: ch.target }) });
+}
 function cmView() {
-  const v = S.view, me = v.me, myTurn = isMyColorTurn(v) && S.ui.pick == null && S.ui.swap == null;
+  const v = S.view, me = v.me, ask = S.ui.cm?.ask, myTurn = isMyColorTurn(v) && !ask && !v.roul;
   const order = around(v, me), n = order.length + 1;
   const dark = v.side === 'D', dk = dark ? ' dk' : '';
   const T = turnOrder(v.ps.length, v.phase === 'play' ? v.turn : -1, v.dir, (i) => !v.ps[i].out);
-  const opps = order.map((i, k) => { const p = v.ps[i]; return `<div style="${seatVars(k + 1, n)}" class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}">${T.tag(i)}<span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`(máy)`}</small>` : ''}${p.out ? `<span class="ko">${t`Bị loại`}</span>` : ''}<br>${p.back ? `<span class="backs" aria-label="${t`Mặt sau bài của ${esc(p.name)}`}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : v.limit ? t`${p.n}/${v.limit} lá` : t`${p.n} lá`}${v.vuln === i ? ` · ${t`quên hô UNO!`}` : p.n === 1 ? ` · ${t`UNO!`}` : ''}</span></div>`; }).join('');
+  const opps = order.map((i, k) => { const p = v.ps[i]; return `<div style="${seatVars(k + 1, n)}" class="opp${v.turn === i && v.phase === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${p.back ? ' flipped' : ''}" data-p="${i}">${T.tag(i)}<span class="ava" style="background:${AVA[i % AVA.length]}">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.bot ? ` <small>${t`(máy)`}</small>` : ''}${p.out ? `<span class="ko">${t`Bị loại`}</span>` : ''}${p.coin && !p.out ? coinHTML(p.coin) : ''}<br>${p.back ? `<span class="backs" aria-label="${t`Mặt sau bài của ${esc(p.name)}`}">${p.back.map((f) => miniHTML(f, !dark)).join('')}</span>` : `<span class="fan">${'<i></i>'.repeat(Math.min(p.n, 9))}</span>`}</span><span class="cnt${v.limit && p.n >= v.limit - 5 ? ' hot' : ''}">${p.out ? '' : v.limit ? t`${p.n}/${v.limit} lá` : t`${p.n} lá`}${v.vuln === i ? ` · ${t`quên hô UNO!`}` : p.n === 1 ? ` · ${t`UNO!`}` : ''}</span></div>`; }).join('');
   const h = v.hand.length, lay = layHand(h, Math.max(76, Math.min(104, innerWidth * 0.14)), { ratio: 1.5, share: 0.62, tight: 0.42 });
   const hand = v.hand.map((c, i) => cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'aria-disabled="true"'} style="${lay.card(i)}"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk)).join('');
   const mode = modeOf(v.o), meOut = v.ps[me]?.out;
   const host = isHost();
   return `<section class="band cm playing${dark ? ' night' : ''}${lay.attr}><div class="wrap">
-   <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span>` : ''}${netBadge()}</div>
+   <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip${v.hand.length >= v.limit - 5 ? ' hot' : ''}">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span>` : ''}${v.ps[me]?.coin?.side ? `<span class="chip coinchip">${coinHTML(v.ps[me].coin)}<span class="ct">${COIN_NAME[v.ps[me].coin.side]}${v.ps[me].coin.used ? ` · ${t`đã dùng`}` : ''}</span></span>` : ''}${netBadge()}</div>
    <div class="cm-table" data-n="${n}" style="${tableVars(n)}"><div class="cm-felt" aria-hidden="true">${T.flow}</div>${T.tag(me, true)}${v.phase === 'play' && v.turn === me ? ringHTML('screen') : ''}<div class="opps">${opps}</div>
    <div class="center">
     <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : `<span class="back"><span>${t`Rút`}</span></span>`}<span>${t`${v.deck} lá`}</span>${mixCount(v.cap)}${v.deckBack ? `<span class="peek">${t`Rút · thấy mặt sau`}</span>` : ''}</button>
@@ -460,11 +492,15 @@ function cmView() {
    <p class="msg" aria-live="polite">${esc(v.msg)} ${v.phase !== 'play' ? '' : v.turn === me ? `<span class="mehint">${t`Đến lượt bạn.`}</span>` : `<span class="whose">${t`Lượt của ${esc(v.ps[v.turn].name)}…`}</span>`}</p>
    ${meOut && v.phase === 'play' ? `<div class="outme">${t`Bạn ôm từ ${v.limit} lá nên đã bị loại. Ở lại xem ván kết thúc nhé.`}</div>` : ''}
    <div class="dock">${myTurn && v.pending ? `<div class="pending"><b>${t`Bạn bị phạt rút ${v.pending.n} lá.`}</b> ${v.rules?.stack ?? v.o.stack ? t('Đè bằng lá rút đang sáng, hoặc:') : ''}<div class="ctl">${B('take', t`Rút ${v.pending.n} lá`, { cls: 'btn' })}${v.pending.canChallenge ? B('challenge', t`Thách thức ${esc(v.ps[v.pending.by].name)}`, { cls: 'btn say1' }) : ''}</div></div>` : ''}
-   <div class="ctl">${v.vuln === me ? B('say', t('UNO!'), { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me && !v.ps[me]?.out ? B('catch', t`Bắt lỗi ${esc(v.ps[v.vuln].name)} quên hô UNO!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', t('Hô UNO'), { cls: 'btn say1' }) : ''}${v.said && myTurn ? `<span class="chip">${t`Đã hô UNO`}</span>` : ''}${myTurn && v.drawn != null ? B('pass', t('Bỏ lượt'), { cls: 'ghost' }) : ''}</div></div>
+   ${coinDock(v, me)}
+   <div class="ctl">${v.vuln === me ? B('say', t('UNO!'), { cls: 'btn say1 pulse' }) : ''}${v.vuln != null && v.vuln !== me && !v.ps[me]?.out ? B('catch', t`Bắt lỗi ${esc(v.ps[v.vuln].name)} quên hô UNO!`, { cls: 'btn pulse' }) : ''}${myTurn && h === 2 && !v.said && !v.pending ? B('say', t('Hô UNO'), { cls: 'btn say1' }) : ''}${v.said && myTurn ? `<span class="chip">${t`Đã hô UNO`}</span>` : ''}${myTurn && v.drawn != null ? B('pass', t('Bỏ lượt'), { cls: 'ghost' }) : ''}${v.coin === 'mercy' && myTurn && v.drawn == null && v.ps[me]?.coin?.side ? B('mercy', t`Dùng Xu Cứu: ${v.hand.length} lá → 7 lá`, { cls: 'ghost coinuse' }) : ''}</div></div>
   </div>
   <div class="hand" aria-label="${t`Bài của bạn`}">${hand}</div>
-  ${S.ui.pick != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn màu`}"><h2>${t`Chọn màu mới`}</h2><div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="col" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
-  ${S.ui.swap != null ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn người đổi bài`}"><h2>${t`Đổi bài với ai?`}</h2><p class="hint">${t`Lá 7: bạn đổi cả tay bài với người được chọn.`}</p><div class="targets">${v.ps.map((p, i) => (i === me || p.out ? '' : `<button data-a="tgt" data-i="${i}"><span>${esc(p.name)}</span><span>${t`${p.n} lá`}</span></button>`)).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
+  ${ask === 'col' ? colsDlg(v, t('Chọn màu'), t('Chọn màu mới'), '', 'col') : ''}
+  ${ask === 'dcol' ? colsDlg(v, t('Chọn màu để xả'), t('Xả màu nào?'), t('Đổi Màu Xả Sạch: mọi lá màu này trên tay bạn bị bỏ theo.'), 'dcol') : ''}
+  ${ask === 'x2' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Xu Nhân Đôi`}"><h2>${t`Dùng Xu Nhân Đôi?`}</h2><p class="hint">${t`Lá này thành rút ${2 * (DRAWN[v.hand[S.ui.cm.i]?.v] || 0)} lá. Xu chỉ dùng được một lần mỗi ván.`}</p><div class="acts">${B('x2yes', t('Nhân đôi'), { cls: 'btn' })}${B('x2no', t('Đánh thường'), { cls: 'ghost' })}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
+  ${v.roul?.who === me && v.phase === 'play' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn màu để rút`}"><h2>${t`Bạn bị Roulette!`}</h2><p class="hint">${t`${esc(v.ps[v.roul.by].name)} đánh Wild Color Roulette. Chọn một màu: bạn rút tới khi gặp màu đó và mất lượt, màu đó thành màu đang chơi.`}</p><div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="rpick" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div></div></div>` : ''}
+  ${ask === 'target' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn người đổi bài`}"><h2>${t`Đổi bài với ai?`}</h2><p class="hint">${t`Lá 7: bạn đổi cả tay bài với người được chọn.`}</p><div class="targets">${v.ps.map((p, i) => (i === me || p.out ? '' : `<button data-a="tgt" data-i="${i}"><span>${esc(p.name)}</span><span>${t`${p.n} lá`}</span></button>`)).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
   ${v.phase === 'over' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Kết thúc ván`}"><h2>${v.winner === me ? t('Bạn thắng!') : t`${esc(v.ps[v.winner].name)} thắng ván này`}</h2><p>${esc(v.msg)}</p><div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : waitHost()}</div></div></div>` : ''}
   </section>`;
 }
@@ -810,7 +846,7 @@ function onClick(e) {
     // UNO
     case 'play': {
       const c = S.view.hand[i];
-      if (!isMyColorTurn(S.view) || S.ui.pick != null || S.ui.swap != null) return;
+      if (!isMyColorTurn(S.view) || S.ui.cm?.ask || S.view.roul) return;
       if (!S.view.ok[i] && c.c === 'w' && S.view.hand.length === 1 && S.view.o.noWildLast) return toast('Không được kết thúc bằng lá Wild. Hãy rút bài.');
       if (!S.view.ok[i]) {
         const v = S.view;
@@ -818,14 +854,16 @@ function onClick(e) {
         if (v.pending) return toast(t`Bạn phải rút ${v.pending.n} lá hoặc đè bằng lá rút.`);
         return toast(v.top.c === 'w' ? t`Lá này không khớp. Cần màu ${CN[v.color]}.` : t`Lá này không khớp. Cần màu ${CN[v.color]} hoặc ${valName(v.top)}.`);
       }
-      if (c.c === 'w') { S.ui.pick = i; return render(); }
-      // Lá 7 in "UNO No Mercy": pick who to swap hands with (unless it is the last card or only one opponent is left).
-      if (S.view.rules?.sevenZero && c.v === '7' && S.view.hand.length > 1 && S.view.ps.filter((p, j) => j !== S.view.me && !p.out).length > 1) { S.ui.swap = i; return render(); }
-      return act({ k: 'play', i });
+      S.ui.cm = null;
+      return cmPlay(i);
     }
-    case 'col': { const i2 = S.ui.pick; S.ui.pick = null; render(); return act({ k: 'play', i: i2, col: b.dataset.c }); }
-    case 'nocol': S.ui.pick = null; S.ui.swap = null; return render();
-    case 'tgt': { const i2 = S.ui.swap; S.ui.swap = null; render(); return act({ k: 'play', i: i2, target: i }); }
+    case 'col': case 'dcol': if (S.ui.cm) S.ui.cm[a] = b.dataset.c; return S.ui.cm && cmPlay(S.ui.cm.i);
+    case 'x2yes': case 'x2no': if (S.ui.cm) S.ui.cm.x2 = a === 'x2yes'; return S.ui.cm && cmPlay(S.ui.cm.i);
+    case 'tgt': if (S.ui.cm) S.ui.cm.target = i; return S.ui.cm && cmPlay(S.ui.cm.i);
+    case 'nocol': S.ui.cm = null; return render();
+    case 'rpick': return act({ k: 'pick', col: b.dataset.c });
+    case 'coin': return act({ k: 'coin', side: b.dataset.k });
+    case 'mercy': return act({ k: 'mercy' });
     case 'draw': case 'pass': case 'say': case 'again': case 'take': case 'challenge': case 'catch': return act({ k: a });
     default: if (R?.game === 'ma-soi') wsClick(a, b, S, { act, send, render });
   }
@@ -836,7 +874,7 @@ document.addEventListener('change', (e) => {
   if (t.id === 'watch-on') return send({ t: 'watch', on: t.checked });
   if (t.id === 'reveal') send({ t: 'opts', opts: { reveal: t.checked } });
   if (t.id === 'dayLen') send({ t: 'opts', opts: { dayLen: +t.value } });
-  if (t.id === 'opt-flip' || t.id === 'opt-nomercy') send({ t: 'opts', opts: { flip: t.id === 'opt-flip' && t.checked, nomercy: t.id === 'opt-nomercy' && t.checked } });
+  if (['opt-flip', 'opt-nomercy', 'opt-plus'].includes(t.id)) send({ t: 'opts', opts: { flip: t.id === 'opt-flip' && t.checked, nomercy: t.id === 'opt-nomercy' && t.checked, plus: t.id === 'opt-plus' && t.checked } });
   else if (t.id?.startsWith('opt-')) send({ t: 'opts', opts: { [t.id.slice(4)]: t.checked } });
 });
 document.addEventListener('keydown', (e) => {

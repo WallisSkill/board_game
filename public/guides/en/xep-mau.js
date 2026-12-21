@@ -43,6 +43,7 @@ export default {
 </ul>
 <p data-pic="r.+1 b.flip w.w+2 t.+5 v.skipAll w.wcol"><b>UNO Flip! mode</b>: Draw One, Flip, Wild Draw Two (Light Side); Draw Five, Skip Everyone, Wild Draw Color (Dark Side).</p>
 <p data-pic="b.+4 r.dump y.skipAll w.r+4 w.+6 w.+10 w.roul"><b>UNO No Mercy mode</b>: Draw Four, Discard All, Skip Everyone, Wild Reverse Draw 4, Wild Draw 6, Wild Draw 10, Wild Color Roulette. Each card is explained in the section on its mode below.</p>
+<p data-pic="r.10 w.wdump w.r+8 w.fin w.sd"><b>Ruthless+ mode</b>: 10s, Wild Purge, Wild U-Turn +8, Wild Last Strike, Wild Flood, and a coin for each player.</p>
 <p>If a special card is your last card, you win at once and the card has no effect.</p>`,
     },
     {
@@ -87,7 +88,7 @@ export default {
     {
       id: 'khong-khoan-nhuong',
       h: 'UNO No Mercy mode',
-      html: `<p>A heavy deck of 142 cards. Each colour (Red, Yellow, Green, Blue) has two of each number 0–9, two Skip, two Reverse, two Draw Two, two Draw Four, two Discard All and one Skip Everyone. There are also 6 Wild Reverse Draw 4, 4 Wild Draw 6, 2 Wild Draw 10 and 6 Wild Color Roulette.</p>
+      html: `<p>A heavy deck of 168 cards. Each colour (Red, Yellow, Green, Blue) has two of each number 0–9, three Draw Two, three Skip, three Reverse, three Discard All, two Draw Four and two Skip Everyone. There are also 8 Wild Reverse Draw 4, 4 Wild Draw 6, 4 Wild Draw 10 and 8 Wild Color Roulette.</p>
 <ul>
 <li><b>Draws always pile up</b> and there is no challenge: answer a draw card with one that draws as many or more. Draw Two → Draw Four / Wild Reverse Draw 4 → Wild Draw 6 → Wild Draw 10.</li>
 <li><b>Draw until you can play</b>: if no card fits, you keep drawing until one does.</li>
@@ -96,9 +97,24 @@ export default {
 <li data-pic="w.+6 w.+10"><b>Wild Draw 6 / Wild Draw 10</b>: pick a colour; the next player draws 6 / 10.</li>
 <li data-pic="r.dump"><b>Discard All</b>: throw away every card in your hand with the same colour as the Discard All. If that empties your hand, you win.</li>
 <li data-pic="y.skipAll"><b>Skip Everyone</b>: everyone else misses a turn and you play again.</li>
-<li data-pic="w.roul"><b>Wild Color Roulette</b>: you pick a colour. The next player draws until a card of that colour turns up (colour changers do not count), or until they hold 25 cards and are knocked out. They keep it all and miss the turn.</li>
+<li data-pic="w.roul"><b>Wild Color Roulette</b>: the next player <i>picks</i> a colour, then draws until a card of that colour turns up (colour changers do not count), or until they hold 25 cards and are knocked out. They keep it all and miss the turn. The colour they picked is now in play.</li>
 <li data-pic="g.7 r.0"><b>A 7</b>: swap your whole hand with a player you pick (with a single opponent left, it is always them). <b>A 0</b>: everyone still in the game passes their whole hand to the next player in the direction of play. If a 7 or a 0 is your last card, you win at once and nothing is swapped.</li>
 <li><b>Knocked out</b>: anyone holding <b>25 cards</b> or more (by drawing, swapping or passing hands) is out at once. Their cards are shuffled into the draw pile. They can stay and watch. When only one player is left, that player wins.</li>
+</ul>`,
+    },
+    {
+      id: 'khong-khoan-nhuong-plus',
+      h: 'Ruthless+ mode',
+      html: `<p>Every rule of the mode above, plus 24 more cards (192 in all) and a coin for each player.</p>
+<ul>
+<li data-pic="r.10 b.10"><b>10</b> (two in each colour): a number card that fits its colour or another 10. Once it is played you take another turn.</li>
+<li data-pic="w.wdump"><b>Wild Purge</b> (8 cards): play it at any time. Pick a colour and put every card of it in your hand under this one, then pick the colour that goes on.</li>
+<li data-pic="w.r+8"><b>Wild U-Turn +8</b> (4 cards): pick a colour, turn play around, and the next player in the new direction draws 8 and misses the turn. It stacks like the other draw cards.</li>
+<li data-pic="w.fin"><b>Wild Last Strike</b> (2 cards): pick a colour and show your hand to the table. The next player draws 1 card for each action card or colour changer you hold (number cards, 10s included, do not count) and misses the turn. With <b>7 or more</b> of them, the next player draws 25 and everyone else draws 5. It does not stack.</li>
+<li data-pic="w.sd"><b>Wild Flood</b> (2 cards): pick a colour. Everyone still in the game, you included, draws up to 24 cards.</li>
+<li><b>Coins</b>: before your first turn is over, pick a side of your coin for the whole game; with no choice it becomes a Rescue Coin. Everyone sees who picked which side. Each coin works once.
+<ul><li><b>Rescue Coin</b>: on your turn, put your whole hand under the discard pile and draw 7 new cards, then carry on with your turn. If you reach 25 cards while you still have it, it saves you instead of knocking you out.</li>
+<li><b>Double Coin</b>: play it with a draw card (+2, +4, Wild Reverse Draw 4, +6, +10, Wild U-Turn +8) to double that card: +8 becomes +16. The new value counts for stacking, so the next player has to answer with 16 or more, or with a Double Coin of their own.</li></ul></li>
 </ul>`,
     },
     {
@@ -106,7 +122,7 @@ export default {
       h: 'Winning',
       html: `<ul>
 <li>The first player to play their last card wins on the spot.</li>
-<li>UNO No Mercy: the last player still in the game wins too.</li>
+<li>UNO No Mercy and Ruthless+: the last player still in the game wins too.</li>
 <li>If there is nothing left to draw and nobody can play, the player with the fewest cards wins.</li>
 <li>The host presses <b>New game</b> to play again with the same rules, or <b>Back to lobby</b> to change them. During a game it is <b>Edit rules</b> in the bar at the top, which stops the game.</li>
 </ul>`,
@@ -120,6 +136,7 @@ export default {
 <li>When you pick a colour, pick the one you hold most of.</li>
 <li>UNO Flip!: look at the backs of the other hands before you decide to flip. Flip can make a bad hand of yours a good one.</li>
 <li>UNO No Mercy: use a 7 to swap with whoever has the fewest cards. Play Discard All when you hold many cards of that colour. And keep an eye on the number 25.</li>
+<li>Ruthless+: Wild Last Strike hits hardest when you hold many action cards. Wild Flood is only worth it when you hold far more cards than the others. Keep the Double Coin for answering a big pile of draws.</li>
 </ul>`,
     },
     {
