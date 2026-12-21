@@ -242,4 +242,6 @@ export default {
   "Đổi Màu Xả Sạch: mọi lá màu này trên tay bạn bị bỏ theo.": "Wild Purge: every card of this colour in your hand goes with it.",
   "Lá này đã được nhân đôi bằng Xu Nhân Đôi: rút {0} lá, người sau phải đè bằng lá rút từ {1} trở lên.": "This card was doubled with the Double Coin: draw {0}, and the next player has to stack {1} or more.",
   "Lá này chỉ đè được khi nhân đôi: thành rút {0} lá. Xu chỉ dùng được một lần mỗi ván.": "This card only stacks if you double it: it becomes draw {0}. The coin works once a game.",
+  "Đã dùng": "Used",
+  "Chưa dùng": "Not used yet",
 };

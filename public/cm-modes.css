@@ -84,3 +84,10 @@ html.art-cardback_night .fx-back.dk{background:var(--art-cardback_night) center/
 .band.cm.inhumane .cm-felt::after{content:"";position:absolute;inset:-4px;border-radius:inherit;pointer-events:none;box-shadow:0 0 22px 4px rgba(230,20,20,.55),inset 0 0 50px rgba(200,0,0,.3);animation:inhum-glow 2.6s ease-in-out infinite alternate}
 @keyframes inhum-glow{from{opacity:.35}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.inhum::after,.band.cm.inhumane .cm-felt::after{animation:none;opacity:.8}}
+
+/* Held or pointed at, a coin says what it does (coin-tip.js). */
+.coin,[data-coin]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.coin-tip{position:fixed;z-index:60;left:0;top:0;padding:8px 12px;border-radius:12px;background:#1d0f0a;border:2px solid #f2c94c;color:#f4ecd2;box-shadow:0 6px 20px rgba(0,0,0,.6);font-size:13.5px;line-height:1.4;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+.coin-tip.on{opacity:1;transform:none}
+.coin-tip b{display:block;font-size:14.5px;color:#f2c94c}
+.coin-tip small{display:block;margin-top:4px;font-weight:700;color:#ffb3a1}

@@ -15,6 +15,7 @@ import { around, seatVars, tableVars, layHand } from './seats.js';
 import { mixCount, capWarn } from './cap.js';
 import { turnOrder, rings, ringHTML } from './turns.js';
 import * as reader from './reader.js';
+import { initCoinTip } from './coin-tip.js';
 import { m, t, loc, tr, localize, addTexts, getLang, setLang } from './i18n.js';
 import EN from './lang/en.js';
 import { langSwitch } from './lang-switch.js';
@@ -451,7 +452,7 @@ function coinDock(v, me) {
   const c = v.ps[me]?.coin;
   if (!c || v.phase !== 'play' || v.ps[me].out) return '';
   // One row, as tall as the buttons under the message, so the message stays in sight.
-  if (!c.side) return `<div class="coinpick" title="${t`Chưa chọn thì hết lượt đầu xu thành Xu Cứu.`}"><b>${t`Chọn mặt xu cho ván này:`}</b>${['mercy', 'x2'].map((k) => `<button class="btn" data-a="coin" data-k="${k}" title="${COIN_TEXT[k]}">${coinHTML({ side: k })}${COIN_NAME[k]}</button>`).join('')}</div>`;
+  if (!c.side) return `<div class="coinpick" title="${t`Chưa chọn thì hết lượt đầu xu thành Xu Cứu.`}"><b>${t`Chọn mặt xu cho ván này:`}</b>${['mercy', 'x2'].map((k) => `<button class="btn" data-a="coin" data-k="${k}" data-coin="${k}">${coinHTML({ side: k })}${COIN_NAME[k]}</button>`).join('')}</div>`;
   return '';
 }
 // UNO: what a card still needs before it goes, asked one at a time: the Double coin, the colour to discard, the new
@@ -886,6 +887,7 @@ document.addEventListener('keydown', (e) => {
   else if (id === 'name') document.querySelector('[data-a="enter"]')?.click();
 });
 reader.init();
+initCoinTip();
 chat.init({ esc, send });
 eyes.init({ S, esc, B, send, confirm: rank.confirm, isHost });
 voice.init({ esc, send: (m) => S.ws?.readyState === 1 && S.ws.send(JSON.stringify(m)), toast }); // quiet: a lost line comes back by itself

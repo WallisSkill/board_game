@@ -9,7 +9,9 @@ import { deed } from './deeds.js';
 
 export const title = 'UNO';
 export const minPlayers = 1;
-export const maxPlayers = 8;
+export const maxPlayers = 10;
+// Seats by mode: ten in "Vô Nhân Đạo", eight otherwise (src/worker.js moves whoever is over to watching).
+export const maxFor = (o) => (o?.plus && !o.flip ? 10 : 8);
 export const allowBots = true;
 
 const BOTS = loc(['Mèo Mun', 'Bác Gấu', 'Cú Đêm', 'Cáo Lửa', 'Rùa Già']); // read when a game is dealt, as the page may change its language
@@ -133,7 +135,7 @@ export function create(opts, players, rank) {
   const ps = [
     ...players.map((p) => ({ id: p.id, name: p.name, bot: false, hand: [] })),
     ...BOTS.slice(0, o.bots).map((name, i) => ({ id: 'bot' + i, name: m(name), bot: true, hand: [] })),
-  ].slice(0, 10);
+  ].slice(0, maxFor(o)); // bots give up their seats first
   if (ps.length < 2) fail('Cần ít nhất 2 người chơi: mời bạn bè hoặc thêm máy.');
   const deck = buildDeck(o, shuffle, rank?.ban.map((x) => x.slice(5)));
   for (let k = 0; k < o.hand; k++) ps.forEach((p) => p.hand.push(deck.pop()));

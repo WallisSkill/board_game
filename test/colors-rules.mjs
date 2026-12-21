@@ -360,5 +360,24 @@ for (const plus of [false, true]) {
   ok(![...g.deck, ...g.ps.flatMap((p) => p.hand)].some((c) => c.x2), 'no card keeps the mark once reshuffled');
 }
 
+/* ---------- Seats: ten in Vô Nhân Đạo, eight otherwise ---------- */
+{
+  const people = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i }));
+  for (const [o, want] of [[{}, 8], [{ flip: true }, 8], [{ nomercy: true }, 8], [{ plus: true }, 10], [{ plus: true, flip: true }, 8]]) ok(G.maxFor(G.cleanOpts(o)) === want, `${JSON.stringify(o)}: ${want} seats`);
+  ok(G.maxPlayers === 10, 'the most any mode seats is 10');
+  ok(G.create({ nomercy: true, bots: 3 }, people(7)).ps.length === 8, 'No Mercy: 7 people and 3 bots make 8, a bot gives up its seat');
+  ok(G.create({ plus: true, bots: 3 }, people(8)).ps.length === 10, 'Vô Nhân Đạo: 8 people and 3 bots make 10');
+  // Ten at the table, every mode that seats them, the largest hand: dealt, played to the end, no card lost.
+  for (const o of [{ plus: true, hand: 10 }, { plus: true, hand: 7 }]) {
+    const g = G.create({ ...o, bots: 0 }, people(10));
+    ok(g.ps.length === 10 && g.ps.every((p) => p.hand.length === o.hand), `ten players get ${o.hand} cards each`);
+    g.ps.forEach((p) => (p.bot = true));
+    let steps = 0;
+    while (g.phase === 'play' && steps++ < 20000) G.tick(g);
+    ok(g.phase === 'over', `a ten-player game with ${o.hand} cards each comes to an end (${steps} steps)`);
+    ok(cards(g) === g.total, 'no card lost at ten');
+  }
+}
+
 console.log(bad ? `${bad} of ${n} checks failed` : `ok: ${n} checks of the harsh UNO modes`);
 process.exit(bad ? 1 : 0);

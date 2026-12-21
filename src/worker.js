@@ -24,7 +24,8 @@ import { pay, wearAt } from './purse.js';
 import { SHORTEST } from '../public/quests.js';
 
 // Text for players travels as messages (public/i18n.js): each browser turns them into its own language.
-// Each game module exports: title, minPlayers, maxPlayers, defaults(), cleanOpts(opts),
+// Each game module exports: title, minPlayers, maxPlayers, defaults(), cleanOpts(opts), and optionally maxFor(opts)
+// when the number of seats depends on the rules (the most of them is maxPlayers),
 // create(opts, players), act(state, playerId, action, isHost), view(state, playerId),
 // and optionally nextTick(state) -> ms | null, tick(state) -> changed? and chat(state, playerId) (see chat.js).
 // For ranked matches: ranked { min, max, opts(n) }, create(…, { ban }) for a game with a clock on every wait,
@@ -55,6 +56,8 @@ const HOST_LEND = 10 * 1000, SILENT = 25 * 1000, ANSWER = 8 * 1000;
 // A pending setTimeout keeps the room awake and an alarm does not, but an alarm costs a request and a written row.
 // For waits of about this long both cost the same, so shorter ones (a bot thinking) use the timer.
 const SHORT = 3000;
+// How many seats the room has under these rules.
+const capOf = (E, o) => (E.maxFor ? E.maxFor(o) : E.maxPlayers);
 
 export const Lobby = makeLobby(GAMES);
 export { Friends };
@@ -177,13 +180,13 @@ export class Room extends DurableObject {
   // at: when the room closes by itself, if nobody is connected.
   info() {
     const S = this.s;
-    return S?.players.length ? { open: true, at: !S.rank && S.empty ? S.empty + HOST_AWAY : null, rank: !!S.rank, playing: !!S.g, full: S.players.length >= this.E.maxPlayers, ...(S.watch && { watch: true }) } : { open: false };
+    return S?.players.length ? { open: true, at: !S.rank && S.empty ? S.empty + HOST_AWAY : null, rank: !!S.rank, playing: !!S.g, full: S.players.length >= capOf(this.E, S.opts), ...(S.watch && { watch: true }) } : { open: false };
   }
   // May this person bring a friend (src/friends.js)? Only somebody who sits here themselves.
   guestPass(uid) {
     const S = this.s;
     if (!S || S.rank || !S.players.some((p) => p.uid === uid)) return null;
-    return { game: S.game, playing: !!S.g, full: S.players.length >= this.E.maxPlayers };
+    return { game: S.game, playing: !!S.g, full: S.players.length >= capOf(this.E, S.opts) };
   }
   // Leave without being connected. The host closes the room.
   quit(token) {
@@ -597,13 +600,16 @@ export class Room extends DurableObject {
       if (!p && !who.member) return this.dismiss(ws, 4001, 'sign in', { t: 'gone', login: true, msg: say('Hãy đăng nhập để chơi với người khác. Chưa đăng nhập thì chơi với máy được.') });
       if (S.rank) Object.assign(p, { in: true, off: null });
       else if (!p) {
-        const full = S.g ? say('Ván đang diễn ra, chờ ván sau nhé.') : S.players.length >= this.E.maxPlayers ? say('Phòng đã đủ người.') : null;
+        const full = S.g ? say('Ván đang diễn ra, chờ ván sau nhé.') : S.players.length >= capOf(this.E, S.opts) ? say('Phòng đã đủ người.') : null;
+        // Moved to watching when the rules took their seat away: they come back to watch, whatever the host's switch says.
+        if (full && this.benched(who, m)) return this.toBench(ws, { name: cleanName(name), uid: who.uid || null }, true), this.broadcast();
         if (full) return this.dismiss(ws, 4001, 'full', { t: 'gone', full: true, ...(S.watch && { watch: true }), msg: full });
         // The browser picks its token before it first connects. A second join from the same phone (a double tap, or
         // a line that dropped before the answer came) then brings back the same player instead of adding another.
         const token = /^[a-z0-9]{16,40}$/.test(m.token) && !S.players.some((x) => x.token === m.token) ? m.token : rid(16);
-        p = { id: rid(), token, name: cleanName(name) };
+        p = { id: rid(), token, name: cleanName(name), at: Date.now() };
         S.players.push(p);
+        if (S.bench) S.bench = S.bench.filter((b) => !(b.token === m.token || (who.uid && b.uid === who.uid)));
       } else if (!S.g && name) p.name = cleanName(name);
       if (!S.rank && who.uid) Object.assign(p, { uid: who.uid, k: who.k }); // k: for asking them to be friends
       if (who.id !== p.id) Object.assign(p, { w: who.wear || null, vip: who.vip || 0 }); // what they have on (public/cosmetics.js), VIP (public/vip.js)
@@ -626,6 +632,7 @@ export class Room extends DurableObject {
         case 'opts':
           if (!isHost || S.g) return;
           S.opts = this.E.cleanOpts({ ...S.opts, ...m.opts });
+          this.overflow();
           break;
         case 'start':
           if (!isHost || S.g) return;
@@ -688,7 +695,8 @@ export class Room extends DurableObject {
         case 'watch': // the host lets people watch, or sends them all away
           if (!isHost || S.rank) return;
           S.watch = !!m.on;
-          if (!S.watch) for (const w of [...this.eyes.keys()]) this.dismiss(w, 4001, 'no watching', { t: 'gone', msg: say('Chủ phòng đã tắt chế độ xem.') });
+          // Those the rules moved to watching stay: they have not chosen to watch.
+          if (!S.watch) for (const [w, e] of [...this.eyes]) if (!e.bench) this.dismiss(w, 4001, 'no watching', { t: 'gone', msg: say('Chủ phòng đã tắt chế độ xem.') });
           this.ctx.storage.put('s', S);
           return this.broadcast(); // the game itself has not moved
         case 'stand': { // from a seat in the waiting room to watching
@@ -733,6 +741,35 @@ export class Room extends DurableObject {
     ws.send(JSON.stringify({ t: 'hello', eye: true, code: S.code, ver: this.env.VERSION?.id }));
     this.broadcast();
   }
+  // The host chose rules with fewer seats than there are people: whoever sat down last moves to watching, bots having
+  // given up their seats first (the game seats no more bots than there is room for). Never the host or the room's owner.
+  overflow() {
+    const S = this.s, max = capOf(this.E, S.opts);
+    while (S.players.length > max) {
+      const order = S.players.map((p, i) => [p, i]).filter(([p]) => p.id !== S.host && p.id !== S.owner);
+      if (!order.length) break;
+      const [p] = order.sort((x, y) => (y[0].at || 0) - (x[0].at || 0) || y[1] - x[1])[0];
+      this.unask(p.id);
+      S.players = S.players.filter((x) => x.id !== p.id);
+      const ws = [...this.socks].find(([, id]) => id === p.id)?.[0];
+      S.bench = [...(S.bench || []), { token: p.token, uid: p.uid || null }].slice(-20); // for when they come back
+      if (!ws) continue;
+      this.socks.delete(ws);
+      this.toBench(ws, { name: p.name, uid: p.uid || null, w: p.w, vip: p.vip });
+    }
+  }
+  benched(who, m) {
+    return (this.s.bench || []).some((b) => (m.token && b.token === m.token) || (who.uid && b.uid === who.uid));
+  }
+  // hello: a new connection, not one that had a seat until now.
+  toBench(ws, p, hello) {
+    this.watching(ws, { name: p.name, uid: p.uid, of: null, bench: true });
+    this.attach(ws, { wear: p.w || null, vip: p.vip || 0 });
+    try {
+      if (hello) ws.send(JSON.stringify({ t: 'hello', eye: true, code: this.s.code, ver: this.env.VERSION?.id }));
+      ws.send(JSON.stringify({ t: 'note', msg: say('Luật mới của phòng có ít chỗ hơn nên bạn chuyển sang xem. Khi có chỗ, bấm Vào chơi để ngồi lại.') }));
+    } catch {}
+  }
   watching(ws, eye) {
     this.eyes.set(ws, eye);
     this.chatSent.delete(ws);
@@ -750,7 +787,7 @@ export class Room extends DurableObject {
     if (m.t === 'leave') return this.dismiss(ws, 4001, 'left', { t: 'gone', msg: say('Bạn đã thôi xem.') }), this.broadcast();
     if (m.t !== 'join') return m.t === 'act' ? err(say('Bạn đang xem nên không đánh được.')) : undefined;
     if (S.g) return err(say('Ván đang diễn ra, chờ ván sau nhé.'));
-    if (S.players.length >= this.E.maxPlayers) return err(say('Phòng đã đủ người.'));
+    if (S.players.length >= capOf(this.E, S.opts)) return err(say('Phòng đã đủ người.'));
     this.eyes.delete(ws);
     this.chatSent.delete(ws);
     this.attach(ws, { eye: null });

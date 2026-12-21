@@ -76,7 +76,8 @@ export const emblem = (c, dark) => {
 export const coinHTML = (coin) => {
   const side = coin?.side, src = side && CARD_IMG['coin-' + side];
   const name = side ? COIN_NAME[side] : t('Chưa chọn xu');
-  return `<span class="coin${side ? ' ' + side : ''}${coin?.used ? ' used' : ''}" ${side ? `data-info="cm:coin:${side}" ` : ''}title="${name}${coin?.used ? ` · ${t`đã dùng`}` : ''}" aria-label="${name}${coin?.used ? ` · ${t`đã dùng`}` : ''}">${src ? `<img src="${src}" alt="" draggable="false">` : side === 'x2' ? '×2' : side ? '7' : '?'}</span>`;
+  // data-coin / data-used: held or pointed at, coin-tip.js says what it does (data-used only for a player's own coin).
+  return `<span class="coin${side ? ' ' + side : ''}${coin?.used ? ' used' : ''}" data-coin="${side || ''}"${coin && 'used' in coin ? ` data-used="${coin.used ? 1 : 0}"` : ''} aria-label="${name}${coin?.used ? ` · ${t`đã dùng`}` : ''}">${src ? `<img src="${src}" alt="" draggable="false">` : side === 'x2' ? '×2' : side ? '7' : '?'}</span>`;
 };
 // Short text for the small faces shown on opponents' hands and the draw pile.
 const SHORT = { skip: '⊘', rev: '⇄', skipAll: '⊛', flip: '◐', dump: '⇣', wild: '✦', wcol: '◎', roul: '✺', 'w+2': '+2', 'r+4': '⇄4', 'r+8': '⇄8', wdump: '⇊', fin: '⚔', sd: '≋' };

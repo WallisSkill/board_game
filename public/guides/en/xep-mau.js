@@ -12,7 +12,7 @@ export default {
       id: 'chuan-bi',
       h: 'Setting up and dealing',
       html: `<ul>
-<li>One player creates a room (the host) and sends the code or the link to friends. A room holds up to 8 people. The host can add 0–5 bots. You need at least 2 players, bots included.</li>
+<li>One player creates a room (the host) and sends the code or the link to friends. A room holds up to 8 people, or 10 in Inhumane mode. Switch to rules with fewer seats and the last people to sit down move to watching; once there is room they press Play now to sit down again. The host can add 0–5 bots. You need at least 2 players, bots included.</li>
 <li>The host picks how many cards each player gets (5–10, normally 7), the game mode and the extra rules, then presses <b>Start the game</b>.</li>
 <li>The deck is shuffled. The first number card is turned up in the middle, and its colour is the colour in play. Who goes first is random. Turns follow the seating until someone plays a Reverse.</li>
 <li>The classic deck has 108 cards. Each colour (Red, Yellow, Green, Blue) has one 0, two of each number from 1 to 9, two Skip, two Reverse and two Draw Two. There are also 4 Wild and 4 Wild Draw Four.</li>

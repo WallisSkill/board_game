@@ -19,7 +19,12 @@
 @media (min-width:761px) and (min-height:561px){
   .cm.playing{padding-top:14px}
   .cm.playing .status{margin-bottom:4px}
-  .cm-table:is([data-n="9"],[data-n="10"]){--ry:43%}
+  .cm-table:is([data-n="9"],[data-n="10"]){--ry:44%;--sw:128px}
+  /* Nine or ten at the table: smaller seats, the ring a little lower so the top one clears the line above. */
+  .cm-table:is([data-n="9"],[data-n="10"]) .opp{top:calc(53% + var(--ay)*var(--ry));grid-template-columns:26px 1fr;gap:1px 6px;padding:5px 8px;border-radius:14px}
+  .cm-table:is([data-n="9"],[data-n="10"]) .opp .ava{width:26px;height:26px;font-size:13px}
+  .cm-table:is([data-n="9"],[data-n="10"]) .opp>span:nth-child(2),.cm-table:is([data-n="9"],[data-n="10"]) .opp .cnt{font-size:12.5px}
+  .cm-table:is([data-n="9"],[data-n="10"]) .fan{margin-top:1px}.cm-table:is([data-n="9"],[data-n="10"]) .fan i{width:11px;height:15px}
 }
 @media (min-width:761px) and (min-height:561px) and (max-height:720px){
   .cm .cm-table .card.lg{width:84px}.cm .cm-table :is(.back,.dface){width:74px}
@@ -48,6 +53,11 @@
   .cm .wrap{max-width:none}
   .cm-table{--sw:96px;--rx:calc(50% - var(--sw)/2 - 2px);--ry:30%;height:calc(100dvh - 46px);max-width:none}
   .cm-table[data-n="8"],.cm-table[data-n="9"],.cm-table[data-n="10"]{--sw:82px}
+  /* Nine or ten: a seat is its name and its count, so that the ones down the sides do not touch. */
+  .cm-table:is([data-n="9"],[data-n="10"]){--ry:36%}
+  .cm-table:is([data-n="9"],[data-n="10"]) .opp{padding:2px 4px}
+  .cm-table:is([data-n="9"],[data-n="10"]) .opp :is(.ava,.fan){display:none}
+  .cm-table:is([data-n="9"],[data-n="10"]) .opp .cnt{font-size:11.5px}
   .cm-felt{inset:10% 8% 14%}
   .cm-table .opp{top:calc(44% + var(--ay)*var(--ry))}
   .cm-table .center{top:52%}

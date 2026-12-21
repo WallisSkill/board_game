@@ -13,7 +13,7 @@ export default {
       id: 'chuan-bi',
       h: 'Chuẩn bị và chia bài',
       html: `<ul>
-<li>Một người tạo phòng (chủ phòng) rồi gửi mã hoặc link cho bạn bè. Phòng nhận tối đa 8 người. Chủ phòng có thể thêm 0–5 máy chơi cùng. Cần ít nhất 2 người chơi tính cả máy.</li>
+<li>Một người tạo phòng (chủ phòng) rồi gửi mã hoặc link cho bạn bè. Phòng nhận tối đa 8 người, riêng chế độ Vô Nhân Đạo nhận 10. Đổi sang chế độ ít chỗ hơn thì những người vào sau cùng chuyển sang xem, khi có chỗ thì bấm Vào chơi để ngồi lại. Chủ phòng có thể thêm 0–5 máy chơi cùng. Cần ít nhất 2 người chơi tính cả máy.</li>
 <li>Chủ phòng chọn số lá chia mỗi người (5–10, mặc định 7), chế độ chơi và các luật thêm, rồi bấm <b>Bắt đầu ván</b>.</li>
 <li>Bộ bài được xáo. Máy lật lá số đầu tiên làm lá giữa bàn; màu của lá đó là màu đang chơi. Người đi trước được chọn ngẫu nhiên. Lượt đi theo thứ tự chỗ ngồi cho tới khi có lá Reverse.</li>
 <li>Bộ bài thường có 108 lá. Mỗi màu Đỏ, Vàng, Xanh lá, Xanh dương gồm một lá 0, hai lá mỗi số từ 1 đến 9, hai Skip, hai Reverse, hai Draw Two. Ngoài ra có 4 Wild và 4 Wild Draw Four.</li>

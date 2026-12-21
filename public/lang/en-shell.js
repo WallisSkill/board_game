@@ -70,6 +70,7 @@ export default {
   // Room messages from the server
   'Không tìm thấy phòng {0}.': 'Room {0} was not found.',
   'Ván đang diễn ra, chờ ván sau nhé.': 'A game is under way. Please wait for the next one.',
+  'Luật mới của phòng có ít chỗ hơn nên bạn chuyển sang xem. Khi có chỗ, bấm Vào chơi để ngồi lại.': 'The room’s new rules have fewer seats, so you now watch. When a seat is free, press Play now to sit down again.',
   'Phòng đã đủ người.': 'The room is full.',
   'Bạn chưa vào phòng.': 'You have not joined the room.',
   'Cần ít nhất {0} người.': 'You need at least {0} players.',
