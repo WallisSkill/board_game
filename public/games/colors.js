@@ -3,6 +3,8 @@
 // Modes (at most one): "UNO Flip!" (double-sided deck that flips over) and "UNO No Mercy"
 // (harsher deck, stacking always on, 7-0 rule, draw until playable, knocked out at 25 cards).
 // "Vô Nhân Đạo" (o.plus) is No Mercy with 24 more cards, a coin for each player, and out only at 35 cards.
+// "Hỗn Mang Quái Dị" (o.chaos, Monstrous Chaos) is all of them at once: Vô Nhân Đạo on a double-sided deck that flips,
+// out at 55 cards, ten seats, and a Flip may be laid on a pile of draws, which then waits on the other side.
 import { SIDE_COLS, CHALLENGEABLE, HUNT, REV, isWild, isNum, drawN, colName, faceName, valName, buildDeck, classicFaces } from './colors-decks.js';
 import { m, loc, fail } from '../i18n.js';
 import { deed } from './deeds.js';
@@ -10,8 +12,8 @@ import { deed } from './deeds.js';
 export const title = 'UNO';
 export const minPlayers = 1;
 export const maxPlayers = 10;
-// Seats by mode: ten in "Vô Nhân Đạo", eight otherwise (src/worker.js moves whoever is over to watching).
-export const maxFor = (o) => (o?.plus && !o.flip ? 10 : 8);
+// Seats by mode: ten in "Vô Nhân Đạo" and "Hỗn Mang Quái Dị", eight otherwise (src/worker.js moves whoever is over to watching).
+export const maxFor = (o) => (o?.chaos || (o?.plus && !o.flip) ? 10 : 8);
 export const allowBots = true;
 
 const BOTS = loc(['Mèo Mun', 'Bác Gấu', 'Cú Đêm', 'Cáo Lửa', 'Rùa Già']); // read when a game is dealt, as the page may change its language
@@ -21,14 +23,15 @@ const RANK_TURN = 30000; // in a ranked match an idle player draws and passes
 const MIXES = 7; // with o.cap the game stops once the discard pile has been reshuffled this often: the smallest hand wins
 export const MERCY_LIMIT = 25; // "UNO No Mercy": holding this many cards knocks you out
 export const PLUS_LIMIT = 35; // "Vô Nhân Đạo" lets you hold more before you are out
-const limitOf = (g) => (g.o.plus ? PLUS_LIMIT : MERCY_LIMIT);
+export const CHAOS_LIMIT = 55; // and "Hỗn Mang Quái Dị" more still
+const limitOf = (g) => (g.o.chaos ? CHAOS_LIMIT : g.o.plus ? PLUS_LIMIT : MERCY_LIMIT);
 export const FIN_DRAW = 25; // Đòn Kết Liễu with FIN_BIG action cards: the next player draws this many, whatever the limit
 export const FLOOD = 24; // Ngập Bài: everyone draws up to this many
 export const FIN_BIG = 7; // Đòn Kết Liễu: this many action cards in hand and the next player draws 25, everyone else 5
 export const COIN = { mercy: 'mercy', x2: 'x2' }; // the two sides of a player's coin in "Vô Nhân Đạo"
 
 export function defaults() {
-  return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, noWildLast: true, cap: true, flip: false, nomercy: false, plus: false };
+  return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, noWildLast: true, cap: true, flip: false, nomercy: false, plus: false, chaos: false };
 }
 // Ranked matches (src/rank.js): how many play, and by which rules.
 // cards: what the site's owner may ban (see src/bans.js). fits: is enough left to play with?
@@ -44,8 +47,9 @@ export const ranked = {
 };
 export function cleanOpts(o) {
   const b = (v, d) => (v === undefined ? d : !!v);
-  const flip = b(o.flip, false);
-  const plus = b(o.plus, false) && !flip; // "Vô Nhân Đạo" is No Mercy with more
+  const chaos = b(o.chaos, false); // every mode at once
+  const flip = b(o.flip, false) || chaos;
+  const plus = (b(o.plus, false) && !flip) || chaos; // "Vô Nhân Đạo" is No Mercy with more
   return {
     bots: Math.max(0, Math.min(5, Math.floor(+o.bots || 0))),
     hand: Math.max(5, Math.min(10, Math.floor(+o.hand || 7))),
@@ -55,8 +59,9 @@ export function cleanOpts(o) {
     noWildLast: b(o.noWildLast, true),
     cap: b(o.cap, true),
     flip,
-    nomercy: (b(o.nomercy, false) || plus) && !flip, // the two modes do not combine
+    nomercy: ((b(o.nomercy, false) || plus) && !flip) || chaos, // Flip and No Mercy combine only in chaos
     plus,
+    chaos,
   };
 }
 // Which toggles a mode overrides: "UNO No Mercy" always stacks and has no challenge.
@@ -102,7 +107,7 @@ const coinLeft = (g, p) => (g.o.plus && p && !p.coin.used ? p.coin.side || COIN.
 function canPlay(g, c, p) {
   if (wildLast(g, c, p)) return false;
   if (g.roul) return false;
-  if (g.pending) return stackOn(g) && drawN(c) > 0 && drawN(c) * (coinLeft(g, p) === COIN.x2 ? 2 : 1) >= g.pending.m;
+  if (g.pending) return (g.o.chaos && c.v === 'flip') || (stackOn(g) && drawN(c) > 0 && drawN(c) * (coinLeft(g, p) === COIN.x2 ? 2 : 1) >= g.pending.m);
   return isWild(c) || c.c === g.color || c.v === top(g).v;
 }
 
@@ -173,6 +178,7 @@ function flipAll(g, pi) {
     c.b = { c: cc, v };
   };
   const fc = g.pile.pop();
+  g.pile.forEach((c) => delete c.x2); // a doubled number belongs to the face that is going under
   g.deck.reverse().forEach(turnOver);
   g.pile.reverse().forEach(turnOver);
   turnOver(fc);
@@ -357,6 +363,8 @@ function play(g, pi, hi, col, target, dcol, x2) {
   } else if (c.v === 'flip') {
     flipAll(g, pi);
     note = m`${note}. Cả ván lật sang ${g.side === 'D' ? m('Mặt Tối') : m('Mặt Sáng')}, màu ${colName(g.color)}`;
+    // "Hỗn Mang Quái Dị": a Flip laid on a pile of draws passes the whole pile on, to be answered on the other side.
+    if (g.pending) note = m`${note}. ${g.ps[nextIdx(g)].name} phải rút ${g.pending.n} hoặc đè tiếp ở mặt này`;
   } else if (g.o.nomercy && c.v === '7') {
     const T = g.ps[target];
     [p.hand, T.hand] = [T.hand, p.hand];
@@ -696,7 +704,7 @@ function botTurn(g) {
     // Stack the smallest draw card that is allowed, keeping the big ones for later.
     const stackers = p.hand.map((c, i) => ({ c, i })).filter((o) => canPlay(g, o.c, p));
     if (stackers.length) {
-      const o = stackers.sort((a, b) => (drawN(a.c) < g.pending.m) - (drawN(b.c) < g.pending.m) || drawN(a.c) - drawN(b.c) || (isWild(a.c) ? 1 : 0) - (isWild(b.c) ? 1 : 0))[0];
+      const o = stackers.sort((a, b) => (a.c.v === 'flip') - (b.c.v === 'flip') || (drawN(a.c) < g.pending.m) - (drawN(b.c) < g.pending.m) || drawN(a.c) - drawN(b.c) || (isWild(a.c) ? 1 : 0) - (isWild(b.c) ? 1 : 0))[0];
       botPlay(g, me, o.i);
       return true;
     }
@@ -805,7 +813,7 @@ export function view(g, pid) {
     deckBack: g.o.flip && g.deck.length ? backFace(g.deck[g.deck.length - 1]) : null,
     limit: g.o.nomercy ? limitOf(g) : null,
     cap: g.o.cap ? { at: g.mix || 0, max: MIXES } : null,
-    rules: { stack: stackOn(g), challenge: challengeOn(g), sevenZero: !!g.o.nomercy, roulette: !!g.o.nomercy },
+    rules: { stack: stackOn(g), challenge: challengeOn(g), sevenZero: !!g.o.nomercy, roulette: !!g.o.nomercy, flipStack: !!g.o.chaos },
     roul: g.roul,
     coin: P ? coinLeft(g, P) : null, // my coin, still there to use
     turn: g.turn,

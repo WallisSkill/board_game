@@ -22,7 +22,8 @@ export const valName = (c) => (c.c === 'w' ? WVN[c.v] : VN[c.v] || t`số ${c.v}
 // How many each draw card makes the next player draw.
 export const DRAW_N = { '+1': 1, '+2': 2, 'w+2': 2, '+4': 4, 'r+4': 4, '+5': 5, '+6': 6, '+10': 10, 'r+8': 8 };
 // What a card does (reader.js). rules: those of the game it lies in. c.x2: played with the Double Coin.
-export function cardText(c, { sevenZero = false, stack = true, roulette = false } = {}) {
+export function cardText(c, { sevenZero = false, stack = true, roulette = false, flipStack = false } = {}) {
+  if (flipStack && c.v === 'flip') return `${cardText(c)} ${t`Hỗn Mang Quái Dị: đánh được cả lên chồng lá rút, chồng đó chuyển sang mặt kia cho người kế tiếp.`}`;
   if (c.x2 && DRAW_N[c.v]) return `${cardText({ c: c.c, v: c.v }, { sevenZero, stack, roulette })} ${t`Lá này đã được nhân đôi bằng Xu Nhân Đôi: rút ${2 * DRAW_N[c.v]} lá, người sau phải đè bằng lá rút từ ${2 * DRAW_N[c.v]} trở lên.`}`;
   const n = DRAW_N[c.v];
   const pay = n && (stack ? t`Người kế tiếp phải rút ${n} lá và mất lượt, trừ khi đè tiếp được bằng một lá rút bằng hoặc lớn hơn.` : t`Người kế tiếp phải rút ${n} lá và mất lượt.`);
@@ -88,19 +89,23 @@ export const miniHTML = (f, dark) => `<span class="mini ${f.c}${dark ? ' dk' : '
 // The top of the draw pile in "UNO Flip!" shows its other face.
 export const deckFaceHTML = (f, dark) => `<span class="dface card ${f.c}${dark ? ' dk' : ''}" aria-label="${t`Mặt sau lá trên cùng: ${cardLabel(f)}`}"><b>${emblem(f, dark) || XSYM[f.v] || (f.c === 'w' ? '✦' : short(f))}</b></span>`;
 
-export const MODE_NAME = loc({ flip: 'UNO Flip!', nomercy: 'UNO No Mercy', plus: 'Vô Nhân Đạo' });
+export const MODE_NAME = loc({ flip: 'UNO Flip!', nomercy: 'UNO No Mercy', plus: 'Vô Nhân Đạo', chaos: 'Hỗn Mang Quái Dị' });
 // The mode's name as HTML: "Vô Nhân Đạo" glows red (cm-modes.css).
-export const modeLabel = (mode) => (mode === 'plus' ? `<span class="inhum" data-t="${MODE_NAME.plus}">${MODE_NAME.plus}</span>` : MODE_NAME[mode]);
-export const modeOf = (o) => (o.flip ? 'flip' : o.plus ? 'plus' : o.nomercy ? 'nomercy' : null);
+export const modeLabel = (mode) => (mode === 'chaos' ? `<span class="chaos-name" data-t="${MODE_NAME.chaos}">${MODE_NAME.chaos}</span>` : mode === 'plus' ? `<span class="inhum" data-t="${MODE_NAME.plus}">${MODE_NAME.plus}</span>` : MODE_NAME[mode]);
+export const modeOf = (o) => (o.chaos ? 'chaos' : o.flip ? 'flip' : o.plus ? 'plus' : o.nomercy ? 'nomercy' : null);
 
 // Lobby: the two mode toggles and which classic toggles still apply.
 export const MODE_HINT = loc({
   flip: 'Bộ 232 mặt in trên 116 lá. Mặt Sáng gần bài thường, có Draw One và Flip; Mặt Tối có Draw Five, Skip Everyone, Wild Draw Color và bốn màu Tím, Cam, Xanh ngọc, Hồng. Đánh Flip là cả ván lật sang mặt kia. Bạn nhìn thấy mặt sau bài của người khác.',
   nomercy: 'Bộ 168 lá: Draw Four, Discard All, Skip Everyone, Wild Reverse Draw 4, Wild Draw 6, Wild Draw 10, Wild Color Roulette. Luôn cộng dồn. Không đánh được thì rút tới khi đánh được. Lá 7 đổi bài với một người, lá 0 chuyền bài cả bàn. Ôm từ 25 lá là bị loại.',
+  chaos: 'Mọi chế độ trộn vào nhau: bộ 200 lá hai mặt. Mặt Sáng là cả bộ Vô Nhân Đạo cộng Flip; Mặt Tối có Draw Five, Skip Everyone, Wild Draw Color và lá đổi màu nặng hơn. Luôn cộng dồn ở cả hai mặt, Flip đè được lên chồng lá rút. Mỗi người một xu. Ôm từ 55 lá mới bị loại. Phòng nhận 10 người.',
   plus: 'Chế độ bên trên thêm 24 lá: số 10 (đi thêm lượt), Đổi Màu Xả Sạch, Quay Đầu +8, Đòn Kết Liễu, Ngập Bài. Mỗi người thêm một xu dùng một lần: Xu Cứu (bỏ cả tay, rút 7 lá mới) hoặc Xu Nhân Đôi (nhân đôi một lá rút). Ôm từ 35 lá mới bị loại.',
 });
 // For each classic toggle: null = applies as usual, otherwise { forced: value, note }.
 export function toggleNote(key, o) {
+  if (o.chaos && key === 'stack') return { forced: true, note: t('Luôn bật trong Hỗn Mang Quái Dị, ở cả hai mặt: đè lá rút bằng lá rút bằng hoặc lớn hơn, hoặc bằng một lá Flip.') };
+  if (o.chaos && key === 'challenge') return { forced: false, note: t('Không áp dụng trong Hỗn Mang Quái Dị.') };
+  if (o.chaos && key === 'noWildLast') return { note: t('Áp dụng cho mọi lá đổi màu ở cả hai mặt.') };
   if (o.plus && key === 'stack') return { forced: true, note: t('Luôn bật trong Vô Nhân Đạo: đè lá rút bằng lá rút bằng hoặc lớn hơn (tính cả Xu Nhân Đôi).') };
   if (o.plus && key === 'challenge') return { forced: false, note: t('Không áp dụng trong Vô Nhân Đạo.') };
   if (o.nomercy && key === 'stack') return { forced: true, note: t('Luôn bật trong UNO No Mercy: đè lá rút bằng lá rút bằng hoặc lớn hơn.') };
@@ -112,6 +117,8 @@ export function toggleNote(key, o) {
   return null;
 }
 export function modeRules(o) {
+  if (o.chaos)
+    return [t('Bộ 200 lá hai mặt. Mặt Sáng: cả bộ Vô Nhân Đạo cộng 8 lá Flip. Mặt Tối (Tím, Cam, Xanh ngọc, Hồng): Draw Five, Reverse, Skip Everyone, Discard All, số 10, Flip, và lá đổi màu Wild Draw Color, Roulette, +6, +10, Quay Đầu +8, Xả Sạch, Reverse +4, Kết Liễu, Ngập Bài.'), t('Siêu cấp cộng: lá rút luôn cộng dồn ở cả hai mặt, +2 < +4 < +5 < +6 < +8 < +10. Đang bị phạt vẫn đánh được Flip: chồng lá rút chuyển sang mặt kia cho người kế tiếp.'), t('Xu Cứu và Xu Nhân Đôi dùng ở cả hai mặt. Roulette: người bị phạt chọn màu của mặt đang lên. Wild Draw Color: người đánh chọn màu.'), t('Lá 7 đổi bài, lá 0 chuyền bài. Không đánh được thì rút tới khi đánh được. Ôm từ 55 lá mới bị loại.')];
   if (o.flip)
     return [t('Đánh lá cùng màu hoặc cùng số/ký hiệu. Không đánh được thì rút 1 lá.'), t('Mặt Sáng: Draw One, Reverse, Skip, Flip, Wild, Wild Draw Two.'), t('Mặt Tối: Draw Five, Reverse, Skip Everyone (bạn đánh tiếp), Flip, Wild, Wild Draw Color (người sau rút tới khi gặp màu bạn chọn).'), t('Flip: mọi lá trên bàn, trong nọc và trên tay đều lật sang mặt kia.'), t('Còn 2 lá thì bấm Hô UNO trước khi đánh lá áp chót.')];
   if (o.plus)

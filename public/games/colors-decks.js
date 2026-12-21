@@ -88,6 +88,28 @@ export function mercyFaces(plus = false) {
   return d;
 }
 
+// "Hỗn Mang Quái Dị" (Monstrous Chaos): 200 double-sided cards. The light side is the whole Vô Nhân Đạo deck and a
+// Flip twice in each colour. The dark side, in Tím/Cam/Xanh ngọc/Hồng: per colour 0–9 twice, Draw Five, Reverse and
+// Skip Everyone three times each, Discard All, 10 and Flip twice each; plus 8 each of Wild Draw Color, Wild Color
+// Roulette, Wild Draw 6, Wild Draw 10, Quay Đầu +8 and Đổi Màu Xả Sạch, and 4 each of Wild Reverse Draw 4, Đòn Kết Liễu
+// and Ngập Bài.
+export function chaosDay() {
+  const d = mercyFaces(true);
+  for (const c of SIDE_COLS.L) d.push({ c, v: 'flip' }, { c, v: 'flip' });
+  return d;
+}
+export function chaosNight() {
+  const d = [];
+  for (const c of SIDE_COLS.D) {
+    for (const v of ['0', ...NUMS]) d.push({ c, v }, { c, v });
+    for (const v of ['+5', 'rev', 'skipAll']) d.push(...times(3, () => ({ c, v })));
+    for (const v of ['dump', '10', 'flip']) d.push({ c, v }, { c, v });
+  }
+  for (const v of ['wcol', 'roul', '+6', '+10', 'r+8', 'wdump']) d.push(...times(8, () => ({ c: 'w', v })));
+  for (const v of ['r+4', 'fin', 'sd']) d.push(...times(4, () => ({ c: 'w', v })));
+  return d;
+}
+
 // Pair day and night faces into physical cards. Flip is a flip on both sides, so the card
 // that turns the game over shows a flip of the other side's colour; the rest pair at random.
 export function pairFaces(day, night, shuffle) {
@@ -99,6 +121,6 @@ export function pairFaces(day, night, shuffle) {
 
 // ban: card values left out of the deck, in ranked matches.
 export function buildDeck(o, shuffle, ban = []) {
-  const faces = o.flip ? pairFaces(dayFaces(), nightFaces(), shuffle) : o.nomercy ? mercyFaces(o.plus) : classicFaces().filter((f) => !ban.includes(f.v));
+  const faces = o.chaos ? pairFaces(chaosDay(), chaosNight(), shuffle) : o.flip ? pairFaces(dayFaces(), nightFaces(), shuffle) : o.nomercy ? mercyFaces(o.plus) : classicFaces().filter((f) => !ban.includes(f.v));
   return shuffle(faces.map((f, id) => ({ ...f, id })));
 }

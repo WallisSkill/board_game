@@ -244,4 +244,16 @@ export default {
   "Lá này chỉ đè được khi nhân đôi: thành rút {0} lá. Xu chỉ dùng được một lần mỗi ván.": "This card only stacks if you double it: it becomes draw {0}. The coin works once a game.",
   "Đã dùng": "Used",
   "Chưa dùng": "Not used yet",
+  // Mode "Hỗn Mang Quái Dị" (Monstrous Chaos)
+  "{0}. {1} phải rút {2} hoặc đè tiếp ở mặt này": "{0}. {1} has to draw {2} or stack on this side",
+  "Hỗn Mang Quái Dị: đánh được cả lên chồng lá rút, chồng đó chuyển sang mặt kia cho người kế tiếp.": "Monstrous Chaos: it also goes on a pile of draws, which passes to the next player on the other side.",
+  "Luôn bật trong Hỗn Mang Quái Dị, ở cả hai mặt: đè lá rút bằng lá rút bằng hoặc lớn hơn, hoặc bằng một lá Flip.": "Always on in Monstrous Chaos, on both sides: stack a draw card as big or bigger, or a Flip.",
+  "Không áp dụng trong Hỗn Mang Quái Dị.": "Not used in Monstrous Chaos.",
+  "Áp dụng cho mọi lá đổi màu ở cả hai mặt.": "Covers every colour changer, on both sides.",
+  "Bộ 200 lá hai mặt. Mặt Sáng: cả bộ Vô Nhân Đạo cộng 8 lá Flip. Mặt Tối (Tím, Cam, Xanh ngọc, Hồng): Draw Five, Reverse, Skip Everyone, Discard All, số 10, Flip, và lá đổi màu Wild Draw Color, Roulette, +6, +10, Quay Đầu +8, Xả Sạch, Reverse +4, Kết Liễu, Ngập Bài.": "200 double-sided cards. Light Side: the whole Inhumane deck and 8 Flips. Dark Side (Purple, Orange, Teal, Pink): Draw Five, Reverse, Skip Everyone, Discard All, 10, Flip, and the colour changers Wild Draw Color, Roulette, +6, +10, U-Turn +8, Purge, Reverse +4, Last Strike, Flood.",
+  "Siêu cấp cộng: lá rút luôn cộng dồn ở cả hai mặt, +2 < +4 < +5 < +6 < +8 < +10. Đang bị phạt vẫn đánh được Flip: chồng lá rút chuyển sang mặt kia cho người kế tiếp.": "Super stacking: draws always pile up on both sides, +2 < +4 < +5 < +6 < +8 < +10. Facing a pile you may play a Flip: the pile passes to the next player on the other side.",
+  "Xu Cứu và Xu Nhân Đôi dùng ở cả hai mặt. Roulette: người bị phạt chọn màu của mặt đang lên. Wild Draw Color: người đánh chọn màu.": "Rescue and Double Coins work on both sides. Roulette: the player hit picks a colour of the side that is up. Wild Draw Color: whoever plays it picks.",
+  "Lá 7 đổi bài, lá 0 chuyền bài. Không đánh được thì rút tới khi đánh được. Ôm từ 55 lá mới bị loại.": "A 7 swaps hands, a 0 passes them along. If you cannot play, draw until you can. You are only out at 55 cards.",
+  "Hỗn Mang Quái Dị": "Monstrous Chaos",
+  "Mọi chế độ trộn vào nhau: bộ 200 lá hai mặt. Mặt Sáng là cả bộ Vô Nhân Đạo cộng Flip; Mặt Tối có Draw Five, Skip Everyone, Wild Draw Color và lá đổi màu nặng hơn. Luôn cộng dồn ở cả hai mặt, Flip đè được lên chồng lá rút. Mỗi người một xu. Ôm từ 55 lá mới bị loại. Phòng nhận 10 người.": "Every mode at once: 200 double-sided cards. The Light Side is the whole Inhumane deck plus Flips; the Dark Side has Draw Five, Skip Everyone, Wild Draw Color and heavier colour changers. Draws pile up on both sides, and a Flip may go on a pile. A coin each. You are only out at 55 cards. Rooms hold 10.",
 };

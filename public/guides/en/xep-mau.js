@@ -12,7 +12,7 @@ export default {
       id: 'chuan-bi',
       h: 'Setting up and dealing',
       html: `<ul>
-<li>One player creates a room (the host) and sends the code or the link to friends. A room holds up to 8 people, or 10 in Inhumane mode. Switch to rules with fewer seats and the last people to sit down move to watching; once there is room they press Play now to sit down again. The host can add 0–5 bots. You need at least 2 players, bots included.</li>
+<li>One player creates a room (the host) and sends the code or the link to friends. A room holds up to 8 people, or 10 in Inhumane and Monstrous Chaos. Switch to rules with fewer seats and the last people to sit down move to watching; once there is room they press Play now to sit down again. The host can add 0–5 bots. You need at least 2 players, bots included.</li>
 <li>The host picks how many cards each player gets (5–10, normally 7), the game mode and the extra rules, then presses <b>Start the game</b>.</li>
 <li>The deck is shuffled. The first number card is turned up in the middle, and its colour is the colour in play. Who goes first is random. Turns follow the seating until someone plays a Reverse.</li>
 <li>The classic deck has 108 cards. Each colour (Red, Yellow, Green, Blue) has one 0, two of each number from 1 to 9, two Skip, two Reverse and two Draw Two. There are also 4 Wild and 4 Wild Draw Four.</li>
@@ -119,11 +119,25 @@ export default {
 </ul>`,
     },
     {
+      id: 'hon-mang',
+      h: 'Monstrous Chaos mode',
+      html: `<p>Every mode at once: <b>200 double-sided cards</b> as in UNO Flip!, with the Inhumane rules, a coin for each player and room for 10.</p>
+<ul>
+<li data-pic="r.flip w.wdump w.fin"><b>Light Side</b> (Red, Yellow, Green, Blue): the whole Inhumane deck (192 cards) and 2 Flips in each colour.</li>
+<li data-pic="v.+5 o.skipAll t.dump p.10"><b>Dark Side</b> (Purple, Orange, Teal, Pink): in each colour two of each 0–9, three each of Draw Five, Reverse and Skip Everyone, two each of Discard All, 10 and Flip; plus 8 each of Wild Draw Color, Wild Color Roulette, Wild Draw 6, Wild Draw 10, Wild U-Turn +8 and Wild Purge, and 4 each of Wild Reverse Draw 4, Wild Last Strike and Wild Flood.</li>
+<li><b>Super stacking</b>: draws always pile up on both sides, in the order +2 &lt; +4 = Wild Reverse Draw 4 &lt; +5 &lt; +6 &lt; +8 &lt; +10. Facing a pile you may play a <b>Flip</b>: everything turns over, the pile stays and passes to the next player, who has to answer with a draw card of the new side or take it all.</li>
+<li><b>Coins</b>: as in Inhumane, on both sides. The Double Coin doubles any draw card, Draw Five included (+10).</li>
+<li><b>Roulette</b>: the player hit picks a colour of the side that is up. <b>Wild Draw Color</b>: whoever plays it picks, as in UNO Flip!.</li>
+<li>A 7 swaps hands and a 0 passes them along, on both sides. If you cannot play, draw until you can. No challenges. You are only out at <b>55 cards</b>. Wild Last Strike still makes them draw 25, Wild Flood still fills hands to 24.</li>
+<li>You see the backs of the other hands, as in UNO Flip!.</li>
+</ul>`,
+    },
+    {
       id: 'thang-van',
       h: 'Winning',
       html: `<ul>
 <li>The first player to play their last card wins on the spot.</li>
-<li>UNO No Mercy and Inhumane: the last player still in the game wins too.</li>
+<li>UNO No Mercy, Inhumane and Monstrous Chaos: the last player still in the game wins too.</li>
 <li>If there is nothing left to draw and nobody can play, the player with the fewest cards wins.</li>
 <li>The host presses <b>New game</b> to play again with the same rules, or <b>Back to lobby</b> to change them. During a game it is <b>Edit rules</b> in the bar at the top, which stops the game.</li>
 </ul>`,

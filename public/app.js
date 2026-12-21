@@ -363,7 +363,8 @@ function cmOpts(R, host) {
   const o = R.opts, dis = host ? '' : 'disabled';
   const seg = (key, vals, lab) => `<div class="seg" role="group" aria-label="${lab}">${vals.map((k) => `<button class="${k === o[key] ? 'on' : ''}" data-a="opt" data-k="${key}" data-v="${k}" ${dis}>${k}</button>`).join('')}</div>`;
   // A mode may force a classic toggle on or off, or change what it covers (see toggleNote).
-  const shown = { ...o, nomercy: o.nomercy && !o.plus }; // "Vô Nhân Đạo" carries No Mercy inside it
+  // "Vô Nhân Đạo" carries No Mercy inside it, and "Hỗn Mang Quái Dị" every mode: only the one picked shows ticked.
+  const shown = { ...o, nomercy: o.nomercy && !o.plus && !o.chaos, plus: o.plus && !o.chaos, flip: o.flip && !o.chaos };
   const tg = (key, lab, hint) => {
     const m = toggleNote(key, o), on = m?.forced ?? shown[key];
     return `<label class="chk"><input type="checkbox" id="opt-${key}" ${on ? 'checked' : ''} ${host && m?.forced == null ? '' : 'disabled'}><span>${lab}<small class="hint" style="display:block">${hint}</small>${m ? `<small class="mode-note">${m.note}</small>` : ''}</span></label>`;
@@ -374,6 +375,7 @@ function cmOpts(R, host) {
    ${tg('flip', MODE_NAME.flip, MODE_HINT.flip)}
    ${tg('nomercy', MODE_NAME.nomercy, MODE_HINT.nomercy)}
    ${tg('plus', modeLabel('plus'), MODE_HINT.plus)}
+   ${tg('chaos', modeLabel('chaos'), MODE_HINT.chaos)}
    <p>${t`Luật thêm`}${mode ? ` <small class="hint">${t`(với chế độ ${modeLabel(mode)})`}</small>` : ''}</p>
    ${tg('stack', t('Cộng dồn lá rút'), t('Bị Draw Two thì đè Draw Two hoặc Wild Draw Four, bị Wild Draw Four thì đè Wild Draw Four. Người cuối cùng rút hết.'))}
    ${tg('challenge', t('Thách thức Wild Draw Four'), t('Nghi người đánh Wild Draw Four còn bài cùng màu: thắng thì họ rút 4, thua thì bạn rút thêm 2.'))}
@@ -444,7 +446,7 @@ reader.explain('cm', (kind, k) => {
 });
 reader.explain('ws', (kind, k) => ROLES[k] && { pic: `<span class="round">${icon(k)}</span>`, name: ROLES[k].n, sub: ROLES[k].night || '', text: ROLES[k].d });
 const AVA = ['#f2b705', '#ff7a59', '#8fb3ff', '#5ad19a', '#e78fd1', '#ffd166', '#c9cfee', '#ff9a7a', '#9fe0ff', '#d0b3ff'];
-const DRAWN = { '+2': 2, '+4': 4, 'r+4': 4, '+6': 6, '+10': 10, 'r+8': 8 }; // the draw cards a Double coin goes with
+const DRAWN = { '+2': 2, '+4': 4, 'r+4': 4, '+5': 5, '+6': 6, '+10': 10, 'r+8': 8 }; // the draw cards a Double coin goes with
 // A colour picker, with a way back to play another card instead.
 const colsDlg = (v, label, title, hint, a) => `<div class="shade"><div class="dlg" role="dialog" aria-label="${label}"><h2>${title}</h2>${hint ? `<p class="hint">${hint}</p>` : ''}<div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="${a}" data-c="${c}" style="background:var(--${c})">${CN[c]}${a === 'dcol' ? ` <small>${t`${v.hand.filter((x) => x.c === c).length} lá`}</small>` : ''}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>`;
 // "Vô Nhân Đạo": choose the coin's side (its use is a button among the others, see cmView).
@@ -484,8 +486,8 @@ function cmView() {
   const hand = v.hand.map((c, i) => cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'aria-disabled="true"'} style="${lay.card(i)}"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk)).join('');
   const mode = modeOf(v.o), meOut = v.ps[me]?.out;
   const host = isHost();
-  return `<section class="band cm playing${dark ? ' night' : ''}${v.o.plus ? ' inhumane' : ''}${lay.attr}><div class="wrap">
-   <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip${mode === 'plus' ? ' inhum-chip' : ''}">${modeLabel(mode)}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip mine${v.hand.length >= v.limit - 5 ? ' hot' : ''}"><span class="lw">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span><span class="ln">${t`${v.hand.length}/${v.limit} lá`}</span></span>` : ''}${v.ps[me]?.coin?.side ? `<span class="chip coinchip">${coinHTML(v.ps[me].coin)}<span class="ct">${COIN_NAME[v.ps[me].coin.side]}${v.ps[me].coin.used ? ` · ${t`đã dùng`}` : ''}</span></span>` : ''}${netBadge()}</div>
+  return `<section class="band cm playing${dark ? ' night' : ''}${v.o.chaos ? ' chaos' : v.o.plus ? ' inhumane' : ''}${lay.attr}><div class="wrap">
+   <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip${mode === 'plus' ? ' inhum-chip' : mode === 'chaos' ? ' chaos-chip' : ''}">${modeLabel(mode)}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip mine${v.hand.length >= v.limit - 5 ? ' hot' : ''}"><span class="lw">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span><span class="ln">${t`${v.hand.length}/${v.limit} lá`}</span></span>` : ''}${v.ps[me]?.coin?.side ? `<span class="chip coinchip">${coinHTML(v.ps[me].coin)}<span class="ct">${COIN_NAME[v.ps[me].coin.side]}${v.ps[me].coin.used ? ` · ${t`đã dùng`}` : ''}</span></span>` : ''}${netBadge()}</div>
    <div class="cm-table" data-n="${n}" style="${tableVars(n)}"><div class="cm-felt" aria-hidden="true">${T.flow}</div>${T.tag(me, true)}${v.phase === 'play' && v.turn === me ? ringHTML('screen') : ''}<div class="opps">${opps}</div>
    <div class="center">
     <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : `<span class="back"><span>${t`Rút`}</span></span>`}<span>${t`${v.deck} lá`}</span>${mixCount(v.cap)}${v.deckBack ? `<span class="peek">${t`Rút · thấy mặt sau`}</span>` : ''}</button>
@@ -876,7 +878,7 @@ document.addEventListener('change', (e) => {
   if (t.id === 'watch-on') return send({ t: 'watch', on: t.checked });
   if (t.id === 'reveal') send({ t: 'opts', opts: { reveal: t.checked } });
   if (t.id === 'dayLen') send({ t: 'opts', opts: { dayLen: +t.value } });
-  if (['opt-flip', 'opt-nomercy', 'opt-plus'].includes(t.id)) send({ t: 'opts', opts: { flip: t.id === 'opt-flip' && t.checked, nomercy: t.id === 'opt-nomercy' && t.checked, plus: t.id === 'opt-plus' && t.checked } });
+  if (['opt-flip', 'opt-nomercy', 'opt-plus', 'opt-chaos'].includes(t.id)) send({ t: 'opts', opts: { flip: t.id === 'opt-flip' && t.checked, nomercy: t.id === 'opt-nomercy' && t.checked, plus: t.id === 'opt-plus' && t.checked, chaos: t.id === 'opt-chaos' && t.checked } });
   else if (t.id?.startsWith('opt-')) send({ t: 'opts', opts: { [t.id.slice(4)]: t.checked } });
 });
 document.addEventListener('keydown', (e) => {

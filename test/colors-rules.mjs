@@ -3,7 +3,7 @@
 // out at 35 cards instead of 25).
 // Run: node test/colors-rules.mjs
 import * as G from '../public/games/colors.js';
-import { mercyFaces } from '../public/games/colors-decks.js';
+import { mercyFaces, chaosDay, chaosNight } from '../public/games/colors-decks.js';
 
 let bad = 0, n = 0;
 const ok = (c, msg) => {
@@ -377,6 +377,51 @@ for (const plus of [false, true]) {
     ok(g.phase === 'over', `a ten-player game with ${o.hand} cards each comes to an end (${steps} steps)`);
     ok(cards(g) === g.total, 'no card lost at ten');
   }
+}
+
+/* ---------- Hỗn Mang Quái Dị (Monstrous Chaos) ---------- */
+{
+  const day = chaosDay(), night = chaosNight();
+  ok(day.length === 200 && night.length === 200, `chaos: 200 cards with two faces (${day.length}/${night.length})`);
+  ok(day.every((f) => f.c === 'w' || 'rygb'.includes(f.c)) && night.every((f) => f.c === 'w' || 'votp'.includes(f.c)), 'chaos: light colours on one side, dark on the other');
+  const nv = (v) => count(night, (f) => f.v === v);
+  for (const [v, k] of Object.entries({ '+5': 12, rev: 12, skipAll: 12, dump: 8, '10': 8, flip: 8, wcol: 8, roul: 8, '+6': 8, '+10': 8, 'r+8': 8, wdump: 8, 'r+4': 4, fin: 4, sd: 4, '7': 8, '0': 8 })) ok(nv(v) === k, `chaos dark side: ${k} × ${v}, not ${nv(v)}`);
+  ok(count(day, (f) => f.v === 'flip') === 8 && count(day, (f) => f.v === 'fin') === 2, 'chaos light side: Vô Nhân Đạo and 8 Flips');
+  const o = G.cleanOpts({ chaos: true });
+  ok(o.chaos && o.flip && o.nomercy && o.plus, 'chaos switches every mode on');
+  ok(G.maxFor(o) === 10, 'chaos seats 10');
+  const g = G.create({ chaos: true, bots: 0 }, [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }]);
+  ok(g.deck.every((c) => c.b) && g.ps.every((p) => p.coin), 'chaos: double-sided cards and a coin each');
+  ok(G.view(g, 'a').limit === 55, 'chaos: out at 55');
+  ok(G.view(g, 'a').ps[1].back?.length === 7, 'chaos: the backs of the others show, as in Flip');
+}
+{
+  // A Flip on a pile of draws: the pile goes on, to be answered on the dark side.
+  const g = table({ hands: [['w+10', 'r3', 'r4'], ['gflip', 'g1'], ['y2', 'y3']], deck: filler(30, 'y') });
+  g.o = G.cleanOpts({ chaos: true });
+  for (const p of g.ps) for (const c of p.hand) c.b = { c: 'v', v: c.v === 'flip' ? 'flip' : '+5' };
+  g.pile[0].b = { c: 'o', v: '6' };
+  for (const c of g.deck) c.b = { c: 't', v: '1' };
+  act(g, 'a', { k: 'play', i: 0, col: 'g' });
+  ok(G.view(g, 'b').ok[0], 'chaos: a Flip may be laid on a pile of draws');
+  act(g, 'b', { k: 'play', i: 0 });
+  ok(g.side === 'D' && g.pending?.n === 10 && g.turn === 2, `chaos: after the Flip, C owes the 10 on the dark side (${g.side}, ${g.pending?.n}, turn ${g.turn})`);
+  // C's cards are now +5 on the dark side: not enough for 10 without a coin.
+  ok(G.view(g, 'c').ok.every((x) => !x), 'chaos: +5 does not answer 10');
+  g.ps[2].coin.side = 'x2';
+  ok(G.view(g, 'c').ok.some((x) => x), 'chaos: +5 with a Double Coin (10) does');
+  act(g, 'c', { k: 'play', i: 0, col: 'v' });
+  ok(g.pending.n === 20 && g.pending.m === 10 && g.ps[2].coin.used, 'chaos: +5 ×2 on 10: 20 to draw');
+  ok(cards(g) === g.total, 'no card lost');
+  // Not outside chaos: plain Flip mode keeps the old rule.
+  const f = table({ plus: false, hands: [['w+2', 'r3', 'r4'], ['gflip', 'g1'], ['y2']], deck: filler(30, 'y') });
+  f.o = G.cleanOpts({ flip: true });
+  for (const p of f.ps) for (const c of p.hand) c.b = { c: 'v', v: '1' };
+  f.pile[0].b = { c: 'o', v: '6' };
+  for (const c of f.deck) c.b = { c: 't', v: '1' };
+  f.ps[0].hand[0].v = 'w+2';
+  act(f, 'a', { k: 'play', i: 0, col: 'g' });
+  ok(!G.view(f, 'b').ok[0], 'UNO Flip!: no Flip on a pile of draws');
 }
 
 console.log(bad ? `${bad} of ${n} checks failed` : `ok: ${n} checks of the harsh UNO modes`);

@@ -13,7 +13,7 @@ export default {
       id: 'chuan-bi',
       h: 'Chuẩn bị và chia bài',
       html: `<ul>
-<li>Một người tạo phòng (chủ phòng) rồi gửi mã hoặc link cho bạn bè. Phòng nhận tối đa 8 người, riêng chế độ Vô Nhân Đạo nhận 10. Đổi sang chế độ ít chỗ hơn thì những người vào sau cùng chuyển sang xem, khi có chỗ thì bấm Vào chơi để ngồi lại. Chủ phòng có thể thêm 0–5 máy chơi cùng. Cần ít nhất 2 người chơi tính cả máy.</li>
+<li>Một người tạo phòng (chủ phòng) rồi gửi mã hoặc link cho bạn bè. Phòng nhận tối đa 8 người, riêng chế độ Vô Nhân Đạo và Hỗn Mang Quái Dị nhận 10. Đổi sang chế độ ít chỗ hơn thì những người vào sau cùng chuyển sang xem, khi có chỗ thì bấm Vào chơi để ngồi lại. Chủ phòng có thể thêm 0–5 máy chơi cùng. Cần ít nhất 2 người chơi tính cả máy.</li>
 <li>Chủ phòng chọn số lá chia mỗi người (5–10, mặc định 7), chế độ chơi và các luật thêm, rồi bấm <b>Bắt đầu ván</b>.</li>
 <li>Bộ bài được xáo. Máy lật lá số đầu tiên làm lá giữa bàn; màu của lá đó là màu đang chơi. Người đi trước được chọn ngẫu nhiên. Lượt đi theo thứ tự chỗ ngồi cho tới khi có lá Reverse.</li>
 <li>Bộ bài thường có 108 lá. Mỗi màu Đỏ, Vàng, Xanh lá, Xanh dương gồm một lá 0, hai lá mỗi số từ 1 đến 9, hai Skip, hai Reverse, hai Draw Two. Ngoài ra có 4 Wild và 4 Wild Draw Four.</li>
@@ -120,11 +120,25 @@ export default {
 </ul>`,
     },
     {
+      id: 'hon-mang',
+      h: 'Chế độ Hỗn Mang Quái Dị',
+      html: `<p>Mọi chế độ trộn vào nhau: bộ <b>200 lá hai mặt</b> như UNO Flip!, mang luật của Vô Nhân Đạo, mỗi người một xu, phòng nhận 10 người.</p>
+<ul>
+<li data-pic="r.flip w.wdump w.fin"><b>Mặt Sáng</b> (Đỏ, Vàng, Xanh lá, Xanh dương): cả bộ Vô Nhân Đạo (192 lá) cộng 2 lá Flip mỗi màu.</li>
+<li data-pic="v.+5 o.skipAll t.dump p.10"><b>Mặt Tối</b> (Tím, Cam, Xanh ngọc, Hồng): mỗi màu 0–9 hai lá, Draw Five, Reverse, Skip Everyone ba lá, Discard All, số 10, Flip hai lá; thêm 8 lá mỗi loại Wild Draw Color, Wild Color Roulette, Wild Draw 6, Wild Draw 10, Quay Đầu +8, Đổi Màu Xả Sạch và 4 lá mỗi loại Wild Reverse Draw 4, Đòn Kết Liễu, Ngập Bài.</li>
+<li><b>Siêu cấp cộng</b>: lá rút luôn cộng dồn ở cả hai mặt, theo thứ tự +2 &lt; +4 = Wild Reverse Draw 4 &lt; +5 &lt; +6 &lt; +8 &lt; +10. Đang bị phạt vẫn đánh được <b>Flip</b>: cả ván lật, chồng lá rút giữ nguyên và chuyển cho người kế tiếp, họ phải đè bằng lá rút của mặt mới hoặc rút hết.</li>
+<li><b>Xu</b>: như Vô Nhân Đạo, dùng ở cả hai mặt. Xu Nhân Đôi nhân đôi mọi lá rút, kể cả Draw Five thành +10.</li>
+<li><b>Roulette</b>: người bị phạt chọn một màu của mặt đang lên. <b>Wild Draw Color</b>: người đánh chọn màu, như UNO Flip!.</li>
+<li>Lá 7 đổi bài, lá 0 chuyền bài ở cả hai mặt. Không đánh được thì rút tới khi đánh được. Không có thách thức. Ôm từ <b>55 lá</b> mới bị loại. Đòn Kết Liễu vẫn bắt rút 25, Ngập Bài vẫn rút tới 24.</li>
+<li>Bạn nhìn thấy mặt sau bài của người khác, như UNO Flip!.</li>
+</ul>`,
+    },
+    {
       id: 'thang-van',
       h: 'Thắng ván',
       html: `<ul>
 <li>Người đầu tiên đánh hết bài thắng ván ngay lập tức.</li>
-<li>UNO No Mercy và Vô Nhân Đạo: người cuối cùng chưa bị loại cũng thắng.</li>
+<li>UNO No Mercy, Vô Nhân Đạo và Hỗn Mang Quái Dị: người cuối cùng chưa bị loại cũng thắng.</li>
 <li>Nếu hết bài để rút và không ai đánh được, người ít bài nhất thắng.</li>
 <li>Chủ phòng bấm <b>Ván mới</b> để chơi tiếp với cùng luật, hoặc <b>Về phòng chờ</b> để đổi luật. Giữa ván thì bấm <b>Đổi luật</b> ở thanh trên cùng, ván đang chơi sẽ dừng.</li>
 </ul>`,
