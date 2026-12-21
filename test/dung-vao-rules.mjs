@@ -309,6 +309,15 @@ test('Lockbox: copies kind and text, keeps its points, two vampires; alone again
   g = give('lockbox2', ['cat1', '', '']);
   act(g, 0, { k: 'box', no: true });
   eq([have(g, 0), tok(g)[0][1]], ['cat1 lockbox2', 0]);
+  // Two on a third one that lies on a knife, counted as a pair of knives: without the knife all three are boxes again.
+  g = give('knife1', ['knife3', '', 'knife2 lockbox1 lockbox2 lockbox3 knife4']);
+  const [k2, low, a, b, k4] = g.ps[2].cards;
+  low.on = k2.id;
+  a.on = b.on = low.id;
+  a.set = b.set = 1;
+  k2.set = k4.set = 2;
+  act(g, 0, { k: 'knife', id: k2.id });
+  eq([a.set, b.set, k4.set, D.view(g, 'p2').ps[2].cards.map((c) => c.as || c.k)], [undefined, undefined, undefined, ['lockbox', 'lockbox', 'lockbox', 'knife']]);
   // On an amulet it names the same card as that one does.
   const end = finish(['amulet1 amulet2', '']);
   eq(have(end, 0), 'amulet1');
