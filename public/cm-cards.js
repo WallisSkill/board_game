@@ -9,7 +9,7 @@ export const WVN = loc({ wild: 'Wild', '+4': 'Wild Draw Four', 'w+2': 'Wild Draw
   wdump: 'Đổi Màu Xả Sạch', 'r+8': 'Quay Đầu +8', fin: 'Đòn Kết Liễu', sd: 'Ngập Bài' });
 // The two sides of a player's coin in "Không Khoan Nhượng+".
 export const COIN_NAME = loc({ mercy: 'Xu Cứu', x2: 'Xu Nhân Đôi' });
-export const COIN_TEXT = loc({ mercy: 'Một lần mỗi ván, trong lượt của bạn: bỏ cả tay bài xuống đáy chồng bỏ và rút 7 lá mới. Ôm từ 25 lá mà xu còn thì xu tự cứu bạn.', x2: 'Một lần mỗi ván: đánh kèm một lá rút để nhân đôi lá đó, ví dụ +8 thành +16. Người sau phải đè bằng lá rút từ 16 trở lên.' });
+export const COIN_TEXT = loc({ mercy: 'Một lần mỗi ván, trong lượt của bạn: bỏ cả tay bài xuống đáy chồng bỏ và rút 7 lá mới. Ôm từ 35 lá mà xu còn thì xu tự cứu bạn.', x2: 'Một lần mỗi ván: đánh kèm một lá rút để nhân đôi lá đó, ví dụ +8 thành +16. Người sau phải đè bằng lá rút từ 16 trở lên.' });
 export const NIGHT = 'votp';
 
 // Extra class for cardHTML: night faces of "UNO Flip!" (night colours, or a wild while the night side is up).
@@ -91,7 +91,7 @@ export const modeOf = (o) => (o.flip ? 'flip' : o.plus ? 'plus' : o.nomercy ? 'n
 export const MODE_HINT = loc({
   flip: 'Bộ 232 mặt in trên 116 lá. Mặt Sáng gần bài thường, có Draw One và Flip; Mặt Tối có Draw Five, Skip Everyone, Wild Draw Color và bốn màu Tím, Cam, Xanh ngọc, Hồng. Đánh Flip là cả ván lật sang mặt kia. Bạn nhìn thấy mặt sau bài của người khác.',
   nomercy: 'Bộ 168 lá: Draw Four, Discard All, Skip Everyone, Wild Reverse Draw 4, Wild Draw 6, Wild Draw 10, Wild Color Roulette. Luôn cộng dồn. Không đánh được thì rút tới khi đánh được. Lá 7 đổi bài với một người, lá 0 chuyền bài cả bàn. Ôm từ 25 lá là bị loại.',
-  plus: 'Chế độ bên trên thêm 24 lá: số 10 (đi thêm lượt), Đổi Màu Xả Sạch, Quay Đầu +8, Đòn Kết Liễu, Ngập Bài. Mỗi người thêm một xu dùng một lần: Xu Cứu (bỏ cả tay, rút 7 lá mới) hoặc Xu Nhân Đôi (nhân đôi một lá rút).',
+  plus: 'Chế độ bên trên thêm 24 lá: số 10 (đi thêm lượt), Đổi Màu Xả Sạch, Quay Đầu +8, Đòn Kết Liễu, Ngập Bài. Mỗi người thêm một xu dùng một lần: Xu Cứu (bỏ cả tay, rút 7 lá mới) hoặc Xu Nhân Đôi (nhân đôi một lá rút). Ôm từ 35 lá mới bị loại.',
 });
 // For each classic toggle: null = applies as usual, otherwise { forced: value, note }.
 export function toggleNote(key, o) {
@@ -109,7 +109,7 @@ export function modeRules(o) {
   if (o.flip)
     return [t('Đánh lá cùng màu hoặc cùng số/ký hiệu. Không đánh được thì rút 1 lá.'), t('Mặt Sáng: Draw One, Reverse, Skip, Flip, Wild, Wild Draw Two.'), t('Mặt Tối: Draw Five, Reverse, Skip Everyone (bạn đánh tiếp), Flip, Wild, Wild Draw Color (người sau rút tới khi gặp màu bạn chọn).'), t('Flip: mọi lá trên bàn, trong nọc và trên tay đều lật sang mặt kia.'), t('Còn 2 lá thì bấm Hô UNO trước khi đánh lá áp chót.')];
   if (o.plus)
-    return [t('Gồm mọi luật của chế độ bên trên: cộng dồn, rút tới khi đánh được, 7 đổi bài, 0 chuyền bài, ôm từ 25 lá là bị loại.'), t('Số 10: đi thêm lượt. Đổi Màu Xả Sạch: chọn màu để bỏ hết lá màu đó trên tay. Quay Đầu +8: đổi chiều, người sau rút 8.'), t('Đòn Kết Liễu: lật bài, người sau rút 1 lá cho mỗi lá chức năng bạn cầm; từ 7 lá thì người sau rút 25, mọi người khác rút 5. Ngập Bài: mọi người rút cho đủ 24 lá.'), t('Đầu ván chọn mặt xu, dùng một lần: Xu Cứu bỏ cả tay và rút 7 lá mới, tự cứu khi bạn ôm 25 lá; Xu Nhân Đôi nhân đôi một lá rút.'), t('Wild Color Roulette: người bị phạt chọn màu rồi rút tới khi gặp màu đó.')];
+    return [t('Gồm mọi luật của chế độ bên trên: cộng dồn, rút tới khi đánh được, 7 đổi bài, 0 chuyền bài; nhưng ôm từ 35 lá mới bị loại.'), t('Số 10: đi thêm lượt. Đổi Màu Xả Sạch: chọn màu để bỏ hết lá màu đó trên tay. Quay Đầu +8: đổi chiều, người sau rút 8; không đè được lên +10.'), t('Đòn Kết Liễu: lật bài, người sau rút 1 lá cho mỗi lá chức năng bạn cầm; từ 7 lá thì người sau rút 25, mọi người khác rút 5. Ngập Bài: mọi người rút cho đủ 24 lá.'), t('Đầu ván chọn mặt xu, dùng một lần: Xu Cứu bỏ cả tay và rút 7 lá mới, tự cứu khi bạn ôm 35 lá; Xu Nhân Đôi nhân đôi một lá rút.'), t('Wild Color Roulette: người bị phạt chọn màu rồi rút tới khi gặp màu đó.')];
   if (o.nomercy)
     return [t('Đánh lá cùng màu hoặc cùng số/ký hiệu. Không đánh được thì rút tới khi đánh được.'), t('Lá rút luôn cộng dồn: đè bằng lá rút bằng hoặc lớn hơn, người cuối cùng rút hết.'), t('Discard All: bỏ luôn mọi lá cùng màu trên tay. Skip Everyone: bạn đánh tiếp. Wild Color Roulette: người sau chọn màu rồi rút tới khi gặp màu đó.'), t('Lá 7: đổi cả tay bài với một người. Lá 0: mọi người chuyền bài cho người kế tiếp.'), t('Ôm từ 25 lá là bị loại. Hết bài hoặc là người cuối cùng trụ lại thì thắng.')];
   return [t('Đánh lá cùng màu hoặc cùng số/ký hiệu với lá trên cùng.'), t('Không đánh được thì rút 1 lá; đánh được thì đánh luôn, không thì qua lượt.'), t('Skip, Reverse, Draw Two, Wild, Wild Draw Four.'), t('Còn 2 lá thì bấm Hô UNO trước khi đánh lá áp chót.')];

@@ -35,7 +35,7 @@ function check(g, mode) {
   if (g.phase === 'play') {
     assert(!g.ps[g.turn].out, 'turn on a knocked-out seat', g);
     assert(g.ps.filter((p) => !p.out).length >= 2, 'playing with fewer than two players', g);
-    if (harsh(mode)) assert(g.ps.every((p) => p.out || p.hand.length < G.MERCY_LIMIT), 'mercy rule missed', g);
+    if (harsh(mode)) assert(g.ps.every((p) => p.out || p.hand.length < (mode === 'plus' ? G.PLUS_LIMIT : G.MERCY_LIMIT)), 'mercy rule missed', g);
     if (g.roul) assert(g.turn === g.roul.who && !g.ps[g.turn].out, 'roulette waits on the wrong seat', g);
   } else {
     assert(g.winner >= 0 && !g.ps[g.winner].out, 'bad winner', g);

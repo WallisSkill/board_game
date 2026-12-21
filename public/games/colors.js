@@ -2,7 +2,7 @@
 // Options: stacking draw cards, challenging a wild draw, and catching a player who forgot to call their last card.
 // Modes (at most one): "UNO Flip!" (double-sided deck that flips over) and "UNO No Mercy"
 // (harsher deck, stacking always on, 7-0 rule, draw until playable, knocked out at 25 cards).
-// "Không Khoan Nhượng+" (o.plus) is No Mercy with 24 more cards and a coin for each player.
+// "Không Khoan Nhượng+" (o.plus) is No Mercy with 24 more cards, a coin for each player, and out only at 35 cards.
 import { SIDE_COLS, CHALLENGEABLE, HUNT, REV, isWild, isNum, drawN, colName, faceName, valName, buildDeck, classicFaces } from './colors-decks.js';
 import { m, loc, fail } from '../i18n.js';
 import { deed } from './deeds.js';
@@ -18,6 +18,9 @@ const CATCH_WINDOW = 2200; // ms a forgotten call stays catchable before a bot m
 const RANK_TURN = 30000; // in a ranked match an idle player draws and passes
 const MIXES = 7; // with o.cap the game stops once the discard pile has been reshuffled this often: the smallest hand wins
 export const MERCY_LIMIT = 25; // "UNO No Mercy": holding this many cards knocks you out
+export const PLUS_LIMIT = 35; // "Không Khoan Nhượng+" lets you hold more before you are out
+const limitOf = (g) => (g.o.plus ? PLUS_LIMIT : MERCY_LIMIT);
+export const FIN_DRAW = 25; // Đòn Kết Liễu with FIN_BIG action cards: the next player draws this many, whatever the limit
 export const FLOOD = 24; // Ngập Bài: everyone draws up to this many
 export const FIN_BIG = 7; // Đòn Kết Liễu: this many action cards in hand and the next player draws 25, everyone else 5
 export const COIN = { mercy: 'mercy', x2: 'x2' }; // the two sides of a player's coin in "Không Khoan Nhượng+"
@@ -190,7 +193,7 @@ function hunt(g, pi, col, vi = nextIdx(g)) {
     if (!d) break;
     n++;
     if (d.c === col) { hit = true; break; }
-    if (g.o.nomercy && V.hand.length >= MERCY_LIMIT) break;
+    if (g.o.nomercy && V.hand.length >= limitOf(g)) break;
   }
   fx(g, { k: 'roulette', who: vi, by: pi, col, n, hit });
   fx(g, { k: 'draw', who: vi, n });
@@ -224,7 +227,7 @@ function useMercy(g, i, saved) {
 }
 
 // Đòn Kết Liễu: the hand is shown to everyone; the next player draws one card for each action or wild card in it and
-// loses the turn. With FIN_BIG or more they draw 25 instead and everyone else but the player draws 5.
+// loses the turn. With FIN_BIG or more they draw FIN_DRAW (25) instead and everyone else but the player draws 5.
 function finalAttack(g, pi) {
   const p = g.ps[pi];
   const vi = nextIdx(g);
@@ -236,7 +239,7 @@ function finalAttack(g, pi) {
     if (got) fx(g, { k: 'draw', who: i, n: got });
     return got;
   };
-  const got = hit(vi, big ? MERCY_LIMIT : n);
+  const got = hit(vi, big ? FIN_DRAW : n);
   if (big) g.ps.forEach((q, i) => i !== pi && i !== vi && !q.out && hit(i, 5));
   g.turn = stepFrom(g, vi, 1);
   g.drawn = null;
@@ -432,7 +435,7 @@ function drawTurn(g, me) {
     if (!c) break;
     n++;
     if (canPlay(g, c, P)) got = c;
-  } while (!got && g.o.nomercy && P.hand.length < MERCY_LIMIT);
+  } while (!got && g.o.nomercy && P.hand.length < limitOf(g));
   if (n) fx(g, { k: 'draw', who: me, n });
   else g.idle++;
   if (got) {
@@ -482,7 +485,7 @@ function settle(g) {
   // The clock starts again with every turn and every card, not with a call.
   const now = [g.turn, g.drawn, g.pile.length, g.deck.length].join();
   if (g.clock && g.now !== now) Object.assign(g, { now, at: Date.now() });
-  if (g.o.nomercy) g.ps.forEach((p, i) => g.phase === 'play' && !p.out && p.hand.length >= MERCY_LIMIT && (coinLeft(g, p) === COIN.mercy ? useMercy(g, i, true) : knockOut(g, i)));
+  if (g.o.nomercy) g.ps.forEach((p, i) => g.phase === 'play' && !p.out && p.hand.length >= limitOf(g) && (coinLeft(g, p) === COIN.mercy ? useMercy(g, i, true) : knockOut(g, i)));
   if (g.phase !== 'play') return;
   if (g.vuln != null && (g.ps[g.vuln].out || g.ps[g.vuln].hand.length !== 1)) g.vuln = null;
   if (g.ps[g.turn].out) endTurn(g);
@@ -680,7 +683,7 @@ function botTurn(g) {
     return true;
   }
   // A big hand and a Mercy coin: start again with seven.
-  if (coinLeft(g, p) === COIN.mercy && g.drawn == null && p.hand.length >= 18) {
+  if (coinLeft(g, p) === COIN.mercy && g.drawn == null && p.hand.length >= limitOf(g) - 7) {
     useMercy(g, me);
     return true;
   }
@@ -760,9 +763,9 @@ function botPlay(g, me, i) {
     const ok = (k) => !g.o.noWildLast || p.hand.some((x) => x !== c && x.c !== k);
     dcol = cols(g).split('').filter(ok).sort((a, b) => n(b) - n(a))[0];
   }
-  // The Double coin: when it is needed to stack, or the next player is close to 25 or to winning.
+  // The Double coin: when it is needed to stack, or the next player is close to the limit or to winning.
   const nx = g.ps[nextIdx(g)].hand.length;
-  const x2 = !!drawN(c) && coinLeft(g, p) === COIN.x2 && ((g.pending && drawN(c) < g.pending.m) || nx + 2 * drawN(c) >= MERCY_LIMIT || nx <= 2);
+  const x2 = !!drawN(c) && coinLeft(g, p) === COIN.x2 && ((g.pending && drawN(c) < g.pending.m) || nx + 2 * drawN(c) >= limitOf(g) || nx <= 2);
   const col = isWild(c) && !(c.v === 'roul' && g.o.nomercy) ? bestColor(g, p, c, dcol) : undefined;
   play(g, me, i, col, target, dcol, x2);
 }
@@ -795,7 +798,7 @@ export function view(g, pid) {
     side: g.side || 'L',
     cols: cols(g),
     deckBack: g.o.flip && g.deck.length ? backFace(g.deck[g.deck.length - 1]) : null,
-    limit: g.o.nomercy ? MERCY_LIMIT : null,
+    limit: g.o.nomercy ? limitOf(g) : null,
     cap: g.o.cap ? { at: g.mix || 0, max: MIXES } : null,
     rules: { stack: stackOn(g), challenge: challengeOn(g), sevenZero: !!g.o.nomercy, roulette: !!g.o.nomercy },
     roul: g.roul,

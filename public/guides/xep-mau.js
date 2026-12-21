@@ -108,13 +108,14 @@ export default {
       h: 'Chế độ Không Khoan Nhượng+',
       html: `<p>Mọi luật của chế độ bên trên, thêm 24 lá (bộ 192 lá) và mỗi người một xu.</p>
 <ul>
+<li><b>Luật bị loại</b>: ôm từ <b>35 lá</b> trở lên mới bị loại (chế độ bên trên là 25). Roulette và rút tới khi đánh được cũng dừng ở 35 lá.</li>
 <li data-pic="r.10 b.10"><b>Số 10</b> (hai lá mỗi màu): là lá số, khớp màu hoặc khớp số 10. Đánh xong bạn được đi thêm một lượt.</li>
 <li data-pic="w.wdump"><b>Đổi Màu Xả Sạch</b> (8 lá): đánh lúc nào cũng được. Chọn một màu để bỏ mọi lá màu đó trên tay xuống dưới lá này, rồi chọn màu đánh tiếp.</li>
-<li data-pic="w.r+8"><b>Quay Đầu +8</b> (4 lá): chọn màu, đảo chiều đi, người kế tiếp theo chiều mới rút 8 và mất lượt. Cộng dồn như các lá rút khác.</li>
+<li data-pic="w.r+8"><b>Quay Đầu +8</b> (4 lá): chọn màu, đảo chiều đi, người kế tiếp theo chiều mới rút 8 và mất lượt. Cộng dồn như các lá rút khác: đè được lên +2, +4, Wild Reverse Draw 4, +6 và +8, nhưng <i>không</i> đè được lên +10 (trừ khi dùng Xu Nhân Đôi để thành +16). +10 thì đè được lên +8.</li>
 <li data-pic="w.fin"><b>Đòn Kết Liễu</b> (2 lá): chọn màu và lật bài trên tay cho cả bàn xem. Người kế tiếp rút 1 lá cho mỗi lá chức năng hay lá đổi màu bạn đang cầm (lá số, kể cả số 10, không tính) và mất lượt. Từ <b>7 lá</b> như vậy trở lên thì người kế tiếp rút 25 lá và mọi người khác rút 5. Lá này không cộng dồn.</li>
 <li data-pic="w.sd"><b>Ngập Bài</b> (2 lá): chọn màu. Mọi người chưa bị loại, kể cả bạn, rút cho đủ 24 lá.</li>
 <li><b>Xu</b>: trước khi hết lượt đầu tiên, mỗi người chọn một mặt xu cho cả ván; chưa chọn thì xu thành Xu Cứu. Cả bàn thấy ai chọn mặt nào. Mỗi xu dùng được một lần.
-<ul><li><b>Xu Cứu</b>: trong lượt của bạn, bỏ cả tay bài xuống đáy chồng bỏ rồi rút 7 lá mới, bạn vẫn đi tiếp lượt đó. Nếu bạn ôm từ 25 lá mà xu còn, xu tự cứu bạn thay vì bị loại.</li>
+<ul><li><b>Xu Cứu</b>: trong lượt của bạn, bỏ cả tay bài xuống đáy chồng bỏ rồi rút 7 lá mới, bạn vẫn đi tiếp lượt đó. Nếu bạn ôm từ 35 lá mà xu còn, xu tự cứu bạn thay vì bị loại.</li>
 <li><b>Xu Nhân Đôi</b>: đánh kèm một lá rút (+2, +4, Wild Reverse Draw 4, +6, +10, Quay Đầu +8) để nhân đôi lá đó: +8 thành +16. Giá trị mới tính cả khi cộng dồn, nên người sau phải đè bằng lá rút từ 16 trở lên, hoặc dùng Xu Nhân Đôi của chính họ.</li></ul></li>
 </ul>`,
     },
