@@ -2,7 +2,7 @@
 // Options: stacking draw cards, challenging a wild draw, and catching a player who forgot to call their last card.
 // Modes (at most one): "UNO Flip!" (double-sided deck that flips over) and "UNO No Mercy"
 // (harsher deck, stacking always on, 7-0 rule, draw until playable, knocked out at 25 cards).
-// "Không Khoan Nhượng+" (o.plus) is No Mercy with 24 more cards, a coin for each player, and out only at 35 cards.
+// "Vô Nhân Đạo" (o.plus) is No Mercy with 24 more cards, a coin for each player, and out only at 35 cards.
 import { SIDE_COLS, CHALLENGEABLE, HUNT, REV, isWild, isNum, drawN, colName, faceName, valName, buildDeck, classicFaces } from './colors-decks.js';
 import { m, loc, fail } from '../i18n.js';
 import { deed } from './deeds.js';
@@ -18,12 +18,12 @@ const CATCH_WINDOW = 2200; // ms a forgotten call stays catchable before a bot m
 const RANK_TURN = 30000; // in a ranked match an idle player draws and passes
 const MIXES = 7; // with o.cap the game stops once the discard pile has been reshuffled this often: the smallest hand wins
 export const MERCY_LIMIT = 25; // "UNO No Mercy": holding this many cards knocks you out
-export const PLUS_LIMIT = 35; // "Không Khoan Nhượng+" lets you hold more before you are out
+export const PLUS_LIMIT = 35; // "Vô Nhân Đạo" lets you hold more before you are out
 const limitOf = (g) => (g.o.plus ? PLUS_LIMIT : MERCY_LIMIT);
 export const FIN_DRAW = 25; // Đòn Kết Liễu with FIN_BIG action cards: the next player draws this many, whatever the limit
 export const FLOOD = 24; // Ngập Bài: everyone draws up to this many
 export const FIN_BIG = 7; // Đòn Kết Liễu: this many action cards in hand and the next player draws 25, everyone else 5
-export const COIN = { mercy: 'mercy', x2: 'x2' }; // the two sides of a player's coin in "Không Khoan Nhượng+"
+export const COIN = { mercy: 'mercy', x2: 'x2' }; // the two sides of a player's coin in "Vô Nhân Đạo"
 
 export function defaults() {
   return { bots: 2, hand: 7, stack: true, challenge: true, catchCall: true, noWildLast: true, cap: true, flip: false, nomercy: false, plus: false };
@@ -43,7 +43,7 @@ export const ranked = {
 export function cleanOpts(o) {
   const b = (v, d) => (v === undefined ? d : !!v);
   const flip = b(o.flip, false);
-  const plus = b(o.plus, false) && !flip; // "Không Khoan Nhượng+" is No Mercy with more
+  const plus = b(o.plus, false) && !flip; // "Vô Nhân Đạo" is No Mercy with more
   return {
     bots: Math.max(0, Math.min(5, Math.floor(+o.bots || 0))),
     hand: Math.max(5, Math.min(10, Math.floor(+o.hand || 7))),
@@ -72,7 +72,8 @@ export const cardName = faceName;
 
 const ORDER = 'rygbvotpw';
 const sortHand = (h) => h.sort((a, b) => ORDER.indexOf(a.c) - ORDER.indexOf(b.c) || a.v.localeCompare(b.v, undefined, { numeric: true }));
-const face = (c) => ({ id: c.id, c: c.c, v: c.v });
+// x2: a draw card played with the Double Coin keeps showing its doubled number while it lies on the pile.
+const face = (c) => ({ id: c.id, c: c.c, v: c.v, ...(c.x2 && { x2: 1 }) });
 const top = (g) => g.pile[g.pile.length - 1];
 const cols = (g) => SIDE_COLS[g.side || 'L'];
 const alive = (g) => g.ps.filter((p) => !p.out).length;
@@ -93,7 +94,7 @@ const nextIdx = (g, k = 1) => stepFrom(g, g.turn, k);
 // least as many as the last one stacked (+2 on +2, +4 on +2 or +4, and so on).
 // With noWildLast, a wild card of any kind can never be a player's last card.
 const wildLast = (g, c, p) => g.o.noWildLast && isWild(c) && p?.hand.length === 1;
-// The coin of a player in "Không Khoan Nhượng+" that is still there to use: 'mercy', 'x2' or null.
+// The coin of a player in "Vô Nhân Đạo" that is still there to use: 'mercy', 'x2' or null.
 // A coin whose side was never chosen is a Mercy coin.
 const coinLeft = (g, p) => (g.o.plus && p && !p.coin.used ? p.coin.side || COIN.mercy : null);
 function canPlay(g, c, p) {
@@ -109,6 +110,7 @@ function draw(g, p, n) {
     if (!g.deck.length) {
       const t = g.pile.pop();
       if (g.pile.length) g.mix = (g.mix || 0) + 1;
+      g.pile.forEach((c) => delete c.x2); // back in the deck, a card is plain again
       g.deck = shuffle(g.pile);
       g.pile = [t];
     }
@@ -140,7 +142,7 @@ export function create(opts, players, rank) {
   while (!/^\d$/.test(deck[i].v)) i--;
   const first = deck.splice(i, 1)[0];
   const start = Math.floor(Math.random() * ps.length);
-  // "Không Khoan Nhượng+": a coin each. A bot picks its side at once; a person picks before their first turn is over.
+  // "Vô Nhân Đạo": a coin each. A bot picks its side at once; a person picks before their first turn is over.
   if (o.plus) ps.forEach((p) => (p.coin = { side: p.bot ? (Math.random() < 0.6 ? COIN.mercy : COIN.x2) : null, used: false }));
   const g = {
     o, phase: 'play', ps, deck, pile: [first], color: first.c, turn: start, dir: 1, side: 'L', roul: null,
@@ -211,7 +213,7 @@ function rouletteDraw(g, col) {
   g.msg = m`${g.ps[who].name} chọn màu ${colName(col)}. ${hunt(g, by, col, who)}.`;
 }
 
-// "Không Khoan Nhượng+", Mercy side of the coin: the whole hand goes under the discard pile and seven fresh cards are drawn.
+// "Vô Nhân Đạo", Mercy side of the coin: the whole hand goes under the discard pile and seven fresh cards are drawn.
 function useMercy(g, i, saved) {
   const p = g.ps[i];
   const n = p.hand.length;
@@ -279,6 +281,7 @@ function play(g, pi, hi, col, target, dcol, x2) {
   const p = g.ps[pi];
   const prevColor = g.color;
   const c = p.hand.splice(hi, 1)[0];
+  if (x2) c.x2 = true;
   const wild = isWild(c);
   // A challengeable wild draw is only legal when the player had no card of the colour in play.
   const legal = !(wild && CHALLENGEABLE.includes(c.v)) || !p.hand.some((x) => x.c === prevColor);
@@ -517,7 +520,7 @@ export function act(g, pid, a, isHost) {
     return Object.assign(g, fresh);
   }
   const r = doAct(g, pid, a);
-  // "Không Khoan Nhượng+": a coin still without a side once its player has acted on their turn is a Mercy coin.
+  // "Vô Nhân Đạo": a coin still without a side once its player has acted on their turn is a Mercy coin.
   const P = g.o.plus && g.ps.find((p) => p.id === pid);
   if (P && !P.coin.side && ['play', 'take', 'challenge', 'draw', 'pass'].includes(a.k)) P.coin.side = COIN.mercy;
   settle(g);
@@ -546,7 +549,7 @@ function doAct(g, pid, a) {
   }
 
   if (a.k === 'coin') {
-    // "Không Khoan Nhượng+": choose a side, any time before your first turn is over.
+    // "Vô Nhân Đạo": choose a side, any time before your first turn is over.
     if (!g.o.plus || P.coin.side) fail('Bạn đã chọn mặt xu rồi.');
     if (!Object.values(COIN).includes(a.side)) fail('Hãy chọn mặt xu.');
     P.coin.side = a.side;

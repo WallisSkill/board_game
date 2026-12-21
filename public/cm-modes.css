@@ -44,7 +44,7 @@
 .fx-back.dk{border-color:#e9d8ff;background:repeating-linear-gradient(45deg,#1a1240 0 8px,#2d1f5e 8px 16px)}
 html.art-cardback_night .fx-back.dk{background:var(--art-cardback_night) center/cover no-repeat,#1a1240}
 
-/* "Không Khoan Nhượng+": each player's coin, and the choice of its side. */
+/* "Vô Nhân Đạo": each player's coin, and the choice of its side. */
 .coin{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:6px;vertical-align:-5px;border-radius:50%;background:#3a2a14;border:2px solid #f2c94c;color:#f2c94c;font:800 11px/1 "Baloo 2",sans-serif;overflow:hidden;flex:none}
 .coin img{width:100%;height:100%;object-fit:cover;pointer-events:none}
 .coin.x2{border-color:#e5383b;color:#ff9a7a}
@@ -70,3 +70,17 @@ html.art-cardback_night .fx-back.dk{background:var(--art-cardback_night) center/
   .band.cm.playing .status>.chip:first-of-type{flex:none}.chip.mine .lw{display:none}.chip.mine .ln{display:inline}}
 /* The smallest phones on their side: the mode's name and the watch button only; the hand shows its own size. */
 @media (max-height:560px) and (orientation:landscape) and (max-width:720px){.band.cm.playing .status>:is(.chip.mine,.chip.coinchip){display:none}}
+
+/* A draw card doubled by the Double Coin shows its new number. */
+.card.x2{box-shadow:0 0 0 3px #f2c94c,0 0 16px rgba(229,56,59,.85)}
+.card .x2b{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);padding:1px 8px;border-radius:999px;background:#c1121f;border:2px solid #f2c94c;color:#fff;font:800 clamp(12px,2.4vw,17px)/1.15 "Baloo 2",sans-serif;text-decoration:none;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+
+/* "Vô Nhân Đạo": a red, burning name, and a red glow round the table. Only opacity moves. */
+.inhum{position:relative;display:inline-block;color:#ff4d4d;font-weight:800;letter-spacing:.02em;text-shadow:0 0 4px #ff1a1a,0 0 10px #d10000,0 1px 0 #3a0000}
+.inhum::after{content:attr(data-t);position:absolute;inset:0;color:transparent;text-shadow:0 0 8px #ff0000,0 0 18px #ff2a00,0 0 30px #b00000;pointer-events:none;animation:inhum-burn 1.1s ease-in-out infinite alternate}
+@keyframes inhum-burn{0%{opacity:.25}40%{opacity:.9}55%{opacity:.55}100%{opacity:1}}
+.chip.inhum-chip{background:#2a0606;border:1px solid #ff3b3b;box-shadow:0 0 10px rgba(255,30,30,.45)}
+.band.cm.inhumane .cm-felt{border-color:rgba(255,70,70,.55)}
+.band.cm.inhumane .cm-felt::after{content:"";position:absolute;inset:-4px;border-radius:inherit;pointer-events:none;box-shadow:0 0 22px 4px rgba(230,20,20,.55),inset 0 0 50px rgba(200,0,0,.3);animation:inhum-glow 2.6s ease-in-out infinite alternate}
+@keyframes inhum-glow{from{opacity:.35}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.inhum::after,.band.cm.inhumane .cm-felt::after{animation:none;opacity:.8}}

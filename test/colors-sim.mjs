@@ -56,7 +56,7 @@ function check(g, mode) {
     v.hand.forEach((c) => assert(Object.keys(c).join() === 'id,c,v', 'own hand carries more than its face', g));
     v.ps.forEach((q, i) => {
       for (const k of Object.keys(q)) assert(['name', 'bot', 'n', 'out', 'back', 'coin'].includes(k), `opponent field ${k} leaks`, g);
-      assert(!!q.coin === (mode === 'plus'), 'coin shown outside Không Khoan Nhượng+', g);
+      assert(!!q.coin === (mode === 'plus'), 'coin shown outside Vô Nhân Đạo', g);
       assert(q.n === g.ps[i].hand.length, 'wrong hand size', g);
       if (mode === 'flip' && i !== me) {
         const want = g.ps[i].hand.map((c) => c.b.c + c.b.v).sort().join();
@@ -199,7 +199,7 @@ for (const mode of Object.keys(MODES)) {
     if (mode === 'plus') {
       for (const k of ['again', 'reveal', 'flood', 'mercy', 'x2']) assert(st.fx[k] > 0, `plus: no ${k} events`);
       assert(st.humanX2 > 0, 'plus: scripted humans never used the Double coin');
-    } else assert(!st.fx.again && !st.fx.reveal && !st.fx.flood && !st.fx.mercy && !st.fx.x2, `${mode}: Không Khoan Nhượng+ rules leaked into this mode`);
+    } else assert(!st.fx.again && !st.fx.reveal && !st.fx.flood && !st.fx.mercy && !st.fx.x2, `${mode}: Vô Nhân Đạo rules leaked into this mode`);
     if (!harsh(mode)) assert(!st.fx.out && !st.fx.swap && !st.fx.pass, `${mode}: no-mercy rules leaked into this mode`);
     if (mode !== 'flip') assert(!st.fx.flip, `${mode}: flip happened outside UNO Flip!`);
     console.log(`ok ${mode}: ${st.games} games, avg ${(st.steps / st.games).toFixed(0)} steps, ${st.stalls} stalemates, ${st.knockGames} with knock-outs (${st.lastStanding} won by last standing), ${st.refused} illegal human moves refused, ${st.noWildWins} wins checked for noWildLast`);

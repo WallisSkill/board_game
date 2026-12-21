@@ -517,7 +517,7 @@ const RUN = {
       if (i !== x.who && !p.out) pop('fx-ban', '⊘', chipBox(i) || seatBox(i), { dur: 1000 });
     });
   },
-  // "Không Khoan Nhượng+".
+  // "Vô Nhân Đạo".
   again(x) {
     pop('fx-bubble', t('Thêm lượt!'), above(x.who), { dur: 1200 });
   },

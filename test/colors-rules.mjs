@@ -1,5 +1,5 @@
 // Rules of UNO's harsh modes, one case at a time: the 168-card No Mercy deck, Wild Color Roulette (the player hit picks
-// the colour), and "Không Khoan Nhượng+" (10s, Đổi Màu Xả Sạch, Quay Đầu +8, Đòn Kết Liễu, Ngập Bài, the coins, and
+// the colour), and "Vô Nhân Đạo" (10s, Đổi Màu Xả Sạch, Quay Đầu +8, Đòn Kết Liễu, Ngập Bài, the coins, and
 // out at 35 cards instead of 25).
 // Run: node test/colors-rules.mjs
 import * as G from '../public/games/colors.js';
@@ -27,9 +27,9 @@ const count = (list, f) => list.filter(f).length;
   const per = (v) => count(d, (f) => f.v === v);
   for (const [v, k] of Object.entries({ '+2': 12, skip: 12, rev: 12, dump: 12, '+4': 8, skipAll: 8, 'r+4': 8, '+6': 4, '+10': 4, roul: 8, '0': 8, '9': 8 })) ok(per(v) === k, `No Mercy has ${k} × ${v}, not ${per(v)}`);
   const p = mercyFaces(true);
-  ok(p.length === 192, `Không Khoan Nhượng+ has 192 cards, not ${p.length}`);
+  ok(p.length === 192, `Vô Nhân Đạo has 192 cards, not ${p.length}`);
   const pp = (v) => count(p, (f) => f.v === v);
-  for (const [v, k] of Object.entries({ '10': 8, wdump: 8, 'r+8': 4, fin: 2, sd: 2 })) ok(pp(v) === k, `Không Khoan Nhượng+ has ${k} × ${v}, not ${pp(v)}`);
+  for (const [v, k] of Object.entries({ '10': 8, wdump: 8, 'r+8': 4, fin: 2, sd: 2 })) ok(pp(v) === k, `Vô Nhân Đạo has ${k} × ${v}, not ${pp(v)}`);
   ok(count(p, (f) => f.v === '10' && f.c === 'r') === 2, 'two red 10s');
   ok(!count(d, (f) => ['10', 'wdump', 'r+8', 'fin', 'sd'].includes(f.v)), 'no Plus card in plain No Mercy');
 }
@@ -37,9 +37,9 @@ const count = (list, f) => list.filter(f).length;
 /* ---------- Options ---------- */
 {
   const o = G.cleanOpts({ plus: true });
-  ok(o.plus && o.nomercy, 'Không Khoan Nhượng+ carries the No Mercy rules');
+  ok(o.plus && o.nomercy, 'Vô Nhân Đạo carries the No Mercy rules');
   const f = G.cleanOpts({ plus: true, flip: true });
-  ok(f.flip && !f.plus && !f.nomercy, 'Flip does not combine with Không Khoan Nhượng+');
+  ok(f.flip && !f.plus && !f.nomercy, 'Flip does not combine with Vô Nhân Đạo');
   ok(!G.cleanOpts({ nomercy: true }).plus, 'plain No Mercy is not Plus');
   ok(G.defaults().plus === false, 'Plus is off by default');
 }
@@ -151,7 +151,7 @@ const filler = (k, c = 'g') => Array.from({ length: k }, (_, i) => c + String(1 
 
 /* ---------- Wild Color Roulette ---------- */
 for (const plus of [false, true]) {
-  const name = plus ? 'Không Khoan Nhượng+' : 'No Mercy';
+  const name = plus ? 'Vô Nhân Đạo' : 'No Mercy';
   const g = table({ plus, hands: [['wroul', 'r3'], ['g1'], ['y2']], deck: ['wwild', 'b4', 'w+6', 'g7', 'r9', 'g8'] });
   act(g, 'a', { k: 'play', i: 0 }); // no colour: B picks it
   ok(g.roul && g.roul.who === 1 && g.turn === 1, `${name}: after a roulette B is to pick`);
@@ -186,7 +186,7 @@ for (const plus of [false, true]) {
   ok(G.view(g, 'a').ps[1].coin.side === 'x2', 'everyone sees the side');
   act(g, 'a', { k: 'play', i: 0 });
   ok(g.ps[0].coin.side === 'mercy', 'no choice by the end of the first turn: a Rescue Coin');
-  ok(!G.defaults().plus && !table({ plus: false, hands: [[], [], []] }).ps[0].coin, 'no coins outside Không Khoan Nhượng+');
+  ok(!G.defaults().plus && !table({ plus: false, hands: [[], [], []] }).ps[0].coin, 'no coins outside Vô Nhân Đạo');
 }
 {
   // Rescue Coin by hand: hand under the discard pile, 7 new cards, the turn goes on.
@@ -241,9 +241,9 @@ for (const plus of [false, true]) {
   }, 'no doubling with a Rescue Coin');
 }
 
-/* ---------- Out at 25, or at 35 in Không Khoan Nhượng+ ---------- */
+/* ---------- Out at 25, or at 35 in Vô Nhân Đạo ---------- */
 for (const [plus, hold, out] of [[false, 20, true], [true, 20, false], [true, 24, false], [true, 25, true]]) {
-  const mode = plus ? 'Không Khoan Nhượng+' : 'No Mercy';
+  const mode = plus ? 'Vô Nhân Đạo' : 'No Mercy';
   const g = table({ plus, hands: [['w+10', 'r3'], filler(hold, 'b'), ['y2']], deck: filler(60, 'y') });
   if (plus) g.ps[1].coin.side = 'x2';
   act(g, 'a', { k: 'play', i: 0, col: 'r' });
@@ -257,13 +257,13 @@ for (const [plus, hold, out] of [[false, 20, true], [true, 20, false], [true, 24
   g.ps[1].coin.side = 'x2';
   g.turn = 1;
   act(g, 'b', { k: 'draw' });
-  ok(g.ps[1].out, 'Không Khoan Nhượng+: drawing until a card fits stops at 35 and knocks out');
+  ok(g.ps[1].out, 'Vô Nhân Đạo: drawing until a card fits stops at 35 and knocks out');
   ok(cards(g) === g.total, 'no card lost');
   const h = table({ plus: true, hands: [['wroul', 'r3'], filler(30, 'b'), ['y2']], deck: filler(40, 'y') });
   h.ps[1].coin.side = 'x2';
   act(h, 'a', { k: 'play', i: 0 });
   act(h, 'b', { k: 'pick', col: 'g' });
-  ok(h.ps[1].out && h.fx.some((e) => e.k === 'roulette' && e.n === 5 && !e.hit), 'Không Khoan Nhượng+: a roulette draws up to 35 and knocks out');
+  ok(h.ps[1].out && h.fx.some((e) => e.k === 'roulette' && e.n === 5 && !e.hit), 'Vô Nhân Đạo: a roulette draws up to 35 and knocks out');
   const k = table({ plus: false, hands: [['wroul', 'r3'], filler(20, 'b'), ['y2']], deck: filler(40, 'y') });
   act(k, 'a', { k: 'play', i: 0 });
   act(k, 'b', { k: 'pick', col: 'g' });
@@ -272,7 +272,7 @@ for (const [plus, hold, out] of [[false, 20, true], [true, 20, false], [true, 24
 
 /* ---------- Stacking order: +8 under +10 ---------- */
 for (const plus of [false, true]) {
-  const mode = plus ? 'Không Khoan Nhượng+' : 'No Mercy';
+  const mode = plus ? 'Vô Nhân Đạo' : 'No Mercy';
   // No Mercy has no +8: a +10 pending is answered only by a +10 there.
   const g = table({ plus, hands: [['w+10', 'r3'], ['wr+8', 'w+6', 'r+4', 'g1'], ['y2']], deck: filler(30, 'y') });
   act(g, 'a', { k: 'play', i: 0, col: 'r' });
@@ -297,16 +297,67 @@ for (const plus of [false, true]) {
   ok(G.view(h, 'b').ok[0], 'with a Double Coin a +8 may answer a +10');
   act(h, 'b', { k: 'play', i: 0, col: 'g' });
   ok(h.pending.n === 26 && h.pending.m === 16 && h.ps[1].coin.used, 'doubled +8 on +10: 26 to draw, 16 to beat');
+  // A Double Coin also answers a doubled +8 (16 on 16); without a coin, or with it spent, neither works.
+  const stack = (side, used, doubled) => {
+    const k = table({ n: 2, hands: [['wr+8', 'r3'], ['wr+8', 'g1']], deck: filler(40, 'y') });
+    k.ps[0].coin.side = 'x2';
+    if (side) Object.assign(k.ps[1].coin, { side, used });
+    act(k, 'a', { k: 'play', i: 0, col: 'r', x2: doubled });
+    return k;
+  };
+  const d = stack('x2', false, true);
+  ok(d.pending.m === 16 && G.view(d, 'b').ok[0], '(b) with a Double Coin a +8 may answer a doubled +8 (16 on 16)');
+  act(d, 'b', { k: 'play', i: 0, col: 'g' });
+  ok(d.pending.n === 32 && d.pending.m === 16 && d.ps[1].coin.used, '(b) 16 + 16 to draw, the coin spent');
+  for (const [side, used, what] of [[null, false, 'no coin chosen yet is a Rescue Coin'], ['mercy', false, 'a Rescue Coin'], ['x2', true, 'a spent Double Coin']]) {
+    const e = stack(side, used, true);
+    ok(!G.view(e, 'b').ok[0], `(c/d) ${what}: no +8 on a doubled +8`);
+    throws(() => act(e, 'b', { k: 'play', i: 0, col: 'g' }), `(c/d) ${what}: the +8 is refused on 16`);
+    throws(() => act(e, 'b', { k: 'play', i: 0, col: 'g', x2: true }), `(c/d) ${what}: asking for the doubling does not help`);
+    const f = table({ n: 2, hands: [['w+10', 'r3'], ['wr+8', 'g1']], deck: filler(40, 'y') });
+    if (side) Object.assign(f.ps[1].coin, { side, used });
+    act(f, 'a', { k: 'play', i: 0, col: 'r' });
+    ok(!G.view(f, 'b').ok[0], `(c/d) ${what}: no +8 on a +10`);
+    throws(() => act(f, 'b', { k: 'play', i: 0, col: 'g', x2: true }), `(c/d) ${what}: the +8 is refused on +10`);
+  }
+  // A bot with a Double Coin uses it to answer: +8 on +10, and +8 on a doubled +8.
+  for (const doubled of [false, true]) {
+    // A keeps two cards, so the bot has no forgotten UNO to catch first.
+    const b = table({ n: 2, hands: [[doubled ? 'wr+8' : 'w+10', 'r3', 'r4'], ['wr+8', 'g1', 'b2']], deck: filler(40, 'y') });
+    b.ps[0].coin.side = 'x2';
+    b.ps[1].bot = true;
+    b.ps[1].coin.side = 'x2';
+    act(b, 'a', { k: 'play', i: 0, col: 'r', x2: doubled });
+    G.tick(b);
+    ok(b.pile.at(-1).v === 'r+8' && b.ps[1].coin.used && b.pending?.m === 16, `a bot with a Double Coin answers ${doubled ? 'a doubled +8' : 'a +10'} with +8 ×2`);
+  }
   // Bots keep to the same order.
   for (let k = 0; k < 40; k++) {
-    const b = table({ hands: [['w+10', 'r3'], ['wr+8', 'w+6', 'g1'], ['y2']], deck: filler(30, 'y') });
+    const b = table({ hands: [['w+10', 'r3', 'r4'], ['wr+8', 'w+6', 'g1'], ['y2']], deck: filler(30, 'y') });
     b.ps[1].bot = true;
     b.ps[1].coin.side = 'mercy';
     act(b, 'a', { k: 'play', i: 0, col: 'r' });
     G.tick(b);
-    if (b.pile.at(-1).v !== '+10') ok(false, `a bot stacked ${b.pile.at(-1).v} on +10`);
+    if (b.pile.at(-1).v !== '+10' || b.pending || b.ps[1].hand.length !== 13) ok(false, `a bot stacked ${b.pile.at(-1).v} on +10, or did not take the 10`);
   }
   ok(true, 'bots never stack +8 on +10 without a Double Coin');
+}
+
+/* ---------- A doubled card shows its number ---------- */
+{
+  const g = table({ hands: [['w+6', 'r3', 'r4'], ['g1'], ['y2']], deck: filler(30, 'y') });
+  g.ps[0].coin.side = 'x2';
+  act(g, 'a', { k: 'play', i: 0, col: 'r', x2: true });
+  ok(G.view(g, 'b').top.x2 === 1 && G.view(g, 'c').top.x2 === 1, 'the doubled +6 on the pile is marked for everyone');
+  ok(g.fx.some((e) => e.k === 'play' && e.card.x2 === 1), 'and in the play event');
+  const plain = table({ hands: [['w+6', 'r3', 'r4'], ['g1'], ['y2']], deck: filler(30, 'y') });
+  act(plain, 'a', { k: 'play', i: 0, col: 'r' });
+  ok(!('x2' in G.view(plain, 'b').top), 'a plain +6 is not');
+  // Shuffled back into the deck, the card is plain again.
+  g.deck = [];
+  g.pile.push({ id: 99999, c: 'r', v: '9' });
+  act(g, 'b', { k: 'take' });
+  ok(![...g.deck, ...g.ps.flatMap((p) => p.hand)].some((c) => c.x2), 'no card keeps the mark once reshuffled');
 }
 
 console.log(bad ? `${bad} of ${n} checks failed` : `ok: ${n} checks of the harsh UNO modes`);

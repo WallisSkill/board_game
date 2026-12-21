@@ -43,7 +43,7 @@ export default {
 </ul>
 <p data-pic="r.+1 b.flip w.w+2 t.+5 v.skipAll w.wcol"><b>UNO Flip! mode</b>: Draw One, Flip, Wild Draw Two (Light Side); Draw Five, Skip Everyone, Wild Draw Color (Dark Side).</p>
 <p data-pic="b.+4 r.dump y.skipAll w.r+4 w.+6 w.+10 w.roul"><b>UNO No Mercy mode</b>: Draw Four, Discard All, Skip Everyone, Wild Reverse Draw 4, Wild Draw 6, Wild Draw 10, Wild Color Roulette. Each card is explained in the section on its mode below.</p>
-<p data-pic="r.10 w.wdump w.r+8 w.fin w.sd"><b>Ruthless+ mode</b>: 10s, Wild Purge, Wild U-Turn +8, Wild Last Strike, Wild Flood, and a coin for each player.</p>
+<p data-pic="r.10 w.wdump w.r+8 w.fin w.sd"><b>Inhumane mode</b>: 10s, Wild Purge, Wild U-Turn +8, Wild Last Strike, Wild Flood, and a coin for each player.</p>
 <p>If a special card is your last card, you win at once and the card has no effect.</p>`,
     },
     {
@@ -104,7 +104,7 @@ export default {
     },
     {
       id: 'khong-khoan-nhuong-plus',
-      h: 'Ruthless+ mode',
+      h: 'Inhumane mode',
       html: `<p>Every rule of the mode above, plus 24 more cards (192 in all) and a coin for each player.</p>
 <ul>
 <li><b>Knocked out</b>: only at <b>35 cards</b> or more (25 in the mode above). Roulette and drawing until you can play also stop at 35 cards.</li>
@@ -123,7 +123,7 @@ export default {
       h: 'Winning',
       html: `<ul>
 <li>The first player to play their last card wins on the spot.</li>
-<li>UNO No Mercy and Ruthless+: the last player still in the game wins too.</li>
+<li>UNO No Mercy and Inhumane: the last player still in the game wins too.</li>
 <li>If there is nothing left to draw and nobody can play, the player with the fewest cards wins.</li>
 <li>The host presses <b>New game</b> to play again with the same rules, or <b>Back to lobby</b> to change them. During a game it is <b>Edit rules</b> in the bar at the top, which stops the game.</li>
 </ul>`,
@@ -137,7 +137,7 @@ export default {
 <li>When you pick a colour, pick the one you hold most of.</li>
 <li>UNO Flip!: look at the backs of the other hands before you decide to flip. Flip can make a bad hand of yours a good one.</li>
 <li>UNO No Mercy: use a 7 to swap with whoever has the fewest cards. Play Discard All when you hold many cards of that colour. And keep an eye on the number 25.</li>
-<li>Ruthless+: Wild Last Strike hits hardest when you hold many action cards. Wild Flood is only worth it when you hold far more cards than the others. Keep the Double Coin for answering a big pile of draws.</li>
+<li>Inhumane: Wild Last Strike hits hardest when you hold many action cards. Wild Flood is only worth it when you hold far more cards than the others. Keep the Double Coin for answering a big pile of draws.</li>
 </ul>`,
     },
     {

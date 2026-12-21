@@ -7,7 +7,7 @@ export const CN = loc({ r: 'Đỏ', y: 'Vàng', g: 'Xanh lá', b: 'Xanh dương'
 export const VN = loc({ skip: 'Skip', rev: 'Reverse', '+1': 'Draw One', '+2': 'Draw Two', '+4': 'Draw Four', '+5': 'Draw Five', skipAll: 'Skip Everyone', flip: 'Flip', dump: 'Discard All' });
 export const WVN = loc({ wild: 'Wild', '+4': 'Wild Draw Four', 'w+2': 'Wild Draw Two', wcol: 'Wild Draw Color', 'r+4': 'Wild Reverse Draw 4', '+6': 'Wild Draw 6', '+10': 'Wild Draw 10', roul: 'Wild Color Roulette',
   wdump: 'Đổi Màu Xả Sạch', 'r+8': 'Quay Đầu +8', fin: 'Đòn Kết Liễu', sd: 'Ngập Bài' });
-// The two sides of a player's coin in "Không Khoan Nhượng+".
+// The two sides of a player's coin in "Vô Nhân Đạo".
 export const COIN_NAME = loc({ mercy: 'Xu Cứu', x2: 'Xu Nhân Đôi' });
 export const COIN_TEXT = loc({ mercy: 'Một lần mỗi ván, trong lượt của bạn: bỏ cả tay bài xuống đáy chồng bỏ và rút 7 lá mới. Ôm từ 35 lá mà xu còn thì xu tự cứu bạn.', x2: 'Một lần mỗi ván: đánh kèm một lá rút để nhân đôi lá đó, ví dụ +8 thành +16. Người sau phải đè bằng lá rút từ 16 trở lên.' });
 export const NIGHT = 'votp';
@@ -19,9 +19,12 @@ export const cardLabel = (c) => (c.c === 'w' ? WVN[c.v] || c.v : t`${VN[c.v] || 
 // What a card matches by, for hints: "số 7", "Draw Two"...
 export const valName = (c) => (c.c === 'w' ? WVN[c.v] : VN[c.v] || t`số ${c.v}`);
 
-// What a card does (reader.js). rules: those of the game it lies in.
+// How many each draw card makes the next player draw.
+export const DRAW_N = { '+1': 1, '+2': 2, 'w+2': 2, '+4': 4, 'r+4': 4, '+5': 5, '+6': 6, '+10': 10, 'r+8': 8 };
+// What a card does (reader.js). rules: those of the game it lies in. c.x2: played with the Double Coin.
 export function cardText(c, { sevenZero = false, stack = true, roulette = false } = {}) {
-  const n = { '+1': 1, '+2': 2, 'w+2': 2, '+4': 4, 'r+4': 4, '+5': 5, '+6': 6, '+10': 10, 'r+8': 8 }[c.v];
+  if (c.x2 && DRAW_N[c.v]) return `${cardText({ c: c.c, v: c.v }, { sevenZero, stack, roulette })} ${t`Lá này đã được nhân đôi bằng Xu Nhân Đôi: rút ${2 * DRAW_N[c.v]} lá, người sau phải đè bằng lá rút từ ${2 * DRAW_N[c.v]} trở lên.`}`;
+  const n = DRAW_N[c.v];
   const pay = n && (stack ? t`Người kế tiếp phải rút ${n} lá và mất lượt, trừ khi đè tiếp được bằng một lá rút bằng hoặc lớn hơn.` : t`Người kế tiếp phải rút ${n} lá và mất lượt.`);
   if (c.c === 'w') {
     const any = t`Đánh lúc nào cũng được và bạn chọn màu mới.`;
@@ -69,7 +72,7 @@ export const emblem = (c, dark) => {
   const src = (dark && CARD_IMG[c.v + '-dk']) || CARD_IMG[c.v];
   return src ? `<img class="emb" src="${src}" alt="" draggable="false" decoding="sync">` : '';
 };
-// A player's coin in "Không Khoan Nhượng+" (painted when there is a picture): side null while not chosen yet.
+// A player's coin in "Vô Nhân Đạo" (painted when there is a picture): side null while not chosen yet.
 export const coinHTML = (coin) => {
   const side = coin?.side, src = side && CARD_IMG['coin-' + side];
   const name = side ? COIN_NAME[side] : t('Chưa chọn xu');
@@ -84,7 +87,9 @@ export const miniHTML = (f, dark) => `<span class="mini ${f.c}${dark ? ' dk' : '
 // The top of the draw pile in "UNO Flip!" shows its other face.
 export const deckFaceHTML = (f, dark) => `<span class="dface card ${f.c}${dark ? ' dk' : ''}" aria-label="${t`Mặt sau lá trên cùng: ${cardLabel(f)}`}"><b>${emblem(f, dark) || XSYM[f.v] || (f.c === 'w' ? '✦' : short(f))}</b></span>`;
 
-export const MODE_NAME = loc({ flip: 'UNO Flip!', nomercy: 'UNO No Mercy', plus: 'Không Khoan Nhượng+' });
+export const MODE_NAME = loc({ flip: 'UNO Flip!', nomercy: 'UNO No Mercy', plus: 'Vô Nhân Đạo' });
+// The mode's name as HTML: "Vô Nhân Đạo" glows red (cm-modes.css).
+export const modeLabel = (mode) => (mode === 'plus' ? `<span class="inhum" data-t="${MODE_NAME.plus}">${MODE_NAME.plus}</span>` : MODE_NAME[mode]);
 export const modeOf = (o) => (o.flip ? 'flip' : o.plus ? 'plus' : o.nomercy ? 'nomercy' : null);
 
 // Lobby: the two mode toggles and which classic toggles still apply.
@@ -95,8 +100,8 @@ export const MODE_HINT = loc({
 });
 // For each classic toggle: null = applies as usual, otherwise { forced: value, note }.
 export function toggleNote(key, o) {
-  if (o.plus && key === 'stack') return { forced: true, note: t('Luôn bật trong Không Khoan Nhượng+: đè lá rút bằng lá rút bằng hoặc lớn hơn (tính cả Xu Nhân Đôi).') };
-  if (o.plus && key === 'challenge') return { forced: false, note: t('Không áp dụng trong Không Khoan Nhượng+.') };
+  if (o.plus && key === 'stack') return { forced: true, note: t('Luôn bật trong Vô Nhân Đạo: đè lá rút bằng lá rút bằng hoặc lớn hơn (tính cả Xu Nhân Đôi).') };
+  if (o.plus && key === 'challenge') return { forced: false, note: t('Không áp dụng trong Vô Nhân Đạo.') };
   if (o.nomercy && key === 'stack') return { forced: true, note: t('Luôn bật trong UNO No Mercy: đè lá rút bằng lá rút bằng hoặc lớn hơn.') };
   if (o.nomercy && key === 'challenge') return { forced: false, note: t('Không áp dụng trong UNO No Mercy.') };
   if (o.flip && key === 'stack') return { note: t('UNO Flip!: Draw One đè Draw One, Wild Draw Two đè cả hai; Mặt Tối Draw Five đè Draw Five.') };

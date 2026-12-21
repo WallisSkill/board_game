@@ -1,6 +1,6 @@
 // Drawings and card faces shared by every screen. Painted art from public/img/manifest.js wins when it exists;
 // the SVG drawings below are the fallback.
-import { XSYM, cardLabel, emblem } from './cm-cards.js';
+import { XSYM, cardLabel, emblem, DRAW_N } from './cm-cards.js';
 import { ROLE_IMG, SCENE_IMG } from './img/manifest.js';
 
 // Painted art: an empty <svg> sized by the existing CSS, painted with a CSS background. Small icons use the
@@ -43,9 +43,11 @@ const SYM = {
 const WILD = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M12 2a10 10 0 0 1 10 10H12z" fill="#e5383b"/><path d="M22 12a10 10 0 0 1-10 10V12z" fill="#2f6fe0"/></svg>';
 const WILD_NIGHT = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#120a1c"/><path d="M12 2a10 10 0 0 1 10 10H12z" fill="#8b5cf6"/><path d="M22 12a10 10 0 0 1-10 10V12z" fill="#14b8a6"/></svg>';
 // cls "dk" draws the night face of a double-sided card.
+// c.x2: a draw card played with the Double Coin ("Vô Nhân Đạo"): its doubled number shows in the corners and on a badge.
 export function cardHTML(c, attrs = '', cls = '') {
-  const s = SYM[c.v] || (c.v === 'wild' ? '' : c.v), dark = /\bdk\b/.test(cls);
-  return `<button class="card ${c.c} ${cls}" data-info="cm:card:${c.c}${c.v}${dark ? ':dk' : ''}" ${attrs} aria-label="${cardLabel(c)}"><i>${s}</i><b>${emblem(c, dark) || (c.v === 'wild' ? (dark ? WILD_NIGHT : WILD) : s)}</b><i>${s}</i></button>`;
+  const s = SYM[c.v] || (c.v === 'wild' ? '' : c.v), dark = /\bdk\b/.test(cls), x2 = c.x2 && DRAW_N[c.v] ? `+${2 * DRAW_N[c.v]}` : '';
+  const corner = x2 || s;
+  return `<button class="card ${c.c} ${cls}${x2 ? ' x2' : ''}" data-info="cm:card:${c.c}${c.v}${dark ? ':dk' : ''}${x2 ? ':x2' : ''}" ${attrs} aria-label="${cardLabel(c)}${x2 ? ` (${x2})` : ''}"><i>${corner}</i><b>${emblem(c, dark) || (c.v === 'wild' ? (dark ? WILD_NIGHT : WILD) : s)}</b>${x2 ? `<u class="x2b">${x2}</u>` : ''}<i>${corner}</i></button>`;
 }
 
 const stars = [[40, 30], [90, 60], [150, 24], [200, 50], [360, 30], [240, 90], [30, 90], [120, 100]];

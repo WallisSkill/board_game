@@ -174,7 +174,7 @@ export default {
   'Cả ván lật sang mặt kia: bài trên tay, chồng rút và chồng bỏ.': 'Everything turns over to the other side: hands, draw pile and discard pile.', 'Bỏ luôn mọi lá cùng màu trên tay bạn theo lá này.': 'Every other card of that colour in your hand goes with it.',
   'Bạn đổi cả tay bài với một người tự chọn.': 'Swap your whole hand with a player of your choice.', 'Mọi người chuyền cả tay bài cho người kế tiếp.': 'Everybody passes their whole hand to the next player.',
   'Đánh được khi cùng màu hoặc cùng số, cùng ký hiệu với lá trên cùng.': 'It can be played on the same colour, number or symbol.',
-  // Mode "Không Khoan Nhượng+" (Ruthless+)
+  // Mode "Vô Nhân Đạo" (Inhumane)
   "Bạn bị Roulette!": "Roulette on you!",
   "Bạn chọn thêm một màu và bỏ luôn mọi lá màu đó trên tay.": "You also pick a colour, and every card of that colour in your hand goes with it.",
   "Bạn không còn Xu Cứu.": "You have no Rescue Coin left.",
@@ -194,10 +194,10 @@ export default {
   "Hãy chọn màu để rút.": "Pick a colour to draw for.",
   "Hãy chọn màu để xả.": "Pick a colour to throw out.",
   "Hãy chọn mặt xu.": "Pick a side of the coin.",
-  "Không Khoan Nhượng+": "Ruthless+",
-  "Không áp dụng trong Không Khoan Nhượng+.": "Not used in Ruthless+.",
+  "Vô Nhân Đạo": "Inhumane",
+  "Không áp dụng trong Vô Nhân Đạo.": "Not used in Inhumane.",
   "Không được kết thúc bằng lá Wild. Hãy chọn màu khác để xả.": "You cannot finish on a colour changer. Pick another colour to throw out.",
-  "Luôn bật trong Không Khoan Nhượng+: đè lá rút bằng lá rút bằng hoặc lớn hơn (tính cả Xu Nhân Đôi).": "Always on in Ruthless+: stack a draw card as big or bigger (the Double Coin counts).",
+  "Luôn bật trong Vô Nhân Đạo: đè lá rút bằng lá rút bằng hoặc lớn hơn (tính cả Xu Nhân Đôi).": "Always on in Inhumane: stack a draw card as big or bigger (the Double Coin counts).",
   "Lá này thành rút {0} lá. Xu chỉ dùng được một lần mỗi ván.": "This card becomes draw {0}. The coin works once a game.",
   "Mọi người rút cho đủ 24 lá": "Everyone draws up to 24 cards",
   "Mọi người, kể cả bạn, rút cho đủ 24 lá.": "Everyone, you included, draws up to 24 cards.",
@@ -240,4 +240,6 @@ export default {
   "Đầu ván chọn mặt xu, dùng một lần: Xu Cứu bỏ cả tay và rút 7 lá mới, tự cứu khi bạn ôm 35 lá; Xu Nhân Đôi nhân đôi một lá rút.": "Pick your coin's side at the start and use it once: the Rescue Coin swaps your hand for 7 new cards, and saves you on its own at 35 cards; the Double Coin doubles one draw card.",
   "Đổi Màu Xả Sạch": "Wild Purge",
   "Đổi Màu Xả Sạch: mọi lá màu này trên tay bạn bị bỏ theo.": "Wild Purge: every card of this colour in your hand goes with it.",
+  "Lá này đã được nhân đôi bằng Xu Nhân Đôi: rút {0} lá, người sau phải đè bằng lá rút từ {1} trở lên.": "This card was doubled with the Double Coin: draw {0}, and the next player has to stack {1} or more.",
+  "Lá này chỉ đè được khi nhân đôi: thành rút {0} lá. Xu chỉ dùng được một lần mỗi ván.": "This card only stacks if you double it: it becomes draw {0}. The coin works once a game.",
 };

@@ -44,7 +44,7 @@ export default {
 </ul>
 <p data-pic="r.+1 b.flip w.w+2 t.+5 v.skipAll w.wcol"><b>Chế độ UNO Flip!</b>: Draw One, Flip, Wild Draw Two (Mặt Sáng); Draw Five, Skip Everyone, Wild Draw Color (Mặt Tối).</p>
 <p data-pic="b.+4 r.dump y.skipAll w.r+4 w.+6 w.+10 w.roul"><b>Chế độ UNO No Mercy</b>: Draw Four, Discard All, Skip Everyone, Wild Reverse Draw 4, Wild Draw 6, Wild Draw 10, Wild Color Roulette. Cách dùng từng lá nằm ở mục của mỗi chế độ bên dưới.</p>
-<p data-pic="r.10 w.wdump w.r+8 w.fin w.sd"><b>Chế độ Không Khoan Nhượng+</b>: số 10, Đổi Màu Xả Sạch, Quay Đầu +8, Đòn Kết Liễu, Ngập Bài, và mỗi người một xu.</p>
+<p data-pic="r.10 w.wdump w.r+8 w.fin w.sd"><b>Chế độ Vô Nhân Đạo</b>: số 10, Đổi Màu Xả Sạch, Quay Đầu +8, Đòn Kết Liễu, Ngập Bài, và mỗi người một xu.</p>
 <p>Lá đặc biệt đánh ra làm lá cuối cùng thì bạn thắng luôn, hiệu ứng của lá không xảy ra.</p>`,
     },
     {
@@ -105,7 +105,7 @@ export default {
     },
     {
       id: 'khong-khoan-nhuong-plus',
-      h: 'Chế độ Không Khoan Nhượng+',
+      h: 'Chế độ Vô Nhân Đạo',
       html: `<p>Mọi luật của chế độ bên trên, thêm 24 lá (bộ 192 lá) và mỗi người một xu.</p>
 <ul>
 <li><b>Luật bị loại</b>: ôm từ <b>35 lá</b> trở lên mới bị loại (chế độ bên trên là 25). Roulette và rút tới khi đánh được cũng dừng ở 35 lá.</li>
@@ -124,7 +124,7 @@ export default {
       h: 'Thắng ván',
       html: `<ul>
 <li>Người đầu tiên đánh hết bài thắng ván ngay lập tức.</li>
-<li>UNO No Mercy và Không Khoan Nhượng+: người cuối cùng chưa bị loại cũng thắng.</li>
+<li>UNO No Mercy và Vô Nhân Đạo: người cuối cùng chưa bị loại cũng thắng.</li>
 <li>Nếu hết bài để rút và không ai đánh được, người ít bài nhất thắng.</li>
 <li>Chủ phòng bấm <b>Ván mới</b> để chơi tiếp với cùng luật, hoặc <b>Về phòng chờ</b> để đổi luật. Giữa ván thì bấm <b>Đổi luật</b> ở thanh trên cùng, ván đang chơi sẽ dừng.</li>
 </ul>`,
@@ -138,7 +138,7 @@ export default {
 <li>Khi chọn màu, hãy chọn màu bạn đang giữ nhiều nhất.</li>
 <li>UNO Flip!: nhìn mặt sau bài đối thủ để biết nên lật hay không. Flip có thể biến tay bài xấu của bạn thành tay bài tốt.</li>
 <li>UNO No Mercy: dùng lá 7 để đổi với người ít bài nhất. Discard All khi đang giữ nhiều lá cùng màu. Coi chừng con số 25.</li>
-<li>Không Khoan Nhượng+: Đòn Kết Liễu mạnh nhất khi bạn giữ nhiều lá chức năng. Ngập Bài chỉ đáng đánh khi bạn đang ôm nhiều bài hơn hẳn người khác. Giữ Xu Nhân Đôi cho lúc đè một chồng lá rút lớn.</li>
+<li>Vô Nhân Đạo: Đòn Kết Liễu mạnh nhất khi bạn giữ nhiều lá chức năng. Ngập Bài chỉ đáng đánh khi bạn đang ôm nhiều bài hơn hẳn người khác. Giữ Xu Nhân Đôi cho lúc đè một chồng lá rút lớn.</li>
 </ul>`,
     },
     {

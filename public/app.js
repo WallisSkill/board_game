@@ -1,7 +1,7 @@
 import { ROLES, SPECIAL, icon, CN, cardHTML } from './art.js';
 import { scatter } from './scatter.js';
 import { coverView, gamesView, showGame, joinBox, brand, BRAND } from './home.js';
-import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf, cardLabel, cardText, coinHTML, COIN_NAME, COIN_TEXT } from './cm-cards.js';
+import { miniHTML, deckFaceHTML, valName, toggleNote, modeRules, MODE_NAME, MODE_HINT, modeOf, modeLabel, cardLabel, cardText, coinHTML, COIN_NAME, COIN_TEXT } from './cm-cards.js';
 import { wsFx } from './fx-werewolf.js';
 import { cardFx, cardFxReset } from './fx-cards.js';
 import * as MT from './mien-tay.js';
@@ -362,7 +362,7 @@ function cmOpts(R, host) {
   const o = R.opts, dis = host ? '' : 'disabled';
   const seg = (key, vals, lab) => `<div class="seg" role="group" aria-label="${lab}">${vals.map((k) => `<button class="${k === o[key] ? 'on' : ''}" data-a="opt" data-k="${key}" data-v="${k}" ${dis}>${k}</button>`).join('')}</div>`;
   // A mode may force a classic toggle on or off, or change what it covers (see toggleNote).
-  const shown = { ...o, nomercy: o.nomercy && !o.plus }; // "Không Khoan Nhượng+" carries No Mercy inside it
+  const shown = { ...o, nomercy: o.nomercy && !o.plus }; // "Vô Nhân Đạo" carries No Mercy inside it
   const tg = (key, lab, hint) => {
     const m = toggleNote(key, o), on = m?.forced ?? shown[key];
     return `<label class="chk"><input type="checkbox" id="opt-${key}" ${on ? 'checked' : ''} ${host && m?.forced == null ? '' : 'disabled'}><span>${lab}<small class="hint" style="display:block">${hint}</small>${m ? `<small class="mode-note">${m.note}</small>` : ''}</span></label>`;
@@ -372,8 +372,8 @@ function cmOpts(R, host) {
    <p>${t`Chế độ chơi`} <small class="hint">${t`(bật tối đa một chế độ)`}</small></p>
    ${tg('flip', MODE_NAME.flip, MODE_HINT.flip)}
    ${tg('nomercy', MODE_NAME.nomercy, MODE_HINT.nomercy)}
-   ${tg('plus', MODE_NAME.plus, MODE_HINT.plus)}
-   <p>${t`Luật thêm`}${mode ? ` <small class="hint">${t`(với chế độ ${MODE_NAME[mode]})`}</small>` : ''}</p>
+   ${tg('plus', modeLabel('plus'), MODE_HINT.plus)}
+   <p>${t`Luật thêm`}${mode ? ` <small class="hint">${t`(với chế độ ${modeLabel(mode)})`}</small>` : ''}</p>
    ${tg('stack', t('Cộng dồn lá rút'), t('Bị Draw Two thì đè Draw Two hoặc Wild Draw Four, bị Wild Draw Four thì đè Wild Draw Four. Người cuối cùng rút hết.'))}
    ${tg('challenge', t('Thách thức Wild Draw Four'), t('Nghi người đánh Wild Draw Four còn bài cùng màu: thắng thì họ rút 4, thua thì bạn rút thêm 2.'))}
    ${tg('noWildLast', t('Cấm kết thúc bằng lá Wild'), t('Lá cuối cùng không được là Wild hay Wild Draw Four: còn mỗi lá đó thì phải rút thêm.'))}
@@ -438,7 +438,7 @@ function wsView() {
 /* ---------- UNO ---------- */
 reader.explain('cm', (kind, k) => {
   if (kind === 'coin') return COIN_NAME[k] && { pic: coinHTML({ side: k }), name: COIN_NAME[k], text: COIN_TEXT[k] };
-  const [face, dk] = k.split(':'), c = { c: face[0], v: face.slice(1) };
+  const [face, ...more] = k.split(':'), c = { c: face[0], v: face.slice(1), ...(more.includes('x2') && { x2: 1 }) }, dk = more.includes('dk');
   return { pic: cardHTML(c, 'tabindex="-1"', dk ? 'dk' : ''), name: cardLabel(c), text: cardText(c, S.room?.game === 'xep-mau' ? S.view?.rules : undefined) };
 });
 reader.explain('ws', (kind, k) => ROLES[k] && { pic: `<span class="round">${icon(k)}</span>`, name: ROLES[k].n, sub: ROLES[k].night || '', text: ROLES[k].d });
@@ -446,7 +446,7 @@ const AVA = ['#f2b705', '#ff7a59', '#8fb3ff', '#5ad19a', '#e78fd1', '#ffd166', '
 const DRAWN = { '+2': 2, '+4': 4, 'r+4': 4, '+6': 6, '+10': 10, 'r+8': 8 }; // the draw cards a Double coin goes with
 // A colour picker, with a way back to play another card instead.
 const colsDlg = (v, label, title, hint, a) => `<div class="shade"><div class="dlg" role="dialog" aria-label="${label}"><h2>${title}</h2>${hint ? `<p class="hint">${hint}</p>` : ''}<div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="${a}" data-c="${c}" style="background:var(--${c})">${CN[c]}${a === 'dcol' ? ` <small>${t`${v.hand.filter((x) => x.c === c).length} lá`}</small>` : ''}</button>`).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>`;
-// "Không Khoan Nhượng+": choose the coin's side (its use is a button among the others, see cmView).
+// "Vô Nhân Đạo": choose the coin's side (its use is a button among the others, see cmView).
 function coinDock(v, me) {
   const c = v.ps[me]?.coin;
   if (!c || v.phase !== 'play' || v.ps[me].out) return '';
@@ -462,8 +462,8 @@ function cmPlay(i) {
   const ask = (k) => ((ch.ask = k), render());
   const n = DRAWN[c.v];
   if (n && v.coin === 'x2' && ch.x2 == null) {
-    if (v.pending && n < v.pending.m) ch.x2 = true; // only doubled does it stack
-    else return ask('x2');
+    ch.need = !!v.pending && n < v.pending.m; // only doubled does it stack: the dialog offers no plain play
+    return ask('x2');
   }
   if (c.v === 'wdump' && !ch.dcol) return ask('dcol');
   if (c.c === 'w' && !(c.v === 'roul' && v.rules?.roulette) && !ch.col) return ask('col');
@@ -483,8 +483,8 @@ function cmView() {
   const hand = v.hand.map((c, i) => cardHTML(c, `data-a="play" data-i="${i}" ${myTurn ? '' : 'aria-disabled="true"'} style="${lay.card(i)}"`, (myTurn ? (v.ok[i] ? 'ok' : 'no') : '') + dk)).join('');
   const mode = modeOf(v.o), meOut = v.ps[me]?.out;
   const host = isHost();
-  return `<section class="band cm playing${dark ? ' night' : ''}${lay.attr}><div class="wrap">
-   <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip">${MODE_NAME[mode]}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip mine${v.hand.length >= v.limit - 5 ? ' hot' : ''}"><span class="lw">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span><span class="ln">${t`${v.hand.length}/${v.limit} lá`}</span></span>` : ''}${v.ps[me]?.coin?.side ? `<span class="chip coinchip">${coinHTML(v.ps[me].coin)}<span class="ct">${COIN_NAME[v.ps[me].coin.side]}${v.ps[me].coin.used ? ` · ${t`đã dùng`}` : ''}</span></span>` : ''}${netBadge()}</div>
+  return `<section class="band cm playing${dark ? ' night' : ''}${v.o.plus ? ' inhumane' : ''}${lay.attr}><div class="wrap">
+   <div class="status"><b>${tableName(GAMES['xep-mau'].n)}</b>${mode ? `<span class="chip${mode === 'plus' ? ' inhum-chip' : ''}">${modeLabel(mode)}</span>` : ''}${v.o.flip ? `<span class="chip side">${dark ? t('Mặt Tối') : t('Mặt Sáng')}</span>` : ''}${v.limit ? `<span class="chip mine${v.hand.length >= v.limit - 5 ? ' hot' : ''}"><span class="lw">${t`Bạn ${v.hand.length}/${v.limit} lá`}</span><span class="ln">${t`${v.hand.length}/${v.limit} lá`}</span></span>` : ''}${v.ps[me]?.coin?.side ? `<span class="chip coinchip">${coinHTML(v.ps[me].coin)}<span class="ct">${COIN_NAME[v.ps[me].coin.side]}${v.ps[me].coin.used ? ` · ${t`đã dùng`}` : ''}</span></span>` : ''}${netBadge()}</div>
    <div class="cm-table" data-n="${n}" style="${tableVars(n)}"><div class="cm-felt" aria-hidden="true">${T.flow}</div>${T.tag(me, true)}${v.phase === 'play' && v.turn === me ? ringHTML('screen') : ''}<div class="opps">${opps}</div>
    <div class="center">
     <button class="deck" data-a="draw" ${myTurn && v.drawn == null ? '' : 'disabled'}>${v.deckBack ? deckFaceHTML(v.deckBack, !dark) : `<span class="back"><span>${t`Rút`}</span></span>`}<span>${t`${v.deck} lá`}</span>${mixCount(v.cap)}${v.deckBack ? `<span class="peek">${t`Rút · thấy mặt sau`}</span>` : ''}</button>
@@ -499,7 +499,7 @@ function cmView() {
   <div class="hand" aria-label="${t`Bài của bạn`}">${hand}</div>
   ${ask === 'col' ? colsDlg(v, t('Chọn màu'), t('Chọn màu mới'), '', 'col') : ''}
   ${ask === 'dcol' ? colsDlg(v, t('Chọn màu để xả'), t('Xả màu nào?'), t('Đổi Màu Xả Sạch: mọi lá màu này trên tay bạn bị bỏ theo.'), 'dcol') : ''}
-  ${ask === 'x2' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Xu Nhân Đôi`}"><h2>${t`Dùng Xu Nhân Đôi?`}</h2><p class="hint">${t`Lá này thành rút ${2 * (DRAWN[v.hand[S.ui.cm.i]?.v] || 0)} lá. Xu chỉ dùng được một lần mỗi ván.`}</p><div class="acts">${B('x2yes', t('Nhân đôi'), { cls: 'btn' })}${B('x2no', t('Đánh thường'), { cls: 'ghost' })}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
+  ${ask === 'x2' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Xu Nhân Đôi`}"><h2>${t`Dùng Xu Nhân Đôi?`}</h2><p class="hint">${S.ui.cm.need ? t`Lá này chỉ đè được khi nhân đôi: thành rút ${2 * (DRAWN[v.hand[S.ui.cm.i]?.v] || 0)} lá. Xu chỉ dùng được một lần mỗi ván.` : t`Lá này thành rút ${2 * (DRAWN[v.hand[S.ui.cm.i]?.v] || 0)} lá. Xu chỉ dùng được một lần mỗi ván.`}</p><div class="acts">${B('x2yes', t('Nhân đôi'), { cls: 'btn' })}${S.ui.cm.need ? '' : B('x2no', t('Đánh thường'), { cls: 'ghost' })}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
   ${v.roul?.who === me && v.phase === 'play' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn màu để rút`}"><h2>${t`Bạn bị Roulette!`}</h2><p class="hint">${t`${esc(v.ps[v.roul.by].name)} đánh Wild Color Roulette. Chọn một màu: bạn rút tới khi gặp màu đó và mất lượt, màu đó thành màu đang chơi.`}</p><div class="cols4">${(v.cols || 'rygb').split('').map((c) => `<button data-a="rpick" data-c="${c}" style="background:var(--${c})">${CN[c]}</button>`).join('')}</div></div></div>` : ''}
   ${ask === 'target' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Chọn người đổi bài`}"><h2>${t`Đổi bài với ai?`}</h2><p class="hint">${t`Lá 7: bạn đổi cả tay bài với người được chọn.`}</p><div class="targets">${v.ps.map((p, i) => (i === me || p.out ? '' : `<button data-a="tgt" data-i="${i}"><span>${esc(p.name)}</span><span>${t`${p.n} lá`}</span></button>`)).join('')}</div><button class="ghost" style="margin-top:14px" data-a="nocol">${t`Đánh lá khác`}</button></div></div>` : ''}
   ${v.phase === 'over' ? `<div class="shade"><div class="dlg" role="dialog" aria-label="${t`Kết thúc ván`}"><h2>${v.winner === me ? t('Bạn thắng!') : t`${esc(v.ps[v.winner].name)} thắng ván này`}</h2><p>${esc(v.msg)}</p><div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : waitHost()}</div></div></div>` : ''}

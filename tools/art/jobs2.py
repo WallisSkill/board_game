@@ -120,7 +120,7 @@ G['xmcard'] = [  # Xếp Màu round emblems -> public/img/cards/<key>.webp
     ('wcol-dk', 'medal_n', 'crosshair target reticle over a color wheel with purple orange teal pink segments'),
     ('wild-dk', 'medal_n', 'round disc with four segments purple orange teal pink, glowing star in the middle'),
 ]
-G['xmplus'] = [  # Xếp Màu, mode "Không Khoan Nhượng+": round emblems -> public/img/cards/<key>.webp
+G['xmplus'] = [  # Xếp Màu, mode "Vô Nhân Đạo": round emblems -> public/img/cards/<key>.webp
     ('wdump', 'medal_d', 'whirlpool drain swallowing a cascade of red yellow green blue playing cards, swirling vortex'),
     ('r+8', 'medal_d', 'two thick curved arrows chasing each other in a circle around a tall leaning pile of playing cards'),
     ('fin', 'medal_d', 'blazing flaming sword striking down through a fan of playing cards, explosion of sparks'),
