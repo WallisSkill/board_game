@@ -100,3 +100,19 @@ All SDXL base, 35 cards, 18 rooms, five friends, tokens and effects, with `sketc
 3. `python pack_dungvao.py <rawdir> ../../public` packs the picked seeds (`PICK`) and writes `public/art/dung-vao/manifest.js` (DV_IMG).
 
 Lesson: what has to stand on black (tokens, effects) must not share the style words of the cards: their violet shadows end up behind it.
+
+## The flying dragon and phoenix
+
+`beasts/` makes the two films behind four victory effects (`public/fx-films.js`). The beasts are 3D models of our own, drawn with
+WebGL in a headless browser (`model.html`); their shape, their way through the air and the light are ours. Wan 2.2 (the image to
+video model, low noise half only) paints the scales, feathers and hair over that film and keeps the movement as it is.
+
+1. `node render.mjs dragon g 960 544 5 n=81` draws the guide; `FLOW=360 node render.mjs dragon x 960 544 5 n=81` works out how every
+   point moves, for a film of 360 pictures.
+2. `python paint.py g - - f dragon 7 startstep=12 W=960 H=544` paints it (about 11 minutes; the phoenix with `startstep=13`). A lower
+   `startstep` paints more freely, a higher one keeps closer to the model.
+3. `python smooth.py f x s 81 360` makes the 360 pictures out of the 81, moved by the model's own motion: 6 seconds at 60 a second
+   (at 40 a second a screen of 60 Hz has to skip every so often, and that shows).
+4. `python film.py s ../../../public/art/fx/fx-rong-bay 60 0.985 1.1` sets the light and writes the WebM, the MP4 and the still.
+
+Lessons: SDXL changes the pose, so it is not used here. ComfyUI needs most of the memory while it loads Wan: let nothing heavy run beside it.

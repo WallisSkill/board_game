@@ -44,13 +44,13 @@ export async function celebrate(x, asked = false) {
   document.body.append(c);
   stage = new X.Stage(c.getContext('2d'), W, H, small ? 0.6 : 1);
   stage.sky = S.sky;
-  (v ? S.clip.run : S.run)(stage);
   if (v) {
     // as tall as the screen lets it be, keeping its shape
-    const r = v.videoWidth / v.videoHeight || 0.7, h = Math.min(H * S.clip.h, (W * 1.05) / r);
-    Object.assign(v.style, { height: h + 'px', width: h * r + 'px' });
+    const r = v.videoWidth / v.videoHeight || 0.7, h = Math.min(H * S.clip.h, (W * (S.clip.w || 1.05)) / r);
+    Object.assign(v.style, { height: h + 'px', width: h * r + 'px', filter: S.clip.tint || '' });
     document.body.append(v);
-  }
+    S.clip.run(stage, { w: h * r, h });
+  } else S.run(stage);
   let last = performance.now(), slow = 0, rolling = false;
   const gone = () => { c.remove(); v?.remove(); };
   const frame = (t) => {

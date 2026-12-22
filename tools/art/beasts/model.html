@@ -1,0 +1,154 @@
+<body style="margin:0;background:#000"><canvas id=c></canvas><script type=module>
+// A 3D dragon and phoenix of our own, built from swept tubes; a guide for the painter (Wan) with exact motion.
+const {sin,cos,PI,abs,min,max,sqrt,hypot,floor,pow,exp}=Math,TAU=PI*2;
+const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],sub=(a,b)=>add(a,b,-1),mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>mul(a,1/(hypot(...a)||1)),mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),lerp=(a,b,k)=>a+(b-a)*k,clamp=(v,a=0,b=1)=>min(b,max(a,v)),smooth=(a,b,t)=>{t=clamp((t-a)/(b-a));return t*t*(3-2*t)};
+const hash=i=>{const x=sin(i*127.1+3.7)*43758.5453;return x-floor(x)};
+const cat=(P,u)=>{const n=P.length-1;u=clamp(u,0,n-1e-6);const i=floor(u),f=u-i,a=P[max(0,i-1)],b=P[i],c=P[i+1],d=P[min(n,i+2)];return b.map((_,j)=>.5*(2*b[j]+(c[j]-a[j])*f+(2*a[j]-5*b[j]+4*c[j]-d[j])*f*f+(3*b[j]-a[j]-3*c[j]+d[j])*f**3))};
+let V=[],N=[],C=[],U=[],I=[];
+const reset=()=>{V=[];N=[];C=[];U=[];I=[]};
+// ring stations: {p, r:[w,h], x:right, y:up}; col(k,ang)->[r,g,b]; mat: 0 plain 1 scales 2 fur/feather 3 glow
+function loft(S,seg,col,mat,ulen=1){
+  const base=V.length/3,n=S.length;
+  for(let i=0;i<n;i++){const s=S[i];for(let j=0;j<=seg;j++){const a=j/seg*TAU,c=cos(a),q=sin(a);
+    const p=add(add(s.p,s.x,c*s.r[0]),s.y,q*s.r[1]);V.push(...p);
+    N.push(...norm(add(mul(s.x,c*s.r[1]),s.y,q*s.r[0])));C.push(...col(i/(n-1),a));U.push(s.u??i/(n-1)*ulen,j/seg,mat);}}
+  for(let i=0;i<n-1;i++)for(let j=0;j<seg;j++){const a=base+i*(seg+1)+j,b=a+seg+1;I.push(a,b,a+1,a+1,b,b+1);}
+}
+// tube through points with its own frame. rad(k)->[w,h]
+function tube(P,rad,col,mat=0,{seg=8,n=0,up=[0,1,0],ulen=1}={}){
+  n=n||P.length*4;const Q=[];for(let i=0;i<=n;i++)Q.push(P.length>2?cat(P,i/n*(P.length-1)):mix(P[0],P[1],i/n));
+  loft(Q.map((p,i)=>{const t=norm(sub(Q[min(n,i+1)],Q[max(0,i-1)]));let x=cross(t,up);if(hypot(...x)<.05)x=cross(t,[1,0,.2]);x=norm(x);return{p,r:rad(i/n),x,y:norm(cross(x,t))}}),seg,col,mat,ulen);
+}
+const flat=c=>()=>c,grad=(...c)=>k=>{const u=clamp(k,0,.9999)*(c.length-1),i=floor(u);return mix(c[i],c[i+1],u-i)};
+const ball=(p,r,c,mat=0)=>{const S=[];for(let i=0;i<=10;i++){const a=i/10*PI;S.push({p:add(p,[0,-cos(a)*r,0]),r:[sin(a)*r+1e-4,sin(a)*r+1e-4],x:[1,0,0],y:[0,0,1]})}loft(S,12,flat(c),mat)};
+
+/* ---- dragon ---- */
+const G=[.88,.47,.07],GD=[.55,.27,.04],GL=[1,.74,.3],BEL=[.98,.88,.62],RED=[.85,.13,.05],ORG=[1,.42,.08],BONE=[.96,.9,.74],MANE=[.9,.2,.05];
+const WAY=[[-17,2.5,-15],[-11,4.4,-10],[-5.6,3.6,-6],[-.4,2.3,-3.6],[3.8,1.5,-1.6],[4.7,-.5,.2],[2.2,-2.1,1.2],[-1.8,-2.2,1],[-4.4,-.8,-.4],[-3.9,1.3,-1.9],[-1,2.1,-2],[1.5,1.6,-.6],[2.1,.55,1.2],[1.1,.05,2.7],[.0,.1,3.8]];
+let PATH=null;
+function path(){const D=.05,pts=[];let prev=WAY[0];pts.push(prev);for(let i=1;i<=14*400;i++){const p=cat(WAY,i/400);while(hypot(...sub(p,prev))>D){prev=add(prev,norm(sub(p,prev)),D);pts.push(prev)}}
+  const idx=[];WAY.forEach((w,j)=>{let b=0,bd=1e9;pts.forEach((p,i)=>{const d=hypot(...sub(p,w));if(d<bd){bd=d;b=i}});idx.push(b*D)});
+  let up=[0,1,0];const ups=pts.map((p,i)=>{const t=norm(sub(pts[min(pts.length-1,i+1)],pts[max(0,i-1)]));up=add(up,t,-dot(up,t));const w=add([0,1,0],t,-t[1]);up=norm(add(norm(up),w,.03));return up});
+  return{pts,ups,D,idx,len:(pts.length-1)*D}}
+function dragon(t,T){ // t 0..1
+  PATH||=path();const{pts,ups,D,idx}=PATH,sec=t*T,L=21,R=.5;
+  const u=lerp(4.3,14,t*.78+.22*smooth(0,1,t)),hi=floor(u),head=lerp(idx[hi],idx[min(14,hi+1)],u-hi);
+  const at=d=>{const q=clamp(d/D,0,pts.length-2),i=floor(q),f=q-i;return[mix(pts[i],pts[i+1],f),norm(mix(ups[i],ups[i+1],f))]};
+  const spot=d=>{const[p,y]=at(d),[p2]=at(d+.1),tt=norm(sub(p2,p)),x=norm(cross(tt,y)),far=clamp((head-d)/2.4),w=d*1.05-sec*2.6;return add(add(p,x,sin(w)*.3*far),y,cos(w*.8+1)*.2*far)};
+  const fr=d=>{const p=spot(d),tt=norm(sub(spot(d+.06),spot(d-.06)));let y=at(d)[1];const x=norm(cross(tt,y));return{p,t:tt,x,y:norm(cross(x,tt))}};
+  const girth=k=>R*(k<.62?.07+.93*pow(sin(k/.62*PI/2),.85):lerp(1,.74,smooth(.72,1,k)));
+  const n=300,S=[];for(let i=0;i<=n;i++){const k=i/n,d=head-L+k*L,f=fr(d),g=girth(k);S.push({p:f.p,r:[g*.94,g*1.06],x:f.x,y:f.y,u:(d-head+L)*2.2})}
+  loft(S,28,(k,a)=>{const s=sin(a);return s<-.55?mix(BEL,G,.12):mix(G,s>.6?mix(RED,GD,.35):GL,s>.6?(s-.6)*1.7:clamp(-s*.7))},1);
+  // spine: flame-like fins
+  for(let i=4;i<118;i++){const k=i/120,f=fr(head-L+k*L),g=girth(k),h=(.42+.16*hash(i))*(.45+g/R*.65),sw=sin(sec*7-i*.55)*.08;
+    tube([add(f.p,f.y,g*.95),add(add(f.p,f.y,g+h*.55),f.t,-h*.35),add(add(add(f.p,f.y,g+h),f.t,-h*1.15),f.x,sw)],q=>[.03*(1-q)+.004,.17*(1-q)*(g/R*.6+.4)+.004],grad(RED,ORG,[1,.75,.25]),2,{seg:6,n:5,up:f.t})}
+  // tail plume
+  {const f=fr(head-L+.1);for(let i=0;i<14;i++){const a=i/14*TAU,l=1.3+hash(i)*.9,o=add(mul(f.x,cos(a)),f.y,sin(a)),w=sin(sec*6+i)*.18;tube([f.p,add(add(f.p,f.t,-l*.4),o,.3),add(add(f.p,f.t,-l),o,.18+w)],q=>[.09*(1-q)*sin(q*2.4+.5)+.004,.02],grad(RED,ORG,GL),2,{seg:6})}}
+  // legs
+  [[.76,1,0],[.745,-1,1.6],[.44,1,2.6],[.425,-1,4.1]].forEach(([k,sd,ph],li)=>{const f=fr(head-L+k*L),g=girth(k),z=.95,sw=sin(sec*2.4+ph)*.3,o=(x,y,tt)=>add(add(add(f.p,f.x,x*sd*z),f.y,y*z),f.t,tt*z);
+    const hip=o(g*.55,-.12,0),knee=o(.85,-.55+sw*.3,-.45+sw*.4),ank=o(1.05,-1.0+sw*.4,.3+sw*.6),foot=o(1.1,-1.18+sw*.4,.58+sw*.6);
+    tube([hip,mix(hip,knee,.5),knee],q=>[lerp(.34,.17,q),lerp(.36,.18,q)],grad(G,G),1,{seg:12,ulen:2});tube([knee,mix(knee,ank,.5),ank,foot],q=>[lerp(.17,.12,q),lerp(.18,.1,q)],grad(G,GL),1,{seg:12,ulen:2});
+    for(let i=0;i<5;i++){const l=.45+hash(i+li*9)*.35;tube([knee,add(add(knee,f.t,-l*.5),f.y,.1+i*.05),add(add(knee,f.t,-l*1.2),f.y,.05+i*.16+sin(sec*6+i)*.06)],q=>[.05*(1-q)+.003,.07*(1-q)+.003],grad(RED,ORG,GL),2,{seg:5})}
+    for(let i=-1;i<=2;i++){const b=i===2,s=b?-.9:1,a=b?0:i*.5,dir=norm(add(add(mul(f.t,cos(a)*s),f.x,sin(a)*sd),f.y,-.12)),m=add(foot,dir,.26),e=add(add(foot,dir,.44),f.y,-.17);tube([foot,add(m,f.y,.05),m],q=>[lerp(.08,.06,q),lerp(.08,.06,q)],flat(G),1,{seg:8});tube([m,add(m,sub(e,m),.6),e],q=>[.055*(1-q)+.003,.06*(1-q)+.003],grad(BONE,[.35,.25,.18]),0,{seg:7})}});
+  // head
+  const hf=fr(head),turn=smooth(.72,1,t);let ht=norm(add(hf.t,norm([-.75,-.08,.62]),turn*1.5));let hx=norm(cross(ht,norm(add(hf.y,[0,1,0],turn))));const hy=norm(cross(hx,ht)),z=.98;
+  window.mark=[add(add(hf.p,ht,1.3),hy,-.1),add(add(hf.p,ht,2.6),hy,-.4),fr(head-L*.5).p];const open=.12+.05*sin(sec*4)+.5*smooth(.74,.86,t);
+  const o=(x,y,w)=>add(add(add(hf.p,ht,x*z),hy,y*z),hx,w*z);const jr=(x,y)=>{const a=-open,dx=x-.2,dy=y+.12;return[.2+dx*cos(a)-dy*sin(a),-.12+dx*sin(a)+dy*cos(a)]};
+  const st=(L,fn)=>L.map(([x,y,w,h])=>{const[X,Y]=fn?fn(x,y):[x,y];return{p:o(X,Y,0),r:[w*z,h*z],x:hx,y:hy,u:x*2}});
+  const dens=A=>{const r=[];for(let i=0;i<=40;i++)r.push(cat(A,i/40*(A.length-1)));return r};
+  loft(st(dens([[-.55,-.02,.4,.42],[-.25,.03,.47,.46],[.05,.1,.52,.43],[.32,.15,.48,.36],[.6,.13,.35,.25],[.88,.1,.29,.2],[1.12,.11,.33,.21],[1.32,.1,.34,.2],[1.48,.06,.25,.15],[1.56,.03,.06,.05]])),32,(k,a)=>mix(G,sin(a)>.4?GL:GD,abs(sin(a))*.5),1.4);
+  loft(st(dens([[-.1,-.24,.4,.2],[.2,-.27,.38,.17],[.55,-.27,.29,.12],[.85,-.27,.25,.1],[1.12,-.25,.23,.09],[1.27,-.21,.13,.07],[1.33,-.19,.03,.03]]),jr),20,(k,a)=>sin(a)<0?mix(BEL,G,.3):[.5,.05,.04],0);
+  tube([o(.1,-.12,0),o(...jr(.5,-.13),0),o(...jr(.95,-.08),0),o(...jr(1.2,.02+.04*sin(sec*9)),0)],q=>[.14*(1-q*q)+.01,.04],flat([.85,.2,.2]),0);
+  for(const s of[-1,1]){
+    ball(o(1.4,.24,s*.17),.115*z,G,1.4);ball(o(1.49,.23,s*.19),.05*z,[.2,.03,.02]);
+    tube([o(.98,.2,s*.2),o(.72,.36,s*.3),o(.4,.52,s*.42),o(.02,.62,s*.52),o(-.3,.78,s*.6)],q=>[.1*sin(q*2.6+.4)+.01,.08*sin(q*2.6+.4)+.01],grad(GL,G,RED),0,{seg:9});
+    ball(o(.5,.285,s*.385),.1*z,[1,.55,.08],3);tube([o(.535,.365,s*.462),o(.545,.285,s*.487),o(.535,.205,s*.462)],q=>[.016*sin(q*PI)+.002,.012],flat([.04,0,0]),0,{seg:6});ball(o(.575,.325,s*.468),.014*z,[1,1,1],3);
+    tube([o(.74,.24,s*.33),o(.6,.375,s*.42),o(.42,.4,s*.46),o(.26,.33,s*.47)],q=>[.05*sin(q*2.7+.25)+.008,.05*sin(q*2.7+.25)+.008],flat(GD),0,{seg:8});tube([o(.72,.2,s*.33),o(.56,.175,s*.43),o(.36,.2,s*.47)],q=>[.035*sin(q*2.7+.25)+.006,.03],flat(GD),0,{seg:8});
+    tube([o(.02,.42,s*.24),o(-.3,.85,s*.36),o(-.85,1.18,s*.52),o(-1.45,1.3,s*.6),o(-1.95,1.6,s*.52)],q=>[.115*(1-q)+.012,.115*(1-q)+.012],grad([.55,.35,.16],BONE,[1,.96,.85]),0,{seg:10,n:24});
+    tube([o(-.62,1.05,s*.47),o(-.8,1.4,s*.62),o(-.75,1.78,s*.66)],q=>[.07*(1-q)+.008,.07*(1-q)+.008],grad(BONE,[1,.96,.85]),0,{seg:8});
+    tube([o(-1.2,1.25,s*.58),o(-1.5,1.12,s*.78),o(-1.85,1.12,s*.86)],q=>[.05*(1-q)+.006,.05*(1-q)+.006],grad(BONE,[1,.96,.85]),0,{seg:8});
+    tube([o(-.1,.35,s*.45),o(-.45,.5,s*.8),o(-.85,.52,s*1.0)],q=>[.14*sin(q*2.7+.3)+.004,.04],grad(G,ORG),2,{seg:8});
+    for(let i=0;i<5;i++)tube([o(.15-i*.09,-.02-i*.09,s*.44),o(-.2-i*.1,-.05-i*.14,s*(.72+i*.02)),o(-.75-i*.08,.05-i*.2+sin(sec*5+i)*.05,s*(.9-i*.04))],q=>[.07*(1-q)+.004,.05*(1-q)+.004],grad(G,ORG,GL),2,{seg:6});
+    {const P=[o(1.32,.06,s*.28)];for(let i=1;i<=7;i++){const q=i/7;P.push(o(1.32+.55*sin(q*2.2)-q*2.9,.06+.35*sin(q*3)+.28*sin(sec*3.6-q*5+s)*q,s*(.28+1.15*sin(q*1.7)+.12*sin(sec*3-q*4))))}tube(P,q=>[.045*(1-q)+.006,.045*(1-q)+.006],grad(G,GL,[1,.95,.7]),0,{seg:7,n:36})}
+    for(let i=0;i<8;i++){const x=.5+i*.115,big=i===6?.24:i===4?.15:.1,w=.3+(x>1?.02:0);tube([o(x,-.06,s*w*.88),o(x+.02,-.06-big,s*w*.86)],q=>[.034*(1-q)+.002,.034*(1-q)+.002],flat(BONE),0,{seg:6,n:3,up:ht});
+      const jx=.5+i*.1,jb=i===6?.2:.09,[ax,ay]=jr(jx,-.19),[bx,by]=jr(jx,-.19+jb);tube([o(ax,ay,s*.22),o(bx,by,s*.21)],q=>[.03*(1-q)+.002,.03*(1-q)+.002],flat(BONE),0,{seg:6,n:3,up:ht})}
+  }
+  for(let i=0;i<78;i++){const a=-.95+hash(i)*(PI+1.9),l=1.1+hash(i+90)*1.5,x0=-.12-hash(i+40)*.5,c=cos(a),s=sin(a),w=q=>sin(sec*4.6-q*4+i*1.7)*.17*q;tube([o(x0,.08+s*.4,c*.44),o(x0-l*.3,.1+s*.66+w(.35),c*.72),o(x0-l*.68,.12+s*.78+w(.7),c*.72+w(.6)),o(x0-l,.16+s*.62+w(1)*1.3,c*.55+w(1))],q=>[.075*(1-q)+.004,.055*(1-q)+.004],hash(i+7)>.6?grad(ORG,GL):grad(RED,MANE,ORG),2,{seg:6,n:12})}
+  for(let i=0;i<14;i++){const l=.5+hash(i+3)*.6,[jx,jy]=jr(.95-hash(i)*.75,-.33),c=(hash(i+5)-.5)*.35;tube([o(jx,jy,c),o(jx-l*.25,jy-l*.5,c*1.5),o(jx-l*.75,jy-l*.85+sin(sec*4+i)*.07,c*1.6)],q=>[.05*(1-q)+.004,.04*(1-q)+.004],grad(ORG,GL),2,{seg:6})}
+}
+
+/* ---- phoenix ---- */
+const F1=[1,.86,.35],F2=[1,.4,.06],F3=[.95,.12,.04],F4=[.66,.03,.05],TEAL=[.05,.55,.6];
+function feather(p,dir,nrm,len,wid,c,bend=0,m=2){const e=q=>add(add(p,dir,len*q),nrm,bend*len*q*q);tube([e(0),e(.33),e(.66),e(1)],q=>[wid*pow(sin(clamp(q*.93+.05)*PI),.62)*(q<.55?.75+q*.45:1)+.003,.008],c,m,{seg:6,n:9,up:nrm})}
+const pos=s=>{const a=s*1.05;return[2.2*sin(a*.95-1.15)*(1-.75*smooth(2.4,5,s)),lerp(-.75,.42,smooth(-.4,3.6,s))+.13*sin(s*5.2+.7),-3.4+4.2*smooth(0,4.4,s)+.7*cos(a)]};
+function phoenix(t,T){const sec=t*T,z=1.12,p0=pos(sec),v=norm(sub(pos(sec+.1),pos(sec-.1)));
+  const yaw=clamp(v[0]*1.05,-.85,.85)*(1-smooth(3.4,4.9,sec))+.32*smooth(3.4,4.9,sec),pit=.62,bank=-v[0]*.32*(1-smooth(3,4.6,sec));
+  const f=norm([sin(yaw)*cos(pit),sin(pit),cos(yaw)*cos(pit)]);let r=norm(cross(f,[sin(bank),cos(bank),0]));const u=norm(cross(r,f));
+  const o=(x,y,w)=>add(add(add(p0,f,x*z),u,y*z),r,w*z);
+  const ph=sec*3.5+.4;window.mark=[o(1.1,.8,0),o(.3,.1,0),o(-3,-1.4,0)];
+  // tail: long silken plumes, all in one stream that follows the way the bird came and curls to one side
+  for(let i=0;i<13;i++){const c=(i-6)/6,l=[3.6,5.2,4.4,6.4,5.4,7.4,8.2,6.9,5.8,6.6,4.6,5.4,3.8][i],P=[];for(let j=0;j<=16;j++){const q=j/16,b=pos(sec-q*1.0),lag=sub(b,p0),st=sin(sec*1.9-q*4.2)*1.05*q+sin(sec*3.1-q*7+i*.5)*.16*q,cu=-1.5*smooth(2.2,4.6,sec)*q*q;
+      P.push(add(add(o(-.7-q*l*.5,-.06+cos(sec*2.2-q*4+i*.6)*.22*q+(i%2)*.1*q,c*(.17+q*1.25+.4*sin(q*PI))),lag,q*1.05),[st+cu,-q*(.1+.3*q)*l,(i%3-1)*.25*q],1))}
+    const wd=q=>(.05+.19*pow(sin(clamp(q*.96+.03)*PI),.8))*(.75+.25*(i%2)),N0=60,S=[];for(let k=0;k<=N0;k++){const q=k/N0,p=cat(P,q*16),t1=norm(sub(cat(P,min(16,q*16+.1)),cat(P,max(0,q*16-.1)))),x=norm(add(cross(t1,[.15,.1,1]),[0,0,1],sin(q*5+sec*2+i)*.35)),x2=norm(add(x,t1,-dot(x,t1)));S.push({p,r:[wd(q),.012],x:x2,y:norm(cross(x2,t1)),u:q*.999,t:t1})}
+    loft(S,8,(k,a)=>mix(abs(cos(a))>.6?[.95,.3,.05]:F4,k<.5?F3:F2,clamp(k*1.1)),2);tube(P,q=>[.022*(1-q)+.006,.022*(1-q)+.006],grad(F1,F1),0,{seg:5,n:50});
+    // fine barbs along both edges, lying close, so that the edge is soft
+    for(let k=4;k<N0-1;k++){const a=S[k];for(const e of[-1,1])feather(add(a.p,a.x,e*a.r[0]*.7),norm(add(a.t,a.x,e*.42)),a.y,.2+a.r[0]*1.2,.022,grad(F3,F2,F1),.05)}
+    if(i%2===0||i===5||i===7){const e=S[N0-4],q=S[N0-4].t;for(let k=0;k<9;k++){const a=(k-4)*.2,dd=norm(add(mul(q,cos(a)),e.x,sin(a)));feather(add(e.p,q,-.3),dd,e.y,.85-abs(k-4)*.07,.07,grad(F3,F2,F1),0)}
+      const D=[];for(const[x,w]of[[-.12,.01],[-.04,.075],[.08,.1],[.2,.06],[.28,.008]])D.push({p:add(add(e.p,q,x+.1),[0,0,1],.07),r:[w,.02],x:e.x,y:e.y});loft(D,12,flat([.03,.42,.42]),3);loft(D.map(v=>({...v,p:add(v.p,[0,0,1],.03),r:[v.r[0]*.45,.015]})),10,flat([1,.8,.3]),3)}}
+  for(let i=0;i<25;i++){const c=(i-12)/12;feather(o(-.6,.02+.02*(i%3),c*.16),norm(add(mul(f,-1),r,c*1.0)),u,(i%2?2.5:1.7)-abs(c)*.6,.16,grad(F2,F3,F1),-.12)}
+  // body and neck
+  const nk=sin(ph+.6)*.03,B=[[-.95,-.02,.08,.07],[-.6,0,.26,.24],[-.2,.0,.35,.34],[.18,-.03,.35,.35],[.48,-.02,.27,.28],[.75,.1,.2,.21],[.93,.32+nk,.16,.165],[.98,.58+nk,.14,.145],[1.06,.82+nk,.145,.15]],S=[];
+  for(let i=0;i<=46;i++){const[x,y,w,h]=cat(B,i/46*8),[x2,y2]=cat(B,min(46,i+1)/46*8),[x1,y1]=cat(B,max(0,i-1)/46*8),tt=norm(sub(o(x2,y2,0),o(x1,y1,0)));S.push({p:o(x,y,0),r:[w*z,h*z],x:r,y:norm(cross(r,tt)),t:tt,k:i/46})}
+  loft(S,20,k=>mix(F4,F2,k*.9),2);
+  for(let i=2;i<46;i++)for(let j=0;j<13;j++){const s=S[i],a=(j+(i&1)*.5)/13*TAU,nn=norm(add(mul(s.x,cos(a)),s.y,sin(a)));feather(add(add(s.p,s.x,cos(a)*s.r[0]*.96),s.y,sin(a)*s.r[1]*.96),norm(add(mul(s.t,-1),nn,.2)),nn,.12+.34*s.r[0],.03+.1*s.r[0],grad(mix(F4,F2,s.k*s.k),mix(F3,F1,s.k)),0)}
+  // head
+  const hc=[1.13,.93+nk],hd=norm(add(add(f,u,-.75),norm([.2,0,1]),smooth(3.2,4.8,sec)*.5)),hu=norm(cross(r,hd)),h=(x,y,w)=>add(add(add(o(hc[0],hc[1],0),hd,x*z),hu,y*z),r,w*z);
+  loft([[-.2,-.02,.12,.12],[-.1,.02,.18,.18],[.04,.04,.19,.18],[.18,.03,.15,.14],[.28,.0,.09,.09],[.32,-.01,.05,.05]].map(([x,y,w,q])=>({p:h(x,y,0),r:[w*z,q*z],x:r,y:hu})),18,k=>mix(F2,F1,k),2);
+  tube([h(.24,.03,0),h(.42,.03,0),h(.55,-.05,0),h(.6,-.17,0)],q=>[.075*(1-q)+.004,.07*(1-q)+.004],grad([1,.8,.25],[.6,.3,.05]),0,{seg:10});tube([h(.24,-.05,0),h(.4,-.07,0),h(.48,-.09,0)],q=>[.05*(1-q)+.004,.03*(1-q)+.004],flat([.8,.5,.1]),0);
+  for(const s of[-1,1]){ball(h(.13,.07,s*.15),.045*z,[1,.7,.1],3);ball(h(.155,.075,s*.175),.024*z,[.08,0,0]);tube([h(.24,.1,s*.1),h(.1,.15,s*.17),h(-.12,.16,s*.2)],q=>[.03*(1-q)+.004,.02],flat(F3),0)}
+  for(let i=0;i<9;i++){const c=(i-4)/4,P=[h(-.02,.15,c*.05)],l=1.5-abs(c)*.45;for(let j=1;j<=6;j++){const q=j/6;P.push(h(-.04-l*q*.95,.15+l*.62*sin(q*2.5)+sin(sec*4.4-q*4+i)*.08*q,c*q*.6+sin(sec*3-q*3+i)*.05*q))}tube(P,q=>[.03+.055*pow(sin(q*PI),2)*q,.012],grad(F3,F2,F1),2,{seg:6,n:20})}
+  // wings
+  for(const sd of[-1,1]){const lift=k=>.16+.8*sin(ph-k*1.15)*(.35+.65*k)-.0,fold=.5+.5*cos(ph),J=[[0,.12]],sg=[1.05,1.25,1.0];let ang=0;const pts=[o(.28,.16,sd*.26)];let cur=pts[0],dirs=[];
+    for(let i=0;i<3;i++){const a=lift((i+1)/3)*(1.0)+(i===0?.2:0),sweep=[.32,-.05,-.42][i]-fold*.16*i,d=norm(add(add(mul(r,sd*cos(a)*cos(sweep)),u,sin(a)),f,sin(sweep)));dirs.push(d);cur=add(cur,d,sg[i]*z);pts.push(cur)}
+    const arm=q=>cat(pts,q*3),dir=q=>norm(sub(arm(min(1,q+.02)),arm(max(0,q-.02))));
+    const rows=[[26,.02,1,(q)=>lerp(1.25,2.5,sin(clamp(q*1.02)*PI*.6)),.16,[F4,F3,F2,F1],.0],[30,.0,.97,q=>lerp(.95,1.25,q),.14,[F4,F3,F2],.03],[32,.0,.95,q=>.72-.12*q,.115,[F3,F2,F1],.055],[34,.0,.97,q=>.42,.085,[F1,F1,F2],.08]];
+    for(const[n,a0,a1,len,w,cc,off]of rows)for(let i=0;i<n;i++){const q=lerp(a0,a1,i/(n-1)),b=arm(q),d=dir(q),nn=norm(mul(cross(d,f),sd));const spread=smooth(.45,1,q),back=norm(add(add(mul(f,-1),d,lerp(.12,3.4,spread**1.6)),nn,sin(ph-1.9-q)*.2)),nr=norm(add(nn,back,-dot(nn,back)));
+      feather(add(b,nr,off),back,nr,len(q)*z,w*z,grad(...cc),-.1-sin(ph-1.6-q)*.13)}
+    tube(pts,q=>[.12*(1-q*.75),.1*(1-q*.75)],grad(F2,F1),2,{seg:10,n:30})}
+}
+
+/* ---- picture ---- */
+const c=document.getElementById('c'),gl=c.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true});
+const VS=`#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;layout(location=3)in vec3 u;layout(location=4)in vec3 p2;uniform mat4 M;out vec3 P,Nn,Cc,Uu;out vec4 a,b;void main(){P=p;Nn=n;Cc=c;Uu=u;a=M*vec4(p,1);b=M*vec4(p2,1);gl_Position=a;}`;
+const FS=`#version 300 es
+precision highp float;in vec3 P,Nn,Cc,Uu;in vec4 a,b;uniform vec3 E;uniform int mode;uniform float glow;out vec4 o;
+void main(){if(mode==1){vec2 d=(b.xy/b.w-a.xy/a.w)*.5;o=vec4(d,1,1);return;}
+vec3 n=normalize(Nn),v=normalize(E-P);if(dot(n,v)<0.)n=-n;vec3 c=Cc;float rough=.35,ao=1.;
+float metal=0.;if(Uu.z>.5&&Uu.z<1.5){float hd=step(1.2,Uu.z);vec2 g=vec2(Uu.x*(3.4+hd*2.4),Uu.y*(30.+hd*18.));float r=floor(g.x);g.y+=mod(r,2.)*.5;
+ vec3 T=normalize(dFdx(P)*dFdy(Uu.y)-dFdy(P)*dFdx(Uu.y)+vec3(1e-7));if(dot(T,T)<.5)T=vec3(1,0,0);T=normalize(T-n*dot(T,n));float sg=sign(dot(dFdx(P),T)*dFdx(Uu.x)+dot(dFdy(P),T)*dFdy(Uu.x));T*=sg;vec3 B=cross(n,T);
+ // overlapping round scales: the row in front lies over this one
+ vec2 f=vec2(fract(g.x),fract(g.y)-.5);float d=length(vec2(f.x*.95,f.y*1.55));float in1=step(d,.86);vec2 q=in1>.5?vec2(f.x,f.y):vec2(f.x-1.,abs(f.y)-.5);
+ float dd=length(vec2(q.x*.95,q.y*1.55));float edge=smoothstep(.86,.6,dd);float tip=in1>.5?1.:.42;float k=1.-hd*.45;
+ n=normalize(n+(T*(q.x*.35-.1)+B*q.y*.75)*k);ao=mix(1.,mix(.35,1.15,edge)*tip,k);c*=mix(.7,1.3,clamp(f.x+.2,0.,1.));metal=1.;rough=.18;}
+if(Uu.z>1.5&&Uu.z<2.5){c*=.72+.4*abs(sin(Uu.y*18.85));c+=vec3(.55,.2,.03)*glow*3.*smoothstep(.72,1.,Uu.x);rough=.5;}
+if(Uu.z>2.5){o=vec4(c*1.5,1);return;}
+vec3 rf=reflect(-v,n);float ev=smoothstep(-.25,.9,rf.y)*.75+.9*smoothstep(.55,.8,rf.y)*smoothstep(1.,.85,rf.y)+.35*smoothstep(.1,-.6,rf.y)*.5+.5*smoothstep(.6,1.,-rf.x);vec3 L1=normalize(vec3(.45,.8,.6)),L2=normalize(vec3(-.8,.15,-.5)),h=normalize(L1+v);float d1=max(dot(n,L1),0.),w=max(dot(n,L1)*.5+.5,0.),sp=pow(max(dot(n,h),0.),mix(90.,14.,rough))*(1.2-rough);
+float fr=pow(1.-max(dot(n,v),0.),3.);vec3 col=c*(.07+.1*w+1.05*d1)*ao*mix(vec3(1.05,.8,.75),vec3(1),d1)+vec3(1,.92,.75)*sp*.8*ao+vec3(1,.55,.2)*fr*(.25+1.6*max(dot(n,L2),0.))*ao+c*max(dot(n,L2),0.)*.6*ao;
+col*=mix(1.,.55,smoothstep(8.,22.,length(E-P)));col+=c*glow+metal*pow(c,vec3(1.5))*ev*.72*ao;col=col/(1.+col*.32);o=vec4(pow(col,vec3(.88)),1);}`;
+const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x},pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+const B5=[0,1,2,3,4].map(()=>gl.createBuffer()),IB=gl.createBuffer();
+const persp=(E,fov,as)=>{const f=1/Math.tan(fov/2),n=.1,F=60;const e=E;return new Float32Array([f/as,0,0,0,0,f,0,0,0,0,(F+n)/(n-F),-1,-e[0]*f/as,-e[1]*f,-e[2]*(F+n)/(n-F)+2*F*n/(n-F),e[2]])};
+window.render=(who,t,W,H,T=5,dt=0,mode=0)=>{if(c.width!==W||c.height!==H){c.width=W;c.height=H}gl.viewport(0,0,W,H);const make=who==='dragon'?dragon:phoenix;
+  let v2=null;if(mode){reset();make(t+dt,T);v2=new Float32Array(V)}reset();make(t,T);
+  [V,N,C,U,v2||V].forEach((d,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,B5[i]);gl.bufferData(gl.ARRAY_BUFFER,d instanceof Float32Array?d:new Float32Array(d),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,0,0)});
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,IB);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(I),gl.DYNAMIC_DRAW);
+  const E=who==='dragon'?[0,0,9.9]:[0,-.3,11];gl.uniformMatrix4fv(gl.getUniformLocation(pr,'M'),false,persp(E,.72,W/H));gl.uniform3fv(gl.getUniformLocation(pr,'E'),E);gl.uniform1i(gl.getUniformLocation(pr,'mode'),mode);gl.uniform1f(gl.getUniformLocation(pr,'glow'),who==='dragon'?.04:.26);
+  gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,I.length,gl.UNSIGNED_INT,0);return mode?0:c.toDataURL('image/png')};
+gl.getExtension('EXT_color_buffer_float');
+// where each point of the picture at t is at t+dt, in pixels: float32 x,y,there
+window.flow=(who,t,W,H,T,dt)=>{const f=gl.createFramebuffer(),x=gl.createTexture(),d=gl.createRenderbuffer();gl.bindTexture(gl.TEXTURE_2D,x);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,W,H);gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,x,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);
+ render(who,t,W,H,T,dt,1);const a=new Float32Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.FLOAT,a);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);gl.deleteTexture(x);gl.deleteRenderbuffer(d);const o=new Int16Array(W*H*2);for(let y=0;y<H;y++)for(let i=0;i<W;i++){const k=((H-1-y)*W+i)*4,q=(y*W+i)*2;if(a[k+2]<.5)o[q]=32767;else{o[q]=Math.max(-32000,Math.min(32000,a[k]*W*32));o[q+1]=Math.max(-32000,Math.min(32000,-a[k+1]*H*32))}}
+ const b=new Uint8Array(o.buffer);let z='';for(let i=0;i<b.length;i+=32768)z+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(z)};
+window.track=(who,n,T,W,H)=>Array.from({length:n},(_,i)=>{reset();(who==='dragon'?dragon:phoenix)(i/(n-1),T);const E=who==='dragon'?[0,0,9.9]:[0,-.3,11],f=1/Math.tan(.36);return mark.flatMap(p=>[(p[0]-E[0])*f/(W/H)/(E[2]-p[2]),(p[1]-E[1])*f/(E[2]-p[2])].map((v,k)=>+(.5+(k?-v:v)*.5).toFixed(3)))});window.okay=1;
+</script>
