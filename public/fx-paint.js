@@ -1,21 +1,23 @@
 // Victory effects with a painted beast (public/art/fx/, painted for us with ComfyUI on black; fx-stage.js makes the
 // black see-through when it loads them): the tiger, the qilin and the koi. The beast leaps, gallops or swims in along a
 // path of its own, moves while it is there - the koi's tail swings - roars once with everything at once, and leaves.
-// (The dragon and the phoenix are built from painted pieces instead, so that they bend and beat their wings: fx-beasts.js.)
-import { TAU, rnd, pick, ramp, art, actors } from './fx-stage.js';
+// (The dragon and the phoenix that fly about are films: fx-films.js.)
+import { TAU, rnd, pick, ramp, art, once, sheet, actors } from './fx-stage.js';
 import { night, while_ } from './fx-scenes-small.js';
 
 const { flash, shock, rays, mist, bolt } = actors;
 
 /* ---------- The beast ---------- */
 // body: how it moves within itself.
+//   tint: a filter over its picture
 //   wave: { from, amp, len, speed } - rows of the picture below `from` (0 top, 1 bottom) swing sideways in a running wave
 // plan(t) -> { x, y, h: height in pixels, a: 0..1, r: turn, hot: extra light }.
 class Painted {
   constructor(pic, body, plan) { Object.assign(this, { pic, body, plan, add: true, z: 3 }); }
   step(dt, s) { this.p = this.plan(s.t); this.t = s.t; }
   draw(g) {
-    const src = art(this.pic), p = this.p, b = this.body;
+    const p = this.p, b = this.body, pic = art(this.pic);
+    const src = b.tint && pic?.width ? once(`${this.pic} ${b.tint}`, () => sheet(pic.width, pic.height, (q) => { q.filter = b.tint; q.drawImage(pic, 0, 0); })) : pic;
     if (!src?.width || !p || p.a <= 0.01) return;
     const h = p.h, w = (h * src.width) / src.height, x0 = -w / 2, y0 = -h / 2;
     g.translate(p.x, p.y);
@@ -38,7 +40,7 @@ class Painted {
 }
 
 // Where it is at time t, from moments [t, x, y, size, turn] (x and y parts of the screen): a smooth curve through them.
-function along(keys, t) {
+export function along(keys, t) {
   if (t <= keys[0][0]) return keys[0].slice(1);
   const last = keys.length - 1;
   if (t >= keys[last][0]) return keys[last].slice(1);
@@ -54,17 +56,17 @@ const coins = (s, from, to, n) => s.every(from, to, n, () => s.air.emit({ shape:
 // One scene. o: { pic, wide: a landscape picture, body (see Painted), keys: its way, in moments [t, x, y, size, turn],
 // near: at the end it comes at you and fades, bob: (t) => up and down as a part of its height,
 // sky, mists, glow: its colour, sparks: colours, roar: when it roars, more(s, at, times): what is its own }.
-function beast(o) {
+export function beast(o) {
   const dur = o.dur || 7.8, roar = o.roar || 3.3, go = dur - 1.8;
   return {
-    needs: [o.pic], dur, dim: o.dim || 0.86, still: roar + 0.25, sky: o.sky,
+    needs: [o.pic], dur, dim: o.dim || 0.86, still: o.still || roar + 0.25, sky: o.sky,
     run(s) {
       const { W, H, M } = s, src = art(o.pic), k = src?.width ? src.width / src.height : o.wide ? 1.46 : 0.68;
       // as large as the screen lets it be; a wide one may stick out a little on a phone held upright
       const h = Math.min(H * (o.wide ? 0.72 : 0.9), (W * (o.wide ? 1.15 : 0.98)) / k);
       const at = { x: W / 2, y: H / 2, h };
       mist(s, o.mists, while_(0.1, dur - 0.2));
-      s.join(new Painted(o.pic, o.body || {}, (t) => {
+      s.join(new Painted(o.pic, { ...o.body, tint: o.tint }, (t) => {
         const [fx, fy, size, turn] = along(o.keys, t), hit = t > roar - 0.3 ? Math.exp(-((t - roar) ** 2) / 0.02) : 0, still = ramp(t, o.keys[1][0], o.keys[2][0]) * (1 - ramp(t, go - 0.3, go));
         const leave = o.near ? ramp(t, go, dur - 0.1) : 0, a = ramp(t, o.keys[0][0], o.keys[0][0] + 0.5) * (1 - leave ** 1.5) * (1 - ramp(t, dur - 0.35, dur));
         // where it stays a while it floats: a slow figure of eight

@@ -100,3 +100,31 @@ All SDXL base, 35 cards, 18 rooms, five friends, tokens and effects, with `sketc
 3. `python pack_dungvao.py <rawdir> ../../public` packs the picked seeds (`PICK`) and writes `public/art/dung-vao/manifest.js` (DV_IMG).
 
 Lesson: what has to stand on black (tokens, effects) must not share the style words of the cards: their violet shadows end up behind it.
+
+## The beasts on film
+
+`beasts/` makes the films behind the victory effects of `public/fx-films.js`: WebM and MP4 in `public/art/fx/`, 6 seconds at 60
+pictures a second. There are two ways to make one.
+
+**From a 3D model of our own** (`fx-rong-bay`: Rồng Vàng, and Băng Long by a filter). The model, its way through the air and the
+light are ours (`model.html`, WebGL in a headless browser). Wan 2.2 (image to video, low noise half only) paints scales and hair over
+that film and keeps the movement as it is.
+
+1. `node render.mjs dragon g 960 544 5 n=81` draws the guide; `FLOW=360 node render.mjs dragon x 960 544 5 n=81` works out how every
+   point moves; `TRACK=1 node render.mjs dragon x 960 544 5 0` prints `DRAGON` of `fx-films.js` (where the jaws are).
+2. `python paint.py g - - f dragon 7 startstep=14 W=960 H=544` paints it (about 12 minutes). A lower `startstep` paints more freely.
+3. `python smooth.py f x s 81 360` makes the 360 pictures out of the 81, moved by the model's own motion.
+4. `python film.py s ../../../public/art/fx/fx-rong-bay 60 0.985 1.1` sets the light and writes the WebM, the MP4 and the still.
+
+**From a painting** (Phượng Hoàng, Chu Tước, Bạch Hổ, Kỳ Lân, Cá Chép): the painting comes to life, wings and all.
+
+1. A painting on black. The two birds: `POSE=phuong node render.mjs phoenix p 1024 1024 5 .5` draws our model in the pose wanted
+   (`poses.json`), and `python still.py p/g000.png out phuong 1024 1024 500 0.6,0.68` paints it over with SDXL. From words alone SDXL
+   puts the beast before a white ground or in a frame, and cuts its wings off.
+2. `python live.py painting.png f bach-ho 11 768 528` films it with both halves of Wan 2.2 (about 15 minutes).
+   `back=1`: it ends as it began, for a beast that would lose its looks on the way. A film that grew dark: `python relight.py f g`.
+3. `python between.py f s 360` makes the 360 pictures, by the motion seen between them. 4. `film.py`, as above (Kỳ Lân, all smoke:
+   `EDGE=70,230,95`).
+
+Lessons: ComfyUI needs most of the memory while it loads Wan: let nothing heavy run beside it. A long hooked beak and a bare neck make
+a vulture of a phoenix.
