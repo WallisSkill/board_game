@@ -9,7 +9,7 @@ export const WVN = loc({ wild: 'Wild', '+4': 'Wild Draw Four', 'w+2': 'Wild Draw
   wdump: 'Đổi Màu Xả Sạch', 'r+8': 'Quay Đầu +8', fin: 'Đòn Kết Liễu', sd: 'Ngập Bài' });
 // The two sides of a player's coin in "Vô Nhân Đạo".
 export const COIN_NAME = loc({ mercy: 'Xu Cứu', x2: 'Xu Nhân Đôi' });
-export const COIN_TEXT = loc({ mercy: 'Một lần mỗi ván, trong lượt của bạn: bỏ cả tay bài xuống đáy chồng bỏ và rút 7 lá mới. Ôm từ 35 lá mà xu còn thì xu tự cứu bạn.', x2: 'Một lần mỗi ván: đánh kèm một lá rút để nhân đôi lá đó, ví dụ +8 thành +16. Người sau phải đè bằng lá rút từ 16 trở lên.' });
+export const COIN_TEXT = loc({ mercy: 'Một lần mỗi ván, trong lượt của bạn: bỏ cả tay bài xuống đáy chồng bỏ và rút 7 lá mới. Đang bị phạt rút thì khỏi rút, nhưng mất lượt. Ôm từ 35 lá mà xu còn thì xu tự cứu bạn.', x2: 'Một lần mỗi ván: đánh kèm một lá rút để nhân đôi lá đó, ví dụ +8 thành +16. Người sau phải đè bằng lá rút từ 16 trở lên.' });
 export const NIGHT = 'votp';
 
 // Extra class for cardHTML: night faces of "UNO Flip!" (night colours, or a wild while the night side is up).

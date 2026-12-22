@@ -4,7 +4,7 @@ def up(f):
     b=uuid.uuid4().hex;n=f'beast_{b[:10]}.png'
     d=(f'--{b}\r\nContent-Disposition: form-data; name="image"; filename="{n}"\r\nContent-Type: image/png\r\n\r\n').encode()+open(f,'rb').read()+f'\r\n--{b}--\r\n'.encode()
     return json.load(R.urlopen(R.Request(H+'/upload/image',d,{'Content-Type':f'multipart/form-data; boundary={b}'})))['name']
-def send(w): return json.load(R.urlopen(R.Request(H+'/prompt',json.dumps({'prompt':w}).encode(),{'Content-Type':'application/json'})))['prompt_id']
+def send(w,front=False): return json.load(R.urlopen(R.Request(H+'/prompt',json.dumps({'prompt':w,**({'front':True} if front else {})}).encode(),{'Content-Type':'application/json'})))['prompt_id']
 def wait(p):
     while 1:
         h=json.load(R.urlopen(f'{H}/history/{p}'))

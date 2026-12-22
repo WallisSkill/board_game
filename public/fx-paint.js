@@ -40,7 +40,7 @@ class Painted {
 }
 
 // Where it is at time t, from moments [t, x, y, size, turn] (x and y parts of the screen): a smooth curve through them.
-function along(keys, t) {
+export function along(keys, t) {
   if (t <= keys[0][0]) return keys[0].slice(1);
   const last = keys.length - 1;
   if (t >= keys[last][0]) return keys[last].slice(1);

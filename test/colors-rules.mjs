@@ -200,6 +200,17 @@ for (const plus of [false, true]) {
   ok(cards(g) === g.total, 'no card lost');
 }
 {
+  // Rescue Coin under a penalty: the penalty goes with the hand, and the turn. Drawing it on top of the seven used to knock B out.
+  const g = table({ hands: [['w+10', 'r3'], filler(9, 'b'), ['y2']], deck: filler(90, 'y') });
+  g.ps[1].coin.side = 'mercy';
+  act(g, 'a', { k: 'play', i: 0, col: 'r' });
+  g.pending.n = 30;
+  act(g, 'b', { k: 'mercy' });
+  ok(!g.pending && g.turn === 2 && g.ps[1].hand.length === 7 && g.ps[1].coin.used, 'the Rescue Coin clears the penalty and ends the turn');
+  throws(() => act(g, 'b', { k: 'draw' }), 'nothing left for B to draw');
+  ok(!g.ps[1].out && cards(g) === g.total, 'B is still in, no card lost');
+}
+{
   // Rescue Coin on its own at 35 cards; a spent coin or a Double Coin does not save.
   const g = table({ hands: [['w+10', 'r3'], filler(26, 'b'), filler(20, 'b')], deck: filler(60, 'y') });
   g.ps[1].coin.side = 'mercy';

@@ -114,7 +114,7 @@ export default {
 <li data-pic="w.fin"><b>Wild Last Strike</b> (2 cards): pick a colour and show your hand to the table. The next player draws 1 card for each action card or colour changer you hold (number cards, 10s included, do not count) and misses the turn. With <b>7 or more</b> of them, the next player draws 25 and everyone else draws 5. It does not stack.</li>
 <li data-pic="w.sd"><b>Wild Flood</b> (2 cards): pick a colour. Everyone still in the game, you included, draws up to 24 cards.</li>
 <li><b>Coins</b>: before your first turn is over, pick a side of your coin for the whole game; with no choice it becomes a Rescue Coin. Everyone sees who picked which side. Each coin works once.
-<ul><li><b>Rescue Coin</b>: on your turn, put your whole hand under the discard pile and draw 7 new cards, then carry on with your turn. If you reach 35 cards while you still have it, it saves you instead of knocking you out.</li>
+<ul><li><b>Rescue Coin</b>: on your turn, put your whole hand under the discard pile and draw 7 new cards, then carry on with your turn. Used while you are facing a draw penalty, it also cancels the penalty, but you lose your turn. If you reach 35 cards while you still have it, it saves you instead of knocking you out.</li>
 <li><b>Double Coin</b>: play it with a draw card (+2, +4, Wild Reverse Draw 4, +6, +10, Wild U-Turn +8) to double that card: +8 becomes +16. The new value counts for stacking, so the next player has to answer with 16 or more, or with a Double Coin of their own.</li></ul></li>
 </ul>`,
     },

@@ -222,6 +222,8 @@ function rouletteDraw(g, col) {
 }
 
 // "Vô Nhân Đạo", Mercy side of the coin: the whole hand goes under the discard pile and seven fresh cards are drawn.
+// Under a draw penalty it saves from that too: the penalty is gone and so is the turn, just as when the cards are taken and
+// the coin then saves on its own. (It used to stay, and drawing it on top of the seven could knock the player out.)
 function useMercy(g, i, saved) {
   const p = g.ps[i];
   const n = p.hand.length;
@@ -233,6 +235,11 @@ function useMercy(g, i, saved) {
   if (g.drawn != null && g.turn === i) g.drawn = null;
   fx(g, { k: 'mercy', who: i, n, got });
   const note = m`${p.name} dùng Xu Cứu: bỏ ${n} lá xuống đáy chồng bỏ và rút ${got} lá mới`;
+  if (!saved && g.pending) {
+    g.msg = m`${note}, khỏi rút ${g.pending.n} lá phạt và mất lượt.`;
+    g.pending = null;
+    return endTurn(g);
+  }
   g.msg = saved ? m`${g.msg} ${p.name} ôm ${n} lá nhưng còn Xu Cứu: bỏ cả tay xuống đáy chồng bỏ và rút ${got} lá mới.` : m`${note}.`;
 }
 
