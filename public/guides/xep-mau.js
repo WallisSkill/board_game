@@ -115,7 +115,7 @@ export default {
 <li data-pic="w.fin"><b>Đòn Kết Liễu</b> (2 lá): chọn màu và lật bài trên tay cho cả bàn xem. Người kế tiếp rút 1 lá cho mỗi lá chức năng hay lá đổi màu bạn đang cầm (lá số, kể cả số 10, không tính) và mất lượt. Từ <b>7 lá</b> như vậy trở lên thì người kế tiếp rút 25 lá và mọi người khác rút 5. Lá này không cộng dồn.</li>
 <li data-pic="w.sd"><b>Ngập Bài</b> (2 lá): chọn màu. Mọi người chưa bị loại, kể cả bạn, rút cho đủ 24 lá.</li>
 <li><b>Xu</b>: trước khi hết lượt đầu tiên, mỗi người chọn một mặt xu cho cả ván; chưa chọn thì xu thành Xu Cứu. Cả bàn thấy ai chọn mặt nào. Mỗi xu dùng được một lần.
-<ul><li><b>Xu Cứu</b>: trong lượt của bạn, bỏ cả tay bài xuống đáy chồng bỏ rồi rút 7 lá mới, bạn vẫn đi tiếp lượt đó. Nếu bạn ôm từ 35 lá mà xu còn, xu tự cứu bạn thay vì bị loại.</li>
+<ul><li><b>Xu Cứu</b>: trong lượt của bạn, bỏ cả tay bài xuống đáy chồng bỏ rồi rút 7 lá mới, bạn vẫn đi tiếp lượt đó. Đang bị phạt rút mà dùng xu thì khỏi rút lá phạt, nhưng mất lượt. Nếu bạn ôm từ 35 lá mà xu còn, xu tự cứu bạn thay vì bị loại.</li>
 <li><b>Xu Nhân Đôi</b>: đánh kèm một lá rút (+2, +4, Wild Reverse Draw 4, +6, +10, Quay Đầu +8) để nhân đôi lá đó: +8 thành +16. Giá trị mới tính cả khi cộng dồn, nên người sau phải đè bằng lá rút từ 16 trở lên, hoặc dùng Xu Nhân Đôi của chính họ.</li></ul></li>
 </ul>`,
     },
