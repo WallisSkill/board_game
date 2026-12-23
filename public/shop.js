@@ -12,6 +12,7 @@ import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello, gemSVG, n
 import { celebrate, poster, stillOf } from './win-fx.js';
 import { picsOf, halo, rider } from './figures.js';
 import { burst, picsAt } from './step-fx.js';
+import { tread, punish, warmWays, NAMES } from './wrath.js';
 import { init as boardStyle } from './table3d.js';
 
 let C = null; // { S, GAMES, esc, B, toast, render, api, me, confirm, login, notice }
@@ -113,7 +114,7 @@ const ABOUT = loc({
   fx: 'Hiện trên màn hình của cả bàn mỗi khi bạn thắng.',
   hi: 'Cả phòng đọc được khi bạn vừa vào.',
   skin: 'Nhân vật của bạn đứng trên bàn, cả bàn đều thấy. Mỗi trò mặc một nhân vật riêng. Màu đội vẫn hiện dưới chân để không ai nhầm.',
-  house: 'Cờ Tỷ Phú: cả bốn cấp nhà bạn xây đều đổi theo bộ. Cá Ngựa: tòa nhà đứng ở góc chuồng của bạn. Cả bàn đều thấy.',
+  house: 'Cờ Tỷ Phú: cả bốn cấp nhà bạn xây đều đổi theo bộ, và ai vào nhà phải trả tiền sẽ bị phạt, bậc càng cao đòn càng mạnh. Cá Ngựa: tòa nhà đứng ở góc chuồng của bạn. Cả bàn đều thấy.',
   step: 'Bay lên dưới chân nhân vật của bạn ở mỗi ô, trong Cờ Tỷ Phú và Cá Ngựa. Bấm vào để xem thử.',
   title: 'Dành cho người đứng đầu mỗi trò khi hết mùa. Không bán, và giữ mãi.',
   badge: 'Mỗi trò đấu đủ số trận rank trong mùa thì có một huy hiệu ghi hạng và số mùa. Không bán, và giữ mãi.',
@@ -144,11 +145,21 @@ export function sample(x) {
   if (x.kind === 'fx') return `<span class="sh-fx" data-fx="${x.look}"${stillOf(x.look) ? ` style="background-image:url(${stillOf(x.look)})"` : ''}>${PLAY_ICON}</span>`;
   if (x.kind === 'hi') return bubble(x);
   if (x.kind === 'skin' || x.kind === 'house') return figure(x);
-  if (x.kind === 'step') return `<span class="sh-step" data-step="${x.look}" style='--pics:${picsAt(x).join()}'>${PLAY_ICON}</span>`;
+  if (x.kind === 'step') return `<span class="sh-step${x.ways ? ' dear' : ''}" data-step="${x.look}" style='--pics:${picsAt(x).join()}'>${PLAY_ICON}</span>`;
   if (x.kind === 'title') return titleHTML(x.id);
   return badgeHTML(x.id, gameName, 'hd');
 }
 export const nameOf = (x) => x.name && x.kind !== 'title' ? x.name : x.kind === 'title' ? `${gameName(x.game)} · ${t`Mùa ${x.season}`}` : x.kind === 'badge' ? `${gameName(x.game)} · ${RANK[x.rank]}` : t`Khung ${RANK[x.rank]} · Mùa ${x.season}`;
+// What a step does, or a building to whoever pays there: the ways one after the other, one at every press.
+const tryBtn = (x) => C.B('sh-try', x.kind === 'house' ? t`Xem đòn phạt` : t`Xem hiệu ứng`, { cls: 'ghost sh-try', data: `data-id="${x.id}"` });
+const tried = new Map();
+function tryOut(x, el) {
+  const r = el.getBoundingClientRect(), n = tried.get(x.id) || 0, size = Math.min(120, r.width * 0.34), free = { x: r.left + r.width / 2, y: r.bottom - size * 0.55, size }, way = x.ways?.[n % x.ways.length];
+  tried.set(x.id, n + 1);
+  warmWays(x);
+  if (x.kind === 'house') return punish({ free, guest: true }, x, { lv: 3, way, home: { x: r.right - 26, y: r.top + 22 } });
+  for (const k of [0, 1, 2]) setTimeout(() => tread({ free: { ...free, x: free.x + (k - 2) * size * 0.8 }, guest: k === 2 }, x, { big: k === 2, way }), k * 170);
+}
 function shelfItem(id) {
   const x = item(id);
   if (!x) return '';
@@ -157,9 +168,9 @@ function shelfItem(id) {
     : locked ? `<small class="sh-short">${x.top ? t`Cần đứng đầu một trò, từ ${TOP[0]} Elo` : t`Cần đạt bậc ${RANK[x.rank]}`}</small>` : mark ? `<small class="sh-short">${t`Đạt chuỗi ${mark.n} ngày để nhận`}</small>` : short > 0 ? `<small class="sh-short">${t`Còn thiếu ${short} xu`}</small>` : C.B('sh-buy', t`Mua`, { data: `data-id="${id}"` });
   if (x.level > 6) { // a frame of his own
     cutInit();
-    return `<li class="sh-item k-skin r7 myth-box${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${stage(x)}</button><div class="ms-text"><small>${LEVEL[x.level]}</small><b>${nameOf(x)}</b><p class="hint">${t`Mỗi lần đi, ngẫu nhiên một trong sáu thân pháp:`}</p><ul>${feats().map((f) => `<li>${f}</li>`).join('')}</ul>${C.B('sh-cut', t`Xem màn xuất hiện`, { cls: 'ghost', data: `data-id="${id}"` })}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : coinsHTML(x.price)}${act}</div></div></li>`;
+    return `<li class="sh-item k-${x.kind} r7 myth-box${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${stage(x)}</button><div class="ms-text"><small>${LEVEL[x.level]}</small><b>${nameOf(x)}</b><p class="hint">${x.kind === 'house' ? t`Ai bước vào nhà và phải trả tiền, ngẫu nhiên chịu một trong sáu đòn. Nhà càng to đòn càng mạnh:` : x.kind === 'step' ? t`Mỗi ô đi qua sáng lên một vì sao. Dừng lại thì ngẫu nhiên một trong sáu cảnh:` : t`Mỗi lần đi, ngẫu nhiên một trong sáu thân pháp:`}</p><ul>${(NAMES[x.kind] ? x.ways.map((w) => NAMES[x.kind][w]) : feats()).map((f) => `<li>${f}</li>`).join('')}</ul>${x.kind === 'skin' ? C.B('sh-cut', t`Xem màn xuất hiện`, { cls: 'ghost', data: `data-id="${id}"` }) : tryBtn(x)}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : coinsHTML(x.price)}${act}</div></div></li>`;
   }
-  return `<li class="sh-item k-${x.kind}${x.level ? ` r${x.level}` : ''}${x.kind === 'fx' && x.rank ? ` by-rank ${x.rank}` : ''}${locked ? ' locked' : ''}${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${sample(x)}</button>${x.kind === 'hi' ? '' : `<b>${nameOf(x)}</b>`}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : locked ? `<span class="sh-lock">${LOCK}${shield(x.rank)}</span>` : mark ? '' : coinsHTML(x.price)}${act}</div></li>`;
+  return `<li class="sh-item k-${x.kind}${x.level ? ` r${x.level}` : ''}${x.kind === 'fx' && x.rank ? ` by-rank ${x.rank}` : ''}${locked ? ' locked' : ''}${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${sample(x)}</button>${x.kind === 'hi' ? '' : `<b>${nameOf(x)}</b>`}${x.kind === 'house' && x.game === 'ty-phu' ? tryBtn(x) : ''}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : locked ? `<span class="sh-lock">${LOCK}${shield(x.rank)}</span>` : mark ? '' : coinsHTML(x.price)}${act}</div></li>`;
 }
 const list = (ids) => `<ul class="sh-grid">${ids.map(shelfItem).join('')}</ul>`;
 let game = null; // whose cards are on the shelf
@@ -182,7 +193,7 @@ function shelfHTML() {
   }
   // The plain things first, and every level under its own name.
   const streak = shelf === 'fx' ? `<h3 class="st-shelf">${FLAME}${t`Quà điểm danh`}<small>${t`đã có ${MARKS.filter((x) => bag.owned.includes(`fx:${x.look}`)).length}/${MARKS.length}`}</small></h3>${streakAbout()}${list(MARKS.map((x) => `fx:${x.look}`))}` : '';
-  return `${pick}${vipHTML}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${streak}${[7, 6, 1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${l === 6 ? `<p class="hint">${t`Mỗi lần đi, ngẫu nhiên một trong ba thân pháp, mỗi người một màu: lướt gió, ngự kiếm, dịch chuyển.`}</p>` : ''}${list(ids)}` : ''; }).join('')}`;
+  return `${pick}${vipHTML}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${streak}${[7, 6, 1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${l === 6 ? `<p class="hint">${shelf === 'house' ? t`Nhà luôn tỏa sáng. Ai bước vào và phải trả tiền, ngẫu nhiên chịu một trong ba đòn của bộ đó. Nhà càng to đòn càng mạnh.` : shelf === 'step' ? t`Mỗi ô đi qua đều có hiệu ứng, dừng lại thì ngẫu nhiên một trong ba thế.` : t`Mỗi lần đi, ngẫu nhiên một trong ba thân pháp, mỗi người một màu: lướt gió, ngự kiếm, dịch chuyển.`}</p>` : ''}${list(ids)}` : ''; }).join('')}`;
 }
 // Somebody as the others at a table see them: w, all they have on ({ slot: item id }); of cards and figures those of one game
 // each, g and b, else the first there are. And a button for what happens when they win.
@@ -354,6 +365,7 @@ async function putOn(id) {
 // What moves is shown moving: an effect over the page, steps on the button b that was pressed, a greeting from somebody.
 export function preview(x, b, name, w) {
   if (x.kind === 'fx') celebrate(x, true);
+  else if (x.kind === 'step' && x.ways) tryOut(x, b);
   else if (x.kind === 'step') { const r = b.getBoundingClientRect(); for (const n of [0, 1, 2]) setTimeout(() => burst({ x: r.left + r.width * (0.28 + n * 0.22), y: r.top + r.height * 0.72 }, x, 62, n === 2), n * 190); }
   else if (x.kind === 'hi') hello(name, x, w);
 }
@@ -364,6 +376,7 @@ export function click(a, b) {
     case 'sh-game': game = k; return C.render();
     case 'sh-clear': look = {}; return C.render();
     case 'sh-win': return void celebrate(x, true);
+    case 'sh-try': return tryOut(x, b.closest('.sh-item').querySelector('.sh-see'));
     case 'sh-cut': return entrance(item(b.dataset.id), user().name);
     case 'sh-look':
       preview(x, b, user().name, { ...bag.wear, ...look });

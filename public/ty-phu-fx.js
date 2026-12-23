@@ -10,6 +10,7 @@ import { painted } from './pics.js';
 import { tumble } from './table3d.js';
 import { stepAt, wake as wind, gate, volley } from './step-fx.js';
 import { feat, stepsOf } from './feats.js';
+import { punish, raise } from './wrath.js';
 import { t } from './i18n.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -187,6 +188,22 @@ function scene(k, size, ms) {
   layer().append(el);
   el.animate([{ transform: T(16, 0.3), opacity: 0 }, { transform: T(0, 1.08), opacity: 1, offset: 0.18 }, { transform: T(0, 1), opacity: 1, offset: 0.75 }, { transform: T(-18, 1.1), opacity: 0 }], { duration: ms, fill: 'both', easing: 'ease-out' }).finished.then(() => el.remove(), () => el.remove());
 }
+// The picture of player i and where it is on the page now; null in flight, and nothing at all where it is no picture.
+const picture = (i) => () => {
+  const el = document.querySelector(`[data-pc="${i}"]`), im = el?.querySelector('.b3-fig img:not(.fg-fly)');
+  if (!im?.naturalWidth) return;
+  if (el.classList.contains('go')) return null;
+  const r = im.getBoundingClientRect();
+  return { im, x: r.left, y: r.top, w: r.width, h: r.height, flip: +el.style.getPropertyValue('--f') || 1 };
+};
+// Somebody pays at a square: the building there strikes them, the harder the greater it is and the higher its level, and the money goes over.
+function rentDue(f, v, x) {
+  const lv = v.own[f.sq]?.lv || 0, hop = (el, frames, ms, delay) => el?.animate(frames, { duration: ms, delay, easing: 'ease-out' });
+  punish({ p: spot(f.sq, f.who), n: 9 }, x, { lv, me: picture(f.who), home: seat(f.to), seq: f.seq, who: f.who });
+  if (!lv) return;
+  hop(document.querySelector(`[data-b="${f.sq}"] .tpi`), [{ transform: 'none' }, { transform: 'scale(1.14,.84)', offset: 0.2 }, { transform: 'scale(.92,1.22)', offset: 0.45 }, { transform: 'scale(1.05,.95)', offset: 0.75 }, { transform: 'none' }], 520, 0);
+  if (x.level > 2) hop(document.querySelector(`[data-pc="${f.who}"] .b3-fig>*`), [0, -7, 7, -6, 5, -3, 0].map((k) => ({ transform: `translateX(${k}%) rotate(${k * 0.7}deg)` })), 420, x.ways ? 340 : 260);
+}
 // Dust, petals or sparks under whoever has bought some, at every square and more of it where they stop.
 function tracks(f, x, skin) {
   const way = wayOf(f);
@@ -194,23 +211,27 @@ function tracks(f, x, skin) {
   if (way === 'dich') gate(spot(f.from, f.who), 9, skin), setTimeout(() => gate(spot(f.to, f.who), 9, skin, true), span(f) * 0.5);
   if (way && !['bay', 'kiem', 'dich'].includes(way)) feat({ kind: way, line: trail(f, f.who), go: glide, len: far(f), n: far(f), T: span(f), x: skin });
   if (!x) return;
-  if (way && way !== 'bay') return stepAt(spot(f.from, f.who), 9, x), void setTimeout(() => stepAt(spot(f.to, f.who), 9, x, true), span(f));
-  if (f.fly) return stepAt(spot(f.from, f.who), 9, x), void setTimeout(() => stepAt(spot(f.to, f.who), 9, x, true), SHOW.fly);
-  for (let k = 1, n = Math.abs(f.n || 0); k <= n; k++) setTimeout(() => stepAt(spot((f.from + Math.sign(f.n) * k + SIZE) % SIZE, f.who), 9, x, k === n), (flies(f.who) ? when(k / n) * n : k) * SHOW.step);
+  const more = { seq: f.seq, who: f.who, me: picture(f.who) };
+  if ((way && way !== 'bay') || f.fly) return stepAt(spot(f.from, f.who), 9, x, false, more), void setTimeout(() => stepAt(spot(f.to, f.who), 9, x, true, more), span(f));
+  const on = (k) => spot((f.from + Math.sign(f.n) * k + SIZE) % SIZE, f.who);
+  for (let k = 1, n = Math.abs(f.n || 0); k <= n; k++) setTimeout(() => stepAt(on(k), 9, x, k === n, { ...more, from: on(k - 1) }), (flies(f.who) ? when(k / n) * n : k) * SHOW.step);
 }
 // A building comes up out of the ground.
 function rise(f, x) {
   const el = document.querySelector(`[data-b="${f.sq}"] .tpi`), c = cell(f.sq);
   el?.animate([{ transform: 'scale(.7,0)' }, { transform: 'scale(.92,1.16)', offset: 0.55 }, { transform: 'scale(1.06,.94)', offset: 0.78 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
+  if (x?.ways) return raise({ p: { x: c.x + 0.5, y: c.y + 0.46 }, n: 9 }, x);
   if (x?.level > 2) stepAt({ x: c.x + 0.5, y: c.y + 0.4 }, 9, { level: x.level, art: `star spark|${x.art} #ffffff ${x.art}|${x.art}` }, true);
 }
 function tell(f, v, has) {
   const me = seat(f.who);
   switch (f.k) {
-    case 'pay':
+    case 'pay': {
+      const x = Number.isInteger(f.to) && f.sq != null && has(f.to, 'house');
       word(`−${cash(f.n)}`, me, 'bad');
-      if (Number.isInteger(f.to)) word(`+${cash(f.n)}`, seat(f.to), 'good', 260);
-      return;
+      if (Number.isInteger(f.to)) word(`+${cash(f.n)}`, seat(f.to), 'good', x?.ways ? 1300 : x ? 700 : 260);
+      return void (x && setTimeout(() => document.querySelector('.tp-table') && rentDue(f, v, x), has(f.who, 'step')?.ways ? 550 : 0)); // what they do where they stop is over first
+    }
     case 'gain': return word(`+${cash(f.n)}`, me, 'good');
     case 'goal': return word(t`Xong nhiệm vụ! +${cash(GOAL)}`, me, 'gold');
     case 'buy': return word(SQUARES[f.sq].n, square(f.sq), 'good');

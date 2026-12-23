@@ -32,6 +32,7 @@
 .ms-scene>.ms-glow{inset:4%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,250,220,.75),color-mix(in srgb,var(--p) 42%,transparent) 46%,transparent);animation:mymist 4.4s ease-in-out infinite alternate}
 .ms-scene>.ms-seal{inset:auto;left:50%;top:48%;width:94cqmin;height:94cqmin;margin:-47cqmin 0 0 -47cqmin;background:url(/art/nhan-vat/tien/tran.svg) center/contain no-repeat;opacity:.8;animation:fgturn 40s linear infinite}
 .ms-scene>img{position:absolute;left:50%;bottom:3%;height:92%;width:auto;max-width:none;translate:-48% 0;filter:drop-shadow(0 8px 16px rgba(4,30,40,.5))}
+.ms-scene.k-house>img{height:84%;translate:-50% 0;bottom:5%}.ms-scene.k-step>img{height:auto;width:min(96%,96cqh);bottom:4%;translate:-50% 0}.ms-scene.k-step>.ms-seal{display:none}
 .ms-scene>.ms-fog{inset:auto -10% -4%;height:24%;background:radial-gradient(40% 60% at 30% 80%,rgba(255,255,255,.85),transparent),radial-gradient(44% 60% at 70% 84%,rgba(255,255,255,.85),transparent)}
 .ms-scene .c-petals b{animation-name:mspetal;animation-duration:7s}@keyframes mspetal{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(-30cqw,116cqh) rotate(560deg) rotateY(360deg)}}
 .ms-text{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:22px 24px}.ms-text>small{align-self:flex-start;padding:3px 13px;border-radius:99px;background:linear-gradient(90deg,#5ff0dc,#ffd76a);color:#08303a;font-weight:800;font-size:13px}

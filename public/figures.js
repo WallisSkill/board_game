@@ -39,4 +39,7 @@ const worn = (S, i) => S.room?.players?.find((p) => p.i === i)?.w;
 export const thing = (S, i, kind) => { const id = worn(S, i)?.[kind]; return (id && item(id)) || null; };
 // The picture to show in place of the game's own, or null. What flies up at their steps is fetched along with it, to be there at the first one.
 export const skinPic = (S, i) => { stepPics(thing(S, i, 'step')).forEach(painted); const x = thing(S, i, 'skin'); if (x?.pose) inFlight(x).forEach(painted); return x && painted(picsOf(x)[0]); };
+// What is about a building of the two highest levels while it stands there: light on the ground, motes that rise, and for the highest
+// an array of runes and a beam into the sky. calm: there are so many of them that they keep still.
+export const glory = (x, calm) => (x?.ways ? `<span class="tp-glory l${x.level}${calm ? ' calm' : ''}" style="--p:${x.glow.split(' ')[0]};--q:${x.glow.split(' ')[1]}"><u></u>${x.level > 6 ? '<b></b><s></s>' : ''}${calm ? '' : '<i></i><i></i><i></i>'}</span>` : '');
 export const housePic = (S, i, n = 1) => { const x = thing(S, i, 'house'); return x && painted(picsOf(x)[n - 1]); };

@@ -1,21 +1,29 @@
 // How the greatest of the cultivators goes from square to square on the Cờ Tỷ Phú board (ty-phu-fx.js decides which way it is this time):
 // a dragon that carries him, his doubles, lotus flowers under his steps, a tear in space, cranes, and lightning. All of it is drawn on
-// one canvas over the page, there only while something moves. x.glow: his two colours, p and q.
+// one canvas over the page, there only while something moves. x.glow: his two colours, p and q. What the dearest steps and buildings do
+// (wrath.js) is drawn on the same canvas with the same pens.
 import { onScreen } from './table3d.js';
 import { picsOf } from './figures.js';
 
-const { PI, sin, cos, min, max, hypot, atan2, abs, floor } = Math, TAU = PI * 2;
+const { PI, sin, cos, min, max, hypot, atan2, abs, floor } = Math;
+export const TAU = PI * 2;
 const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), mix = (a, b, k) => a + (b - a) * k, ease = (u) => u * u * (3 - 2 * u), ramp = (u, a, b) => ease(clamp((u - a) / (b - a)));
-const hash = (i) => { const s = sin(i * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
-const TIEN = '/art/nhan-vat/tien/', pics = new Map();
-const pic = (src) => { if (!pics.has(src)) pics.set(src, Object.assign(new Image(), { src })); const im = pics.get(src); return im.complete && im.naturalWidth ? im : null; };
+export const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), mix = (a, b, k) => a + (b - a) * k, ease = (u) => u * u * (3 - 2 * u);
+export const ramp = (u, a, b) => ease(clamp((u - a) / (b - a)));
+export const hash = (i) => { const s = sin(i * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
+const pics = new Map();
+export const TIEN = '/art/nhan-vat/tien/', pic = (src) => { if (!pics.has(src)) pics.set(src, Object.assign(new Image(), { src })); const im = pics.get(src); return im.complete && im.naturalWidth ? im : null; };
 const posesOf = (x) => ['-bay', '-len', '-xuong', ''].map((k) => picsOf(x)[0].replace('.webp', `${k}.webp`));
 export function warm(x) { [`${TIEN}rong-dau.webp`, `${TIEN}rong-than.webp`, ...posesOf(x)].forEach(pic); } // fetched before the first step
 
-const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
-function glow(g, x, y, r, c, a) { if (r <= 0 || a <= 0) return; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, rgba(c, a)); q.addColorStop(0.45, rgba(c, a * 0.38)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
-const star = (g, x, y, r, c, a) => { glow(g, x, y, r, c, a); glow(g, x, y, r * 0.4, '#ffffff', a); };
+export const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const dots = new Map(); // a soft round light of each colour, drawn once: a gradient made anew for every spark is slow
+function dot(c) {
+  if (!dots.has(c)) { const el = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), d = el.getContext('2d'), q = d.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, rgba(c, 1)); q.addColorStop(0.45, rgba(c, 0.38)); q.addColorStop(1, rgba(c, 0)); d.fillStyle = q; d.fillRect(0, 0, 128, 128); dots.set(c, el); }
+  return dots.get(c);
+}
+export function glow(g, x, y, r, c, a) { if (r <= 0 || a <= 0) return; const k = g.globalAlpha; g.globalAlpha = k * min(1, a); g.drawImage(dot(c), x - r, y - r, r * 2, r * 2); g.globalAlpha = k; }
+export const star = (g, x, y, r, c, a) => { glow(g, x, y, r, c, a); glow(g, x, y, r * 0.4, '#ffffff', a); };
 
 /* ---------- 1: the azure dragon ---------- */
 // He stands on its back behind the head. Its body follows the way he goes (o.line), sways, and winds round him where he comes down.
@@ -72,13 +80,13 @@ function doubles(g, o, ms) {
   const f = ramp(ms, o.T * 0.86, o.T) * (1 - ramp(late, 0, 420)), e = o.pt(1); // they are one again
   if (f > 0) { glow(g, e.x, e.y - s * 0.45, s * 1.5, '#ffffff', 0.85 * f); ring(g, e, s * (0.5 + 1.2 * ramp(late, -80, 400)), o.p, f); }
 }
-function ring(g, p, r, c, a, w = 0.06) { g.save(); g.globalAlpha = clamp(a); g.strokeStyle = c; g.lineWidth = max(1.5, r * w); g.beginPath(); g.ellipse(p.x, p.y, r, r * 0.46, 0, 0, TAU); g.stroke(); g.restore(); }
+export function ring(g, p, r, c, a, w = 0.06) { g.save(); g.globalAlpha = clamp(a); g.strokeStyle = c; g.lineWidth = max(1.5, r * w); g.beginPath(); g.ellipse(p.x, p.y, r, r * 0.46, 0, 0, TAU); g.stroke(); g.restore(); }
 
 /* ---------- 3: a lotus under every step ---------- */
-function lotus(g, x, y, r, open, a, o) {
+export function lotus(g, x, y, r, open, a, o, [mid, heart, pale] = ['#ffb7dc', '#ff9ccb', '#e9fffb']) {
   if (a <= 0 || open <= 0) return;
   g.save(); g.translate(x, y); g.scale(1, 0.52); g.globalAlpha = a; glow(g, 0, 0, r * 1.7, o.p, 0.55);
-  for (const [n, len, wide, turn, c1, c2] of [[11, 1.12, 0.3, 0, o.p, '#e9fffb'], [9, 0.84, 0.29, 0.35, '#ffb7dc', '#ffffff'], [7, 0.56, 0.25, 0.1, '#ff9ccb', '#fff6e2']]) for (let i = 0; i < n; i++) {
+  for (const [n, len, wide, turn, c1, c2] of [[11, 1.12, 0.3, 0, o.p, pale], [9, 0.84, 0.29, 0.35, mid, '#ffffff'], [7, 0.56, 0.25, 0.1, heart, '#fff6e2']]) for (let i = 0; i < n; i++) {
     const l = r * len * open; g.save(); g.rotate((i / n) * TAU + turn + (1 - open) * 1.2);
     const q = g.createLinearGradient(0, 0, l, 0); q.addColorStop(0, c2); q.addColorStop(0.55, c2); q.addColorStop(1, c1); g.fillStyle = q; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = max(0.7, r * 0.022);
     g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(l * 0.35, -r * wide * open, l * 0.8, -r * wide * 0.8 * open, l, 0); g.bezierCurveTo(l * 0.8, r * wide * 0.8 * open, l * 0.35, r * wide * open, 0, 0); g.fill(); g.stroke(); g.restore();
@@ -141,13 +149,13 @@ function cranes(g, o, ms) {
 }
 
 /* ---------- 6: he comes down with the lightning ---------- */
-function bolt(g, x0, y0, x1, y1, s, seed, a, o, w = 1) {
+export function bolt(g, x0, y0, x1, y1, s, seed, a, o, w = 1) {
   const P = []; const N = 17; for (let i = 0; i <= N; i++) { const v = i / N, k = sin(v * PI) ** 0.5; P.push([mix(x0, x1, v) + (hash(seed + i * 2.3) - 0.5) * s * 0.5 * k, mix(y0, y1, v) + (hash(seed + i * 5.1) - 0.5) * s * 0.18 * k]); }
   g.save(); g.globalAlpha = a; g.lineJoin = 'round'; for (const [lw, c] of [[0.3, rgba(o.p, 0.2)], [0.12, rgba(o.p, 0.7)], [0.045, '#ffffff']]) { g.strokeStyle = c; g.lineWidth = s * lw * w; g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
   if (w > 0.6) for (const i of [4, 8, 12]) { const [x, y] = P[i], d = hash(seed + i) > 0.5 ? 1 : -1; bolt(g, x, y, x + d * s * (0.5 + hash(i + seed)), y + s * (0.5 + 0.4 * hash(i)), s * 0.6, seed + i * 11, a * 0.9, o, 0.4); }
   g.restore();
 }
-function cloud(g, x, y, s, a, ms) { if (a <= 0) return; g.save(); g.globalAlpha = a; for (let i = 0; i < 15; i++) { const q = hash(i) - 0.5, r = s * (0.42 + 0.34 * hash(i + 9)), px = x + q * s * 3 + sin(ms * 0.0016 + i) * s * 0.09, py = y + (hash(i + 30) - 0.5) * s * 0.5 - (0.25 - q * q) * s * 0.6, c = g.createRadialGradient(px, py - r * 0.35, 0, px, py, r); c.addColorStop(0, i % 3 ? '#5b6b8c' : '#8093b5'); c.addColorStop(0.55, '#2a3350'); c.addColorStop(1, 'rgba(20,24,44,0)'); g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill(); } g.restore(); }
+export function cloud(g, x, y, s, a, ms) { if (a <= 0) return; g.save(); g.globalAlpha = a; for (let i = 0; i < 15; i++) { const q = ((i * 0.618034) % 1) - 0.5, r = s * (0.42 + 0.34 * hash(i + 9)), px = x + q * s * 3 + sin(ms * 0.0016 + i) * s * 0.09, py = y + (hash(i + 30) - 0.5) * s * 0.5 - (0.25 - q * q) * s * 0.6, c = g.createRadialGradient(px, py - r * 0.35, 0, px, py, r); c.addColorStop(0, i % 3 ? '#5b6b8c' : '#8093b5'); c.addColorStop(0.55, '#2a3350'); c.addColorStop(1, 'rgba(20,24,44,0)'); g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill(); } g.restore(); }
 function thunder(g, o, ms) {
   const s = o.size, a = o.pt(0), b = o.pt(1), hit = o.T * 0.72, top = max(s * 0.55, b.y - s * 3), age = ms - hit, in0 = 1 - ramp(ms, 0, 300);
   if (in0 > 0) { bolt(g, a.x, a.y, a.x + s * 0.2, a.y - s * 3, s, floor(ms / 45), in0, o, 0.8); glow(g, a.x, a.y - s * 0.4, s * 1.1, o.p, 0.8 * in0); }
@@ -162,26 +170,35 @@ function thunder(g, o, ms) {
 const KINDS = { long: [dragon, 1300], than: [doubles, 430], sen: [lotuses, 1360], xe: [tear, 960], hac: [cranes, 480], loi: [thunder, 960] };
 let live = [], cv = null, running = false;
 // o: { kind, line(k): where on the board he is at k of the way, go(u): how far he is at u of the time, len: the way in squares, n, T, x }
-export function feat(o) {
-  if (!KINDS[o.kind] || reduced.matches || document.hidden || !document.querySelector('.b3-flat')) return;
-  const [p, q] = o.x.glow.split(' '); Object.assign(o, { p, q, t0: performance.now(), poses: posesOf(o.x) }); live.push(o);
+export function feat(o) { if (KINDS[o.kind]) show({ ...o, draw: KINDS[o.kind][0], tail: KINDS[o.kind][1], poses: posesOf(o.x) }); }
+// draw(g, o, ms) for o.T + o.tail. It goes along a line, or stays at one point: o.at0, of the board in squares, or o.free, of the
+// page { x, y, size }. o.n0: how many squares wide the board is.
+export function show(o) {
+  if (reduced.matches || document.hidden || (!o.free && !document.querySelector('.b3-flat')) || live.length > 26) return;
+  const [p, q] = (o.x.glow || `${o.x.art} #ffffff`).split(' '); live.push(Object.assign(o, { p, q, t0: performance.now() }));
   if (!cv) { cv = Object.assign(document.createElement('canvas'), { id: 'featfx' }); cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none'; document.body.append(cv); }
   if (!running) { running = true; requestAnimationFrame(frame); }
 }
 function frame(now) {
   const flat = document.querySelector('.b3-flat'), g = cv?.getContext('2d');
-  live = live.filter((o) => now - o.t0 < o.T + KINDS[o.kind][1]);
-  if (!flat || !live.length || document.hidden) { live = []; cv?.remove(); cv = null; running = false; return; }
+  live = live.filter((o) => now - o.t0 < o.T + o.tail && (flat || o.free));
+  if (!live.length || document.hidden) { live = []; cv?.remove(); cv = null; running = false; return; }
   const r = min(2, devicePixelRatio || 1), W = Math.round(innerWidth * r), H = Math.round(innerHeight * r);
   if (cv.width !== W || cv.height !== H) Object.assign(cv, { width: W, height: H });
   g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
   for (const o of live) {
+    if (o.free || o.at0) {
+      const n = o.n0 || 9; Object.assign(o, { c: o.free || onScreen(o.at0.x / n, o.at0.y / n), size: o.free?.size || (flat.offsetWidth / n) * (n > 12 ? 1.5 : 1) });
+      if (o.from) o.c0 = onScreen(o.from.x / n, o.from.y / n);
+      if (now >= o.t0) { g.save(); o.draw(g, o, now - o.t0); g.restore(); }
+      continue;
+    }
     o.size = flat.offsetWidth / 9; o.pt = (k) => { const b = o.line(k); return onScreen(b.x / 9, b.y / 9); };
     // the way on the screen, worked out once a frame: the dragon asks for it hundreds of times
     const M = 48, L = Array.from({ length: M + 1 }, (_, i) => o.pt(i / M)); o.at = (k) => { const v = clamp(k) * M, i = min(M - 1, floor(v)), f = v - i; return { x: mix(L[i].x, L[i + 1].x, f), y: mix(L[i].y, L[i + 1].y, f) }; };
     o.dir = (k) => { const a = o.at(clamp(k - 0.03)), b = o.at(clamp(k + 0.03)), l = hypot(b.x - a.x, b.y - a.y) || 1; return { dx: (b.x - a.x) / l, dy: (b.y - a.y) / l }; };
     const d = o.dir(1), run = o.at(1).x - o.at(0).x; o.hand = abs(run) > o.size * 0.5 ? Math.sign(run) : o.at(0).x < innerWidth / 2 ? 1 : -1; o.turn = d.dx >= 0 ? 1 : -1; o.a0 = atan2(d.dy, d.dx) - (o.turn * PI) / 2;
-    g.save(); KINDS[o.kind][0](g, o, max(0, now - o.t0)); g.restore();
+    g.save(); o.draw(g, o, max(0, now - o.t0)); g.restore();
   }
   requestAnimationFrame(frame);
 }

@@ -107,7 +107,7 @@ export default {
   'Mua {0}?': 'Buy {0}?',
   'Giá {0} xu, bạn còn {1} xu. Mua rồi là của bạn mãi.': 'It costs {0} coins and you have {1}. Once bought it is yours for good.',
 
-  'Thường': 'Common', 'Đẹp': 'Fine', 'Hiếm': 'Rare', 'Sử thi': 'Epic', 'Huyền thoại': 'Legendary', 'Thần thoại': 'Mythic', 'Vạn Cổ Chí Kim': 'Once in All Ages',
+  'Thường': 'Common', 'Đẹp': 'Fine', 'Hiếm': 'Rare', 'Sử thi': 'Epic', 'Huyền thoại': 'Legendary', 'Thần thoại': 'Mythic', 'Chí tôn': 'Supreme',
   'đã có {0}/{1}': '{0} of {1} yours',
 
   // The owner's page
@@ -131,6 +131,6 @@ export default {
   'Tòa nhà': 'Buildings',
   'Hiệu ứng bước đi': 'Step effects',
   'Nhân vật của bạn đứng trên bàn, cả bàn đều thấy. Mỗi trò mặc một nhân vật riêng. Màu đội vẫn hiện dưới chân để không ai nhầm.': 'Who you are on the board, for the whole table to see. Each game has a character of its own. Your colour still shows under their feet, so nobody is mixed up.',
-  'Cờ Tỷ Phú: cả bốn cấp nhà bạn xây đều đổi theo bộ. Cá Ngựa: tòa nhà đứng ở góc chuồng của bạn. Cả bàn đều thấy.': 'Tycoon Road: all four steps you build come from the set. Horse Race: the building stands in the corner of your yard. The whole table sees it.',
+  'Cờ Tỷ Phú: cả bốn cấp nhà bạn xây đều đổi theo bộ, và ai vào nhà phải trả tiền sẽ bị phạt, bậc càng cao đòn càng mạnh. Cá Ngựa: tòa nhà đứng ở góc chuồng của bạn. Cả bàn đều thấy.': 'Tycoon Road: all four steps you build come from the set, and whoever has to pay there is struck, the harder the higher its level. Horse Race: the building stands in the corner of your yard. The whole table sees it.',
   'Bay lên dưới chân nhân vật của bạn ở mỗi ô, trong Cờ Tỷ Phú và Cá Ngựa. Bấm vào để xem thử.': 'Flies up under your character at every square, in Tycoon Road and Horse Race. Press one to see it.',
 };

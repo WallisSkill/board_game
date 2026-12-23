@@ -59,6 +59,7 @@ export async function entrance(x, name) {
 globalThis.addEventListener?.('hashchange', () => ending?.());
 document.addEventListener?.('visibilitychange', () => document.hidden && ending?.());
 
-// His own frame in the shop: the peaks he comes from, moving, with all he can do beside it.
-export const stage = (x) => `<span class="ms-scene" style="--p:${x.glow.split(' ')[0]};--q:${x.glow.split(' ')[1]}"><i class="ms-sky"></i><i class="ms-glow"></i><i class="ms-seal"></i><img src="${bigPic(x)}" alt="" loading="lazy" draggable="false"><i class="ms-fog"></i><span class="c-petals">${Array.from({ length: 9 }, (_, i) => `<b style="--x:${(i * 67) % 100}%;--d:${(-(i * 0.9) % 5).toFixed(2)}s;--s:${(0.5 + ((i * 37) % 10) / 16).toFixed(2)}"></b>`).join('')}</span></span>`;
+// The frame of its own that everything of the highest level has in the shop: the peaks he comes from, moving, with all it can do beside it.
+const shownBig = (x) => (x.kind === 'step' ? `${TIEN}b-${x.look}-to.webp` : x.kind === 'house' ? `${TIEN}nha-${x.look.split(':')[1]}-to.webp` : bigPic(x));
+export const stage = (x) => `<span class="ms-scene k-${x.kind}" style="--p:${x.glow.split(' ')[0]};--q:${x.glow.split(' ')[1]}"><i class="ms-sky"></i><i class="ms-glow"></i><i class="ms-seal"></i><img src="${shownBig(x)}" alt="" loading="lazy" draggable="false"><i class="ms-fog"></i><span class="c-petals">${Array.from({ length: 9 }, (_, i) => `<b style="--x:${(i * 67) % 100}%;--d:${(-(i * 0.9) % 5).toFixed(2)}s;--s:${(0.5 + ((i * 37) % 10) / 16).toFixed(2)}"></b>`).join('')}</span></span>`;
 export const feats = () => [t`Thanh Long hộ thể: cưỡi rồng xanh mà đi`, t`Phân thân: một người hóa thành bảy`, t`Súc địa thành thốn: mỗi bước nở một đóa sen`, t`Xé không gian: bước qua vết nứt là tới`, t`Hóa hạc: tan thành đàn hạc trắng`, t`Thiên lôi giáng: hiện ra giữa tia sét`, t`Màn xuất hiện riêng khi vào ván, cả bàn cùng xem`];
