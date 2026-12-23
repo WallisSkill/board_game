@@ -1,6 +1,7 @@
 <body style="margin:0"><script type="module">
 // Cultivators modelled by hand: bodies as solid shapes (signed distances), hair strand by strand (hair.mjs), lit like the figures of a
-// cartoon. render(who, o) gives a PNG, see-through. o: { W, H, fly, time, close }. In tiles, so that no draw keeps the card for long.
+// cartoon. render(who, o) gives a PNG, see-through. o: { W, H, fly, time, close }; fly: 'side' (to the left), 'up' (away, seen from
+// behind) or 'down' (towards you). In tiles, so that no draw keeps the card for long.
 import { P, S, O, grad, ball } from './pen.mjs';
 import { locks as comb, strands, HS } from './hair.mjs';
 import { WHO } from './who.mjs';
@@ -54,6 +55,7 @@ precision highp float; precision highp int;
 ${w.lady ? '#define LADY' : '#define LORD'}
 ${fly ? '#define FLY' : ''}
 #define POSE_${fly ? 'SEAL' : w.pose}
+#define SHELL ${fly ? '.06' : '.026'}
 #define WORN_${w.worn || 'none'}
 uniform vec2 res; uniform float S, shift, time, zoom; uniform vec3 ro, ff, rt, uu; uniform sampler2D face, sewn; uniform vec3 COL[14]; uniform vec3 MAT[14]; uniform vec3 RIM[2];
 uniform vec4 LA[N], LB[N], LC[N], LN[N], LS[N];
@@ -122,7 +124,7 @@ vec2 map(vec3 w){
   float R=mix(.17,.31,pow(k,1.25))+.07*smoothstep(.66,1.,k)-.02*exp(-pow((y-.6)*14.,2.)),fold=(.008+.016*k)*sin(ang*9.+1.+.5*sin(sway+k*3.))*smoothstep(.38,.8,k);vec3 q=vec3(p.x,p.y,p.z*1.14);float L=length(q.xz);
   float g=(L-R+.03-.008*sin(ang*16.)*smoothstep(.4,.7,k))*.7;g=smax(max(g,y-.93),.1-y,.02);r=U(r,vec2(g,12.));
   float open=max(abs(p.x)-(.03+.2*sat(k-.36)),-p.z);
-  float b=(L-R-fold)*.7;b=max(b,-(L-R-fold+.026)*.7);b=max(max(b,.075-y+.02*sin(ang*2.)),y-.9);b=max(b,-open*.8);r=U(r,vec2(b,open<.02&&p.z>0.?5.2:3.));
+  float b=(L-R-fold)*.7;b=max(b,-(L-R-fold+SHELL)*.7);b=max(max(b,.075-y+.02*sin(ang*2.)),y-.9);b=max(b,-open*.8);r=U(r,vec2(b,open<.02&&p.z>0.?5.2:3.));
   r=U(r,vec2(smax(ell(p-vec3(0,.84,-.005),vec3(.25,.115,.15)),-(y-.76),.03),3.));
   // a mantle over the shoulders with an edge of thread
   {float M=.15+(.94-y)*.98,l2=length(p.xz*vec2(.8,1.12));float c=(abs(l2-M)-.011)*.55;float edge=.755+.018*cos(ang*6.);c=max(max(c,edge-y),y-.93);c=max(c,-(max(abs(p.x)-.075-(.94-y)*.15,-p.z))*.8);r=U(r,vec2(c,y-edge<.02?5.2:3.));}
@@ -176,7 +178,7 @@ float occ(vec3 p,vec3 n){float a=0.,w=1.;for(int i=1;i<6;i++){float h=.026*float
 ${LIGHT}
 void main(){
   vec2 uv=(gl_FragCoord.xy-.5*res)/S;uv.x-=shift;vec3 rd=normalize(ff*3.05+(rt*uv.x+uu*uv.y)*zoom);
-  float t=5.2;vec2 h=vec2(1.);bool hit=false;for(int i=0;i<170;i++){h=map(ro+rd*t);if(h.x<.0007){hit=true;break;}t+=h.x*.85;if(t>9.4)break;}
+  float t=5.2;vec2 h=vec2(1.);bool hit=false;for(int i=0;i<${fly ? 340 : 170};i++){h=map(ro+rd*t);if(h.x<.0007){hit=true;break;}t+=h.x*${fly ? '.5' : '.85'};if(t>9.4)break;}
   if(!hit)discard;
   vec3 p=ro+rd*t,n=nor(p);gl_FragDepth=clamp((t*dot(rd,ff)-4.)/6.,0.,1.);
   float idf=floor(h.y+.001),fr=fract(h.y+.001);int id=int(idf);vec3 c=COL[id],L=normalize(vec3(-.55,.8,.72));float gloss=MAT[id].x,rough=MAT[id].y,metal=MAT[id].z,sss=0.;
@@ -222,15 +224,15 @@ const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { prem
 const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
 const program = (key, v, f) => (built[key] ||= (() => { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, v)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; })());
 window.render = async (who, { W = 520, H = 570, fly = false, time = 0, close = false } = {}) => {
-  const w = WHO[who], X = W * 2, Y = H * 2, S = (Y * 260) / 285, shift = fly ? -((X / S - 1) / 2) : 0;
+  const w = WHO[who], side = fly === 'side', X = W * 2, Y = H * 2, S = (Y * 260) / 285, shift = side ? -((X / S - 1) / 2) : 0;
   Object.assign(cv, { width: X, height: Y });
-  const yaw = fly ? -1.02 : w.yaw ?? -0.3, pit = 0.1, ff = norm([Math.sin(yaw) * Math.cos(pit), -Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)]), rt = norm(cross(ff, [0, 1, 0])), uu = cross(rt, ff), zoom = close ? 0.42 : w.zoom ?? 0.68, ta = [0, close ? 1.3 : w.mid ?? 0.765, 0], ro = add(ta, ff, -7);
+  const yaw = side ? -1.02 : fly === 'up' ? Math.PI - 0.2 : fly === 'down' ? -0.12 : w.yaw ?? -0.3, pit = fly === 'up' ? 0.4 : fly === 'down' ? 0.27 : 0.1, ff = norm([Math.sin(yaw) * Math.cos(pit), -Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)]), rt = norm(cross(ff, [0, 1, 0])), uu = cross(rt, ff), zoom = close ? 0.42 : (w.zoom ?? 0.68) * (fly === 'up' ? 1.2 : 1), ta = [0, close ? 1.3 : (w.mid ?? 0.765) - (fly === 'up' ? 0.09 : 0), fly && !side ? -0.22 : 0], ro = add(ta, ff, -7);
   const view = (p) => { const u = (n) => gl.getUniformLocation(p, n); gl.uniform2f(u('res'), X, Y); gl.uniform1f(u('S'), S); gl.uniform1f(u('shift'), shift); gl.uniform1f(u('zoom'), zoom); for (const [k, v] of Object.entries({ ro, ff, rt, uu })) gl.uniform3f(u(k), ...v); gl.uniform3fv(u('RIM'), w.rim.flat()); return u; };
   gl.viewport(0, 0, X, Y); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // the body
   const parts = w.worn ? WORN[w.worn]() : [bar([0, 1.4, 0], [0, 1.41, 0], [0, 1.42, 0.01], 0.01)], A = { LA: [], LB: [], LC: [], LN: [], LS: [] };
   for (const l of parts) { const wide = (v) => add(v, l.n, dot(v, l.n) * (l.flat - 1)), b = sub(l.b, l.a), c = sub(l.c, l.a), mid = mix(l.a, l.c, 0.5); A.LA.push(...l.a, l.r); A.LB.push(...wide(b), l.root); A.LC.push(...wide(c), l.mat + Math.min(0.98, l.tip)); A.LN.push(...l.n, l.flat); A.LS.push(...mid, Math.max(Math.hypot(...sub(l.a, mid)), Math.hypot(...sub(l.b, mid)) * 0.8) + l.r + 0.02); }
-  const pr = program(who + fly, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}', FS(w, parts.length, fly)); gl.useProgram(pr);
+  const pr = program(who + !!fly, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}', FS(w, parts.length, !!fly)); gl.useProgram(pr);
   const u = view(pr); for (const k in A) gl.uniform4fv(u(k), A[k]);
   gl.uniform3fv(u('COL'), w.stuff.map((m) => m[0]).flat()); gl.uniform3fv(u('MAT'), w.stuff.map((m) => m.slice(1)).flat()); gl.uniform1f(u('time'), time);
   for (const [i, svg] of [face(w), sewn(w.sewn)].entries()) { gl.activeTexture(gl.TEXTURE0 + i); const key = 'tx' + who + i; if (!built[key]) { gl.bindTexture(gl.TEXTURE_2D, (built[key] = gl.createTexture())); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, await picture(svg)); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); } gl.bindTexture(gl.TEXTURE_2D, built[key]); }

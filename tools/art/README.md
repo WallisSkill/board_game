@@ -90,7 +90,7 @@ needs more than an outline. On a coloured backdrop SDXL paints part of the anima
 ### The five modelled by hand
 
 Kiếm Thánh, Tân Nương, Lam Điệp, Băng Diễm and Hồng Phát are not painted but modelled in code: `node figures/draw.mjs <rawdir>` (WebGL in a headless browser) makes a standing
-picture and one in flight of each, which `pack_figures.py` packs with the rest. `figures/who.mjs` says what each looks like, `model.html` holds the bodies (signed distances)
+picture of each and three in flight (to the side, up and down the board), which `pack_figures.py` packs with the rest. `figures/who.mjs` says what each looks like, `model.html` holds the bodies (signed distances)
 and the light, `hair.mjs` combs the hair strand by strand.
 
 ## Cờ Tỷ Phú

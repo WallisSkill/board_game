@@ -314,7 +314,7 @@ export const NAMES = loc([
 
 // People for Cờ Tỷ Phú and riders for Cá Ngựa, painted one by one (figures.js). art: the light under their feet, from Sử thi up.
 // fly: they stand on a flying sword and glide over the board: which sword (art/nhan-vat/buoc) and how many more behind their back.
-// glow: a light of two colours all round them, standing and gliding. pose: a second picture, <look>-bay, of them in flight.
+// glow: a light of two colours all round them, standing and gliding. pose: they have pictures of their own in flight, <look>-bay, -len and -xuong (figures.js).
 export const SKINS = loc([
   { look: 'ty-phu:hoc-tro', name: 'Cậu Học Trò', level: 1, art: '#ffe27a' },
   { look: 'ty-phu:tho', name: 'Thỏ Cà Rốt', level: 1, xu: 110, art: '#ffb0cc' },

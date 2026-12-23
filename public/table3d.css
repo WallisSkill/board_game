@@ -32,13 +32,17 @@
 .fg-swords,.fg-wind{position:absolute;inset:0;pointer-events:none}
 .fg-swords{transform-origin:50% 55%;animation:fgsway 5s ease-in-out infinite alternate}
 .fg-swords>i{position:absolute;left:50%;top:58%;width:21%;height:62%;margin:-62% 0 0 -10.5%;background:var(--sw) center/contain no-repeat;transform-origin:50% 100%;transform:rotate(var(--a)) translateY(-34%);animation:fgsword 1.9s calc(var(--i)*-.37s) ease-in-out infinite alternate}
-.fg-rider>img.fg-bay{position:absolute;left:0;bottom:0;width:160%;max-width:none;height:auto;opacity:0;transform-origin:31.25% 100%;transition:opacity .12s}.fg-rider>img:not(.fg-bay){transition:opacity .12s}
-.go .fg-rider>.fg-bay,.sh-see:hover .fg-rider>.fg-bay{opacity:1}.go .fg-rider:has(>.fg-bay)>img:not(.fg-bay),.sh-see:hover .fg-rider:has(>.fg-bay)>img:not(.fg-bay){opacity:0}
+.fg-rider>img{transition:opacity .12s}
+.fg-rider>img.fg-fly{position:absolute;left:0;bottom:0;width:100%;max-width:none;height:auto;opacity:0;transform-origin:50% 100%}
+.fg-rider>img.fg-bay{width:160%;transform-origin:31.25% 100%}.fg-rider>img.fg-len{left:-10%;bottom:-10%;width:120%}
+/* In flight: .go, and .up or .dn when the way leads up or down the board. In the shop, to the side while pointed at. */
+.go .fg-rider:has(>.fg-fly)>img:not(.fg-fly),.sh-see:hover .fg-rider:has(>.fg-fly)>img:not(.fg-fly){opacity:0}
+.go:not(.up,.dn) .fg-rider>.fg-bay,.go.up .fg-rider>.fg-len,.go.dn .fg-rider>.fg-xuong,.sh-see:hover .fg-rider>.fg-bay{opacity:1!important}
 .fg-aura{position:absolute;inset:-20% -38% -10%;pointer-events:none}
 .fg-aura>u{position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--p) 70%,transparent) 30%,color-mix(in srgb,var(--q) 55%,transparent) 62%,transparent);animation:fgglow 1.5s ease-in-out infinite alternate}
 .fg-aura>u:nth-child(2){inset:2% -2%;background:conic-gradient(var(--p),transparent 12%,var(--q) 25%,transparent 38%,var(--p) 50%,transparent 62%,var(--q) 75%,transparent 88%,var(--p));-webkit-mask:radial-gradient(closest-side,transparent 66%,#000 80%,transparent 98%);mask:radial-gradient(closest-side,transparent 66%,#000 80%,transparent 98%);animation:fgturn 5s linear infinite}
 .fg-aura>i{position:absolute;left:calc(14% + var(--i)*9.4%);bottom:6%;width:13%;height:46%;border-radius:50% 50% 46% 46%/78% 78% 22% 22%;background:radial-gradient(60% 50% at 50% 74%,#fff,var(--p) 34%,var(--q) 62%,transparent);opacity:0;transform-origin:50% 100%;animation:fgflame 1.5s calc(var(--i)*-.55s) linear infinite}.fg-aura>i:nth-of-type(even){background:radial-gradient(60% 50% at 50% 74%,#fff,var(--q) 34%,var(--p) 62%,transparent)}
-.fg-ride{position:absolute;left:50%;bottom:-3%;width:26%;height:118%;margin:0 0 -59% -13%;background:var(--sw) center/contain no-repeat;transform:scaleY(.62) rotate(98deg)}
+.fg-ride{position:absolute;left:50%;bottom:-3%;width:26%;height:118%;margin:0 0 -59% -13%;background:var(--sw) center/contain no-repeat;transform:scaleY(.62) rotate(-82deg);scale:var(--f,1) 1}.go.up .fg-ride{transform:scaleY(.62)}.go.dn .fg-ride{transform:scaleY(.62) rotate(180deg)}
 .fg-wind>u{position:absolute;left:-30%;width:160%;height:16%;top:30%;opacity:0;background:center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24' preserveAspectRatio='none'%3E%3ClinearGradient id='g'%3E%3Cstop stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.6' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpath d='M2 16C40 2 70 22 104 12s40-8 54-2' fill='none' stroke='url(%23g)' stroke-width='2.4'/%3E%3C/svg%3E");animation:fgwind 2.6s linear infinite}
 .fg-wind>u:nth-child(2){top:58%;scale:.8 1;animation-delay:-.9s}.fg-wind>u:nth-child(3){top:78%;animation-delay:-1.8s}
 @keyframes fgsword{to{transform:rotate(var(--a)) translateY(-48%)}}
