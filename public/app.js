@@ -30,7 +30,7 @@ import { openSolo, hasBots } from './solo.js';
 import * as shop from './shop.js';
 import * as wear from './wear.js';
 import { atTable, BOARDS } from './cosmetics.js';
-import { patch } from './patch.js';
+import { patch, setText } from './patch.js';
 import * as eyes from './eyes.js';
 import { copy } from './copy.js';
 
@@ -687,12 +687,12 @@ function route() {
   if (S.route === 'home') showGame(S.pick); // brings its small picture into sight
 }
 function tickTimer() {
-  for (const x of document.querySelectorAll('[data-left]')) x.textContent = Math.max(0, Math.ceil((+x.dataset.left - (Date.now() + S.skew)) / 1000)) + 's';
+  for (const x of document.querySelectorAll('[data-left]')) setText(x, Math.max(0, Math.ceil((+x.dataset.left - (Date.now() + S.skew)) / 1000)) + 's');
   const el = document.getElementById('tm');
   if (!el || !S.view?.dayEnd) return;
-  if (S.view.paused) return void (el.textContent = t`Tạm dừng`);
+  if (S.view.paused) return setText(el, t`Tạm dừng`);
   const left = Math.max(0, Math.round((S.view.dayEnd - (Date.now() + S.skew)) / 1000));
-  el.textContent = fmt(left);
+  setText(el, fmt(left));
   el.classList.toggle('low', left <= 30);
 }
 setInterval(tickTimer, 500);

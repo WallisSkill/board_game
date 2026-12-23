@@ -35,3 +35,12 @@ export function patch(root, html) {
   now.innerHTML = html;
   children(root, now.content);
 }
+
+// A clock looks several times a second, and what it shows changes once: writing the same again would have the page laid out anew
+// every time, which on a phone was four jerks a second for as long as somebody had to choose.
+export function setText(el, s) {
+  const now = String(s), was = el.firstChild;
+  if (el.textContent === now) return;
+  if (now && was?.nodeType === 3 && !was.nextSibling) was.data = now; // the same piece of text: nothing comes or goes, so no :empty or :has() is asked again
+  else el.textContent = now;
+}

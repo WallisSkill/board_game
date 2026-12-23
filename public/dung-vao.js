@@ -9,6 +9,7 @@ import { playFx, resting } from './dung-vao-fx.js';
 import { turnOrder } from './turns.js';
 import { explain, holdHint } from './reader.js';
 import { t, loc } from './i18n.js';
+import { setText } from './patch.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 
@@ -67,7 +68,7 @@ const timer = (until, total) => `<span class="dv-bar" style="--t:${total}ms;--go
 function clocks() {
   for (const el of document.querySelectorAll('[data-dvt]')) {
     const ms = left(+el.dataset.dvt), late = el.dataset.late && ms > +el.dataset.late;
-    el.textContent = late ? '' : Math.ceil(ms / 1000);
+    setText(el, late ? '' : Math.ceil(ms / 1000));
   }
 }
 const foeName = (f) => (f === 'g' ? t`Ma` : t`Dơi`);

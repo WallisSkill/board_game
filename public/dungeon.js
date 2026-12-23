@@ -10,6 +10,7 @@ import { turnOrder } from './turns.js';
 import { explain as tell, holdHint } from './reader.js';
 import { t, loc, getLang } from './i18n.js';
 import { CLASS, NAME } from './lang/vi-dungeon.js';
+import { setText } from './patch.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 
@@ -61,7 +62,7 @@ const bar = (v) => `<div class="dm-bar" style="--t:${v.total}ms;--gone:${Math.mi
 function clocks() {
   for (const el of document.querySelectorAll('[data-dmt]')) {
     const ms = left(+el.dataset.dmt);
-    el.textContent = el.dataset.late && ms > +el.dataset.late ? '' : Math.ceil(ms / 1000);
+    setText(el, el.dataset.late && ms > +el.dataset.late ? '' : Math.ceil(ms / 1000));
   }
 }
 const lines = (c) => `<ul class="dm-lines">${explain(defOf(c).fx).map(([ic, cls, text]) => `<li>${sym(ic, cls)}<span>${text}</span></li>`).join('')}</ul>`;
