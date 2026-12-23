@@ -18,7 +18,7 @@ import { FRAMES, BACKS, FELTS, EFFECTS, GREETINGS, NAMES, SKINS, HOUSES, STEPS }
 import { VIP_ITEMS } from './vip.js';
 
 // How rare a thing is: the higher, the richer it looks.
-export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại', 6: 'Thần thoại' });
+export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại', 6: 'Thần thoại', 7: 'Vạn Cổ Chí Kim' });
 const SHELVES = { frame: FRAMES, name: NAMES, back: BACKS, felt: FELTS, fx: EFFECTS, hi: GREETINGS, skin: SKINS, house: HOUSES, step: STEPS };
 // Of these there is one for every game: each has a slot of its own.
 const PER_GAME = ['back', 'skin', 'house'];
@@ -26,7 +26,7 @@ export const BOARDS = ['ty-phu', 'ca-ngua']; // the games with figures on a boar
 // From the cheapest to the dearest of every level; those in between are spread evenly. The first three come early; somebody
 // who plays every day to the cap and does the quests (about 250 coins) takes one to three weeks for an epic thing and
 // three to seven for a legendary one (test/season.mjs). A greeting costs about half.
-const DEAR = [null, [100, 200], [250, 420], [500, 850], [2000, 5000], [6000, 12000], [20000, 30000]], WORDS = [null, [30, 70], [90, 150], [180, 300], [1000, 2500], [3000, 6000], [10000, 15000]];
+const DEAR = [null, [100, 200], [250, 420], [500, 850], [2000, 5000], [6000, 12000], [20000, 30000], [50000, 80000]], WORDS = [null, [30, 70], [90, 150], [180, 300], [1000, 2500], [3000, 6000], [10000, 15000], [25000, 40000]];
 const ITEMS = {};
 for (const [kind, list] of Object.entries(SHELVES)) {
   for (const x of list) {

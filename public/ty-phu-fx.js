@@ -9,6 +9,7 @@ import { TP_IMG } from './art/ty-phu/manifest.js';
 import { painted } from './pics.js';
 import { tumble } from './table3d.js';
 import { stepAt, wake as wind, gate, volley } from './step-fx.js';
+import { feat, stepsOf } from './feats.js';
 import { t } from './i18n.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -65,7 +66,7 @@ const PLACE = [[0.3, 0.74], [0.7, 0.74], [0.5, 0.82], [0.28, 0.92], [0.72, 0.92]
 const spot = (s, i) => { const c = cell(s); return { x: c.x + PLACE[i][0], y: c.y + PLACE[i][1] }; };
 const mix = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
 // Whoever flies does not go square by square: one sweep from the first to the last, slow at both ends, round the corners.
-const glide = (u) => u * u * (3 - 2 * u), when = (x) => 0.5 - Math.sin(Math.asin(1 - 2 * x) / 3); // how far at u, and the other way round
+const clamp = (v) => Math.min(1, Math.max(0, v)), glide = (u) => u * u * (3 - 2 * u), when = (x) => 0.5 - Math.sin(Math.asin(1 - 2 * x) / 3); // how far at u, and the other way round
 const heading = (a, b) => { const l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { dx: (b.x - a.x) / l, dy: (b.y - a.y) / l }; };
 function sweep(f, i, u) {
   const n = Math.abs(f.n), dir = Math.sign(f.n), sq = (k) => spot((f.from + dir * k + SIZE) % SIZE, i);
@@ -75,13 +76,26 @@ function sweep(f, i, u) {
   return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3, lift: up * 0.24, ...way, lean: way.dx * up * 15 };
 }
 // Those of the highest level take one of several ways, by the number of the event, so that everybody at the table sees the same:
-// bay glides on wings of light, kiem shoots straight across the board on a sword, dich is gone here and there again.
+// bay glides on wings of light, kiem shoots straight across the board on a sword, dich is gone here and there again. Of the very
+// greatest (feats.js): long rides a dragon, than goes with his doubles, sen takes a few long steps on lotus flowers, xe goes through a
+// tear in space, hac turns into cranes, loi comes down with the lightning.
 const wayOf = (f) => { const l = ways(f.who); return l && (f.n || f.fly) ? l[((f.seq * 2654435761 + f.who * 40503) >>> 7) % l.length] : null; };
 function dash(f, i, u) {
   const a = spot(f.from, i), b = spot(f.to, i), up = Math.min(1, u / 0.18), k = Math.max(0, (u - 0.18) / 0.82), e = k < 0.5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2, d = heading(a, b);
   return { ...mix(a, b, e), lift: 0.42 * up * (1 - Math.max(0, (u - 0.86) / 0.14)), big: 1 + 0.14 * Math.sin(Math.PI * u), lean: d.dx * 20 * Math.sin(Math.PI * k), ...d, way: 'kiem' };
 }
 const blink = (f, i, u) => ({ ...spot(u < 0.5 ? f.from : f.to, i), way: 'dich', fade: +(u < 0.36 ? 1 - u / 0.36 : u > 0.6 ? (u - 0.6) / 0.4 : 0).toFixed(2) });
+// The whole way as a line, k from 0 to 1.
+const trail = (f, i) => (k) => { if (f.fly) return mix(spot(f.from, i), spot(f.to, i), k); const n = Math.abs(f.n), dir = Math.sign(f.n), sq = (j) => spot((f.from + dir * j + SIZE) % SIZE, i), on = (x) => { const j = Math.min(n - 1, Math.floor(x)); return mix(sq(j), sq(j + 1), x - j); }, x = n * k, r = Math.min(0.4, x, n - x), a = on(x - r), b = on(x), c = on(x + r); return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 }; };
+const far = (f) => (f.fly ? Math.hypot(spot(f.to, 0).x - spot(f.from, 0).x, spot(f.to, 0).y - spot(f.from, 0).y) : Math.abs(f.n));
+const HIDE = { xe: [0.16, 0.4, 0.62, 0.9], hac: [0, 0.14, 0.84, 1], loi: [0, 0.1, 0.7, 0.8] }; // from when to when he goes out of sight, and comes back
+function greatest(f, i, u, way) {
+  const h = HIDE[way], line = trail(f, i);
+  if (h) return { ...spot(u < (h[1] + h[2]) / 2 ? f.from : f.to, i), way, fade: +(u < h[1] ? 1 - clamp((u - h[0]) / (h[1] - h[0])) : clamp((u - h[2]) / (h[3] - h[2]))).toFixed(2) };
+  if (way === 'sen') { const m = stepsOf(far(f)), x = u * m, j = Math.min(m - 1, Math.floor(x)), go = clamp((x - j - 0.5) / 0.5), k = (j + glide(go)) / m, p = line(k); return { ...p, way, lift: 0.06 + Math.sin(Math.PI * go) * 0.22, ...(go > 0 && go < 1 && heading(line(Math.max(0, k - 0.02)), line(Math.min(1, k + 0.02)))) }; }
+  const k = glide(u), up = Math.min(1, u * 5, (1 - u) * 5), d = heading(line(Math.max(0, k - 0.03)), line(Math.min(1, k + 0.03)));
+  return { ...line(k), way, lift: (way === 'long' ? 0.5 : 0.24) * up, ...d, lean: d.dx * up * (way === 'long' ? 6 : 15) };
+}
 function whereNow(v, i) {
   const now = Date.now();
   for (const e of line) {
@@ -92,6 +106,7 @@ function whereNow(v, i) {
     const way = wayOf(f);
     if (way === 'kiem') return dash(f, i, u);
     if (way === 'dich') return blink(f, i, u);
+    if (way && way !== 'bay') return greatest(f, i, u, way);
     if (f.fly) return { ...(way && { way }), ...mix(spot(f.from, i), spot(f.to, i), u), lift: Math.sin(Math.PI * u) * 1.9, big: 1 + Math.sin(Math.PI * u) * 0.3, ...(flies(i) && heading(spot(f.from, i), spot(f.to, i))) };
     if (f.n && flies(i)) return { ...sweep(f, i, u), ...(way && { way }) };
     const x = u * Math.abs(f.n), k = Math.min(Math.abs(f.n) - 1, Math.floor(x)), dir = Math.sign(f.n), at = (n) => (f.from + dir * n + SIZE) % SIZE;
@@ -124,8 +139,8 @@ function frame() {
     const i = +el.dataset.pc;
     if (!v.ps[i]) continue;
     const p = placeOf(v, i);
-    const at = stand(p), way = (p.dx == null ? '' : Math.abs(p.dy) <= Math.abs(p.dx) ? 'go' : p.dy < 0 ? 'go up' : 'go dn') + (p.way ? ` w-${p.way}` : '');
-    for (const c of ['go', 'up', 'dn', 'w-bay', 'w-kiem', 'w-dich']) if (el.classList.contains(c) !== way.split(' ').includes(c)) el.classList.toggle(c);
+    const at = stand(p), way = (p.dx == null ? '' : Math.abs(p.dy) <= Math.abs(p.dx) ? 'go' : p.dy < 0 ? 'go up' : 'go dn') + (p.fade != null && p.way !== 'dich' ? ' w-hide' : p.way ? ` w-${p.way}` : '');
+    for (const c of ['go', 'up', 'dn', 'w-bay', 'w-kiem', 'w-dich', 'w-long', 'w-than', 'w-sen', 'w-hide']) if (el.classList.contains(c) !== way.split(' ').includes(c)) el.classList.toggle(c);
     if (el.was === at) continue; // it stands still
     el.was = at;
     el.style.cssText = `--pc:${SEAT[i]};${at}`;
@@ -177,8 +192,9 @@ function tracks(f, x, skin) {
   const way = wayOf(f);
   if (way === 'kiem') volley(spot(f.from, f.who), spot(f.to, f.who), 9, skin, span(f));
   if (way === 'dich') gate(spot(f.from, f.who), 9, skin), setTimeout(() => gate(spot(f.to, f.who), 9, skin, true), span(f) * 0.5);
+  if (way && !['bay', 'kiem', 'dich'].includes(way)) feat({ kind: way, line: trail(f, f.who), go: glide, len: far(f), n: far(f), T: span(f), x: skin });
   if (!x) return;
-  if (way === 'kiem' || way === 'dich') return stepAt(spot(f.from, f.who), 9, x), void setTimeout(() => stepAt(spot(f.to, f.who), 9, x, true), span(f));
+  if (way && way !== 'bay') return stepAt(spot(f.from, f.who), 9, x), void setTimeout(() => stepAt(spot(f.to, f.who), 9, x, true), span(f));
   if (f.fly) return stepAt(spot(f.from, f.who), 9, x), void setTimeout(() => stepAt(spot(f.to, f.who), 9, x, true), SHOW.fly);
   for (let k = 1, n = Math.abs(f.n || 0); k <= n; k++) setTimeout(() => stepAt(spot((f.from + Math.sign(f.n) * k + SIZE) % SIZE, f.who), 9, x, k === n), (flies(f.who) ? when(k / n) * n : k) * SHOW.step);
 }

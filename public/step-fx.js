@@ -6,7 +6,7 @@ import { onScreen } from './table3d.js';
 import { stepPics } from './figures.js';
 
 const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-const MANY = [0, 4, 5, 7, 9, 12, 14], MOST = 70; // pieces by level; as many in the air as a small phone can take
+const MANY = [0, 4, 5, 7, 9, 12, 13, 14], MOST = 70; // pieces by level; as many in the air as a small phone can take
 function layer() {
   let el = document.getElementById('stepfx');
   if (!el) {
@@ -100,12 +100,13 @@ function streak(p, n, dx, dy, color, strong) {
 }
 const point = (p, n) => { const flat = document.querySelector('.b3-flat'), at = flat && onScreen(p.x / n, p.y / n); return !at || reduced.matches || document.hidden ? null : { ...at, size: flat.offsetWidth / n }; };
 const piece = (at, w, h, css) => { const el = document.createElement('i'); el.style.cssText = `left:${at.x}px;top:${at.y}px;width:${w}px;height:${h}px;margin:${-h / 2}px 0 0 ${-w / 2}px;${css}`; layer().append(el); return el; };
+const runes = (x) => { const [a, b] = x.glow.split(' '), m = 'url(/art/nhan-vat/tien/tran.svg) center/contain no-repeat'; return `background:radial-gradient(closest-side,${b},${a} 62%);-webkit-mask:${m};mask:${m}`; }; // in their own colours
 // Where somebody vanishes and where they come out (big): the array of runes on the ground, a pillar of soft light, and motes that rise.
 export function gate(p, n, x, big = false) {
   const at = point(p, n);
   if (!at || !x?.glow) return;
   const [a, b] = x.glow.split(' '), s = at.size, soft = (c, k) => `color-mix(in srgb,${c} ${k}%,transparent)`;
-  hold(piece(at, s * 3, s * 3, 'background-image:url(/art/nhan-vat/tien/tran.svg)'), [{ transform: 'scaleY(.5) rotate(0deg) scale(.25)', opacity: 0 }, { transform: 'scaleY(.5) rotate(70deg) scale(1)', opacity: 1, offset: 0.3 }, { transform: 'scaleY(.5) rotate(150deg) scale(1.05)', opacity: 0.9, offset: 0.6 }, { transform: `scaleY(.5) rotate(230deg) scale(${big ? 1.6 : 0.4})`, opacity: 0 }], big ? 1250 : 850, 'ease-out');
+  hold(piece(at, s * 3, s * 3, runes(x)), [{ transform: 'scaleY(.5) rotate(0deg) scale(.25)', opacity: 0 }, { transform: 'scaleY(.5) rotate(70deg) scale(1)', opacity: 1, offset: 0.3 }, { transform: 'scaleY(.5) rotate(150deg) scale(1.05)', opacity: 0.9, offset: 0.6 }, { transform: `scaleY(.5) rotate(230deg) scale(${big ? 1.6 : 0.4})`, opacity: 0 }], big ? 1250 : 850, 'ease-out');
   const up = { x: at.x, y: at.y - s * 1.9 };
   hold(piece(up, s * 1.5, s * 4.2, `background:radial-gradient(50% 50% at 50% 60%,rgba(255,255,255,.95),${soft(a, 70)} 30%,${soft(b, 30)} 62%,transparent)`), [{ transform: 'scale(.1,.5)', opacity: 0 }, { transform: 'scale(1,1)', opacity: 1, offset: 0.3 }, { transform: 'scale(.55,1.15)', opacity: 0.7, offset: 0.6 }, { transform: 'scale(.05,1.3)', opacity: 0 }], big ? 800 : 620, 'ease-out');
   for (let i = 0; i < (big ? 12 : 8); i++) {
@@ -118,7 +119,7 @@ export function volley(from, to, n, x, ms) {
   const a = point(from, n), b = point(to, n);
   if (!a || !b || !x?.glow) return;
   const s = a.size, dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, turn = (Math.atan2(dy, dx) * 180) / Math.PI, [c1, c2] = x.glow.split(' '), sword = x.fly.split(' ')[0];
-  hold(piece({ x: a.x, y: a.y }, s * 2.4, s * 2.4, 'background-image:url(/art/nhan-vat/tien/tran.svg)'), [{ transform: 'scaleY(.5) scale(.3)', opacity: 0 }, { transform: 'scaleY(.5) rotate(60deg) scale(1)', opacity: 0.95, offset: 0.35 }, { transform: 'scaleY(.5) rotate(120deg) scale(1.3)', opacity: 0 }], 800, 'ease-out');
+  hold(piece({ x: a.x, y: a.y }, s * 2.4, s * 2.4, runes(x)), [{ transform: 'scaleY(.5) scale(.3)', opacity: 0 }, { transform: 'scaleY(.5) rotate(60deg) scale(1)', opacity: 0.95, offset: 0.35 }, { transform: 'scaleY(.5) rotate(120deg) scale(1.3)', opacity: 0 }], 800, 'ease-out');
   for (const i of [0, 1, 2, 4, 5, 6]) { // the one in the middle he stands on himself
     const side = (i - 3) * s * 0.42, off = { x: (-dy / l) * side, y: (dx / l) * side - s * 0.7 }, back = Math.abs(i - 3) * s * 0.4, at = { x: a.x + off.x, y: a.y + off.y }, late = 0.12 + Math.abs(i - 3) * 0.035, go = (k) => `translate(${(dx / l) * k}px,${(dy / l) * k}px) rotate(${turn}deg)`;
     const el = piece(at, s * 1.5, s * 0.42, `background:url(/art/nhan-vat/buoc/${sword}.webp) no-repeat;background-size:0 0`);

@@ -115,11 +115,11 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .sh-cols{display:grid;grid-template-columns:minmax(270px,340px) minmax(0,1fr);gap:22px;align-items:start}
 .sh-side{display:grid;gap:18px;position:sticky;top:84px}
 .sh-main h3{display:flex;align-items:baseline;gap:12px;font-size:22px;margin:24px 0 10px}.sh-main h3 small{font:400 13px "Be Vietnam Pro",sans-serif;color:var(--mut)}
-.r1{--lv:#b9c0cc}.r2{--lv:#6fd08c}.r3{--lv:#5fb4ff}.r4{--lv:#c58bff}.r5{--lv:#ffce4a}.r6{--lv:#7af0e0}
-.sh-main h3:is(.r1,.r2,.r3,.r4,.r5,.r6){color:var(--lv)}
+.r1{--lv:#b9c0cc}.r2{--lv:#6fd08c}.r3{--lv:#5fb4ff}.r4{--lv:#c58bff}.r5{--lv:#ffce4a}.r6{--lv:#ff7ab8}.r7{--lv:#7af0e0}
+.sh-main h3:is(.r1,.r2,.r3,.r4,.r5,.r6,.r7){color:var(--lv)}
 .sh-item:is(.r1,.r2,.r3,.r4,.r5) .sh-see{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lv) 40%,transparent)}
 .sh-item:is(.r4,.r5) .sh-see{background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--lv) 26%,transparent),rgba(0,0,0,.3) 75%)}
-.sh-item.r5{background:linear-gradient(160deg,rgba(255,206,74,.2),rgba(255,255,255,.05) 55%)}
+.sh-item.r5{background:linear-gradient(160deg,rgba(255,206,74,.2),rgba(255,255,255,.05) 55%)}.sh-item.r6{background:linear-gradient(150deg,rgba(255,122,184,.26),rgba(150,110,255,.16) 45%,rgba(255,255,255,.05));border-color:color-mix(in srgb,var(--lv) 45%,transparent)}.sh-item.r6 .sh-see{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lv) 60%,transparent);background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--lv) 24%,transparent),rgba(0,0,0,.34) 75%)}
 .sh-games{margin:0 0 4px}.sh-main>.hint{max-width:70ch;margin:0 0 14px}
 .sh-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:12px}
 .sh-item{display:grid;grid-template-rows:1fr auto auto;gap:8px;padding:12px;border-radius:18px;background:rgba(255,255,255,.06);border:2px solid transparent;text-align:center}
