@@ -91,6 +91,7 @@ needs more than an outline. On a coloured backdrop SDXL paints part of the anima
 
 Thanh Vân is the only one of the highest level: his cape and hair are a film (`moves` in `figures/who.mjs`), `figures/scene.mjs <public dir>` draws the array of runes, the wing
 and the peaks round him, and `public/cut.js` plays his entrance.
+`figures/long.mjs <rawdir>` draws the dragon he rides, head and body apart, and `public/feats.js` bends it along his way.
 
 Cu Tèo and Bé Bướm are smooth toys: `node figures/toys.mjs <rawdir>` draws them, `figures/toys.html` holds every shape (signed distances), the colours and the light.
 

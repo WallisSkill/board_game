@@ -200,7 +200,11 @@ vec2 map(vec3 w){
   {r=U(r,cloth(sleeve(p,vec3(-.16,.85,.02),vec3(-.4,.68,.2),vec3(-.1,.74,.42),.085,.085,.24)));vec3 z=p-vec3(-.035,.765,.45);float f=fist(z*vec3(-1,1,1));f=smin(f,cap(z,vec3(-.008,.03,.012),vec3(-.018,.165,.01),.0155),.012);f=smin(f,cap(z,vec3(.02,.03,.01),vec3(.018,.17,.006),.0155),.012);r=U(r,vec2(f,1.));
    r=U(r,cloth(sleeve(p,vec3(.16,.85,0),vec3(.36,.76,-.14),vec3(.42,.62,-.4),.085,.1,.2)));r=U(r,vec2(hand((p-vec3(.43,.6,-.43)).xzy*vec3(1,1,1)),1.));}
 #endif
-#ifdef POSE_WAIST
+#if defined(FLY)&&defined(CLOAK)
+  // in flight: one hand behind his back, the other loose at his side
+  {r=U(r,cloth(sleeve(p,vec3(-.15,.84,.0),vec3(-.3,.68,-.06),vec3(-.12,.6,-.2),.08,.08,.06)));vec3 z=p-vec3(-.085,.585,-.23);z.xy=mat2(.8,-.6,.6,.8)*z.xy;z.yz=mat2(.8,-.6,.6,.8)*z.yz;r=U(r,vec2(loose(z*.86)/.86,1.));
+   r=U(r,cloth(sleeve(p,vec3(.16,.85,0),vec3(.33,.68,.03),vec3(.3,.42,.1),.085,.09,.13)));z=p-vec3(.3,.378,.118);z.xz=mat2(.5,-.866,.866,.5)*z.xz;z.yz=mat2(.98,.2,-.2,.98)*z.yz;r=U(r,vec2(loose(z*vec3(-1,1,1)*.86)/.86,1.));}
+#elif defined(POSE_WAIST)
   {r=U(r,cloth(sleeve(p,vec3(-.16,.85,.02),vec3(-.4,.6,.1),vec3(-.14,.585,.33),.085,.085,.23)));
 #ifdef CLOAK
    {vec3 z=(p-vec3(-.07,.592,.345))*vec3(-1,1,1);z.xy=mat2(.97,-.24,.24,.97)*z.xy;z.xz=mat2(.94,.34,-.34,.94)*z.xz;r=U(r,vec2(half1(z*.86)/.86,1.));}

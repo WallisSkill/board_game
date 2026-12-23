@@ -222,6 +222,8 @@ for k in ('thanh-van',):
     film(k, '', 657, 720, f'{out}/tien/nv-{k}-to.webp', 70)
     im = Image.open(f'{raw}/ve-{k}-gan.png').convert('RGBA')
     im.resize((1200, 800), Image.LANCZOS).save(f'{out}/tien/nv-{k}-gan.webp', quality=82, method=6)
+for part, name, size in (('head', 'rong-dau', (700, 500)), ('body', 'rong-than', (1600, 320))):  # his dragon (figures/long.mjs)
+    Image.open(f'{raw}/long-{part}.png').convert('RGBA').resize(size, Image.LANCZOS).save(f'{out}/tien/{name}.webp', quality=84, method=6)
 # ---------- Children modelled by hand (figures/toys.mjs, into the same folder) ----------
 for k in ('cu-teo', 'be-buom'):
     im = onto(trim(Image.open(f'{raw}/ve-{k}.png').convert('RGBA'), 0.004), 260, 285, foot=True)
