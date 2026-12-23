@@ -174,7 +174,7 @@ function give(g, i, n, to) {
     for (const j of all) g.ps[j].cash += each;
   }
   if (Number.isInteger(to)) g.ps[to].cash += n;
-  fx(g, { k: 'pay', who: i, to, n });
+  fx(g, { k: 'pay', who: i, to, n, ...(Number.isInteger(to) && { sq: g.ps[i].at }) }); // to somebody: for where they stand
 }
 // Everything goes to whom they owe; what is owed to nobody in particular frees the land.
 function broke(g, i, to) {

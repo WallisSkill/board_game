@@ -30,6 +30,7 @@ for (const x of RANKED) { const y = item(x.id); assert.ok(y.kind === 'fx' && y.s
 // Everything on sale has a look, and the dearer it is the more of one; 40 to 50 things on every shelf, and fewer where every one of
 // them was painted by hand or is for two games alone.
 globalThis.matchMedia ??= () => ({ matches: false });
+const { knows, NAMES: WAYS } = await import('../public/wrath.js');
 const { backOf, feltOf, clothOf, frameOf } = await import('../public/wear-art.js'), { MOTIFS } = await import('../public/motifs.js'), { SCENES } = await import('../public/fx-scenes.js'), { picsOf } = await import('../public/figures.js');
 const looks = new Set(), shelves = {};
 for (const x of SALE.map(item)) {
@@ -40,6 +41,7 @@ for (const x of SALE.map(item)) {
   if (x.kind === 'fx') { const S = SCENES[x.look]; assert.ok(S && S.dur >= 4 && S.dur <= 9 && S.still > 0 && S.still < S.dur, x.id); for (const m of S.needs || []) assert.ok(typeof m === 'string' ? existsSync(`public/art/fx/${m}.webp`) : m[0] in MOTIFS, `${x.id}: ${typeof m === 'string' ? m : m[0]}`); if (S.clip) for (const e of ['webm', 'mp4']) assert.ok(existsSync(`public/art/fx/${S.clip.name}.${e}`), `${x.id}: ${S.clip.name}.${e}`); } // a name alone is a painting; a film comes in both kinds
   if (x.kind === 'hi') assert.ok(x.art in MOTIFS, x.id);
   if (x.kind === 'skin' || x.kind === 'house') { assert.match(x.art, /^#[0-9a-f]{6}$/, x.id); assert.equal(x.slot, `${x.kind}:${x.game}`); for (const f of picsOf(x)) assert.ok(existsSync('public' + f), `${x.id}: ${f}`); } // each is painted
+  if (x.ways && x.kind !== 'skin') { for (const w of x.ways) { assert.ok(knows(x, w), `${x.id}: ${w}`); if (x.level > 6) assert.ok(WAYS[x.kind][w], `${x.id}: ${w} has a name`); } assert.match(x.glow, /^#[0-9a-f]{6} #[0-9a-f]{6}$/); }
   if (x.kind === 'step') for (const n of x.art.split('|')[0].split(' ')) assert.ok(n[0] === '@' ? existsSync(`public/art/nhan-vat/buoc/${n.slice(1)}.webp`) : n in MOTIFS, `${x.id}: ${n}`);
   if (x.kind === 'felt') assert.ok(clothOf(x) !== look && !/undefined|NaN|'/.test(clothOf(x)), x.id);
   if (x.kind !== 'hi') assert.ok(!looks.has(look), `${x.id} looks like another`);

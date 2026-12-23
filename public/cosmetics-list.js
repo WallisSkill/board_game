@@ -363,6 +363,7 @@ export const SKINS = loc([
 ], ['name']);
 
 // What you build in Cờ Tỷ Phú, four buildings each, and the stable in your corner of Cá Ngựa.
+// glow, ways: from Thần thoại up, its two colours, and what it does to whoever has to pay there (wrath.js, PUNISH).
 export const HOUSES = loc([
   { look: 'ty-phu:nam', name: 'Xóm Nấm', level: 1, art: '#ff8a7a' },
   { look: 'ca-ngua:rom', name: 'Nông Trại Nhỏ', level: 1, art: '#e8c86a' },
@@ -376,10 +377,15 @@ export const HOUSES = loc([
   { look: 'ca-ngua:lau-may', name: 'Lâu Đài Trên Mây', level: 4, art: '#bcd4ff' },
   { look: 'ty-phu:hoang-cung', name: 'Hoàng Cung Dát Vàng', level: 5, art: '#ffd24a' },
   { look: 'ca-ngua:dien-rong', name: 'Điện Song Long', level: 5, art: '#ffcf3c' },
+  { look: 'ty-phu:ma-cung', name: 'Hỏa Ngục Ma Cung', level: 6, xu: 20000, art: '#ff4a1f', glow: '#ff3a1a #ffb02a', ways: 'dung xich vuot' },
+  { look: 'ty-phu:long-cung', name: 'Thủy Tinh Long Cung', level: 6, xu: 23000, art: '#2ab8ff', glow: '#1f9dff #8ff5e8', ways: 'song xoay rong' },
+  { look: 'ty-phu:nguyet-cung', name: 'Quảng Hàn Nguyệt Cung', level: 6, xu: 26000, art: '#a88aff', glow: '#9a7aff #e6dcff', ways: 'trang bang nguyet' },
+  { look: 'ty-phu:thien-dinh', name: 'Cửu Thiên Tiên Đình', level: 7, xu: 50000, art: '#7af0e0', glow: '#3fe6d0 #ffd24a', ways: 'loi an tay kiem thap rong' },
 ], ['name']);
 
 // What flies up at every step on those two boards (step-fx.js): motifs|their body, shine and lines|the ring where you stop|how they move.
 // @name is a painted thing instead of a motif (art/nhan-vat/buoc, tools/art/pack_figures.py) and needs no colours.
+// glow, ways: from Thần thoại up nothing flies up, but all of it is drawn (wrath.js): their two colours, and what may happen where they stop. The painted thing is then only for the shelf.
 // How: nothing, they are thrown about; bay, they float up; in, they are prints on the ground; tim, they float up and those of the last step open into a heart; kiem, swords shoot up, and at the last step they turn in a ring.
 export const STEPS = loc([
   { look: 'bui', name: 'Bụi Đường', level: 1, art: 'cloud|#d8c39a #fff3d6 #9a7c4a' },
@@ -407,4 +413,8 @@ export const STEPS = loc([
   { look: 'pha-le', name: 'Tình Yêu Pha Lê', level: 5, xu: 7500, art: '@pha-le @pha-le-tim @hong||#ff6ab0|tim' },
   { look: 'phuong', name: 'Phượng Vũ', level: 5, art: 'phoenix feather spark|#ff8a3c #ffe9a0 #a81c2c|#ff5a3c' },
   { look: 'ngan-ha', name: 'Bụi Ngân Hà', level: 5, art: 'star planet gem|#b8a0ff #ffffff #4a2aa8|#9a8aff' },
+  { look: 'hoa-lien', name: 'Nghiệp Hỏa Hồng Liên', level: 6, xu: 20000, art: '@b-hoa-lien', glow: '#ff4a1a #ffc23a', ways: 'lien cot vong' },
+  { look: 'bang-phach', name: 'Băng Phách Hàn Quang', level: 6, xu: 23000, art: '@b-bang-phach', glow: '#3fb4ff #d4f6ff', ways: 'tinh hoa gio' },
+  { look: 'loi-dinh', name: 'Lôi Đình Cửu Bộ', level: 6, xu: 26000, art: '@b-loi-dinh', glow: '#8a4dff #6fe8ff', ways: 'set cau tran' },
+  { look: 'tinh-ha', name: 'Tinh Hà Vạn Tượng', level: 7, xu: 50000, art: '@b-tinh-ha', glow: '#7a6bff #ffd24a', ways: 'ngan rong sao nhat kiem sen' },
 ], ['name']);

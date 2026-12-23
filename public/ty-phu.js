@@ -11,13 +11,14 @@ import { FIG_IMG } from './art/nhan-vat/manifest.js';
 import { painted, whenPainted } from './pics.js';
 import { follow, animate, placeOf, stand, falling, resting, rolling, due, cell } from './ty-phu-fx.js';
 import { covers, init as lean } from './table3d.js';
-import { thing, skinPic, housePic, halo, rider } from './figures.js';
+import { thing, skinPic, housePic, halo, rider, glory } from './figures.js';
 import { turnOrder } from './turns.js';
 import { explain } from './reader.js';
 import { t, loc } from './i18n.js';
 import { setText } from './patch.js';
 import { entrance, ready } from './cut.js';
 import { warm } from './feats.js';
+import { warmWays } from './wrath.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 
@@ -139,7 +140,8 @@ function middle(v, U, roll, idle) {
 
 // What stands on the board: the buildings, the people, and the dice in the middle.
 function standing(v, U, marks, roll, idle) {
-  const built = Object.entries(v.own).filter(([, x]) => x.lv).map(([s, x]) => { const { x: cx, y: cy } = cell(+s); const look = thing(C.S, x.o, 'house'); return `<span class="b3-p tp-b l${x.lv}${look?.level > 3 ? ' rich' : ''}" data-b="${s}" style="${look ? `--gl:${look.art};` : ''}left:${((cx + 0.5) / 9) * 100}%;top:${((cy + 0.46) / 9) * 100}%;z-index:${cy * 10 + 4}"><span class="b3-fig">${house(x.lv, housePic(C.S, x.o, x.lv))}</span></span>`; }).join('');
+  const homes = Object.entries(v.own).filter(([, x]) => x.lv), calm = homes.filter(([, x]) => thing(C.S, x.o, 'house')?.ways).length > 8;
+  const built = homes.map(([s, x]) => { const { x: cx, y: cy } = cell(+s); const look = thing(C.S, x.o, 'house'); return `<span class="b3-p tp-b l${x.lv}${look?.ways ? ' myth' : look?.level > 3 ? ' rich' : ''}" data-b="${s}" style="${look ? `--gl:${look.art};` : ''}left:${((cx + 0.5) / 9) * 100}%;top:${((cy + 0.46) / 9) * 100}%;z-index:${cy * 10 + 4}">${glory(look, calm)}<span class="b3-fig">${house(x.lv, housePic(C.S, x.o, x.lv))}</span></span>`; }).join('');
   const aims = [...marks].map((s) => { const c = cell(s); return { x: c.x + 0.5, y: c.y + 0.5 }; });
   const folk = v.ps.map((p, i) => {
     const down = !p.alive && falling(i);
@@ -222,6 +224,7 @@ let came = null; // the room whose game has just begun: once a game, and not for
 function enter(v) {
   const list = v.ps.map((p, i) => ({ p, x: thing(C.S, i, 'skin') })).filter(({ x }) => x?.level > 6), code = C.S.room.code;
   list.forEach(({ x }) => { ready(x); warm(x); });
+  v.ps.forEach((_, i) => ['house', 'step'].forEach((k) => warmWays(thing(C.S, i, k))));
   if (v.phase !== 'play' || v.round > 1 || v.dice.length || v.fx.length) return;
   if (came === code) return;
   came = code;

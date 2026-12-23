@@ -18,7 +18,7 @@ import { FRAMES, BACKS, FELTS, EFFECTS, GREETINGS, NAMES, SKINS, HOUSES, STEPS }
 import { VIP_ITEMS } from './vip.js';
 
 // How rare a thing is: the higher, the richer it looks.
-export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại', 6: 'Thần thoại', 7: 'Vạn Cổ Chí Kim' });
+export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại', 6: 'Thần thoại', 7: 'Chí tôn' });
 const SHELVES = { frame: FRAMES, name: NAMES, back: BACKS, felt: FELTS, fx: EFFECTS, hi: GREETINGS, skin: SKINS, house: HOUSES, step: STEPS };
 // Of these there is one for every game: each has a slot of its own.
 const PER_GAME = ['back', 'skin', 'house'];

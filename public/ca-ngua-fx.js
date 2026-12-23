@@ -163,9 +163,9 @@ const scene = (k, p, size, ms, delay = 0) => painted(CN_IMG.fx[k]) && put(`<img 
 // Dust, petals or sparks under whoever has bought some, at every square and more of it where they stop.
 function tracks(f, c, rot, x) {
   if (!x) return;
-  const at = (n, big) => stepAt(spot(c, n, f.h, rot), 15, x, big);
+  const at = (n, big, from) => stepAt(spot(c, n, f.h, rot), 15, x, big, { seq: f.seq, who: f.who, from: from != null && spot(c, from, f.h, rot) });
   if (!f.steps) return at(f.from), void setTimeout(() => at(f.to, true), f.way);
-  for (let n = f.from + 1; n <= f.to; n++) setTimeout(() => at(n, n === f.to), (n - f.from) * SHOW.step);
+  for (let n = f.from + 1; n <= f.to; n++) setTimeout(() => at(n, n === f.to, n - 1), (n - f.from) * SHOW.step);
 }
 function tell(f, v, rot, has) {
   if (!v.ps[f.who]) return;

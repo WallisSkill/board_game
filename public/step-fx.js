@@ -4,6 +4,7 @@
 import { picture, full } from './wear-art.js';
 import { onScreen } from './table3d.js';
 import { stepPics } from './figures.js';
+import { tread } from './wrath.js';
 
 const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const MANY = [0, 4, 5, 7, 9, 12, 13, 14], MOST = 70; // pieces by level; as many in the air as a small phone can take
@@ -26,6 +27,7 @@ let foot = 1; // left and right by turns
 const hold = (el, frames, ms, easing) => el.animate(frames, { duration: ms, easing, fill: 'both' }).finished.then(() => el.remove(), () => el.remove());
 export function burst(at, x, size, big = false) {
   if (!at || !x || reduced.matches || document.hidden) return;
+  if (x.ways) return tread({ free: { ...at, size } }, x, { big });
   const box = layer(), { pics, glow, way } = partsOf(x), n = Math.round(MANY[x.level] * (big ? 1.5 : 0.7));
   const go = (el, frames, ms, easing = 'cubic-bezier(.15,.7,.4,1)') => { box.append(el); hold(el, frames, ms, easing); };
   const put = (w) => { const el = document.createElement('i'); el.style.cssText = `left:${at.x}px;top:${at.y}px;width:${w}px;height:${w}px;margin:${-w / 2}px 0 0 ${-w / 2}px`; return el; };
@@ -128,7 +130,9 @@ export function volley(from, to, n, x, ms) {
   }
 }
 // On the board in front of you: the same at a point of it, in squares, of a board n squares wide.
-export function stepAt(p, n, x, big) {
+// more: of the dearest ones (wrath.js), where they come from, the number of the event, who, and how to find their picture.
+export function stepAt(p, n, x, big, more) {
+  if (x?.ways) return tread({ p, n }, x, { big, ...more });
   const flat = x && document.querySelector('.b3-flat');
   if (flat) burst(onScreen(p.x / n, p.y / n), x, (flat.offsetWidth / n) * (n > 12 ? 1.25 : 0.8), big);
 }
