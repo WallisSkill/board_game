@@ -351,6 +351,9 @@ function run(G) {
   let guard = 0;
   while (G.stack.length && !G.pending && !G.over && guard++ < 4000) {
     const fr = topFrame(G);
+    // người đánh đã gục giữa chừng (khiên nổ ngược): phần còn lại của lá không xảy ra, chỉ dọn thẻ
+    // struck down by their own card: nothing more of it happens, it is only put away (cleanup is the last step)
+    if (!G.players[fr.by].alive) fr.i = Math.max(fr.i, fr.steps.length - 1);
     const done = runStep(G, fr);
     if (done === WAIT) return;
     reap(G);
