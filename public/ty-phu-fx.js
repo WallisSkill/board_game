@@ -65,20 +65,22 @@ const spot = (s, i) => { const c = cell(s); return { x: c.x + PLACE[i][0], y: c.
 const mix = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
 // Whoever flies does not go square by square: one sweep from the first to the last, slow at both ends, round the corners.
 const glide = (u) => u * u * (3 - 2 * u), when = (x) => 0.5 - Math.sin(Math.asin(1 - 2 * x) / 3); // how far at u, and the other way round
+const heading = (a, b) => { const l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { dx: (b.x - a.x) / l, dy: (b.y - a.y) / l }; };
 function sweep(f, i, u) {
   const n = Math.abs(f.n), dir = Math.sign(f.n), sq = (k) => spot((f.from + dir * k + SIZE) % SIZE, i);
   const on = (x) => { const k = Math.min(n - 1, Math.floor(x)); return mix(sq(k), sq(k + 1), x - k); };
   const x = n * glide(u), r = Math.min(0.4, x, n - x), a = on(x - r), b = on(x), c = on(x + r), up = Math.min(1, u * 5, (1 - u) * 5);
-  const way = { x: c.x - a.x, y: c.y - a.y }, l = Math.hypot(way.x, way.y) || 1;
-  return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3, lift: up * 0.24, dx: way.x / l, dy: way.y / l, lean: (way.x / l) * up * 15 };
+  const way = heading(a, c);
+  return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3, lift: up * 0.24, ...way, lean: way.dx * up * 15 };
 }
 function whereNow(v, i) {
   const now = Date.now();
   for (const e of line) {
     const { f } = e;
     if (e.end <= now || f.k !== 'move' || f.who !== i) continue;
+    if (e.at > now) return spot(f.from, i); // the dice are still in the air: they stand where they are
     const u = Math.min(1, Math.max(0, (now - e.at) / span(f)));
-    if (f.fly) return { ...mix(spot(f.from, i), spot(f.to, i), u), lift: Math.sin(Math.PI * u) * 1.9, big: 1 + Math.sin(Math.PI * u) * 0.3 };
+    if (f.fly) return { ...mix(spot(f.from, i), spot(f.to, i), u), lift: Math.sin(Math.PI * u) * 1.9, big: 1 + Math.sin(Math.PI * u) * 0.3, ...(flies(i) && heading(spot(f.from, i), spot(f.to, i))) };
     if (f.n && flies(i)) return sweep(f, i, u);
     const x = u * Math.abs(f.n), k = Math.min(Math.abs(f.n) - 1, Math.floor(x)), dir = Math.sign(f.n), at = (n) => (f.from + dir * n + SIZE) % SIZE;
     return { ...mix(spot(at(k), i), spot(at(k + 1), i), x - k), lift: Math.sin(Math.PI * (x - k)) * 0.3 };
@@ -110,11 +112,11 @@ function frame() {
     const i = +el.dataset.pc;
     if (!v.ps[i]) continue;
     const p = placeOf(v, i);
-    const at = stand(p);
+    const at = stand(p), way = p.dx == null ? '' : Math.abs(p.dy) <= Math.abs(p.dx) ? 'go' : p.dy < 0 ? 'go up' : 'go dn';
+    for (const c of ['go', 'up', 'dn']) if (el.classList.contains(c) !== way.split(' ').includes(c)) el.classList.toggle(c);
     if (el.was === at) continue; // it stands still
     el.was = at;
     el.style.cssText = `--pc:${SEAT[i]};${at}`;
-    el.classList.toggle('go', p.dx != null);
     if (p.dx != null && now - (el.blew || 0) > 55) { el.blew = now; wind(p, 9, p.dx, p.dy, has(i, 'skin')); }
   }
   const roll = line.find((e) => e.f.k === 'roll' && e.end > now);

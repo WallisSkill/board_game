@@ -201,9 +201,9 @@ for f in sorted(os.listdir(raw)):
     im = onto(tall, 230, 250, foot=True) if k.startswith('ban-nha') else onto(tall, 260, 285, foot=True)
     save(im, f'{out}/ban/{k[4:]}.webp', 22_000)
     seen.append(im)
-# ---------- Modelled by hand (figures/draw.mjs, into the same folder): standing, and in flight ----------
+# ---------- Modelled by hand (figures/draw.mjs, into the same folder): standing, and in flight to the side, away and towards you ----------
 for k in ('kiem-thanh', 'tan-nuong', 'lam-diep', 'bang-diem', 'hoa-ma'):
-    for part, w in (('', 260), ('-bay', 416)):
+    for part, w in (('', 260), ('-bay', 416), ('-len', 260), ('-xuong', 260)):
         im = Image.open(f'{raw}/ve-{k}{part}.png').convert('RGBA').resize((w, 285), Image.LANCZOS)
         save(im, f'{out}/ban/nv-{k}{part}.webp', 30_000)
         seen.append(onto(im, 260, 285, foot=True))

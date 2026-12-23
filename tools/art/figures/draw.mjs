@@ -1,4 +1,4 @@
-// The cultivators modelled by hand (model.html, who.mjs, hair.mjs): node draw.mjs <outdir> [height] [who ...]. Each standing and in flight;
+// The cultivators modelled by hand (model.html, who.mjs, hair.mjs): node draw.mjs <outdir> [height] [who ...]. Each standing, and in flight to the side, away and towards you;
 // pack_figures.py makes the files of the game out of them.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -15,10 +15,10 @@ await p.send('Page.navigate', { url: `http://localhost:${sv.address().port}/` })
 for (let i = 0; i < 40 && !(await p.js('return window.ready')); i++) await wait(100);
 let bad = 0;
 try {
-  for (const who of process.argv.length > 4 ? process.argv.slice(4) : Object.keys(WHO)) for (const fly of [false, true]) {
-    const d = await p.js(`return render('${who}',{W:${fly ? Math.round(W * 1.6) : W},H:${H},fly:${fly}})`);
-    writeFileSync(`${out}/ve-${who}${fly ? '-bay' : ''}.png`, Buffer.from(d.split(',')[1], 'base64'));
-    console.log(who, fly ? 'in flight' : 'standing');
+  for (const who of process.argv.length > 4 ? process.argv.slice(4) : Object.keys(WHO)) for (const [fly, end] of [[false, ''], ['side', '-bay'], ['up', '-len'], ['down', '-xuong']]) {
+    const d = await p.js(`return render('${who}',{W:${fly === 'side' ? Math.round(W * 1.6) : W},H:${H},fly:${JSON.stringify(fly)}})`);
+    writeFileSync(`${out}/ve-${who}${end}.png`, Buffer.from(d.split(',')[1], 'base64'));
+    console.log(who, fly || 'standing');
   }
 } catch (e) { bad = 1; console.log(e.message.slice(0, 1500)); }
 c.kill();
