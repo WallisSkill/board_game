@@ -14,7 +14,7 @@ export function picsOf(x) {
 // The painted things among what flies up at a step (cosmetics-list.js, STEPS).
 export const stepPics = (x) => (x?.art || '').split('|')[0].split(' ').filter((n) => n[0] === '@').map((n) => `/art/nhan-vat/buoc/${n.slice(1)}.webp`);
 // The light under the richest of them.
-export const halo = (x) => (x?.level > 3 ? `<i class="fg-halo l${x.level}" style="--gl:${x.art}"><u></u></i>` : '');
+export const halo = (x) => (x?.level > 3 && !x.ways ? `<i class="fg-halo l${x.level}" style="--gl:${x.art}"><u></u></i>` : '');
 
 // Some have pictures of their own in flight: to the side (wider than the others, to leave room for the hair and the robe behind
 // them; mirrored for the other side), up the board, seen from behind, and down it, towards you.
@@ -27,6 +27,9 @@ export function rider(x, body) {
   const fan = Array.from({ length: n }, (_, i) => `<i style="--a:${(wide * (i / (n - 1) - 0.5)).toFixed(0)}deg;--i:${i}"></i>`).join('');
   const [c1, c2] = (x.glow || '').split(' '), light = x.glow ? `<span class="fg-aura" style="--p:${c1};--q:${c2}"><u></u><u></u>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<i style="--i:${i}"></i>`).join('')}</span>` : '';
   const bay = x.pose ? inFlight(x).map((src, i) => `<img class="fg-fly fg-${WAYS[i]}" src="${src}" alt="" loading="lazy" draggable="false">`).join('') : '';
+  // Of the highest level: no swords while standing. A soft light like mist, the array of runes behind the back, wings of light for
+  // gliding, and the swords only when that is the way taken (w-bay, w-kiem, w-dich on the piece, ty-phu-fx.js).
+  if (x.ways) return `<span class="fg-rider myth l${x.level}" style="--gl:${x.art};--p:${c1};--q:${c2};--sw:url(/art/nhan-vat/buoc/${sword}.webp)"><span class="fg-mist"><u></u><u></u><u></u></span><i class="fg-seal"></i><span class="fg-wings"><u></u><u></u></span><span class="fg-swords">${fan}</span><i class="fg-ride"></i>${body}${bay}<span class="fg-motes">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<i style="--i:${i}"></i>`).join('')}</span></span>`;
   return `<span class="fg-rider l${x.level}" style="--gl:${x.art};--sw:url(/art/nhan-vat/buoc/${sword}.webp)">${light}<span class="fg-swords">${fan}</span><i class="fg-ride"></i>${body}${bay}<span class="fg-wind"><u></u><u></u><u></u></span></span>`;
 }
 

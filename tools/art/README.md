@@ -87,7 +87,12 @@ The animals and the first cultivators are painted the same way (`CRITTER`, `IMMO
 dyed in several colours). The sword is painted over a drawing: run `python figures_sketch.py <rawdir>` first. `whole` in `pack_figures.py` cuts them out: white fur on grey
 needs more than an outline. On a coloured backdrop SDXL paints part of the animal in that colour: use light grey.
 
-### The five modelled by hand
+### Modelled by hand
+
+Thanh Vân is the only one of the highest level: his cape and hair are a film (`moves` in `figures/who.mjs`), `figures/scene.mjs <public dir>` draws the array of runes, the wing
+and the peaks round him, and `public/cut.js` plays his entrance.
+
+Cu Tèo and Bé Bướm are smooth toys: `node figures/toys.mjs <rawdir>` draws them, `figures/toys.html` holds every shape (signed distances), the colours and the light.
 
 Kiếm Thánh, Tân Nương, Lam Điệp, Băng Diễm and Hồng Phát are not painted but modelled in code: `node figures/draw.mjs <rawdir>` (WebGL in a headless browser) makes a standing
 picture of each and three in flight (to the side, up and down the board), which `pack_figures.py` packs with the rest. `figures/who.mjs` says what each looks like, `model.html` holds the bodies (signed distances)

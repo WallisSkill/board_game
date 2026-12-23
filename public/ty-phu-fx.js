@@ -8,11 +8,11 @@ import { SEAT } from './ty-phu-art.js';
 import { TP_IMG } from './art/ty-phu/manifest.js';
 import { painted } from './pics.js';
 import { tumble } from './table3d.js';
-import { stepAt, wake as wind } from './step-fx.js';
+import { stepAt, wake as wind, gate, volley } from './step-fx.js';
 import { t } from './i18n.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let room = null, seen = null, line = [], end = 0, wake = null, redraw = null, running = false, told = new Set(), flies = () => false;
+let room = null, seen = null, line = [], end = 0, wake = null, redraw = null, running = false, told = new Set(), flies = () => false, ways = () => null;
 
 const span = (f) => ({ roll: SHOW.roll, move: f.fly ? SHOW.fly : Math.abs(f.n || 0) * SHOW.step, card: SHOW.card, pay: SHOW.pay, gain: SHOW.small, buy: SHOW.small, build: SHOW.small, jail: SHOW.pay, goal: SHOW.pay, out: SHOW.pay, win: 2300 })[f.k] || 0; // after a win the server waits for nothing any more
 // Called before every drawing. render: called once more after a throw, when a story comes up, and when all has come to rest.
@@ -20,6 +20,7 @@ const span = (f) => ({ roll: SHOW.roll, move: f.fly ? SHOW.fly : Math.abs(f.n ||
 export function follow(v, code, render, has) {
   redraw = render;
   flies = (i) => has?.(i, 'skin')?.fly;
+  ways = (i) => has?.(i, 'skin')?.ways;
   const now = Date.now(), max = Math.max(0, ...v.fx.map((f) => f.seq));
   const fresh = room !== code || seen == null ? [] : max < seen ? v.fx : v.fx.filter((f) => f.seq > seen);
   if (room !== code || max < seen) {
@@ -73,6 +74,14 @@ function sweep(f, i, u) {
   const way = heading(a, c);
   return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3, lift: up * 0.24, ...way, lean: way.dx * up * 15 };
 }
+// Those of the highest level take one of several ways, by the number of the event, so that everybody at the table sees the same:
+// bay glides on wings of light, kiem shoots straight across the board on a sword, dich is gone here and there again.
+const wayOf = (f) => { const l = ways(f.who); return l && (f.n || f.fly) ? l[((f.seq * 2654435761 + f.who * 40503) >>> 7) % l.length] : null; };
+function dash(f, i, u) {
+  const a = spot(f.from, i), b = spot(f.to, i), up = Math.min(1, u / 0.18), k = Math.max(0, (u - 0.18) / 0.82), e = k < 0.5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2, d = heading(a, b);
+  return { ...mix(a, b, e), lift: 0.42 * up * (1 - Math.max(0, (u - 0.86) / 0.14)), big: 1 + 0.14 * Math.sin(Math.PI * u), lean: d.dx * 20 * Math.sin(Math.PI * k), ...d, way: 'kiem' };
+}
+const blink = (f, i, u) => ({ ...spot(u < 0.5 ? f.from : f.to, i), way: 'dich', fade: +(u < 0.36 ? 1 - u / 0.36 : u > 0.6 ? (u - 0.6) / 0.4 : 0).toFixed(2) });
 function whereNow(v, i) {
   const now = Date.now();
   for (const e of line) {
@@ -80,8 +89,11 @@ function whereNow(v, i) {
     if (e.end <= now || f.k !== 'move' || f.who !== i) continue;
     if (e.at > now) return spot(f.from, i); // the dice are still in the air: they stand where they are
     const u = Math.min(1, Math.max(0, (now - e.at) / span(f)));
-    if (f.fly) return { ...mix(spot(f.from, i), spot(f.to, i), u), lift: Math.sin(Math.PI * u) * 1.9, big: 1 + Math.sin(Math.PI * u) * 0.3, ...(flies(i) && heading(spot(f.from, i), spot(f.to, i))) };
-    if (f.n && flies(i)) return sweep(f, i, u);
+    const way = wayOf(f);
+    if (way === 'kiem') return dash(f, i, u);
+    if (way === 'dich') return blink(f, i, u);
+    if (f.fly) return { ...(way && { way }), ...mix(spot(f.from, i), spot(f.to, i), u), lift: Math.sin(Math.PI * u) * 1.9, big: 1 + Math.sin(Math.PI * u) * 0.3, ...(flies(i) && heading(spot(f.from, i), spot(f.to, i))) };
+    if (f.n && flies(i)) return { ...sweep(f, i, u), ...(way && { way }) };
     const x = u * Math.abs(f.n), k = Math.min(Math.abs(f.n) - 1, Math.floor(x)), dir = Math.sign(f.n), at = (n) => (f.from + dir * n + SIZE) % SIZE;
     return { ...mix(spot(at(k), i), spot(at(k + 1), i), x - k), lift: Math.sin(Math.PI * (x - k)) * 0.3 };
   }
@@ -89,9 +101,9 @@ function whereNow(v, i) {
 }
 export function placeOf(v, i) {
   const p = whereNow(v, i), pct = (u) => `${((u / 9) * 100).toFixed(2)}%`;
-  return { x: p.x, y: p.y, left: pct(p.x), top: pct(p.y), lift: +((p.lift || 0) * 1.2).toFixed(3), big: +(p.big || 1).toFixed(3), lean: +(p.lean || 0).toFixed(1), dx: p.dx, dy: p.dy, look: Math.abs(p.dx || 0) > 0.2 ? -Math.sign(p.dx) : p.y < 1 ? -1 : 1 }; // along the far side the way goes to the right
+  return { x: p.x, y: p.y, left: pct(p.x), top: pct(p.y), lift: +((p.lift || 0) * 1.2).toFixed(3), big: +(p.big || 1).toFixed(3), lean: +(p.lean || 0).toFixed(1), dx: p.dx, dy: p.dy, way: p.way, fade: p.fade, look: Math.abs(p.dx || 0) > 0.2 ? -Math.sign(p.dx) : p.y < 1 ? -1 : 1 }; // along the far side the way goes to the right
 }
-export const stand = (p) => `left:${p.left};top:${p.top};--z:${p.lift};--b:${p.big};--l:${p.lean}deg;--f:${p.look};z-index:${Math.round((p.y + p.lift) * 10)}`; // who stands lower on the screen stands before the others
+export const stand = (p) => `left:${p.left};top:${p.top};--z:${p.lift};--b:${p.big};--l:${p.lean}deg;--f:${p.look};${p.fade == null ? '' : `--a:${p.fade};`}z-index:${Math.round((p.y + p.lift) * 10)}`; // who stands lower on the screen stands before the others
 // Broke, and not yet off the board: they fall over first.
 export const falling = (i) => line.some((e) => e.f.k === 'out' && e.f.who === i && e.end > Date.now());
 
@@ -112,8 +124,8 @@ function frame() {
     const i = +el.dataset.pc;
     if (!v.ps[i]) continue;
     const p = placeOf(v, i);
-    const at = stand(p), way = p.dx == null ? '' : Math.abs(p.dy) <= Math.abs(p.dx) ? 'go' : p.dy < 0 ? 'go up' : 'go dn';
-    for (const c of ['go', 'up', 'dn']) if (el.classList.contains(c) !== way.split(' ').includes(c)) el.classList.toggle(c);
+    const at = stand(p), way = (p.dx == null ? '' : Math.abs(p.dy) <= Math.abs(p.dx) ? 'go' : p.dy < 0 ? 'go up' : 'go dn') + (p.way ? ` w-${p.way}` : '');
+    for (const c of ['go', 'up', 'dn', 'w-bay', 'w-kiem', 'w-dich']) if (el.classList.contains(c) !== way.split(' ').includes(c)) el.classList.toggle(c);
     if (el.was === at) continue; // it stands still
     el.was = at;
     el.style.cssText = `--pc:${SEAT[i]};${at}`;
@@ -161,8 +173,12 @@ function scene(k, size, ms) {
   el.animate([{ transform: T(16, 0.3), opacity: 0 }, { transform: T(0, 1.08), opacity: 1, offset: 0.18 }, { transform: T(0, 1), opacity: 1, offset: 0.75 }, { transform: T(-18, 1.1), opacity: 0 }], { duration: ms, fill: 'both', easing: 'ease-out' }).finished.then(() => el.remove(), () => el.remove());
 }
 // Dust, petals or sparks under whoever has bought some, at every square and more of it where they stop.
-function tracks(f, x) {
+function tracks(f, x, skin) {
+  const way = wayOf(f);
+  if (way === 'kiem') volley(spot(f.from, f.who), spot(f.to, f.who), 9, skin, span(f));
+  if (way === 'dich') gate(spot(f.from, f.who), 9, skin), setTimeout(() => gate(spot(f.to, f.who), 9, skin, true), span(f) * 0.5);
   if (!x) return;
+  if (way === 'kiem' || way === 'dich') return stepAt(spot(f.from, f.who), 9, x), void setTimeout(() => stepAt(spot(f.to, f.who), 9, x, true), span(f));
   if (f.fly) return stepAt(spot(f.from, f.who), 9, x), void setTimeout(() => stepAt(spot(f.to, f.who), 9, x, true), SHOW.fly);
   for (let k = 1, n = Math.abs(f.n || 0); k <= n; k++) setTimeout(() => stepAt(spot((f.from + Math.sign(f.n) * k + SIZE) % SIZE, f.who), 9, x, k === n), (flies(f.who) ? when(k / n) * n : k) * SHOW.step);
 }
@@ -182,7 +198,7 @@ function tell(f, v, has) {
     case 'gain': return word(`+${cash(f.n)}`, me, 'good');
     case 'goal': return word(t`Xong nhiệm vụ! +${cash(GOAL)}`, me, 'gold');
     case 'buy': return word(SQUARES[f.sq].n, square(f.sq), 'good');
-    case 'move': return tracks(f, has(f.who, 'step'));
+    case 'move': return tracks(f, has(f.who, 'step'), has(f.who, 'skin'));
     case 'build':
       rise(f, has(f.who, 'house'));
       return word(LEVELS[f.lv], square(f.sq), 'gold');

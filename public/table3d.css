@@ -52,6 +52,21 @@
 @keyframes fgwind{0%{transform:translateX(26%);opacity:0}35%{opacity:.75}75%,100%{transform:translateX(-26%);opacity:0}}
 @keyframes fghover{from{transform:translateY(-5%)}to{transform:translateY(-12%)}}
 .b3-p:not(.won,.lost)>.b3-fig>.fg-rider{animation:fghover 1.7s ease-in-out infinite alternate}.b3-p.on:not(.won,.lost)>.b3-fig>.fg-rider{animation-duration:.95s}
+/* The highest level (figures.js, .myth): everything about him is soft, like light in mist. Only transform and opacity move. */
+.fg-mist,.fg-motes,.fg-wings{position:absolute;inset:0;pointer-events:none}
+.fg-mist>u{position:absolute;inset:-22% -34% -14%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--p) 42%,transparent),color-mix(in srgb,var(--p) 18%,transparent) 36%,color-mix(in srgb,var(--p) 5%,transparent) 68%,transparent);animation:mymist 4.6s ease-in-out infinite alternate}
+.fg-mist>u:nth-child(2){inset:-10% -46% 6% -8%;background:radial-gradient(closest-side,color-mix(in srgb,var(--q) 40%,transparent),color-mix(in srgb,var(--q) 17%,transparent) 42%,transparent);animation:mymist 6.1s -2.2s ease-in-out infinite alternate-reverse}
+.fg-mist>u:nth-child(3){inset:74% -26% -10%;background:radial-gradient(closest-side,rgba(255,255,255,.5),color-mix(in srgb,var(--p) 26%,transparent) 42%,transparent);animation:mymist 3.7s -1s ease-in-out infinite alternate}
+@keyframes mymist{from{opacity:.62;transform:translate(-3%,2%) scale(.94)}to{opacity:1;transform:translate(4%,-3%) scale(1.07)}}
+.fg-seal{position:absolute;left:50%;top:44%;width:142%;aspect-ratio:1;margin:-71% 0 0 -71%;background:url(/art/nhan-vat/tien/tran.svg) center/contain no-repeat;opacity:.5;transition:opacity .25s;animation:fgturn 26s linear infinite}
+.fg-wings{opacity:0;transition:opacity .16s}.fg-wings>u{position:absolute;right:46%;top:-22%;width:128%;aspect-ratio:1;background:url(/art/nhan-vat/tien/canh.svg) center/contain no-repeat;transform-origin:95% 82%;animation:mywing .7s ease-in-out infinite alternate}.fg-wings>u:nth-child(2){scale:-1 1}
+@keyframes mywing{from{transform:rotate(14deg) scaleY(.86)}to{transform:rotate(-12deg) scaleY(1.06)}}
+.fg-motes>i{position:absolute;left:calc(4% + var(--i)*14%);bottom:0;width:7%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,#fff,color-mix(in srgb,var(--p) 80%,#fff) 30%,transparent);opacity:0;animation:mymote 3.4s calc(var(--i)*-1.13s) linear infinite}.fg-motes>i:nth-child(even){background:radial-gradient(closest-side,#fff,color-mix(in srgb,var(--q) 80%,#fff) 30%,transparent)}
+@keyframes mymote{0%{transform:translate(0,20%) scale(.5);opacity:0}20%{opacity:.95}70%{opacity:.6}100%{transform:translate(90%,-1500%) scale(1.1);opacity:0}}
+.myth>.fg-swords,.myth>.fg-ride{opacity:0;transition:opacity .12s}
+.w-kiem .myth>.fg-swords,.w-kiem .myth>.fg-ride{opacity:1}.w-kiem .myth>.fg-seal{opacity:.25}.w-bay .myth>.fg-wings{opacity:.95}.w-bay .myth>.fg-seal{opacity:.2}
+/* Gone here and there again: drawn out into a streak of light */
+.b3-p.w-dich>.b3-fig>.fg-rider{opacity:var(--a,1);scale:calc(.12 + .88*var(--a,1)) calc(1.75 - .75*var(--a,1))}.b3-p.w-dich>:is(.b3-sh,.tp-base){opacity:var(--a,1)}
 #stepfx{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 
 /* A die with six sides, lying on the table. --d is its edge, --yaw how it lies. The number on top is data-n. */
@@ -68,4 +83,4 @@
 /* Lying on the board */
 .b3-up .cube{position:absolute;margin:calc(var(--d)*-.5) 0 0 calc(var(--d)*-.5);transform:translateZ(var(--h)) scaleY(calc(1/var(--k))) rotateZ(var(--yaw,12deg))}
 .b3-up .cube::before{content:"";position:absolute;inset:-6% -34% -34% -6%;border-radius:30%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);transform:translateZ(calc(var(--h)*-1))}
-@media (prefers-reduced-motion:reduce){.b3-p>.b3-fig>*,.fg-halo>u,.fg-swords,.fg-swords>i,.fg-wind>u,.fg-aura>u,.fg-aura>i{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.b3-p>.b3-fig>*,.fg-halo>u,.fg-swords,.fg-swords>i,.fg-wind>u,.fg-aura>u,.fg-aura>i,.fg-mist>u,.fg-seal,.fg-wings>u,.fg-motes>i{animation:none!important}}
