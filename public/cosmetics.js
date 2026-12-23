@@ -18,7 +18,7 @@ import { FRAMES, BACKS, FELTS, EFFECTS, GREETINGS, NAMES, SKINS, HOUSES, STEPS }
 import { VIP_ITEMS } from './vip.js';
 
 // How rare a thing is: the higher, the richer it looks.
-export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại' });
+export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại', 6: 'Thần thoại' });
 const SHELVES = { frame: FRAMES, name: NAMES, back: BACKS, felt: FELTS, fx: EFFECTS, hi: GREETINGS, skin: SKINS, house: HOUSES, step: STEPS };
 // Of these there is one for every game: each has a slot of its own.
 const PER_GAME = ['back', 'skin', 'house'];
@@ -26,7 +26,7 @@ export const BOARDS = ['ty-phu', 'ca-ngua']; // the games with figures on a boar
 // From the cheapest to the dearest of every level; those in between are spread evenly. The first three come early; somebody
 // who plays every day to the cap and does the quests (about 250 coins) takes one to three weeks for an epic thing and
 // three to seven for a legendary one (test/season.mjs). A greeting costs about half.
-const DEAR = [null, [100, 200], [250, 420], [500, 850], [2000, 5000], [6000, 12000]], WORDS = [null, [30, 70], [90, 150], [180, 300], [1000, 2500], [3000, 6000]];
+const DEAR = [null, [100, 200], [250, 420], [500, 850], [2000, 5000], [6000, 12000], [20000, 30000]], WORDS = [null, [30, 70], [90, 150], [180, 300], [1000, 2500], [3000, 6000], [10000, 15000]];
 const ITEMS = {};
 for (const [kind, list] of Object.entries(SHELVES)) {
   for (const x of list) {
@@ -61,7 +61,7 @@ export function item(id) {
   const [kind, a, b, c, more] = String(id || '').split(':');
   if (Object.hasOwn(ITEMS, id)) {
     const { x, price } = ITEMS[id], game = PER_GAME.includes(kind) ? a : null;
-    return { id, kind, slot: game ? `${kind}:${game}` : kind, look: x.look, level: x.level, art: x.art, ...(game && { game }), ...(x.fly && { fly: x.fly }), ...(x.glow && { glow: x.glow }), ...(x.pose && { pose: true }), get name() { return x.name; }, price };
+    return { id, kind, slot: game ? `${kind}:${game}` : kind, look: x.look, level: x.level, art: x.art, ...(game && { game }), ...(x.fly && { fly: x.fly }), ...(x.glow && { glow: x.glow }), ...(x.pose && { pose: true }), ...(x.ways && { ways: x.ways.split(' ') }), get name() { return x.name; }, price };
   }
   if (Object.hasOwn(VIP_ITEMS, id)) {
     const x = VIP_ITEMS[id];

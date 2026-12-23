@@ -16,6 +16,7 @@ import { turnOrder } from './turns.js';
 import { explain } from './reader.js';
 import { t, loc } from './i18n.js';
 import { setText } from './patch.js';
+import { entrance, ready } from './cut.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 
@@ -215,6 +216,17 @@ function ending(v, U) {
     <div class="acts">${host ? B('again', t('Ván mới'), { cls: 'btn big' }) + B('lobby', t('Về phòng chờ'), { cls: 'ghost' }) : C.waitHost()}${B('tp-close', t('Xem bàn'), { cls: 'ghost' })}</div></div></div>`;
 }
 
+/* ---------- Who makes an entrance ---------- */
+let came = null; // the room whose game has just begun: once a game, and not for whoever comes in or reloads later on
+function enter(v) {
+  const list = v.ps.map((p, i) => ({ p, x: thing(C.S, i, 'skin') })).filter(({ x }) => x?.ways), code = C.S.room.code;
+  list.forEach(({ x }) => ready(x));
+  if (v.phase !== 'play' || v.round > 1 || v.dice.length || v.fx.length) return;
+  if (came === code) return;
+  came = code;
+  if (list.length) entrance(list[0].x, list.map(({ p }) => p.name).join(' · ')); // one for all who wear him: the game goes on meanwhile
+}
+
 /* ---------- The whole table ---------- */
 const MANY = 8; // from here on the squares you may press glow and do not pulse: at the Airport all thirty at once had the whole board flashing
 export function view() {
@@ -233,6 +245,8 @@ export function view() {
   queueMicrotask(() => {
     if (C.S.view !== v || !document.querySelector('.tp-table')) return;
     animate(v, wears);
+    if (v.phase !== 'play') came = null;
+    enter(v);
     clock(); // drawn without its number
   });
   Object.values(TP_IMG.fx).forEach(painted); // fetched now, so that they are here when somebody goes broke

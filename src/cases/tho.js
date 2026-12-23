@@ -117,7 +117,7 @@ export default {
     ] },
     hanh1: { k: 'khai', t: "Lời khai chị Hạnh ~ Statement of Hanh", who: 'hanh', at: '9:45', p: [
       "Trà tôi pha một ấm, rót chung cho mọi người. Chén của cha thì để sẵn trên khay từ trước, ai đi ngang cũng đụng được. ~ I made one pot of tea and poured for everybody. My father-in-law's cup had been standing on the tray for a while, anybody passing by could have touched it.",
-      "Hơn một giờ tôi chạy ra đầu cầu mua nước đá, xe hư dọc đường nên hai giờ mười lăm mới về tới. ~ After one I went to the bridge to buy ice. My motorbike broke down and I did not get back until a quarter past two.",
+      "Hơn một giờ tôi chạy ra đầu cầu mua nước đá, xe hư dọc đường nên hai giờ mười lăm chiều mới về tới. ~ After one I went to the bridge to buy ice. My motorbike broke down and I did not get back until a quarter past two in the afternoon.",
       "Chị Hiền có thuốc ngủ đó. Tôi không có ý gì, tôi chỉ nói vậy thôi. ~ Hien has sleeping tablets, you know. I am not saying anything, I just mention it.",
     ] },
     bao1: { k: 'khai', t: "Lời khai Bảo ~ Statement of Bao", who: 'bao', at: '10:05', p: [

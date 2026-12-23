@@ -6,7 +6,7 @@ import { onScreen } from './table3d.js';
 import { stepPics } from './figures.js';
 
 const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-const MANY = [0, 4, 5, 7, 9, 12], MOST = 70; // pieces by level; as many in the air as a small phone can take
+const MANY = [0, 4, 5, 7, 9, 12, 14], MOST = 70; // pieces by level; as many in the air as a small phone can take
 function layer() {
   let el = document.getElementById('stepfx');
   if (!el) {
@@ -97,6 +97,34 @@ function streak(p, n, dx, dy, color, strong) {
   const back = (k) => `translate(${-dx * size * k}px,${-dy * size * k}px)`;
   if (cloud) hold(el, [{ transform: `${back(0.1)} scale(.4)`, opacity: 0 }, { transform: `${back(0.2)} scale(.9)`, opacity: 0.85, offset: 0.25 }, { transform: `${back(0.5)} translateY(${-size * 0.1}px) scale(1.25)`, opacity: 0 }], 900, 'ease-out');
   else hold(el, [{ transform: `${back(0.2)} rotate(${turn}deg) scaleX(.2)`, opacity: 0 }, { transform: `${back(0.5)} rotate(${turn}deg) scaleX(1)`, opacity: 0.95, offset: 0.3 }, { transform: `${back(1.1)} rotate(${turn}deg) scaleX(.5)`, opacity: 0 }], 520, 'ease-out');
+}
+const point = (p, n) => { const flat = document.querySelector('.b3-flat'), at = flat && onScreen(p.x / n, p.y / n); return !at || reduced.matches || document.hidden ? null : { ...at, size: flat.offsetWidth / n }; };
+const piece = (at, w, h, css) => { const el = document.createElement('i'); el.style.cssText = `left:${at.x}px;top:${at.y}px;width:${w}px;height:${h}px;margin:${-h / 2}px 0 0 ${-w / 2}px;${css}`; layer().append(el); return el; };
+// Where somebody vanishes and where they come out (big): the array of runes on the ground, a pillar of soft light, and motes that rise.
+export function gate(p, n, x, big = false) {
+  const at = point(p, n);
+  if (!at || !x?.glow) return;
+  const [a, b] = x.glow.split(' '), s = at.size, soft = (c, k) => `color-mix(in srgb,${c} ${k}%,transparent)`;
+  hold(piece(at, s * 3, s * 3, 'background-image:url(/art/nhan-vat/tien/tran.svg)'), [{ transform: 'scaleY(.5) rotate(0deg) scale(.25)', opacity: 0 }, { transform: 'scaleY(.5) rotate(70deg) scale(1)', opacity: 1, offset: 0.3 }, { transform: 'scaleY(.5) rotate(150deg) scale(1.05)', opacity: 0.9, offset: 0.6 }, { transform: `scaleY(.5) rotate(230deg) scale(${big ? 1.6 : 0.4})`, opacity: 0 }], big ? 1250 : 850, 'ease-out');
+  const up = { x: at.x, y: at.y - s * 1.9 };
+  hold(piece(up, s * 1.5, s * 4.2, `background:radial-gradient(50% 50% at 50% 60%,rgba(255,255,255,.95),${soft(a, 70)} 30%,${soft(b, 30)} 62%,transparent)`), [{ transform: 'scale(.1,.5)', opacity: 0 }, { transform: 'scale(1,1)', opacity: 1, offset: 0.3 }, { transform: 'scale(.55,1.15)', opacity: 0.7, offset: 0.6 }, { transform: 'scale(.05,1.3)', opacity: 0 }], big ? 800 : 620, 'ease-out');
+  for (let i = 0; i < (big ? 12 : 8); i++) {
+    const w = s * (0.12 + Math.random() * 0.16), dx = (Math.random() - 0.5) * s * 2.1, c = i % 2 ? a : b;
+    hold(piece({ x: at.x + dx * 0.5, y: at.y }, w, w, `background:radial-gradient(closest-side,#fff,${c} 35%,transparent)`), [{ transform: 'translateY(0) scale(.4)', opacity: 0 }, { transform: `translate(${dx * 0.3}px,${-s * 0.8}px) scale(1.2)`, opacity: 1, offset: 0.35 }, { transform: `translate(${dx * 0.6}px,${-s * (2 + Math.random() * 1.6)}px) scale(.5)`, opacity: 0 }], 700 + Math.random() * 600, 'ease-out');
+  }
+}
+// Swords that shoot along with whoever crosses the board on one, ms long, with a trail of light behind each.
+export function volley(from, to, n, x, ms) {
+  const a = point(from, n), b = point(to, n);
+  if (!a || !b || !x?.glow) return;
+  const s = a.size, dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, turn = (Math.atan2(dy, dx) * 180) / Math.PI, [c1, c2] = x.glow.split(' '), sword = x.fly.split(' ')[0];
+  hold(piece({ x: a.x, y: a.y }, s * 2.4, s * 2.4, 'background-image:url(/art/nhan-vat/tien/tran.svg)'), [{ transform: 'scaleY(.5) scale(.3)', opacity: 0 }, { transform: 'scaleY(.5) rotate(60deg) scale(1)', opacity: 0.95, offset: 0.35 }, { transform: 'scaleY(.5) rotate(120deg) scale(1.3)', opacity: 0 }], 800, 'ease-out');
+  for (const i of [0, 1, 2, 4, 5, 6]) { // the one in the middle he stands on himself
+    const side = (i - 3) * s * 0.42, off = { x: (-dy / l) * side, y: (dx / l) * side - s * 0.7 }, back = Math.abs(i - 3) * s * 0.4, at = { x: a.x + off.x, y: a.y + off.y }, late = 0.12 + Math.abs(i - 3) * 0.035, go = (k) => `translate(${(dx / l) * k}px,${(dy / l) * k}px) rotate(${turn}deg)`;
+    const el = piece(at, s * 1.5, s * 0.42, `background:url(/art/nhan-vat/buoc/${sword}.webp) no-repeat;background-size:0 0`);
+    el.innerHTML = `<i style="left:-90%;top:22%;width:150%;height:56%;border-radius:99px;background:linear-gradient(90deg,transparent,color-mix(in srgb,${i % 2 ? c2 : c1} 75%,transparent) 70%,rgba(255,255,255,.9))"></i><i style="left:36%;top:-130%;width:28%;height:360%;transform:rotate(90deg);background-image:url(/art/nhan-vat/buoc/${sword}.webp)"></i>`;
+    hold(el, [{ transform: `${go(-s * 1.2)} scale(.4)`, opacity: 0 }, { transform: `${go(-back)} scale(1)`, opacity: 1, offset: late }, { transform: `${go(l * 0.5)} scale(1.1)`, opacity: 1, offset: 0.55 }, { transform: `${go(l - back * 0.4)} scale(1)`, opacity: 0.9, offset: 0.86 }, { transform: `${go(l + s * 0.9)} scale(.6)`, opacity: 0 }], Math.max(420, ms * 1.12), 'ease-in-out');
+  }
 }
 // On the board in front of you: the same at a point of it, in squares, of a board n squares wide.
 export function stepAt(p, n, x, big) {

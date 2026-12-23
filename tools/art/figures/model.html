@@ -3,7 +3,7 @@
 // cartoon. render(who, o) gives a PNG, see-through. o: { W, H, fly, time, close }; fly: 'side' (to the left), 'up' (away, seen from
 // behind) or 'down' (towards you). In tiles, so that no draw keeps the card for long.
 import { P, S, O, grad, ball } from './pen.mjs';
-import { locks as comb, strands, HS } from './hair.mjs';
+import { locks as comb, strands, HS, TIE } from './hair.mjs';
 import { WHO } from './who.mjs';
 const V = (...a) => a, sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const NECK = 0.97, place = (v) => [v[0] * HS, NECK + (v[1] - NECK) * HS, v[2] * HS]; // the head is modelled large and set on smaller
@@ -13,6 +13,8 @@ const bar = (a, b, c, r, { n = [0, 0, 1], flat = 2, mat = 5, tip = 0.02, root = 
 const both = (l) => l.flatMap((x) => [x, { ...x, a: [-x.a[0], x.a[1], x.a[2]], b: [-x.b[0], x.b[1], x.b[2]], c: [-x.c[0], x.c[1], x.c[2]], n: [-x.n[0], x.n[1], x.n[2]] }]);
 const leaf = (deg, l, w, [x, y, z], lean, o = {}) => { const a = (deg * Math.PI) / 180, d = [Math.sin(a), Math.cos(a), lean]; return bar([x, y, z], add([x, y, z], d, l * 0.55), add([x, y, z], d, l), w, { n: [0, 0.15, 1], flat: 2.6, root: 0.35, tip: 0.12, ...o }); };
 const WORN = {
+  // the ribbon round a tail, its ends hanging
+  tie: () => [bar(add(TIE, [-0.04, 0.02, 0.02]), add(TIE, [0.0, 0.0, 0.0]), add(TIE, [0.05, -0.03, -0.01]), 0.105, { mat: 10, tip: 0.96, root: 1, flat: 1 }), bar(add(TIE, [0.02, -0.02, -0.04]), add(TIE, [0.1, -0.3, -0.14]), add(TIE, [0.3, -0.52, -0.08]), 0.04, { mat: 10, flat: 3, tip: 0.6 }), bar(add(TIE, [0.0, -0.02, -0.04]), add(TIE, [-0.06, -0.3, -0.12]), add(TIE, [0.04, -0.62, -0.16]), 0.04, { mat: 10, flat: 3, tip: 0.6 })],
   phoenix: () => [leaf(0, 0.56, 0.12, [0, 1.92, 0.24], -0.16), ...[25, 48].flatMap((d, i) => [leaf(d, 0.5 - i * 0.06, 0.115, [0, 1.92, 0.24], -0.16), leaf(-d, 0.5 - i * 0.06, 0.115, [0, 1.92, 0.24], -0.16)]), ...both([leaf(60, 0.42, 0.09, [0.16, 1.9, 0.34], -0.35), leaf(78, 0.38, 0.085, [0.18, 1.86, 0.34], -0.4), leaf(96, 0.32, 0.075, [0.2, 1.82, 0.34], -0.4)]),
     ...[0, 25, -25, 48, -48].map((d) => { const a = (d * Math.PI) / 180, l = 0.33 - Math.abs(d) * 0.0011, q = (k, z) => [Math.sin(a) * (l + k), 1.92 + Math.cos(a) * (l + k), 0.24 - l * 0.16 + z]; return bar(q(0, 0.05), q(0.03, 0.055), q(0.07, 0.045), 0.034, { mat: 7, root: 1, flat: 1.6 }); }),
     bar([0, 1.88, 0.44], [0, 2.0, 0.53], [0.01, 2.08, 0.44], 0.052, { flat: 1, tip: 0.6, root: 1 }), ...[-0.5, 0, 0.5].map((x) => bar([0.01, 2.12, 0.44], [0.01 + x * 0.06, 2.2, 0.4], [0.01 + x * 0.18, 2.26, 0.36], 0.02, { flat: 1, tip: 0.4 })),
@@ -27,12 +29,12 @@ const WORN = {
 function face(w) {
   const c = w.eye, lady = w.lady, ink = w.ink || '#120c18', fierce = w.fierce ?? 1;
   const look = (x, d) => { const up = lady ? 'M-92 16C-66-50 20-74 94-26' : 'M-94 20C-62-38 24-60 98-26', lo = lady ? 'C78 40 26 60-24 56C-60 50-82 34-92 16z' : 'C80 34 28 54-22 50C-60 46-82 34-94 20z';
-    return `<g transform="translate(${x} 505) scale(${d * 1.25} ${lady ? 1.36 : 1.28}) rotate(${lady ? -7 : -7 * fierce})"><clipPath id="k${d < 0 ? 0 : 1}"><path d="${up}${lo}"/></clipPath><g clip-path="url(#k${d < 0 ? 0 : 1})"><rect x="-110" y="-90" width="220" height="180" fill="#fbf8ff"/>${O(4, 0, 55, 57, c[0])}${O(4, 3, 49, 51, `url(#iris)`)}${O(4, 24, 28, 22, c[2], 'opacity=".8"')}${O(4, 0, 19, 21, '#0c0a18')}<path d="${up}L110-100H-110z" transform="translate(0 17)" fill="#1a1020" opacity=".34"/></g>${O(d * -15 + 4, -17, 12, 13, '#fff')}${O(d * 16 + 6, 18, 6, 6, '#fff', 'opacity=".9"')}
+    return `<g transform="translate(${w.calm ? 500 + (x - 500) * 0.93 : x} ${w.calm ? 508 : 505}) scale(${d * (w.calm ? 1.22 : 1.25)} ${lady ? 1.36 : w.calm ? 0.74 : 1.28}) rotate(${lady ? -7 : -7 * fierce})"><clipPath id="k${d < 0 ? 0 : 1}"><path d="${up}${lo}"/></clipPath><g clip-path="url(#k${d < 0 ? 0 : 1})"><rect x="-110" y="-90" width="220" height="180" fill="#fbf8ff"/>${O(4, 0, 55, 57, c[0])}${O(4, 3, 49, 51, `url(#iris)`)}${O(4, 24, 28, 22, c[2], 'opacity=".8"')}${O(4, 0, 19, 21, '#0c0a18')}<path d="${up}L110-100H-110z" transform="translate(0 17)" fill="#1a1020" opacity=".34"/></g>${O(d * -15 + 4, -17, 12, 13, '#fff')}${O(d * 16 + 6, 18, 6, 6, '#fff', 'opacity=".9"')}
       ${P(lady ? 'M-100 22C-70-54 20-80 100-32C114-26 124-36 136-52C132-20 118-6 94-14C24-54-56-34-100 22z' : 'M-100 26C-64-46 26-70 106-32C114-29 120-33 128-40C124-18 114-8 96-13C24-38-56-24-100 26z', ink)}${S(lady ? 'M-80 34C-46 62 26 64 80 24' : 'M-80 38C-46 58 28 58 84 18', '#7a4a4a', 4, 'opacity=".6"')}${S(lady ? 'M-72-34C-30-78 42-84 98-56' : 'M-76-18C-32-66 42-76 102-50', '#a86a60', 4.5, 'opacity=".65"')}${lady ? S('M102-34l24-22M86-46l18-24', ink, 7) : ''}</g>`; };
-  const brow = lady ? P('M190 362C254 326 336 340 410 396C334 362 262 352 190 362zM810 362C746 326 664 340 590 396C666 362 738 352 810 362z', w.brow, w.brow, 6) : P('M176 366C256 326 340 348 428 424C434 434 429 446 419 442C340 392 262 366 176 366zM824 366C744 326 660 348 572 424C566 434 571 446 581 442C660 392 738 366 824 366z', w.brow, w.brow, 7);
-  const mouth = lady ? P('M440 690C468 668 488 664 500 674C512 664 532 668 560 690C540 722 518 732 500 732C482 732 460 722 440 690z', w.lips, w.lips, 2) + S('M442 691C476 697 524 697 558 691', '#7a0818', 4) + S('M474 716C490 722 510 722 526 716', '#ffb0b8', 5, 'opacity=".7"') : P('M444 692C472 678 488 674 500 681C512 674 528 678 556 692C534 714 518 720 500 720C482 720 466 714 444 692z', w.lips, 'none', 0, 'opacity=".8"') + S('M440 695C476 689 524 689 560 695', '#6a2a30', 5.5);
+  const brow = w.calm ? P('M172 412C240 392 336 398 438 436C444 441 441 449 433 447C344 418 256 408 172 412zM828 412C760 392 664 398 562 436C556 441 559 449 567 447C656 418 744 408 828 412z', w.brow, w.brow, 6) : lady ? P('M190 362C254 326 336 340 410 396C334 362 262 352 190 362zM810 362C746 326 664 340 590 396C666 362 738 352 810 362z', w.brow, w.brow, 6) : P('M176 366C256 326 340 348 428 424C434 434 429 446 419 442C340 392 262 366 176 366zM824 366C744 326 660 348 572 424C566 434 571 446 581 442C660 392 738 366 824 366z', w.brow, w.brow, 7);
+  const mouth = w.calm ? P('M458 692C478 687 492 685 501 688C511 685 526 687 546 692C532 702 518 706 502 706C486 706 472 702 458 692z', w.lips, w.lips, 1) + S('M444 697C468 692 486 692 502 693C518 692 536 692 560 697', '#4a1f1a', 6) + S('M482 726C494 731 510 731 522 726', '#a86a5a', 7, 'opacity=".55"') + P('M506 520C520 566 536 604 534 630C526 642 512 642 504 636C510 600 508 560 506 520z', '#c98a74', '#c98a74', 1).replace('<path', '<path opacity=".34"') : w.grin ? P('M424 684C462 700 520 704 580 672C586 668 592 672 588 680C566 716 520 730 484 722C456 716 434 702 424 684z', '#6a1a22') + P('M436 691C470 702 522 704 574 681C566 696 540 706 506 708C474 709 450 702 436 691z', '#fffaf4') + S('M416 678C424 688 430 690 436 692M580 674C588 666 594 660 598 650', '#6a2a26', 6) : lady ? P('M440 690C468 668 488 664 500 674C512 664 532 668 560 690C540 722 518 732 500 732C482 732 460 722 440 690z', w.lips, w.lips, 2) + S('M442 691C476 697 524 697 558 691', '#7a0818', 4) + S('M474 716C490 722 510 722 526 716', '#ffb0b8', 5, 'opacity=".7"') : P('M444 692C472 678 488 674 500 681C512 674 528 678 556 692C534 714 518 720 500 720C482 720 466 714 444 692z', w.lips, 'none', 0, 'opacity=".8"') + S('M440 695C476 689 524 689 560 695', '#6a2a30', 5.5);
   const MARK = { star: "M500 210C508 244 518 254 536 266C518 278 508 292 500 326C492 292 482 278 464 266C482 254 492 244 500 210zM436 246c8 32 24 42 44 50-6 12-2 28 12 50-26-18-31-31-30-43-18-12-29-28-26-57zM564 246c-8 32-24 42-44 50 6 12 2 28-12 50 26-18 31-31 30-43 18-12 29-28 26-57z", flower: 'M500 240c20 30 20 52 0 84-20-32-20-54 0-84zM456 268c22 10 31 26 31 50-25-9-34-25-31-50zM544 268c-22 10-31 26-31 50 25-9 34-25 31-50z', drop: 'M500 250c14 24 20 34 20 46a20 20 0 0 1-40 0c0-12 6-22 20-46z', flame: 'M500 214C528 254 510 268 530 296C536 322 520 340 500 342C480 340 464 322 470 296C476 306 484 308 488 304C482 276 502 262 500 214z' };
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><defs>${grad('iris', [[0, c[0]], [0.45, c[1]], [1, c[2]]])}${ball('bl', [[0, '#ff5a68', 0.6], [1, '#ff5a68', 0]], '.5 .5 .5')}${ball('sh', [[0, '#c0605a', 0.4], [1, '#c0605a', 0]], '.5 .5 .5')}</defs>${O(300, 505, 150, 95, 'url(#sh)')}${O(700, 505, 150, 95, 'url(#sh)')}${O(236, 640, 96, 52, 'url(#bl)', `opacity="${lady ? 0.7 : 0.2}"`)}${O(764, 640, 96, 52, 'url(#bl)', `opacity="${lady ? 0.7 : 0.2}"`)}${O(210, 700, 120, 150, 'url(#sh)', 'opacity=".4" transform="rotate(18 210 700)"')}${O(790, 700, 120, 150, 'url(#sh)', 'opacity=".4" transform="rotate(-18 790 700)"')}${O(462, 560, 26, 80, 'url(#sh)', 'opacity=".8"')}${O(538, 560, 26, 80, 'url(#sh)', 'opacity=".8"')}${O(500, 628, 46, 16, 'url(#sh)')}${look(310, -1)}${look(690, 1)}<g transform="translate(0 ${lady ? 12 : 16})">${brow}</g>${mouth}${w.mark ? P(MARK[w.mark[0]], w.mark[1], w.mark[2] || 'none', w.mark[2] ? 5 : 0) : ''}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><defs>${grad('iris', [[0, c[0]], [0.45, c[1]], [1, c[2]]])}${ball('bl', [[0, '#ff5a68', 0.6], [1, '#ff5a68', 0]], '.5 .5 .5')}${ball('sh', [[0, '#c0605a', 0.4], [1, '#c0605a', 0]], '.5 .5 .5')}</defs>${O(300, 505, 150, 95, 'url(#sh)')}${O(700, 505, 150, 95, 'url(#sh)')}${O(236, 640, 96, 52, 'url(#bl)', `opacity="${lady ? 0.7 : 0.2}"`)}${O(764, 640, 96, 52, 'url(#bl)', `opacity="${lady ? 0.7 : 0.2}"`)}${O(210, 700, 120, 150, 'url(#sh)', 'opacity=".4" transform="rotate(18 210 700)"')}${O(790, 700, 120, 150, 'url(#sh)', 'opacity=".4" transform="rotate(-18 790 700)"')}${O(462, 560, 26, 80, 'url(#sh)', 'opacity=".8"')}${O(538, 560, 26, 80, 'url(#sh)', 'opacity=".8"')}${O(500, 628, 46, 16, 'url(#sh)')}${look(310, -1)}${look(690, 1)}${w.calm ? [0, 1].map((k) => `<g transform="${k ? 'translate(1000 0) scale(-1 1)' : ''}">${P('M206 470C262 446 344 452 408 492C340 476 262 474 206 486z', '#1c0e0a', '#1c0e0a', 1).replace('<path', '<path opacity=".5"')}</g>`).join('') : ''}<g transform="translate(0 ${lady ? 12 : 16})">${brow}</g>${mouth}${w.mark ? P(MARK[w.mark[0]], w.mark[1], w.mark[2] || 'none', w.mark[2] ? 5 : 0) : ''}</svg>`;
 }
 const at = (x, y, s, t) => `transform="translate(${x} ${y}) rotate(${t || 0}) scale(${s})"`;
 const flower = (x, y, s) => `<g ${at(x, y, s)}>${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a})" d="M0 0C-12-8-10-22 0-24 10-22 12-8 0 0z" fill="#fff"/>`).join('')}</g>`;
@@ -54,9 +56,11 @@ precision highp float; precision highp int;
 #define N ${count}
 ${w.lady ? '#define LADY' : '#define LORD'}
 ${fly ? '#define FLY' : ''}
-#define POSE_${fly ? 'SEAL' : w.pose}
+#define POSE_${fly && !w.cloak ? 'SEAL' : w.pose}
 #define SHELL ${fly ? '.06' : '.026'}
 #define WORN_${w.worn || 'none'}
+${w.cloak ? '#define CLOAK' : ''}
+#define GUST ${fly ? '.25' : '1.'}
 uniform vec2 res; uniform float S, shift, time, zoom; uniform vec3 ro, ff, rt, uu; uniform sampler2D face, sewn; uniform vec3 COL[14]; uniform vec3 MAT[14]; uniform vec3 RIM[2];
 uniform vec4 LA[N], LB[N], LC[N], LN[N], LS[N];
 out vec4 o;
@@ -84,6 +88,14 @@ vec3 sleeve(vec3 p,vec3 a,vec3 b,vec3 c,float r0,float r1,float hang){
 vec2 cloth(vec3 s){return vec2(s.x,s.y<.005&&s.z<.17?4.:s.z<.028?5.2:3.1);}
 float fist(vec3 z){float f=ell(z,vec3(.058,.052,.045));for(int i=0;i<4;i++){float w=float(i);f=smin(f,cap(z,vec3(.03,.032-.021*w,.032),vec3(-.022,.03-.021*w,.05),.0145),.008);}return smin(f,cap(z,vec3(-.02,.045,.0),vec3(.04,.056,.022),.015),.015);}
 float hand(vec3 z){float f=ell(z,vec3(.045,.055,.03));for(int i=0;i<4;i++){float w=float(i)-1.5;f=smin(f,cap(z,vec3(w*.021,-.03,0),vec3(w*.023,-.092+.006*w*w,.012),.0135),.01);}return smin(f,cap(z,vec3(.03,.01,.01),vec3(.05,-.045,.03),.0135),.015);}
+// Two hands with every joint: one that hangs loose, one half closed, its back to you.
+float limb(vec3 p,vec3 a,vec3 b,vec3 c,vec3 d,float r){vec3 q=p-a,l=b-a;float t=sat(dot(q,l)/dot(l,l)),o=length(q-l*t)-r*(1.04-.06*t);q=p-b;l=c-b;t=sat(dot(q,l)/dot(l,l));o=smin(o,length(q-l*t)-r*(.98-.08*t),.003);q=p-c;l=d-c;t=sat(dot(q,l)/dot(l,l));return smin(o,length(q-l*t)-r*(.92-.14*t),.003);}
+float loose(vec3 z){float f=smin(ell(z-vec3(.002,-.004,0),vec3(.041,.046,.02)),ell(z-vec3(.022,.004,.008),vec3(.022,.032,.02)),.02);f=smin(f,cap(z,vec3(0,.03,-.002),vec3(0,.085,-.006),.0225),.03);
+  for(int i=0;i<4;i++){float w=float(i)-1.5,L=(i==0?.066:i==1?.07:i==2?.073:.056)*1.02,x=w*.0196,c=.012+.004*w;f=smin(f,limb(z,vec3(x,-.032,.0),vec3(x*1.1,-.034-L*.42,.004+c*.4),vec3(x*1.12,-.034-L*.74,.012+c*1.1),vec3(x*1.08,-.034-L*.96,.026+c*1.6),.0108),.0065);}
+  return smin(f,limb(z,vec3(.026,.012,.01),vec3(.045,-.012,.02),vec3(.05,-.034,.03),vec3(.047,-.052,.038),.0125),.011);}
+float half1(vec3 z){float f=smin(ell(z-vec3(.012,0,.004),vec3(.044,.043,.023)),cap(z,vec3(.045,-.002,-.004),vec3(.1,-.012,-.03),.0235),.03);
+  for(int i=0;i<4;i++){float w=float(i),y=.031-.0205*w,k=i==3?.86:1.;f=smin(f,limb(z,vec3(-.012,y,.014),vec3(-.047*k,y-.002,.017),vec3(-.058*k,y-.005,-.008),vec3(-.04*k,y-.007,-.026),.0112),.005);}
+  return smin(f,limb(z,vec3(.03,.026,.008),vec3(.006,.045,.018),vec3(-.018,.05,.022),vec3(-.036,.046,.02),.0125),.009);}
 const float HS=${HS};
 float seg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,l=b-a;return length(q-l*sat(dot(q,l)/dot(l,l)));}
 // two bands crossed on the breast, laid on whatever is there
@@ -94,8 +106,15 @@ vec2 map(vec3 w){
   vec2 r=vec2(1e3,0.);vec3 p=inHead(w),m=vec3(abs(p.x),p.yz);
   // the head: skull, cheeks and a small chin, brows, nose, lips, ears
   float h=ell(p-vec3(0,1.44,-.01),vec3(.425,.455,.44));h=smin(h,ell(p-vec3(0,1.2,.115),vec3(.25,.238,.285)),.17);h=smin(h,ell(p-vec3(0,1.006,.262),vec3(.08,.06,.082)),.15);
+#ifdef CLOAK
+  h=ell(p-vec3(0,1.45,-.01),vec3(.415,.445,.435));h=smin(h,ell(p-vec3(0,1.215,.12),vec3(.238,.238,.283)),.16);h=smin(h,ell(m-vec3(.135,1.19,.235),vec3(.115,.105,.13)),.13);h=smin(h,ell(p-vec3(0,1.02,.255),vec3(.084,.066,.095)),.13);h=smin(h,cap(m,vec3(.185,1.18,.1),vec3(.042,1.,.262),.041),.1);
+#endif
   {vec3 e=vec3(m.x-.2,p.y-1.3,p.z-.485);h=smax(h,-ell(e,vec3(.13,.085,.07)),.08);}
-  h=smin(h,cap(p,vec3(0,1.36,.428),vec3(0,1.215,.468),.009),.05);h=smin(h,ell(p-vec3(0,1.2,.468),vec3(.023,.019,.024)),.028);h=smin(h,ell(m-vec3(.024,1.194,.438),vec3(.016,.012,.018)),.02);
+  h=smin(h,cap(p,vec3(0,1.36,.428),vec3(0,1.215,.468),.009),.05);
+#ifdef CLOAK
+  h=smin(h,cap(p,vec3(0,1.36,.425),vec3(0,1.2,.492),.0105),.03);
+#endif
+  h=smin(h,ell(p-vec3(0,1.2,.468),vec3(.023,.019,.024)),.028);h=smin(h,ell(m-vec3(.024,1.194,.438),vec3(.016,.012,.018)),.02);
   h=smin(h,ell(p-vec3(0,1.117,.397),vec3(.05,.014,.026)),.016);h=smin(h,ell(p-vec3(0,1.094,.392),vec3(.04,.016,.026)),.016);
   {vec3 e=m-vec3(.445,1.3,-.01);h=smin(h,max(ell(e,vec3(.05,.1,.065)),-ell(e-vec3(.02,.01,.04),vec3(.03,.06,.03))),.02);}
   r=U(r,vec2(h,1.));
@@ -124,14 +143,47 @@ vec2 map(vec3 w){
   float R=mix(.17,.31,pow(k,1.25))+.07*smoothstep(.66,1.,k)-.02*exp(-pow((y-.6)*14.,2.)),fold=(.008+.016*k)*sin(ang*9.+1.+.5*sin(sway+k*3.))*smoothstep(.38,.8,k);vec3 q=vec3(p.x,p.y,p.z*1.14);float L=length(q.xz);
   float g=(L-R+.03-.008*sin(ang*16.)*smoothstep(.4,.7,k))*.7;g=smax(max(g,y-.93),.1-y,.02);r=U(r,vec2(g,12.));
   float open=max(abs(p.x)-(.03+.2*sat(k-.36)),-p.z);
-  float b=(L-R-fold)*.7;b=max(b,-(L-R-fold+SHELL)*.7);b=max(max(b,.075-y+.02*sin(ang*2.)),y-.9);b=max(b,-open*.8);r=U(r,vec2(b,open<.02&&p.z>0.?5.2:3.));
+  float b=(L-R-fold)*.7;b=max(b,-(L-R-fold+SHELL)*.7);b=max(max(b,.075-y+.02*sin(ang*2.)),y-.9);b=max(b,-open*.8);
+#ifdef CLOAK
+  r=U(r,vec2(b,13.));
+#else
+  r=U(r,vec2(b,open<.02&&p.z>0.?5.2:3.));
+#endif
   r=U(r,vec2(smax(ell(p-vec3(0,.84,-.005),vec3(.25,.115,.15)),-(y-.76),.03),3.));
+#ifdef CLOAK
+  // hung over the shoulders and open wide before; the wind has it: it swells to one side and waves run through it to the hem
+  {float K=sat((.88-y)/.8),wv=sin(ang*4.-y*9.-sway+1.5*sin(ang*2.+.6)),w2=sin(ang*9.+y*13.-sway*2.);
+   float Rc=mix(.3,.53,pow(K,.75))+.05*sin(K*3.1416)+K*K*(.16*sin(ang)*GUST+.05)+K*(.055*wv+.018*w2);float l3=length(p.xz*vec2(.92,1.06));
+   float hem=.07+.07*sin(ang*3.-sway)+.1*sat(sin(ang))*GUST;float sh=ell(p-vec3(0,.77,-.02),vec3(.315,.175,.225)),side=(l3-Rc)*.55;
+   float f=smin(smax(side,y-.74,.14),sh,.12);float c=abs(f)-.0105;c=smax(c,(hem-y)*.8,.012);
+   float edge=mix(.42,1.72,smoothstep(.0,.75,K))+.1*sin(y*11.-sway),e=(edge-abs(ang+.12*K))*max(l3,.12);c=smax(c,e*.7,.012);c=max(c,-(length(p-vec3(0,.98,.03))-.125)*.8);
+   float wide=.11*smoothstep(.3,.8,y)+.012;r=U(r,vec2(c*.75,f<-.003?4.:-e<wide?(y>.33?9.:5.2):(y-hem<.035&&y-hem>.018)?5.2:3.));
+   // it stands up behind the neck
+   float up=abs(length(p.xz*vec2(1.,1.05)-vec2(0,.0))-(.135+.12*sat((y-.86)*3.)))-.012;up=smax(smax(up,y-(1.02-.32*max(p.z,0.)),.012),.84-y,.02);up=smax(up,(p.z-.13)*.8,.012);r=U(r,vec2(up*.8,9.));
+   // the high black collar of the robe and a diamond on a short chain
+   r=U(r,vec2(max(abs(length(p.xz)-.088)-.012,abs(y-.94)-.045)*.8,9.));
+   vec3 z=p-vec3(0,.775,.2);z.yz=mat2(.97,.24,-.24,.97)*z.yz;float ky=abs(z.x)*1.5+abs(z.y-.0)*(z.y>0.?1.6:.82);r=U(r,vec2(max((ky-.062)*.5,abs(z.z)-.012),5.));r=U(r,vec2(max((ky-.036)*.5,abs(z.z)-.02),7.));r=U(r,vec2(cap(m,vec3(.008,.81,.2),vec3(.075,.9,.12),.005),5.));}
+#endif
   // a mantle over the shoulders with an edge of thread
+#ifndef CLOAK
   {float M=.15+(.94-y)*.98,l2=length(p.xz*vec2(.8,1.12));float c=(abs(l2-M)-.011)*.55;float edge=.755+.018*cos(ang*6.);c=max(max(c,edge-y),y-.93);c=max(c,-(max(abs(p.x)-.075-(.94-y)*.15,-p.z))*.8);r=U(r,vec2(c,y-edge<.02?5.2:3.));}
+#endif
   LAPELS(ell(p-vec3(0,.84,-.005),vec3(.25,.115,.15)),g,vec2(.1,.955),vec2(-.055,.625),.034)
   // belt, clasp, a stone that hangs from it
   {float s=max(abs(L-R-.016)-.016,abs(y-.605)-.042);r=U(r,vec2(s*.7,6.));vec3 z=p-vec3(0,.605,.222);r=U(r,vec2(length(max(abs(z)-vec3(.034,.036,.012),0.))-.01,5.));r=U(r,vec2(ell(z-vec3(0,0,.02),vec3(.02,.025,.014)),7.));
    r=U(r,vec2(cap(p,vec3(.11,.58,.2),vec3(.125,.44,.27),.007),6.));vec3 j=p-vec3(.127,.41,.285);r=U(r,vec2(length(vec2(length(j.xy)-.026,j.z))-.01,9.));r=U(r,vec2(cap(p,vec3(.127,.375,.288),vec3(.132,.27,.305),.013),6.));}
+#if defined(FLY)&&defined(CLOAK)
+  // one knee drawn up before, the other leg stretched out behind
+  {vec3 A=vec3(.07,.53,-.02),B=vec3(.1,.43,.3),C=vec3(.095,.17,.17),F=vec3(.095,.1,.285);float th=mix(.125,.085,sat((w.z+.02)/.32));
+   float lg=smin(cap(w,A,B,.0)-th,cap(w,B,mix(B,C,.55),.0)-mix(.082,.07,sat((B.y-w.y)/.2)),.05)+.006*sin(w.y*46.+w.z*30.);r=U(r,vec2(lg*.8,12.));
+   // the robe lies over the raised thigh and hangs from it, white, with a panel of the coat on the outside
+   {float s=sat((w.z-A.z)/(B.z-A.z)),yl=mix(A.y,B.y,s),hg=mix(.34,.2,s)+.02*sin(w.z*22.-sway),fd=.009*sin(w.z*34.+w.x*20.)*smoothstep(yl,yl-hg,w.y);
+    vec3 q=vec3(abs(w.x-.085)-mix(.075,.055,s)-fd,abs(w.y-yl+hg*.5-.035)-hg*.5+.035,abs(w.z-.5*(A.z+B.z)-.01)-.5*(B.z-A.z)+.035);
+    float d=length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-.085;d=smax(d,(yl-hg-w.y),.012);float lo=w.y-(yl-hg);r=U(r,vec2(d*.8,lo<.022&&lo>.008?5.2:12.));
+    float e=max(d-.014,.115+.05*s-w.x);e=smax(e,(yl-hg*.86-w.y),.012);r=U(r,vec2(e*.8,(w.y-(yl-hg*.86)<.02)?5.2:13.));}
+   float bt=smin(cap(w,mix(B,C,.5),C,.062),cap(w,C+vec3(0,-.03,.01),F,.05),.035);r=U(r,vec2(bt,11.));r=U(r,vec2(length(vec2(length((w-mix(B,C,.5))-dot(w-mix(B,C,.5),normalize(C-B))*normalize(C-B))-.062,dot(w-mix(B,C,.5),normalize(C-B))))-.011,5.));
+   r=U(r,vec2(smin(cap(p,vec3(-.09,.3,.0),vec3(-.09,.06,.0),.06),cap(p,vec3(-.09,.05,.0),vec3(-.09,.0,.1),.048),.03),11.));}
+#endif
 #ifndef FLY
   r=U(r,vec2(smax(ell(m-vec3(.105,.045,.09),vec3(.07,.06,.13)),.012-y,.02),11.));
 #endif
@@ -149,8 +201,21 @@ vec2 map(vec3 w){
    r=U(r,cloth(sleeve(p,vec3(.16,.85,0),vec3(.36,.76,-.14),vec3(.42,.62,-.4),.085,.1,.2)));r=U(r,vec2(hand((p-vec3(.43,.6,-.43)).xzy*vec3(1,1,1)),1.));}
 #endif
 #ifdef POSE_WAIST
-  {r=U(r,cloth(sleeve(p,vec3(-.16,.85,.02),vec3(-.4,.6,.1),vec3(-.14,.585,.33),.085,.085,.23)));r=U(r,vec2(fist((p-vec3(-.075,.6,.35))*vec3(-1,1,1)),1.));
-   r=U(r,cloth(sleeve(p,vec3(.16,.85,0),vec3(.35,.68,.0),vec3(.34,.42,.05),.085,.09,.13)));r=U(r,vec2(hand(p-vec3(.34,.37,.06)),1.));}
+  {r=U(r,cloth(sleeve(p,vec3(-.16,.85,.02),vec3(-.4,.6,.1),vec3(-.14,.585,.33),.085,.085,.23)));
+#ifdef CLOAK
+   {vec3 z=(p-vec3(-.07,.592,.345))*vec3(-1,1,1);z.xy=mat2(.97,-.24,.24,.97)*z.xy;z.xz=mat2(.94,.34,-.34,.94)*z.xz;r=U(r,vec2(half1(z*.86)/.86,1.));}
+#else
+   r=U(r,vec2(fist((p-vec3(-.075,.6,.35))*vec3(-1,1,1)),1.));
+#endif
+
+   r=U(r,cloth(sleeve(p,vec3(.16,.85,0),vec3(.33,.68,.03),vec3(.3,.42,.1),.085,.09,.13)));
+#ifdef CLOAK
+   {vec3 z=p-vec3(.3,.378,.118);z.xz=mat2(.5,-.866,.866,.5)*z.xz;z.yz=mat2(.98,.2,-.2,.98)*z.yz;r=U(r,vec2(loose(z*vec3(-1,1,1)*.86)/.86,1.));}
+#else
+   r=U(r,vec2(hand(p-vec3(.3,.37,.11)),1.));
+#endif
+
+   }
 #endif
 #ifdef POSE_HUSH
   {r=U(r,cloth(sleeve(p,vec3(-.16,.85,.02),vec3(-.36,.62,.18),vec3(-.06,.805,.285),.085,.075,.2)));vec3 z=p-vec3(.0,.888,.3);float f=fist(z*vec3(-1,1,1)*.95);f=smin(f,cap(z,vec3(.0,.03,.02),vec3(.004,.178,-.028),.0155),.012);r=U(r,vec2(f,1.));
@@ -192,7 +257,11 @@ void main(){
     c=mix(c,COL[5],w);metal=mix(metal,MAT[5].z,w);gloss=mix(gloss,MAT[5].x,w);
     c*=.94+.06*sin(p.x*900.)*sin(p.y*900.);}
   if(id==5&&fr>.15){c=COL[5];}
-  if(id==4)c*=.8;
+  if(id==4){c*=.8;
+#ifdef CLOAK
+    vec2 g=vec2(atan(p.x,p.z)*5.,p.y*9.);g.x+=.5*mod(floor(g.y),2.);vec2 q=fract(g)-.5;float a=atan(q.y,q.x),l=length(q);float w=smoothstep(.055,.02,abs(l-.17-.11*a/3.1416))+smoothstep(.04,.015,abs(l-.42+.04*sin(a*4.)));w=sat(w);c=mix(c,vec3(.85,.5,.1),w*.85);metal=mix(metal,.7,w*.8);gloss=mix(gloss,.5,w);
+#endif
+  }
   if(id==13){vec3 z=p-vec3(-.13,1.8,-.12);float rr=length(z);c=mix(COL[13],COL[13]*2.2+vec3(.0,.06,.14),smoothstep(.45,.68,rr));c+=vec3(.05,.35,.9)*pow(sat(sin(atan(z.x,z.z)*7.+rr*14.)*sin(rr*21.-atan(z.x,z.z)*3.)),6.)*.8;}
   if(id==1){sss=1.;vec3 q=inHead(p);if(q.y>.9&&q.z>.08){vec4 f=texture(face,vec2(q.x+.5,q.y-.8));c=mix(c,pow(f.rgb/max(f.a,.001),vec3(1.75)),f.a);gloss=mix(gloss,.05,f.a);sss*=1.-f.a*.85;}
     c=mix(c,c*vec3(.86,.68,.7),smoothstep(.1,-.04,abs(q.y-hairline(atan(q.x,q.z))+.03)-.05)*step(1.,q.y)*.55);}
@@ -211,10 +280,10 @@ const HV = `#version 300 es
 precision highp float;layout(location=0)in vec4 P;layout(location=1)in vec3 T;layout(location=2)in vec3 N;layout(location=3)in vec4 A;uniform vec3 ro,ff,rt,uu;uniform vec2 res;uniform float S,shift,zoom;out vec3 t,n,w;out vec4 a;
 void main(){vec3 v=normalize(P.xyz-ro),s=normalize(cross(T,v)),p=P.xyz+s*P.w;vec3 q=p-ro;float z=dot(q,ff),k=3.05/zoom/z;vec2 u=vec2(dot(q,rt)*k+shift,dot(q,uu)*k)*2.*S/res;gl_Position=vec4(u,(z-4.)/3.-1.,1.);t=T;n=N;a=A;a.w=sign(P.w);w=p;}`;
 const HF = `#version 300 es
-precision highp float;in vec3 t,n,w;in vec4 a;uniform vec3 ro,BASE,DEEP,SHINE;uniform vec3 RIM[2];uniform float gloss,rimk;out vec4 o;float sat(float x){return clamp(x,0.,1.);}
+precision highp float;in vec3 t,n,w;in vec4 a;uniform vec3 ro,BASE,DEEP,SHINE,TIP;uniform vec3 RIM[2];uniform float gloss,rimk;out vec4 o;float sat(float x){return clamp(x,0.,1.);}
 ${LIGHT}
 void main(){vec3 T=normalize(t),N=normalize(n),V=normalize(ro-w),L=normalize(vec3(-.55,.8,.72)),H=normalize(L+V);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.6);
-  float ph=sat(dot(N,L)*.62+.42),TL=dot(T,L),strand=sqrt(sat(1.-TL*TL));vec3 c=mix(DEEP,BASE,sat(.52+a.y*.42+a.z*.36));c=mix(c,DEEP,smoothstep(.1,.0,a.x)*.35);
+  float ph=sat(dot(N,L)*.62+.42),TL=dot(T,L),strand=sqrt(sat(1.-TL*TL));vec3 c=mix(DEEP,BASE,sat(.52+a.y*.42+a.z*.36));c=mix(c,DEEP,smoothstep(.1,.0,a.x)*.35);c=mix(c,TIP*(.6+.6*a.z),smoothstep(.76,1.,a.x)*step(0.,TIP.x));
   float s1=dot(normalize(T+N*(.1+(a.y-.5)*.24)),H),s2=dot(normalize(T-N*(.16+(a.y-.5)*.2)),H),sp=pow(sqrt(sat(1.-s1*s1)),150.)*.75,sq=pow(sqrt(sat(1.-s2*s2)),34.)*.3;
   float body=sat(ph+.12);vec3 col=c*1.14*(mix(vec3(.4,.38,.47),vec3(1.2,1.14,1.08),body)*(.62+.38*strand));col+=SHINE*(sp+sq*.7)*body*gloss*(.55+.45*a.z);
   float e=pow(1.-sat(abs(dot(N,V))),2.2);col+=e*rimk*(RIM[0]*sat(dot(N,normalize(vec3(.8,.3,-.6)))+.45)+RIM[1]*sat(dot(N,normalize(vec3(-.85,.2,-.55)))+.4))*.55;
@@ -226,7 +295,7 @@ const program = (key, v, f) => (built[key] ||= (() => { const p = gl.createProgr
 window.render = async (who, { W = 520, H = 570, fly = false, time = 0, close = false } = {}) => {
   const w = WHO[who], side = fly === 'side', X = W * 2, Y = H * 2, S = (Y * 260) / 285, shift = side ? -((X / S - 1) / 2) : 0;
   Object.assign(cv, { width: X, height: Y });
-  const yaw = side ? -1.02 : fly === 'up' ? Math.PI - 0.2 : fly === 'down' ? -0.12 : w.yaw ?? -0.3, pit = fly === 'up' ? 0.4 : fly === 'down' ? 0.27 : 0.1, ff = norm([Math.sin(yaw) * Math.cos(pit), -Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)]), rt = norm(cross(ff, [0, 1, 0])), uu = cross(rt, ff), zoom = close ? 0.42 : (w.zoom ?? 0.68) * (fly === 'up' ? 1.2 : 1), ta = [0, close ? 1.3 : (w.mid ?? 0.765) - (fly === 'up' ? 0.09 : 0), fly && !side ? -0.22 : 0], ro = add(ta, ff, -7);
+  const yaw = side ? -1.02 : fly === 'up' ? Math.PI - 0.2 : fly === 'down' ? -0.12 : w.yaw ?? -0.3, pit = fly === 'up' ? 0.4 : fly === 'down' ? 0.27 : 0.1, ff = norm([Math.sin(yaw) * Math.cos(pit), -Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)]), rt = norm(cross(ff, [0, 1, 0])), uu = cross(rt, ff), zoom = close ? (close === true ? 0.42 : close) : (w.zoom ?? 0.68) * (fly === 'up' ? 1.2 : 1), ta = [0, close ? (close === true ? 1.3 : 1.135) : (w.mid ?? 0.765) - (fly === 'up' ? 0.09 : 0), fly && !side ? -0.22 : 0], ro = add(ta, ff, -7);
   const view = (p) => { const u = (n) => gl.getUniformLocation(p, n); gl.uniform2f(u('res'), X, Y); gl.uniform1f(u('S'), S); gl.uniform1f(u('shift'), shift); gl.uniform1f(u('zoom'), zoom); for (const [k, v] of Object.entries({ ro, ff, rt, uu })) gl.uniform3f(u(k), ...v); gl.uniform3fv(u('RIM'), w.rim.flat()); return u; };
   gl.viewport(0, 0, X, Y); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // the body
@@ -242,7 +311,7 @@ window.render = async (who, { W = 520, H = 570, fly = false, time = 0, close = f
   gl.disable(gl.SCISSOR_TEST);
   // the hair over it
   const g = strands(comb(w.hair, fly ? 1 : 0, time), w.hair, place, HS), hp = program('hair', HV, HF); gl.useProgram(hp); const hu = view(hp);
-  for (const [k, v] of Object.entries({ BASE: w.hair.base, DEEP: w.hair.deep, SHINE: w.hair.shine })) gl.uniform3f(hu(k), ...v); gl.uniform1f(hu('gloss'), w.hair.gloss ?? 1); gl.uniform1f(hu('rimk'), w.hair.rim ?? 0.4);
+  for (const [k, v] of Object.entries({ BASE: w.hair.base, DEEP: w.hair.deep, SHINE: w.hair.shine, TIP: w.hair.tip || [-1, 0, 0] })) gl.uniform3f(hu(k), ...v); gl.uniform1f(hu('gloss'), w.hair.gloss ?? 1); gl.uniform1f(hu('rimk'), w.hair.rim ?? 0.4);
   const va = gl.createVertexArray(), bufs = []; gl.bindVertexArray(va); [[g.P, 4], [g.T, 3], [g.N, 3], [g.A, 4]].forEach(([d, n], i) => { const b = gl.createBuffer(); bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); });
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.I, gl.STATIC_DRAW); gl.drawElements(gl.TRIANGLES, g.I.length, gl.UNSIGNED_INT, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
   gl.bindVertexArray(null); bufs.concat(ib).forEach((b) => gl.deleteBuffer(b)); gl.deleteVertexArray(va);

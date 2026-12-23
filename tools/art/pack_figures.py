@@ -207,6 +207,26 @@ for k in ('kiem-thanh', 'tan-nuong', 'lam-diep', 'bang-diem', 'hoa-ma'):
         im = Image.open(f'{raw}/ve-{k}{part}.png').convert('RGBA').resize((w, 285), Image.LANCZOS)
         save(im, f'{out}/ban/nv-{k}{part}.webp', 30_000)
         seen.append(onto(im, 260, 285, foot=True))
+# ---------- And the greatest: a film of each (animated WebP), larger ones for his entrance and the shop, and his eyes ----------
+def film(k, part, w, h, path, q, ms=95):
+    f = sorted(x for x in os.listdir(raw) if x.startswith(f've-{k}{part}-') and x[len(f've-{k}{part}-'):-4].isdigit())
+    ims = [Image.open(f'{raw}/{x}').convert('RGBA').resize((w, h), Image.LANCZOS) for x in f]
+    ims[0].save(path, save_all=True, append_images=ims[1:], duration=ms, loop=0, quality=q, method=6, alpha_quality=80, minimize_size=True)
+    print(f'{os.path.getsize(path) / 1024:6.1f} KB {len(ims)} pictures {os.path.basename(path)}')
+
+
+os.makedirs(f'{out}/tien', exist_ok=True)
+for k in ('thanh-van',):
+    for part, w in (('', 260), ('-bay', 416), ('-len', 260), ('-xuong', 260)):
+        film(k, part, w, 285, f'{out}/ban/nv-{k}{part}.webp', 72)
+    film(k, '', 657, 720, f'{out}/tien/nv-{k}-to.webp', 70)
+    im = Image.open(f'{raw}/ve-{k}-gan.png').convert('RGBA')
+    im.resize((1200, 800), Image.LANCZOS).save(f'{out}/tien/nv-{k}-gan.webp', quality=82, method=6)
+# ---------- Children modelled by hand (figures/toys.mjs, into the same folder) ----------
+for k in ('cu-teo', 'be-buom'):
+    im = onto(trim(Image.open(f'{raw}/ve-{k}.png').convert('RGBA'), 0.004), 260, 285, foot=True)
+    save(im, f'{out}/ban/nv-{k}.webp', 22_000)
+    seen.append(im)
 # ---------- What flies up at a step: 120 pixels each, some in several colours ----------
 def dye(im, hue, sat=1.0, val=1.0):
     """The same thing in another colour (hue 0 to 255): what has colour takes it, white and grey stay."""

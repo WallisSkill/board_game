@@ -107,7 +107,7 @@ export default {
   'Mua {0}?': 'Buy {0}?',
   'Giá {0} xu, bạn còn {1} xu. Mua rồi là của bạn mãi.': 'It costs {0} coins and you have {1}. Once bought it is yours for good.',
 
-  'Thường': 'Common', 'Đẹp': 'Fine', 'Hiếm': 'Rare', 'Sử thi': 'Epic', 'Huyền thoại': 'Legendary',
+  'Thường': 'Common', 'Đẹp': 'Fine', 'Hiếm': 'Rare', 'Sử thi': 'Epic', 'Huyền thoại': 'Legendary', 'Thần thoại': 'Mythic',
   'đã có {0}/{1}': '{0} of {1} yours',
 
   // The owner's page

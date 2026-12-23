@@ -2,6 +2,7 @@
 // profile shows of it, and the presents at the end of a season. The server decides everything (src/purse.js).
 import { t, loc } from './i18n.js';
 import { SALE, LEVEL, RANKED, BOARDS, item } from './cosmetics.js';
+import { stage, feats, entrance, init as cutInit } from './cut.js';
 import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
 import { RANK, TOP, LEAST, rankOf } from './season-rules.js';
 import { MARKS, ICE, STEP, MOST, coinsOn, markOf, nextMark } from './streak.js';
@@ -154,6 +155,10 @@ function shelfItem(id) {
   const mine = bag.owned.includes(id), on = bag.wear[x.slot] === id, short = x.price - bag.coins, mark = markOf(id), locked = x.kind === 'fx' && x.rank && !mine;
   const act = on ? C.B('sh-off', t`Cởi ra`, { cls: 'ghost', data: `data-slot="${x.slot}"` }) : mine ? C.B('sh-on', t`Dùng`, { data: `data-id="${id}"` })
     : locked ? `<small class="sh-short">${x.top ? t`Cần đứng đầu một trò, từ ${TOP[0]} Elo` : t`Cần đạt bậc ${RANK[x.rank]}`}</small>` : mark ? `<small class="sh-short">${t`Đạt chuỗi ${mark.n} ngày để nhận`}</small>` : short > 0 ? `<small class="sh-short">${t`Còn thiếu ${short} xu`}</small>` : C.B('sh-buy', t`Mua`, { data: `data-id="${id}"` });
+  if (x.ways) { // a frame of his own
+    cutInit();
+    return `<li class="sh-item k-skin r6 myth-box${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${stage(x)}</button><div class="ms-text"><small>${LEVEL[x.level]}</small><b>${nameOf(x)}</b><p class="hint">${t`Mỗi lần đi, ngẫu nhiên một trong ba thân pháp:`}</p><ul>${feats().map((f) => `<li>${f}</li>`).join('')}</ul>${C.B('sh-cut', t`Xem màn xuất hiện`, { cls: 'ghost', data: `data-id="${id}"` })}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : coinsHTML(x.price)}${act}</div></div></li>`;
+  }
   return `<li class="sh-item k-${x.kind}${x.level ? ` r${x.level}` : ''}${x.kind === 'fx' && x.rank ? ` by-rank ${x.rank}` : ''}${locked ? ' locked' : ''}${on ? ' on' : ''}${look[x.slot] === id ? ' look' : ''}"><button class="sh-see" data-a="sh-look" data-id="${id}" aria-label="${t`Xem thử ${nameOf(x)}`}">${sample(x)}</button>${x.kind === 'hi' ? '' : `<b>${nameOf(x)}</b>`}<div class="sh-do">${mine ? `<small class="sh-mine">${on ? t`Đang dùng` : t`Đã có`}</small>` : locked ? `<span class="sh-lock">${LOCK}${shield(x.rank)}</span>` : mark ? '' : coinsHTML(x.price)}${act}</div></li>`;
 }
 const list = (ids) => `<ul class="sh-grid">${ids.map(shelfItem).join('')}</ul>`;
@@ -177,7 +182,7 @@ function shelfHTML() {
   }
   // The plain things first, and every level under its own name.
   const streak = shelf === 'fx' ? `<h3 class="st-shelf">${FLAME}${t`Quà điểm danh`}<small>${t`đã có ${MARKS.filter((x) => bag.owned.includes(`fx:${x.look}`)).length}/${MARKS.length}`}</small></h3>${streakAbout()}${list(MARKS.map((x) => `fx:${x.look}`))}` : '';
-  return `${pick}${vipHTML}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${streak}${[1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${list(ids)}` : ''; }).join('')}`;
+  return `${pick}${vipHTML}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${streak}${[6, 1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${list(ids)}` : ''; }).join('')}`;
 }
 // Somebody as the others at a table see them: w, all they have on ({ slot: item id }); of cards and figures those of one game
 // each, g and b, else the first there are. And a button for what happens when they win.
@@ -359,6 +364,7 @@ export function click(a, b) {
     case 'sh-game': game = k; return C.render();
     case 'sh-clear': look = {}; return C.render();
     case 'sh-win': return void celebrate(x, true);
+    case 'sh-cut': return entrance(item(b.dataset.id), user().name);
     case 'sh-look':
       preview(x, b, user().name, { ...bag.wear, ...look });
       if (!['fx', 'step'].includes(x.kind)) bag.wear[x.slot] === id || look[x.slot] === id ? delete look[x.slot] : (look[x.slot] = id);

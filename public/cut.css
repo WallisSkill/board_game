@@ -1,0 +1,41 @@
+/* The entrance of the greatest figures and their frame in the shop (cut.js) */
+#cut{position:fixed;inset:0;z-index:90;overflow:hidden;background:#0b2a3c;cursor:pointer;contain:strict;user-select:none}
+#cut>i,#cut>img,#cut .c-petals{position:absolute;display:block;pointer-events:none}
+.c-sky{inset:0;background:url(/art/nhan-vat/tien/nui.svg) center/cover}
+.c-mist{left:-30%;width:160%;bottom:-6%;height:46%;background:radial-gradient(30% 50% at 22% 70%,rgba(255,255,255,.75),transparent),radial-gradient(34% 46% at 58% 78%,rgba(255,255,255,.7),transparent),radial-gradient(28% 50% at 88% 66%,rgba(255,255,255,.6),transparent);animation:cutdrift 7s linear infinite alternate}.c-mist.far{bottom:18%;height:32%;opacity:.55;animation-duration:11s;animation-direction:alternate-reverse}
+@keyframes cutdrift{from{transform:translateX(-9%)}to{transform:translateX(9%)}}
+.c-rush{inset:0 -30%;background:repeating-linear-gradient(177deg,transparent 0 34px,rgba(255,255,255,.34) 35px 36px,transparent 38px 71px,rgba(255,255,255,.2) 72px 74px,transparent 75px 120px);-webkit-mask:linear-gradient(90deg,transparent,#000 30% 70%,transparent);mask:linear-gradient(90deg,transparent,#000 30% 70%,transparent)}
+.c-bay{left:50%;top:50%;height:min(78vh,92vw);width:auto;margin:calc(min(78vh,92vw)*-.5) 0 0 calc(min(78vh,92vw)*-.73);filter:drop-shadow(0 0 26px var(--p))}
+.c-eyes{position:absolute;left:-6%;width:112%;top:50%;height:min(34vh,40vw);overflow:hidden;opacity:0;border-block:4px solid var(--q);box-shadow:0 0 60px var(--p);background:radial-gradient(closest-side,#bfeee6,#1f6a78)}
+.c-eyes img{position:absolute;left:50%;top:50%;width:min(112vw,1500px);max-width:none}.c-eyes i{position:absolute;inset:0 auto 0 0;width:22%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent)}
+.c-slash{left:-20%;top:50%;width:140%;height:10px;margin-top:-5px;background:linear-gradient(90deg,transparent,#fff 20% 80%,transparent);box-shadow:0 0 40px 10px var(--p)}
+.c-glow{left:50%;top:50%;width:130vmin;height:130vmin;margin:-65vmin 0 0 -65vmin;background:radial-gradient(closest-side,rgba(255,250,220,.95),color-mix(in srgb,var(--p) 55%,transparent) 42%,transparent)}
+.c-seal{left:50%;top:47%;width:104vmin;height:104vmin;margin:-52vmin 0 0 -52vmin;background:url(/art/nhan-vat/tien/tran.svg) center/contain no-repeat}
+.c-full{left:50%;bottom:7vh;height:min(80vh,104vw);width:auto;margin-left:calc(min(80vh,104vw)*-.456);filter:drop-shadow(0 10px 26px rgba(4,30,40,.55))}
+.c-fog{left:-10%;right:-10%;bottom:-4%;height:26%;background:radial-gradient(40% 60% at 30% 80%,rgba(255,255,255,.9),transparent),radial-gradient(44% 60% at 68% 84%,rgba(255,255,255,.9),transparent);opacity:0}
+.c-petals{inset:0;overflow:hidden}.c-petals b{position:absolute;left:var(--x);top:-6%;width:calc(16px*var(--s));height:calc(11px*var(--s));border-radius:90% 10% 90% 20%;background:linear-gradient(120deg,#ffe3ee,#ff9cc0);animation:cutpetal 5s var(--d) linear infinite}
+@keyframes cutpetal{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(-9vw,56cqh) rotate(260deg) rotateY(160deg)}100%{transform:translate(-22vw,118cqh) rotate(560deg) rotateY(360deg)}}
+#cut .c-petals{container-type:size}
+.c-name{position:absolute;right:7vw;bottom:19vh;display:grid;justify-items:end;gap:2px;color:#fff;text-align:right;opacity:0;text-shadow:0 2px 0 #0b3a44,0 0 22px #06303c;font-family:"Baloo 2",sans-serif;pointer-events:none}
+.c-name small{font-size:clamp(15px,2vw,24px);font-weight:700;opacity:.95}.c-name strong{font-size:clamp(30px,5.6vw,78px);line-height:1;font-weight:800;color:#fff6d2;white-space:nowrap}.c-name em{font-style:normal;font-size:clamp(17px,2.4vw,32px);font-weight:700;color:#ffd76a}
+.c-bar{left:0;right:0;top:0;height:7vh;background:#04141c;transform-origin:50% 0}.c-bar.low{top:auto;bottom:0;transform-origin:50% 100%}
+.c-skip{position:absolute;right:14px;bottom:max(10px,env(safe-area-inset-bottom));min-height:40px;padding:4px 18px;border:1px solid rgba(255,255,255,.45);border-radius:99px;background:rgba(4,20,28,.6);color:#fff;font-size:15px}
+/* Lying: he stands to the left and his name beside him */
+@media (min-aspect-ratio:11/10){.c-full,.c-seal,.c-glow{left:35%}.c-name{right:6vw;bottom:34vh}}
+@media (max-aspect-ratio:4/5){.c-name{right:0;left:0;bottom:12vh;justify-items:center;text-align:center}.c-full{bottom:20vh}.c-seal{top:44%}}
+
+/* The frame in the shop: as wide as the shelf */
+.sh-item.myth-box{grid-column:1/-1;grid-template:none;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0;padding:0;overflow:hidden;text-align:left;border:2px solid #7af0e0;background:linear-gradient(150deg,#0d3a48,#10262f 60%);box-shadow:0 0 0 1px #ffd76a inset,0 0 34px rgba(95,240,220,.3)}
+.myth-box .sh-see{height:auto;min-height:380px;padding:0;border-radius:0;background:none;box-shadow:none!important;position:relative;overflow:hidden}
+.ms-scene,.ms-scene>i,.ms-scene .c-petals{position:absolute;inset:0;display:block;pointer-events:none}.ms-scene{overflow:hidden;container-type:size}
+.ms-sky{background:url(/art/nhan-vat/tien/nui.svg) 62% 50%/cover;animation:cutdrift 16s ease-in-out infinite alternate;scale:1.22}
+.ms-scene>.ms-glow{inset:4%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,250,220,.75),color-mix(in srgb,var(--p) 42%,transparent) 46%,transparent);animation:mymist 4.4s ease-in-out infinite alternate}
+.ms-scene>.ms-seal{inset:auto;left:50%;top:48%;width:94cqmin;height:94cqmin;margin:-47cqmin 0 0 -47cqmin;background:url(/art/nhan-vat/tien/tran.svg) center/contain no-repeat;opacity:.8;animation:fgturn 40s linear infinite}
+.ms-scene>img{position:absolute;left:50%;bottom:3%;height:92%;width:auto;max-width:none;translate:-48% 0;filter:drop-shadow(0 8px 16px rgba(4,30,40,.5))}
+.ms-scene>.ms-fog{inset:auto -10% -4%;height:24%;background:radial-gradient(40% 60% at 30% 80%,rgba(255,255,255,.85),transparent),radial-gradient(44% 60% at 70% 84%,rgba(255,255,255,.85),transparent)}
+.ms-scene .c-petals b{animation-name:mspetal;animation-duration:7s}@keyframes mspetal{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(-30cqw,116cqh) rotate(560deg) rotateY(360deg)}}
+.ms-text{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:22px 24px}.ms-text>small{align-self:flex-start;padding:3px 13px;border-radius:99px;background:linear-gradient(90deg,#5ff0dc,#ffd76a);color:#08303a;font-weight:800;font-size:13px}
+.ms-text>b{font:800 clamp(25px,2.7vw,38px)/1.05 "Baloo 2",sans-serif;color:#fff6d2}.ms-text ul{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:14.5px;line-height:1.35;color:#d9f3ef}.ms-text li{position:relative;padding-left:20px}.ms-text li::before{content:"✦";position:absolute;left:0;color:#ffd76a}
+.ms-text .sh-do{justify-content:flex-start;gap:12px}
+@media (max-width:760px){.sh-item.myth-box{grid-template-columns:minmax(0,1fr)}.myth-box .sh-see{min-height:330px}.ms-text{padding:16px 16px 18px}}
+@media (prefers-reduced-motion:reduce){.ms-sky,.ms-scene>.ms-glow,.ms-scene>.ms-seal,.c-petals b{animation:none}}
