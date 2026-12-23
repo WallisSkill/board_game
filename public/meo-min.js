@@ -7,6 +7,7 @@ import { playFx } from './meo-min-fx.js';
 import { turnOrder } from './turns.js';
 import { explain, holdHint } from './reader.js';
 import { t, loc } from './i18n.js';
+import { setText } from './patch.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 
@@ -50,7 +51,7 @@ const timer = (until, total) => `<div class="mm-bar" style="--t:${total}ms;--gon
 function clocks() {
   for (const el of document.querySelectorAll('[data-mmt]')) {
     const ms = left(+el.dataset.mmt), late = el.dataset.late && ms > +el.dataset.late;
-    el.textContent = late ? '' : Math.ceil(ms / 1000);
+    setText(el, late ? '' : Math.ceil(ms / 1000));
   }
 }
 const JOB = loc({ pair: 'Đôi', triple: 'Bộ ba', five: 'Bộ năm' });

@@ -41,8 +41,8 @@
 .tpc.mort{filter:grayscale(.75) brightness(.8)}
 .tpc em{position:absolute;right:calc(var(--u)*.03);top:calc(var(--u)*.03);padding:calc(var(--u)*.025) calc(var(--u)*.04);border-radius:99px;background:#fff;font:800 calc(var(--u)*.15)/1 sans-serif;font-style:normal;color:#1f8a3c}.tpc em.dn{color:#d22}
 .tpc.party::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 calc(var(--u)*.2) #ff5a2a,inset 0 0 0 2px #ffd24a;pointer-events:none;animation:tpglow 1.2s ease-in-out infinite alternate}
-.tpc.can{cursor:pointer;z-index:2}.tpc.can::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 0 max(2px,calc(var(--u)*.06)) var(--gold),inset 0 0 calc(var(--u)*.3) rgba(255,222,110,.9);animation:tpcan .9s ease-in-out infinite alternate}.tpc.sale,.tpc.look{outline:3px solid #fff;z-index:3}
-@keyframes tpcan{from{opacity:.35}}
+.tpc.can{cursor:pointer;z-index:2}.tpc.can::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 0 max(2px,calc(var(--u)*.06)) var(--gold),inset 0 0 calc(var(--u)*.3) rgba(255,222,110,.9);opacity:.8}.tp-board:not(.many)>.tpc.can::before{animation:tpcan .9s ease-in-out infinite alternate}.tpc.can:hover::before{opacity:1}.tpc.sale,.tpc.look{outline:3px solid #fff;z-index:3}
+@keyframes tpcan{from{opacity:.35}to{opacity:1}}
 @keyframes tpglow{to{opacity:.45}}
 .tp-pc>.b3-fig{--w:calc(var(--u)*var(--man,.76))}.tp-pc .tpi{height:auto;object-fit:contain;scale:var(--f,1) 1}.tp-pc .fg-fly{scale:var(--f,1) 1}
 .tp-base{position:absolute;left:calc(var(--u)*-.25);top:calc(var(--u)*-.14);width:calc(var(--u)*.5);height:calc(var(--u)*.24);border-radius:50%;background:radial-gradient(circle at 45% 30%,color-mix(in srgb,var(--pc) 60%,#fff),var(--pc) 70%);box-shadow:0 calc(var(--u)*.05) 0 color-mix(in srgb,var(--pc) 55%,#000)}
@@ -88,7 +88,7 @@
 .tp-roll{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:62px;font-size:21px}
 .tp-go{display:flex;gap:8px}.tp-go .tp-roll{flex:1;min-width:0;padding-inline:10px;white-space:nowrap;gap:8px;font-size:clamp(16px,1.28vw,20px)}.tp-go .ghost{flex:none;padding-inline:14px}
 .tp-q,.tp-wait,.tp-hint{margin:0;text-align:center;line-height:1.4}.tp-q{font-size:17px}.tp-wait{color:#cfe2ea}.tp-hint{font-size:13.5px;color:#ffe9b0}.tp-q .bad{color:#ff9a86}
-.tp-clock{font:800 18px/1 "Baloo 2",sans-serif;color:#ffb199}.tp-roll .tp-clock{color:#a83214}.tp-clock:empty{display:none}
+.tp-clock{display:inline-block;width:1.4em;height:1em;contain:strict;vertical-align:-.12em;text-align:center;font:800 18px/1 "Baloo 2",sans-serif;color:#ffb199}.tp-roll .tp-clock{color:#a83214}.tp-clock:empty{display:none}
 .tp-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:190px;overflow:auto;padding:3px}
 .tp-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:3px 10px 3px 8px;border:1px solid rgba(255,255,255,.2);border-left:7px solid var(--rc);border-radius:9px;background:rgba(255,255,255,.1);font-size:13.5px;line-height:1.2}
 .tp-chip small{color:#ffe08a;font-weight:700}.tp-chip .lv{color:#ffb199;font-size:9px;font-style:normal;letter-spacing:-1px}.tp-chip.mort{opacity:.55;text-decoration:line-through}.tp-chip.on{background:#ffe08a;color:#2a1d04}.tp-chip.on small{color:#7a3d0a}
@@ -157,8 +157,8 @@
   .tp .tp-dlg{max-width:720px}.tp-dlg .tp-chips{flex-wrap:wrap;min-height:0;max-height:120px;overflow:auto}.tp-dlg h2{display:none}.tp-dlg .seg{margin:0 0 6px}.tp .tp-over .tp-token.xl{display:none}.tp-over ol{grid-template-columns:1fr 1fr;margin:6px 0 8px}.tp .tp-over{max-width:640px}.tp .tp-over .acts{flex-wrap:nowrap}.tp .tp-over .acts>*{padding-inline:14px;white-space:nowrap}
 }
 @media (max-width:760px),(max-height:560px){.tps>.nexttag{font-size:9.5px;padding:0 6px 1px}.tps>.turnring{border-radius:15px;inset:-4px}.tps>.turnring b{font-size:9px}}
-@media (max-width:760px),(max-height:560px){.tpc.can{animation:none;outline:3px solid var(--gold)}} /* up to thirty squares at once */
-@media (prefers-reduced-motion:reduce){.tpc.can{animation:none;outline:3px solid var(--gold)}.tpc.party::after{animation:none}#tpfx{display:none}}
+@media (max-width:760px),(max-height:560px){.tpc.can{outline:3px solid var(--gold)}.tp-board>.tpc.can.can::before{animation:none}} /* a small screen has enough to draw */
+@media (prefers-reduced-motion:reduce){.tpc.can{outline:3px solid var(--gold)}.tp-board>.tpc.can.can::before{animation:none}.tpc.party::after{animation:none}#tpfx{display:none}}
 /* The seats stand one above the other, with a title on the lower edge: the tags keep to the right of it */
 .tps>.nexttag{left:auto;right:14px;transform:translate(0,-72%)}.tps>.turnring b{left:auto;right:18px;transform:translate(0,-55%)}
 /* On a phone the little signs sit on the lower edge of a seat, clear of the money (a placed child of a grid goes by its area) */

@@ -15,6 +15,7 @@ import { thing, skinPic, housePic, halo, rider } from './figures.js';
 import { turnOrder } from './turns.js';
 import { explain } from './reader.js';
 import { t, loc } from './i18n.js';
+import { setText } from './patch.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 
@@ -69,7 +70,7 @@ const sum = (n) => `<span class="tp-sum">${coin}${cash(n)}</span>`;
 function clock() {
   for (const el of document.querySelectorAll('[data-tpt]')) {
     const s = Math.ceil(Math.max(0, +el.dataset.tpt - (Date.now() + C.S.skew)) / 1000);
-    el.textContent = s <= +(el.dataset.late || 99) ? s : '';
+    setText(el, s <= +(el.dataset.late || 99) ? s : '');
   }
 }
 let feed = []; // the latest lines of the log, the newest first: a phone held upright shows them under the buttons
@@ -215,6 +216,7 @@ function ending(v, U) {
 }
 
 /* ---------- The whole table ---------- */
+const MANY = 8; // from here on the squares you may press glow and do not pulse: at the Airport all thirty at once had the whole board flashing
 export function view() {
   const { S, esc, netBadge } = C, v = S.view, U = (S.ui.tp ||= {}), P = v.pend;
   follow(v, S.room.code, C.render, wears);
@@ -231,6 +233,7 @@ export function view() {
   queueMicrotask(() => {
     if (C.S.view !== v || !document.querySelector('.tp-table')) return;
     animate(v, wears);
+    clock(); // drawn without its number
   });
   Object.values(TP_IMG.fx).forEach(painted); // fetched now, so that they are here when somebody goes broke
   const ground = [['nen', TP_IMG.nen], ['giua', FIG_IMG.land]].map(([k, src]) => (painted(src) ? `--${k}:url(${src})` : '')).filter(Boolean).join(';');
@@ -239,7 +242,7 @@ export function view() {
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${v.o.rounds ? t`Vòng ${v.round}/${v.o.rounds}` : t`Vòng ${v.round}`}${PACKS.filter((x) => v.o[x.k]).map((x) => ` · ${x.n}`).join('')}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <div class="tp-table" data-n="${seats.length}">
     <div class="tp-seats" data-n="${seats.length}">${seats.map((i) => seat(v, i, T)).join('')}</div>
-    <div class="tp-stage b3"><div class="b3-flat"><div class="tp-board">${SQUARES.map((_, s) => square(v, s, U, marks)).join('')}${middle(v, U, roll, idle)}</div><div class="tp-top b3-up">${standing(v, U, marks, roll, idle)}</div></div></div>
+    <div class="tp-stage b3"><div class="b3-flat"><div class="tp-board${marks.size > MANY ? ' many' : ''}">${SQUARES.map((_, s) => square(v, s, U, marks)).join('')}${middle(v, U, roll, idle)}</div><div class="tp-top b3-up">${standing(v, U, marks, roll, idle)}</div></div></div>
     <div class="tp-side"><p class="msg tp-msg" aria-live="polite">${roll ? t`${esc(v.ps[roll.who].name)} tung xúc xắc…` : esc(v.msg)} ${now}</p>${goal}
      <div class="tp-ctl">${U.closed ? over : controls(v, U, idle)}</div><ol class="tp-feed" aria-hidden="true">${feed.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
    </div>

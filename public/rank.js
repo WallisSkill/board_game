@@ -13,6 +13,7 @@ import { micHTML } from './mic.js';
 import { tierOf, forever } from './vip.js';
 import { feedbackView, click as saysClick } from './feedback-admin.js';
 import { toolsView, click as toolsClick, forget as toolsForget } from './tools-admin.js';
+import { setText } from './patch.js';
 
 let C = null; // { S, GAMES, named, esc, B, toast, render, setToken, fmt }
 let me = null; // /api/me: { on, client, dev, user: { name, admin, ratings }, bans, size }; null while loading
@@ -671,11 +672,11 @@ export function seen() {
 }
 function clocks() {
   if (!C) return;
-  if (q) for (const el of document.querySelectorAll('[data-rkwait]')) el.textContent = waited();
+  if (q) for (const el of document.querySelectorAll('[data-rkwait]')) setText(el, waited());
   for (const el of document.querySelectorAll('[data-rkuntil]')) {
     const s = Math.max(0, Math.ceil((+el.dataset.rkuntil - (Date.now() + C.S.skew)) / 1000));
     if (!el.dataset.rkuntil) continue;
-    el.textContent = s;
+    setText(el, s);
     el.classList.toggle('low', s <= 8);
   }
 }

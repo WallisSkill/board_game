@@ -12,6 +12,7 @@ import { thing, skinPic, housePic, halo } from './figures.js';
 import { turnOrder } from './turns.js';
 import { explain, holdHint } from './reader.js';
 import { t, loc } from './i18n.js';
+import { setText } from './patch.js';
 
 let C = null; // { S, esc, B, act, toast, render, isHost, netBadge }
 
@@ -71,7 +72,7 @@ const rotOf = (v) => (2 - (v.ps[v.me]?.c ?? 2) + 4) % 4; // quarter turns that b
 function clock() {
   for (const el of document.querySelectorAll('[data-cnt]')) {
     const s = Math.ceil(Math.max(0, +el.dataset.cnt - (Date.now() + C.S.skew)) / 1000);
-    el.textContent = s <= 12 ? s : ''; // only when it gets late
+    setText(el, s <= 12 ? s : ''); // only when it gets late
   }
 }
 const uniq = (list, f) => [...new Map(list.map((x) => [f(x), x])).values()];
