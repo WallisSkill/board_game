@@ -11,6 +11,7 @@ import * as CO from './coup.js';
 import * as CH from './ca-ngua.js';
 import * as TP from './ty-phu.js';
 import * as DV from './dung-vao.js';
+import * as PA from './pha-an.js';
 import { around, seatVars, tableVars, layHand } from './seats.js';
 import { mixCount, capWarn } from './cap.js';
 import { turnOrder, rings, ringHTML } from './turns.js';
@@ -68,6 +69,7 @@ const GAMES = {
   'ca-ngua': CH.meta,
   'ty-phu': TP.meta,
   'dung-vao': DV.meta,
+  'pha-an': PA.meta,
 };
 for (const k of ['ma-soi', 'xep-mau']) loc(GAMES[k], ['n', 'sub']); // the other games' meta comes ready from their own files
 
@@ -193,7 +195,7 @@ function takeState(m) {
   if (!m.eye && !wasTurn && (m.view?.myTurn || isMyColorTurn(m.view)) && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(150); } catch {}
   render();
   friends.roomReady();
-  if (m.view && !store.get('holdtip', 0)) { // once per device
+  if (m.view && m.room.game !== 'pha-an' && !store.get('holdtip', 0)) { // once per device
     store.set('holdtip', 1);
     setTimeout(() => S.view && toast('Giữ vào một lá bài, nhân vật hay chỗ ngồi để đọc chi tiết.'), 1500);
   }
@@ -355,7 +357,7 @@ function lobbyView() {
      <div class="acts">${host ? B('start', t('Bắt đầu ván'), { cls: 'btn big' }) : `<p class="hint">${t`Chờ chủ phòng bắt đầu…`}</p>${S.eye ? B('sit', t('Vào chơi'), { cls: 'btn big' }) : ''}`}</div></div>
    </div>`);
 }
-const optsOf = (R, host) => (R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : R.game === 'meo-min' ? MM.opts(R, host) : R.game === 'ham-nguc' ? DM.opts(R, host) : R.game === 'coup' ? CO.opts(R, host) : R.game === 'ca-ngua' ? CH.opts(R, host) : R.game === 'ty-phu' ? TP.opts(R, host) : R.game === 'dung-vao' ? DV.opts(R, host) : cmOpts(R, host));
+const optsOf = (R, host) => (R.game === 'ma-soi' ? wsOpts(R, host) : R.game === 'mien-tay' ? MT.opts(R, host) : R.game === 'meo-min' ? MM.opts(R, host) : R.game === 'ham-nguc' ? DM.opts(R, host) : R.game === 'coup' ? CO.opts(R, host) : R.game === 'ca-ngua' ? CH.opts(R, host) : R.game === 'ty-phu' ? TP.opts(R, host) : R.game === 'dung-vao' ? DV.opts(R, host) : R.game === 'pha-an' ? PA.opts(R, host) : cmOpts(R, host));
 function wsOpts(R, host) {
   return lobbyHTML(R, host);
 }
@@ -522,11 +524,11 @@ function render() {
   else if (!S.name && !solo && !S.watching) html = needNameView();
   else if (!S.room) html = shell(solo ? GAMES[S.soloGame].cls : 'ws', `<p class="wait">${solo ? t`Đang chia bài…` : t`Đang vào phòng ${esc(S.code)}…`}</p>`);
   else if (!S.view) html = S.room.rank ? rank.waitView(GAMES[S.room.game].cls) : lobbyView();
-  else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : S.room.game === 'coup' ? CO.view() : S.room.game === 'ca-ngua' ? CH.view() : S.room.game === 'ty-phu' ? TP.view() : S.room.game === 'dung-vao' ? DV.view() : cmView();
+  else html = S.room.game === 'ma-soi' ? wsView() : S.room.game === 'mien-tay' ? MT.view() : S.room.game === 'meo-min' ? MM.view() : S.room.game === 'ham-nguc' ? DM.view() : S.room.game === 'coup' ? CO.view() : S.room.game === 'ca-ngua' ? CH.view() : S.room.game === 'ty-phu' ? TP.view() : S.room.game === 'dung-vao' ? DV.view() : S.room.game === 'pha-an' ? PA.view() : cmView();
   if (S.route === 'room') html += rank.early();
   const at = document.querySelector('.more')?.scrollTop || 0;
-  // The two boards and the house are drawn over: every figure and picture is a layer, and a new one blinks.
-  if (S.route === 'room' && S.view && !S.gone && (BOARDS.includes(S.room?.game) || S.room?.game === 'dung-vao')) patch($app, html);
+  // The two boards, the house and the papers of a case are drawn over: every figure and picture is a layer, and a new one blinks.
+  if (S.route === 'room' && S.view && !S.gone && (BOARDS.includes(S.room?.game) || ['dung-vao', 'pha-an'].includes(S.room?.game))) patch($app, html);
   else $app.innerHTML = html;
   fillMic($app); // the mic slider on the profile page
   wear.dress(S);
@@ -577,7 +579,7 @@ let guideMod = null; // guide.js, once it has been opened
 function applyLang() {
   document.documentElement.lang = getLang();
   document.title = BRAND;
-  document.querySelector('meta[name="description"]').content = t`WiS BoardGame, board game online cùng bạn bè: Ma Sói, UNO, Cuộc Chiến Viễn Tây, Mèo Nổ, Loạn Chiến Hầm Ngục, Cuộc Chiến Vương Quyền, Cá Ngựa, Cờ Tỷ Phú, Đừng Vào Đó. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
+  document.querySelector('meta[name="description"]').content = t`WiS BoardGame, board game online cùng bạn bè: Ma Sói, UNO, Cuộc Chiến Viễn Tây, Mèo Nổ, Loạn Chiến Hầm Ngục, Cuộc Chiến Vương Quyền, Cá Ngựa, Cờ Tỷ Phú, Đừng Vào Đó, Phá Án. Mỗi người một điện thoại, nhập mã phòng là chơi.`;
   $logo.innerHTML = brand;
   const typed = document.getElementById('code')?.value || '';
   $join.innerHTML = joinBox();
@@ -744,6 +746,7 @@ function onClick(e) {
   if (a.startsWith('cn-')) return CH.click(a, b);
   if (a.startsWith('tp-')) return TP.click(a, b);
   if (a.startsWith('dv-')) return DV.click(a, b);
+  if (a.startsWith('pa-')) return PA.click(a, b, e);
   if (a.startsWith('rk-')) return rank.click(a, b);
   if (a.startsWith('sh-')) return shop.click(a, b);
   if (a.startsWith('fr-')) return a === 'fr-game' && rank.closeDialog(), friends.click(a, b);
@@ -902,7 +905,7 @@ function newRoom(game) {
 }
 let wasHere; // the account's name the last time we heard
 friends.init({ S, GAMES, esc, toast, render, newRoom });
-for (const G of [MT, MM, DM, CO, CH, TP, DV]) G.init({ S, esc, B, act, toast, render, isHost, waitHost, netBadge, tableName });
+for (const G of [MT, MM, DM, CO, CH, TP, DV, PA]) G.init({ S, esc, B, act, toast, render, isHost, waitHost, netBadge, tableName });
 shop.init({ S, GAMES, esc, B, toast, api: rank.api, me: rank.who, confirm: rank.confirm, top: rank.topButton, render: () => (S.route === 'room' ? render() : keepPlace(render)) });
 rank.init({
   // The account's name, as soon as it is known. A room opened from a link may have been waiting for one.

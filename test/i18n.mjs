@@ -33,7 +33,7 @@ for (const f of files) {
 // Data tables register their strings when loaded (the ones that need no browser).
 globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.document ??= { addEventListener() {}, documentElement: { classList: { add() {} }, style: { setProperty() {} } }, createElement: () => ({}), head: { append() {} } };
-for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/dungeon.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/season-rules.js', 'public/quests.js', 'public/cosmetics.js', 'public/shop.js', 'public/games/mien-tay.js', 'public/games/meo-min.js', 'public/games/dungeon.js', 'public/games/colors.js', 'public/ca-ngua.js', 'public/games/ca-ngua.js', 'public/ty-phu.js', 'public/games/ty-phu.js', 'public/dung-vao.js', 'public/games/dung-vao.js']) await import(new URL(f, ROOT));
+for (const f of ['public/cm-cards.js', 'public/mien-tay-art.js', 'public/meo-min.js', 'public/dungeon.js', 'public/home.js', 'public/ws-roles.js', 'public/ws-ui.js', 'public/season-rules.js', 'public/quests.js', 'public/cosmetics.js', 'public/shop.js', 'public/games/mien-tay.js', 'public/games/meo-min.js', 'public/games/dungeon.js', 'public/games/colors.js', 'public/ca-ngua.js', 'public/games/ca-ngua.js', 'public/ty-phu.js', 'public/games/ty-phu.js', 'public/dung-vao.js', 'public/games/dung-vao.js', 'public/pha-an.js', 'public/pha-an-list.js']) await import(new URL(f, ROOT));
 const inCode = files.map(source).join('\n');
 for (const k of tableKeys) if (!(k in EN)) fail(`a table string has no English text: ${JSON.stringify(k)}`);
 const holes = (s) => [...new Set([...s.matchAll(/\{(\d+)/g)].map((x) => x[1]))].sort().join();
@@ -311,6 +311,24 @@ for (let n = 0; n < 90 && bad < 40; n++) {
     }
   }
   look(V.view(g, 'h0'), 'Đừng Vào Đó');
+}
+// Phá Án: one to four people who press anything at all, in every case.
+const A = await import('../src/pha-an.js');
+for (let n = 0; n < 60 && bad < 40; n++) {
+  const g = A.create({ c: Object.keys(A.FILES)[n % 6] }, people(1 + (n % 4))), right = n % 2; // half of them know the answers and see all of the case
+  for (let k = 0; k < 400 && g.phase === 'play'; k++) {
+    const id = 'h' + (k % (1 + (n % 4))), v = A.view(g, id), S = A.FILES[g.c].stages[g.stage], d = rnd(v.digs), f = rnd(v.files).id;
+    if (k % 3 === 0) look(v, 'Phá Án');
+    const any = [{ k: 'dig', v: d.v, t: d.t }, { k: 'dig', v: d.v, t: d.t }, { k: 'dig', v: 'chat', t: rnd(v.people).id, d: f }, { k: 'dig', v: 'chat' }, { k: 'put', d: f }, { k: 'hint' }, { k: 'sign', rev: g.rep.rev }, { k: 'sign', rev: g.rep.rev }, { k: 'sign' }, ...S.ask.map((q) => ({ k: 'set', q: q.k, v: right ? q.ok : q.who ? rnd(v.people).id : rnd(q.opts)[0] })), ...S.proof.map((ok, i) => ({ k: 'proof', i, d: right ? ok.find((x) => g.files[x]) : f }))];
+    try {
+      A.act(g, id, rnd(any), true);
+    } catch (e) {
+      refusal(e, 'Phá Án');
+    }
+    if (n % 7 === 6 && k === 60 && n % 4) A.gone(g, id);
+  }
+  A.act(g, 'h0', { k: 'reveal' });
+  look(A.view(g, 'h0'), 'Phá Án');
 }
 Date.now = now;
 // Ma Sói: random roles and random moves, every player looking at every step.

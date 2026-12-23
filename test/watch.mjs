@@ -133,6 +133,7 @@ try {
   await play('ham-nguc', {});
   await play('ca-ngua', { tricks: true });
   await play('dung-vao', { back: 'mix', le: true, le2: true, ouija: true });
+  await play('pha-an', { c: 'guom' });
   await play('ma-soi', { roles: { wolf: 1, seer: 1 } });
   const { code, P: [a, b, c, d] } = await play('ty-phu', { goals: true });
 

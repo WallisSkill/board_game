@@ -274,7 +274,7 @@ export function rankView(game) {
   const tab = (l, n, count) => `<a href="#rank-${l}" ${l === game ? 'aria-current="page"' : ''}>${n}${count}</a>`;
   if (!top) loadTop(game);
   if (!seasons[g0]) loadSeason(g0);
-  return page(`<div class="rk-head"><h1>${t`Đấu rank ${g.n}`}</h1><nav class="rk-tabs">${Object.entries(C.GAMES).map(([k, x]) => `<a href="#rank-${isSolo(game) && me.size['solo-' + k] ? 'solo-' : ''}${k}" ${k === g0 ? 'aria-current="page"' : ''}>${x.n}</a>`).join('')}</nav>
+  return page(`<div class="rk-head"><h1>${t`Đấu rank ${g.n}`}</h1><nav class="rk-tabs">${Object.entries(C.GAMES).filter(([k]) => isLadder(k)).map(([k, x]) => `<a href="#rank-${isSolo(game) && me.size['solo-' + k] ? 'solo-' : ''}${k}" ${k === g0 ? 'aria-current="page"' : ''}>${x.n}</a>`).join('')}</nav>
     ${modesOf(g0).length > 1 ? `<div class="rk-pick"><span>${t`Luật`}</span><nav class="rk-tabs small" aria-label="${t`Luật`}">${modesOf(g0).map((k) => { const l = ladderOf(isSolo(game), g0, k); return `<a href="#rank-${me.size[l] ? l : ladderOf(false, g0, k)}" ${k === m0 ? 'aria-current="page"' : ''}>${modeName(l)}${busy(l)}</a>`; }).join('')}</nav></div>` : ''}
     ${both(g0, m0).length > 1 ? `<div class="rk-pick"><span>${t`Số người`}</span><nav class="rk-tabs small" aria-label="${t`Loại rank`}">${both(g0, m0).map((l) => tab(l, mode(l), busy(l))).join('')}</nav></div>` : ''}
     ${seasonBox(g0)}</div>
@@ -374,7 +374,7 @@ export function profileView() {
     <div class="panel"><label class="field">${t`Tên hiện trong phòng và trên bảng xếp hạng`}<input id="rkname" maxlength="20" autocomplete="nickname" value="${C.esc(me.user.name)}"></label>
      <div class="row">${C.B('rk-name', t`Đổi tên`, { cls: 'btn' })}${C.B('rk-logout', t`Đăng xuất`, { cls: 'ghost' })}${me.user.admin || me.user.mod ? `<a class="ghost rk-link" href="#quan-tri">${t`Trang quản trị`}${me.user.unread ? ` <i class="fb-n">${me.user.unread}</i>` : ''}</a>` : ''}</div></div>
     ${profileBox()}
-    <div class="panel"><ul class="rk-games">${(Object.keys(me.user.ratings).filter(isLadder).length ? Object.keys(C.GAMES).flatMap((g) => modesOf(g).flatMap((m) => both(g, m))).filter((l) => me.user.ratings[l]) : Object.keys(C.GAMES).map((g) => both(g)[0])).map((k) => { const r = mine(k); return `<li><a href="#rank-${k}">${badge(r.elo)}<span><b>${named(k)}</b><small>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</small></span><strong>${r.elo}</strong></a></li>`; }).join('')}</ul></div>
+    <div class="panel"><ul class="rk-games">${(Object.keys(me.user.ratings).filter(isLadder).length ? Object.keys(C.GAMES).flatMap((g) => modesOf(g).flatMap((m) => both(g, m))).filter((l) => me.user.ratings[l]) : Object.keys(C.GAMES).filter(isLadder).map((g) => both(g)[0])).map((k) => { const r = mine(k); return `<li><a href="#rank-${k}">${badge(r.elo)}<span><b>${named(k)}</b><small>${r.games ? t`${r.games} trận, thắng ${r.wins}` : t`Chưa đấu trận nào`}</small></span><strong>${r.elo}</strong></a></li>`; }).join('')}</ul></div>
     ${passPanel()}
     <div class="panel"><h3>${t`Mic khi nói chuyện`}</h3>${micHTML()}</div></div>
    <div class="panel"><h3>${t`Các trận gần đây`}</h3>${!history ? `<p class="hint">${t`Đang tải…`}</p>` : history.length ? `<ul class="rk-hist">${history.map((x) => `<li><span><b>${isLadder(x.game) ? named(x.game) : ''}</b><small>${when(x.at)}</small></span><em>${how(x)}</em>${lost(x.delta)}</li>`).join('')}</ul>` : `<p class="hint">${t`Chưa có trận nào.`}</p>`}</div></div>`);

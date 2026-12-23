@@ -7,7 +7,7 @@ import { ladders } from './rank.js';
 export async function allBans(env, GAMES) {
   const { results } = await env.DB.prepare('SELECT game, card FROM bans').all();
   const out = Object.fromEntries(Object.keys(GAMES).map((g) => [g, []]));
-  for (const { game, card } of results) if (GAMES[game]?.ranked.cards().includes(card)) out[game].push(card);
+  for (const { game, card } of results) if (GAMES[game]?.ranked?.cards().includes(card)) out[game].push(card);
   return out;
 }
 export const bansOf = async (env, GAMES, game) => (await allBans(env, GAMES))[game];
@@ -29,7 +29,7 @@ export function playable(E, ban) {
 // Replaces the list of one game. Returns what is wrong with it, or nothing.
 export async function setBans(env, GAMES, game, ban) {
   const E = GAMES[game];
-  if (!E || !Array.isArray(ban)) return 'game';
+  if (!E?.ranked || !Array.isArray(ban)) return 'game';
   const known = E.ranked.cards(), list = known.filter((x) => ban.includes(x));
   if (!playable(E, list)) return say('Cấm nhiều quá, không còn đủ bài để chia ván rank.');
   await env.DB.batch([

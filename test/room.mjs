@@ -60,6 +60,7 @@ const online = (S, p) => S.room.players.find((x) => x.id === p.id)?.online;
 const table = (m) => JSON.stringify([m.room, m.view]);
 
 async function play(game, code, opts) {
+  const still = ['xep-mau', 'pha-an'].includes(game); // no clock: these wait for people as long as it takes
   const all = [];
   for (const name of ['An', 'Binh', 'Chi', 'Dung']) all.push(await new Phone(code, name, all.length ? null : game).join());
   const [a, b, c, d] = all;
@@ -84,7 +85,7 @@ async function play(game, code, opts) {
   if (game === 'ham-nguc') for (const p of all) p.send({ t: 'act', a: { k: 'ready' } }); // heroes are picked without a clock
   const quiet = game === 'coup' ? 9500 : 3500; // Coup is silent for 8 s while people may challenge, and then goes on by itself
   for (let k = -1; k !== a.got.length; await wait(quiet)) k = a.got.length; // the bots have done what they had to
-  if (game !== 'xep-mau') {
+  if (!still) {
     await get(`/clock/${code}?ms=${SLEEP}`);
     await a.next(state());
     await wait(500);
@@ -105,12 +106,12 @@ async function play(game, code, opts) {
   for (const p of all) p.got = [];
   c.ws.close();
   assert.equal(online((await a.next(state())), c), false);
-  if (game === 'xep-mau') assert.ok((await seen(code)).builds > n.builds, `${game}: a room waiting for a person did not sleep`);
+  if (still) assert.ok((await seen(code)).builds > n.builds, `${game}: a room waiting for a person did not sleep`);
   const id = c.id;
   await c.join();
   assert.equal(c.id, id);
   assert.equal(online(await a.next(state((m) => online(m, c))), c), true);
-  if (game === 'xep-mau') assert.equal(table(b.state), table(before), 'the table is the same after sleeping');
+  if (still) assert.equal(table(b.state), table(before), 'the table is the same after sleeping');
   const tab = new Phone(code, 'Dung');
   await tab.join();
   await wait(200);
@@ -337,6 +338,7 @@ try {
     play('ca-ngua', 'NGUA', { seats: 4 }),
     play('ty-phu', 'TYPH', { seats: 6 }),
     play('dung-vao', 'DVAO', { seats: 5, back: 'mix', le: true, le2: true, ouija: true }),
+    play('pha-an', 'PHAN', { c: 'dien' }),
     shown('ma-soi', 'KWOL', { roles: { wolf: 1, seer: 1 } }),
     shown('xep-mau', 'KUNO', { bots: 0 }),
     shown('mien-tay', 'KBAN', { seats: 6 }),
@@ -346,6 +348,7 @@ try {
     shown('ca-ngua', 'KNGU', { seats: 4 }, 4),
     shown('ty-phu', 'KTYP', { seats: 6 }),
     shown('dung-vao', 'KDVA', { seats: 5 }, 5),
+    shown('pha-an', 'KPHA', { c: 'tau' }),
     silent(),
     swapped(),
     circles(),
@@ -353,7 +356,7 @@ try {
     older(),
     forgotten(),
   ]);
-  console.log('OK: rooms sleep, wake and go on, all nine games', JSON.stringify(await get('/seen')));
+  console.log('OK: rooms sleep, wake and go on, all ten games', JSON.stringify(await get('/seen')));
 } finally {
   await worker.dispose();
 }

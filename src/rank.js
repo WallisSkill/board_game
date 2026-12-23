@@ -10,14 +10,16 @@ export const SOLO = 'solo-';
 export function ladder(GAMES, key) {
   const solo = !!key?.startsWith(SOLO), [game, mode, more] = (solo ? key.slice(SOLO.length) : key || '').split('.');
   if (!Object.hasOwn(GAMES, game) || more !== undefined) return null;
-  const { ranked } = GAMES[game], M = mode === undefined ? {} : Object.hasOwn(ranked.modes || {}, mode) ? ranked.modes[mode] : null;
+  const { ranked } = GAMES[game];
+  if (!ranked) return null; // a game that is not played for points
+  const M = mode === undefined ? {} : Object.hasOwn(ranked.modes || {}, mode) ? ranked.modes[mode] : null;
   if (!M || (solo && (!ranked.solo || M.solo === false))) return null;
   return {
     key, game, mode: mode || null,
     ranked: { ...ranked, max: M.max ?? ranked.max, ...(solo && { min: 2, max: 2, ...ranked.solo }), opts: (n, ban) => ({ ...ranked.opts(n, ban), ...M.opts }) },
   };
 }
-export const ladders = (GAMES) => Object.keys(GAMES).flatMap((g) => ['', ...Object.keys(GAMES[g].ranked.modes || {}).map((m) => '.' + m)].flatMap((m) => [ladder(GAMES, g + m), ladder(GAMES, SOLO + g + m)])).filter(Boolean);
+export const ladders = (GAMES) => Object.keys(GAMES).flatMap((g) => ['', ...Object.keys(GAMES[g].ranked?.modes || {}).map((m) => '.' + m)].flatMap((m) => [ladder(GAMES, g + m), ladder(GAMES, SOLO + g + m)])).filter(Boolean);
 
 /* ---------- Finding a match ---------- */
 // People queue one by one; there is no way to queue as a group. Everyone starts out looking for players within
