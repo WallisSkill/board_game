@@ -11,7 +11,7 @@ import { FIG_IMG } from './art/nhan-vat/manifest.js';
 import { painted, whenPainted } from './pics.js';
 import { follow, animate, placeOf, stand, falling, resting, rolling, due, cell } from './ty-phu-fx.js';
 import { covers, init as lean } from './table3d.js';
-import { thing, skinPic, housePic, halo } from './figures.js';
+import { thing, skinPic, housePic, halo, rider } from './figures.js';
 import { turnOrder } from './turns.js';
 import { explain } from './reader.js';
 import { t, loc } from './i18n.js';
@@ -64,6 +64,7 @@ export function opts(R, host) {
 /* ---------- Helpers ---------- */
 const nameOf = (v, i) => `<b>${C.esc(v.ps[i]?.name ?? '')}</b>`;
 const tok = (i, cls = '') => token(i, cls, skinPic(C.S, i));
+const wears = (i, kind) => thing(C.S, i, kind);
 const sum = (n) => `<span class="tp-sum">${coin}${cash(n)}</span>`;
 function clock() {
   for (const el of document.querySelectorAll('[data-tpt]')) {
@@ -140,8 +141,8 @@ function standing(v, U, marks, roll, idle) {
   const folk = v.ps.map((p, i) => {
     const down = !p.alive && falling(i);
     if (!p.alive && !down) return '';
-    const s = placeOf(v, i), cls = [v.turn === i && v.phase === 'play' && 'on', down && 'lost', v.phase === 'over' && i === v.winner && 'won', aims.some((a) => covers(s, a, 0.9)) && 'veil'].filter(Boolean).join(' ');
-    return `<span class="b3-p tp-pc ${cls}" data-pc="${i}" style="--pc:${SEAT[i]};${stand(s)}"><i class="b3-sh"></i>${halo(thing(C.S, i, 'skin'))}<i class="tp-base"></i><span class="b3-fig">${person(i, skinPic(C.S, i))}</span></span>`;
+    const skin = thing(C.S, i, 'skin'), pic = skinPic(C.S, i), s = placeOf(v, i), cls = [v.turn === i && v.phase === 'play' && 'on', down && 'lost', v.phase === 'over' && i === v.winner && 'won', aims.some((a) => covers(s, a, 0.9)) && 'veil'].filter(Boolean).join(' ');
+    return `<span class="b3-p tp-pc ${cls}" data-pc="${i}" style="--pc:${SEAT[i]};${stand(s)}"><i class="b3-sh"></i>${halo(skin)}<i class="tp-base"></i><span class="b3-fig">${rider(pic && skin, person(i, pic))}</span></span>`;
   }).join('');
   const d = roll?.d || (v.dice.length ? v.dice : null);
   const dice = looked(v, U, idle) != null ? '' : (d || [1, 6]).map((n, x) => block(n, `data-die="${x}" ${d ? '' : 'data-used'}`, `left:${x ? 56.5 : 43.5}%;top:${x ? 50 : 48.5}%;--yaw:${x ? 17 : -14}deg`)).join('');
@@ -216,7 +217,7 @@ function ending(v, U) {
 /* ---------- The whole table ---------- */
 export function view() {
   const { S, esc, netBadge } = C, v = S.view, U = (S.ui.tp ||= {}), P = v.pend;
-  follow(v, S.room.code, C.render);
+  follow(v, S.room.code, C.render, wears);
   const idle = resting(), roll = rolling(), key = `${v.turn}.${P?.k || ''}.${P?.sq ?? ''}.${v.fx.findLast((f) => f.k === 'roll')?.seq}`;
   // What was open belongs to the moment before.
   if (U.key !== key) Object.assign(U, { key, look: null, go: null, sure: false, deal: null });
@@ -229,7 +230,7 @@ export function view() {
   const goal = v.goal && v.phase === 'play' ? `<p class="tp-goal" title="${GOALS[v.goal.k].d}"><b>${GOALS[v.goal.k].n}</b> ${GOALS[v.goal.k].d} <i>${GOALS[v.goal.k].money ? `${cash(v.goal.now)} / ${cash(GOALS[v.goal.k].need)}` : `${v.goal.now}/${GOALS[v.goal.k].need}`}</i></p>` : '';
   queueMicrotask(() => {
     if (C.S.view !== v || !document.querySelector('.tp-table')) return;
-    animate(v, (i, kind) => thing(C.S, i, kind));
+    animate(v, wears);
   });
   Object.values(TP_IMG.fx).forEach(painted); // fetched now, so that they are here when somebody goes broke
   const ground = [['nen', TP_IMG.nen], ['giua', FIG_IMG.land]].map(([k, src]) => (painted(src) ? `--${k}:url(${src})` : '')).filter(Boolean).join(';');

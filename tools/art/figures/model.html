@@ -1,0 +1,251 @@
+<body style="margin:0"><script type="module">
+// Cultivators modelled by hand: bodies as solid shapes (signed distances), hair strand by strand (hair.mjs), lit like the figures of a
+// cartoon. render(who, o) gives a PNG, see-through. o: { W, H, fly, time, close }. In tiles, so that no draw keeps the card for long.
+import { P, S, O, grad, ball } from './pen.mjs';
+import { locks as comb, strands, HS } from './hair.mjs';
+import { WHO } from './who.mjs';
+const V = (...a) => a, sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const NECK = 0.97, place = (v) => [v[0] * HS, NECK + (v[1] - NECK) * HS, v[2] * HS]; // the head is modelled large and set on smaller
+
+/* ---------- Ornaments of the head: tapered, flattened curves of three points, in the space of the head ---------- */
+const bar = (a, b, c, r, { n = [0, 0, 1], flat = 2, mat = 5, tip = 0.02, root = 0.45 } = {}) => ({ a: place(a), b: place(b), c: place(c), r: r * HS, n: norm(n), flat, mat, tip, root });
+const both = (l) => l.flatMap((x) => [x, { ...x, a: [-x.a[0], x.a[1], x.a[2]], b: [-x.b[0], x.b[1], x.b[2]], c: [-x.c[0], x.c[1], x.c[2]], n: [-x.n[0], x.n[1], x.n[2]] }]);
+const leaf = (deg, l, w, [x, y, z], lean, o = {}) => { const a = (deg * Math.PI) / 180, d = [Math.sin(a), Math.cos(a), lean]; return bar([x, y, z], add([x, y, z], d, l * 0.55), add([x, y, z], d, l), w, { n: [0, 0.15, 1], flat: 2.6, root: 0.35, tip: 0.12, ...o }); };
+const WORN = {
+  phoenix: () => [leaf(0, 0.56, 0.12, [0, 1.92, 0.24], -0.16), ...[25, 48].flatMap((d, i) => [leaf(d, 0.5 - i * 0.06, 0.115, [0, 1.92, 0.24], -0.16), leaf(-d, 0.5 - i * 0.06, 0.115, [0, 1.92, 0.24], -0.16)]), ...both([leaf(60, 0.42, 0.09, [0.16, 1.9, 0.34], -0.35), leaf(78, 0.38, 0.085, [0.18, 1.86, 0.34], -0.4), leaf(96, 0.32, 0.075, [0.2, 1.82, 0.34], -0.4)]),
+    ...[0, 25, -25, 48, -48].map((d) => { const a = (d * Math.PI) / 180, l = 0.33 - Math.abs(d) * 0.0011, q = (k, z) => [Math.sin(a) * (l + k), 1.92 + Math.cos(a) * (l + k), 0.24 - l * 0.16 + z]; return bar(q(0, 0.05), q(0.03, 0.055), q(0.07, 0.045), 0.034, { mat: 7, root: 1, flat: 1.6 }); }),
+    bar([0, 1.88, 0.44], [0, 2.0, 0.53], [0.01, 2.08, 0.44], 0.052, { flat: 1, tip: 0.6, root: 1 }), ...[-0.5, 0, 0.5].map((x) => bar([0.01, 2.12, 0.44], [0.01 + x * 0.06, 2.2, 0.4], [0.01 + x * 0.18, 2.26, 0.36], 0.02, { flat: 1, tip: 0.4 })),
+    ...both([[0.5, 0.44, 0.16], [0.455, 0.36, 0.25]].map(([x, l, z]) => bar([x, 1.76, z], [x + 0.03, 1.76 - l * 0.5, z + 0.04], [x + 0.01, 1.76 - l, z + 0.03], 0.012, { flat: 1, tip: 0.9, root: 1 })))],
+  tiara: () => [0, 24, -24, 46, -46].map((d, i) => leaf(d * 0.8, 0.27 - Math.abs(d) * 0.0022, 0.05, [Math.sin((d * Math.PI) / 180) * 0.13, 1.98, -0.02 + Math.cos((d * Math.PI) / 180) * 0.13], 0.1, { flat: 2 })),
+  butterfly: () => [[-0.4, 1.76, 0.27, -0.9], [0.4, 1.78, 0.25, 0.9]].flatMap(([x, y, z, t]) => [[58, 0.17, 0.062], [122, 0.12, 0.05], [-58, 0.17, 0.062], [-122, 0.12, 0.05]].map(([d, l, w]) => { const a = (d * Math.PI) / 180, side = [Math.cos(t), 0, -Math.sin(t)], tip = add(add([x, y, z], side, Math.sin(a) * l), [Math.sin(t) * 0.04, Math.cos(a) * l, Math.cos(t) * 0.04]); return bar([x, y, z], mix([x, y, z], tip, 0.6), tip, w, { n: [Math.sin(t), 0, Math.cos(t)], flat: 3.4, mat: Math.abs(d) > 90 ? 9 : 5, root: 0.3, tip: 0.3 }); }).concat([0.05, -0.02].map((k, i) => bar([x + k * 0.6, y - 0.05, z + 0.03], [x + k, y - 0.2, z + 0.06], [x + k * 0.8, y - 0.36 + i * 0.08, z + 0.05], 0.009, { flat: 1, tip: 0.9, root: 1 })))),
+  spike: () => [bar([0.36, 1.72, -0.14], [0.5, 1.78, -0.18], [0.56, 2.08, -0.3], 0.045, { flat: 2, n: [1, 0, 0.3] }), bar([0.4, 1.7, -0.1], [0.54, 1.64, -0.12], [0.6, 1.82, -0.02], 0.035, { flat: 2, n: [1, 0, 0.3] }), bar([-0.36, 1.72, -0.14], [-0.5, 1.78, -0.18], [-0.56, 2.08, -0.3], 0.045, { flat: 2, n: [1, 0, 0.3] })],
+};
+
+/* ---------- Painted on: face and embroidery ---------- */
+// The face, 1000 by 1000: x -0.5 to 0.5, y 1.8 to 0.8 of the head.
+function face(w) {
+  const c = w.eye, lady = w.lady, ink = w.ink || '#120c18', fierce = w.fierce ?? 1;
+  const look = (x, d) => { const up = lady ? 'M-92 16C-66-50 20-74 94-26' : 'M-94 20C-62-38 24-60 98-26', lo = lady ? 'C78 40 26 60-24 56C-60 50-82 34-92 16z' : 'C80 34 28 54-22 50C-60 46-82 34-94 20z';
+    return `<g transform="translate(${x} 505) scale(${d * 1.25} ${lady ? 1.36 : 1.28}) rotate(${lady ? -7 : -7 * fierce})"><clipPath id="k${d < 0 ? 0 : 1}"><path d="${up}${lo}"/></clipPath><g clip-path="url(#k${d < 0 ? 0 : 1})"><rect x="-110" y="-90" width="220" height="180" fill="#fbf8ff"/>${O(4, 0, 55, 57, c[0])}${O(4, 3, 49, 51, `url(#iris)`)}${O(4, 24, 28, 22, c[2], 'opacity=".8"')}${O(4, 0, 19, 21, '#0c0a18')}<path d="${up}L110-100H-110z" transform="translate(0 17)" fill="#1a1020" opacity=".34"/></g>${O(d * -15 + 4, -17, 12, 13, '#fff')}${O(d * 16 + 6, 18, 6, 6, '#fff', 'opacity=".9"')}
+      ${P(lady ? 'M-100 22C-70-54 20-80 100-32C114-26 124-36 136-52C132-20 118-6 94-14C24-54-56-34-100 22z' : 'M-100 26C-64-46 26-70 106-32C114-29 120-33 128-40C124-18 114-8 96-13C24-38-56-24-100 26z', ink)}${S(lady ? 'M-80 34C-46 62 26 64 80 24' : 'M-80 38C-46 58 28 58 84 18', '#7a4a4a', 4, 'opacity=".6"')}${S(lady ? 'M-72-34C-30-78 42-84 98-56' : 'M-76-18C-32-66 42-76 102-50', '#a86a60', 4.5, 'opacity=".65"')}${lady ? S('M102-34l24-22M86-46l18-24', ink, 7) : ''}</g>`; };
+  const brow = lady ? P('M190 362C254 326 336 340 410 396C334 362 262 352 190 362zM810 362C746 326 664 340 590 396C666 362 738 352 810 362z', w.brow, w.brow, 6) : P('M176 366C256 326 340 348 428 424C434 434 429 446 419 442C340 392 262 366 176 366zM824 366C744 326 660 348 572 424C566 434 571 446 581 442C660 392 738 366 824 366z', w.brow, w.brow, 7);
+  const mouth = lady ? P('M440 690C468 668 488 664 500 674C512 664 532 668 560 690C540 722 518 732 500 732C482 732 460 722 440 690z', w.lips, w.lips, 2) + S('M442 691C476 697 524 697 558 691', '#7a0818', 4) + S('M474 716C490 722 510 722 526 716', '#ffb0b8', 5, 'opacity=".7"') : P('M444 692C472 678 488 674 500 681C512 674 528 678 556 692C534 714 518 720 500 720C482 720 466 714 444 692z', w.lips, 'none', 0, 'opacity=".8"') + S('M440 695C476 689 524 689 560 695', '#6a2a30', 5.5);
+  const MARK = { star: "M500 210C508 244 518 254 536 266C518 278 508 292 500 326C492 292 482 278 464 266C482 254 492 244 500 210zM436 246c8 32 24 42 44 50-6 12-2 28 12 50-26-18-31-31-30-43-18-12-29-28-26-57zM564 246c-8 32-24 42-44 50 6 12 2 28-12 50 26-18 31-31 30-43 18-12 29-28 26-57z", flower: 'M500 240c20 30 20 52 0 84-20-32-20-54 0-84zM456 268c22 10 31 26 31 50-25-9-34-25-31-50zM544 268c-22 10-31 26-31 50 25-9 34-25 31-50z', drop: 'M500 250c14 24 20 34 20 46a20 20 0 0 1-40 0c0-12 6-22 20-46z', flame: 'M500 214C528 254 510 268 530 296C536 322 520 340 500 342C480 340 464 322 470 296C476 306 484 308 488 304C482 276 502 262 500 214z' };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><defs>${grad('iris', [[0, c[0]], [0.45, c[1]], [1, c[2]]])}${ball('bl', [[0, '#ff5a68', 0.6], [1, '#ff5a68', 0]], '.5 .5 .5')}${ball('sh', [[0, '#c0605a', 0.4], [1, '#c0605a', 0]], '.5 .5 .5')}</defs>${O(300, 505, 150, 95, 'url(#sh)')}${O(700, 505, 150, 95, 'url(#sh)')}${O(236, 640, 96, 52, 'url(#bl)', `opacity="${lady ? 0.7 : 0.2}"`)}${O(764, 640, 96, 52, 'url(#bl)', `opacity="${lady ? 0.7 : 0.2}"`)}${O(210, 700, 120, 150, 'url(#sh)', 'opacity=".4" transform="rotate(18 210 700)"')}${O(790, 700, 120, 150, 'url(#sh)', 'opacity=".4" transform="rotate(-18 790 700)"')}${O(462, 560, 26, 80, 'url(#sh)', 'opacity=".8"')}${O(538, 560, 26, 80, 'url(#sh)', 'opacity=".8"')}${O(500, 628, 46, 16, 'url(#sh)')}${look(310, -1)}${look(690, 1)}<g transform="translate(0 ${lady ? 12 : 16})">${brow}</g>${mouth}${w.mark ? P(MARK[w.mark[0]], w.mark[1], w.mark[2] || 'none', w.mark[2] ? 5 : 0) : ''}</svg>`;
+}
+const at = (x, y, s, t) => `transform="translate(${x} ${y}) rotate(${t || 0}) scale(${s})"`;
+const flower = (x, y, s) => `<g ${at(x, y, s)}>${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a})" d="M0 0C-12-8-10-22 0-24 10-22 12-8 0 0z" fill="#fff"/>`).join('')}</g>`;
+const curl = (x, y, s, t) => S('M-24 6c-8-14 12-22 14-8 1 8-9 8-8 1M-10 2c10 12 26 8 30-6M6 6c4 10 18 10 20 0', '#fff', 5, at(x, y, s, t));
+const cloud = (x, y, s, t) => S('M-26 8c-12-2-10-18 2-16 0-14 20-14 20 0 0 8-11 8-11 1M-4 8h22c14 0 14-17 2-17-8 0-9 10-2 10', '#fff', 5, at(x, y, s, t));
+const flameOf = (x, y, s, t) => S('M0 20C-22 8-12-12 0-26 2-10 18-8 14 10 10 20 2 22 0 12', '#fff', 5, at(x, y, s, t));
+const twice = (s) => s + `<g transform="translate(1000 0) scale(-1 1)">${s}</g>`;
+// Thread of gold or silver, white on nothing. 1000 by 1000: x -0.8 to 0.8, y 1 to 0
+const SEWN = { cloud: twice(cloud(360, 860, 1.9, -6) + cloud(425, 760, 1.2) + curl(330, 200, 1.7, -30) + cloud(296, 262, 1.4, -50) + curl(262, 340, 1.5, -60)), flower: twice(flower(330, 770, 1.8) + curl(290, 872, 2.5, -24) + curl(180, 905, 1.9, -20) + flower(255, 400, 1.6) + curl(225, 510, 2.2, -40) + flower(400, 660, 1.1)), flame: twice(flameOf(350, 850, 2, -8) + flameOf(420, 880, 1.5, 6) + flameOf(318, 210, 1.6, -30) + curl(280, 290, 1.7, -50) + flameOf(250, 380, 1.5, -40)), lily: twice(curl(340, 860, 2, -16) + flower(410, 880, 1.2) + flower(300, 780, 1.2) + curl(255, 380, 1.8, -50) + flower(290, 260, 1)) };
+const sewn = (k) => `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000">${SEWN[k]}</svg>`;
+const picture = (svg) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = Object.assign(document.createElement('canvas'), { width: 1000, height: 1000 }); c.getContext('2d').drawImage(im, 0, 0); ok(c); }; im.onerror = no; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+
+/* ---------- The solid shapes ---------- */
+// What everything is made of, by number: 1 skin 2 under the hair 3 robe 4 its lining 5 metal 6 sash 7 stone 8 collar 9 second colour 10 pearl 11 shoes 12 under robe 13 umbrella
+const LIGHT = `vec3 studio(vec3 d){vec3 c=mix(vec3(.3,.29,.36),vec3(.95,.97,1.05),smoothstep(-.5,.9,d.y));c+=vec3(3.2,3.,2.8)*smoothstep(.82,.95,dot(d,normalize(vec3(-.55,.75,.6))));c+=vec3(1.1,1.2,1.5)*smoothstep(.8,.96,dot(d,normalize(vec3(.9,.35,.3))));return c;}
+vec3 film(vec3 col){col=col/(1.+col*.16);col=pow(max(col,0.)*1.02,vec3(1./2.2));return clamp(mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.14),0.,1.);}`;
+const FS = (w, count, fly) => `#version 300 es
+precision highp float; precision highp int;
+#define N ${count}
+${w.lady ? '#define LADY' : '#define LORD'}
+${fly ? '#define FLY' : ''}
+#define POSE_${fly ? 'SEAL' : w.pose}
+#define WORN_${w.worn || 'none'}
+uniform vec2 res; uniform float S, shift, time, zoom; uniform vec3 ro, ff, rt, uu; uniform sampler2D face, sewn; uniform vec3 COL[14]; uniform vec3 MAT[14]; uniform vec3 RIM[2];
+uniform vec4 LA[N], LB[N], LC[N], LN[N], LS[N];
+out vec4 o;
+float sat(float x){return clamp(x,0.,1.);} float d2(vec3 v){return dot(v,v);}
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;} float smax(float a,float b,float k){return -smin(-a,-b,k);}
+float ell(vec3 p,vec3 r){float a=length(p/r),b=length(p/(r*r));return a*(a-1.)/b;}
+float cap(vec3 p,vec3 a,vec3 b,float r){vec3 q=p-a,l=b-a;return length(q-l*sat(dot(q,l)/dot(l,l)))-r;}
+vec2 bez(vec3 p,vec3 b1,vec3 c1){
+  vec3 a=b1,b=c1-2.*b1,c=a*2.,d=-p;float kk=1./max(dot(b,b),1e-5),kx=kk*dot(a,b),ky=kk*(2.*dot(a,a)+dot(d,b))/3.,kz=kk*dot(d,a),q0=ky-kx*kx,q=kx*(2.*kx*kx-3.*ky)+kz,h=q*q+4.*q0*q0*q0;
+  if(h>=0.){h=sqrt(h);vec2 x=(vec2(h,-h)-q)/2.,u=sign(x)*pow(abs(x),vec2(1./3.));float t=sat(u.x+u.y-kx);return vec2(length(d+(c+b*t)*t),t);}
+  float z=sqrt(-q0),v=acos(clamp(q/(q0*z*2.),-1.,1.))/3.,m=cos(v),n=sin(v)*1.732050808;vec2 t=clamp(vec2(m+m,-n-m)*z-kx,0.,1.);float e=d2(d+(c+b*t.x)*t.x),f=d2(d+(c+b*t.y)*t.y);return e<f?vec2(sqrt(e),t.x):vec2(sqrt(f),t.y);}
+vec2 U(vec2 a,vec2 b){return a.x<b.x?a:b;}
+vec2 bars(vec3 p,vec2 r){for(int i=0;i<N;i++){if(length(p-LS[i].xyz)-LS[i].w>r.x+.02)continue;vec3 q=p-LA[i].xyz;float s=LN[i].w;q+=LN[i].xyz*dot(q,LN[i].xyz)*(s-1.);vec2 h=bez(q,LB[i].xyz,LC[i].xyz);
+  float R=LA[i].w*min(1.,LB[i].w+(1.-LB[i].w)*sin(min(1.,h.y/.42)*1.5708))*max(fract(LC[i].w),pow(max(0.,1.-h.y*h.y),.75));float d=(h.x-R)/s*.92;if(d<r.x)r=vec2(d,floor(LC[i].w));}return r;}
+// A wide sleeve that hangs from an arm. x outside, y inside, z how far along.
+vec3 sleeve(vec3 p,vec3 a,vec3 b,vec3 c,float r0,float r1,float hang){
+  vec3 q=p-a,B=b-a,C=c-a;vec2 h=bez(q,B,C);float t=h.y;vec3 on=2.*t*(1.-t)*B+t*t*C,v=q-on;
+#ifdef FLY
+  float low=sat(dot(v/max(length(v),1e-3),normalize(vec3(0,-.75,-.75))));
+#else
+  float low=sat(-v.y/max(length(v),1e-3));
+#endif
+  float R=mix(r0,r1,t)+hang*low*low*t*t+(.007+.006*t)*sin(atan(v.x,v.y)*7.+t*7.)*smoothstep(.1,.5,t);vec3 dir=normalize(C-B);float end=dot(q-C,dir)+.05*low*low*t;
+  float o1=smax((h.x-R)*.66,end,.012),in1=(length(v)-(R-.02))*.66;return vec3(max(o1,-max(in1,-end-.16)),in1,-end);}
+vec2 cloth(vec3 s){return vec2(s.x,s.y<.005&&s.z<.17?4.:s.z<.028?5.2:3.1);}
+float fist(vec3 z){float f=ell(z,vec3(.058,.052,.045));for(int i=0;i<4;i++){float w=float(i);f=smin(f,cap(z,vec3(.03,.032-.021*w,.032),vec3(-.022,.03-.021*w,.05),.0145),.008);}return smin(f,cap(z,vec3(-.02,.045,.0),vec3(.04,.056,.022),.015),.015);}
+float hand(vec3 z){float f=ell(z,vec3(.045,.055,.03));for(int i=0;i<4;i++){float w=float(i)-1.5;f=smin(f,cap(z,vec3(w*.021,-.03,0),vec3(w*.023,-.092+.006*w*w,.012),.0135),.01);}return smin(f,cap(z,vec3(.03,.01,.01),vec3(.05,-.045,.03),.0135),.015);}
+const float HS=${HS};
+float seg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,l=b-a;return length(q-l*sat(dot(q,l)/dot(l,l)));}
+// two bands crossed on the breast, laid on whatever is there
+#define LAPELS(A,B,P0,P1,W) {float bt=smin(A,B,.05);for(int i=0;i<2;i++){vec2 z=vec2(i==0?p.x:-p.x,p.y);float e=seg(z,P0,P1)-W;float d=smax(bt-(i==0?.02:.012),e*.8,.012);if(p.z>-.02)r=U(r,vec2(d*.8,e>-.007?8.2:8.));}}
+vec3 inHead(vec3 p){return vec3(p.x,p.y-.97,p.z)/HS+vec3(0,.97,0);}
+float hairline(float a){a=abs(a);return a<.35?mix(1.7,1.74,a/.35):a<.95?mix(1.74,1.57,(a-.35)/.6):a<1.4?mix(1.57,1.4,(a-.95)/.45):mix(1.4,1.05,sat((a-1.4)/.7));}
+vec2 map(vec3 w){
+  vec2 r=vec2(1e3,0.);vec3 p=inHead(w),m=vec3(abs(p.x),p.yz);
+  // the head: skull, cheeks and a small chin, brows, nose, lips, ears
+  float h=ell(p-vec3(0,1.44,-.01),vec3(.425,.455,.44));h=smin(h,ell(p-vec3(0,1.2,.115),vec3(.25,.238,.285)),.17);h=smin(h,ell(p-vec3(0,1.006,.262),vec3(.08,.06,.082)),.15);
+  {vec3 e=vec3(m.x-.2,p.y-1.3,p.z-.485);h=smax(h,-ell(e,vec3(.13,.085,.07)),.08);}
+  h=smin(h,cap(p,vec3(0,1.36,.428),vec3(0,1.215,.468),.009),.05);h=smin(h,ell(p-vec3(0,1.2,.468),vec3(.023,.019,.024)),.028);h=smin(h,ell(m-vec3(.024,1.194,.438),vec3(.016,.012,.018)),.02);
+  h=smin(h,ell(p-vec3(0,1.117,.397),vec3(.05,.014,.026)),.016);h=smin(h,ell(p-vec3(0,1.094,.392),vec3(.04,.016,.026)),.016);
+  {vec3 e=m-vec3(.445,1.3,-.01);h=smin(h,max(ell(e,vec3(.05,.1,.065)),-ell(e-vec3(.02,.01,.04),vec3(.03,.06,.03))),.02);}
+  r=U(r,vec2(h,1.));
+  {vec3 g=p-vec3(0,1.45,-.02);float c=ell(g,vec3(.447,.474,.46));c=smax(c,(hairline(atan(p.x,p.z))-p.y)*.7,.03);r=U(r,vec2(c,2.));}
+#ifdef WORN_phoenix
+  {vec3 q=p-vec3(0,1.78,-.03);q.yz=mat2(.96,-.28,.28,.96)*q.yz;float a=atan(q.x,q.z),bw=.036+.028*cos(a);float c=abs(length(q.xz)-.5)-.014;c=max(max(c,abs(q.y)-bw),-(q.z+.1));r=U(r,vec2(c*.8,5.));
+   float ia=clamp(round(a/.3),-4.,4.);vec3 z=q;float ca=cos(ia*.3),sa=sin(ia*.3);z.xz=vec2(ca*q.x-sa*q.z,sa*q.x+ca*q.z);if(ia!=0.)r=U(r,vec2(ell(z-vec3(0,0,.51),vec3(.028,.03,.02)),mod(ia,2.)==0.?9.:7.));
+   for(int i=-2;i<3;i++){float x=float(i)*.075;r=U(r,vec2(length(q-vec3(x,-.085+.01*abs(float(i)),.505-.012*float(i*i)))-.015,10.));}}
+  r=U(r,vec2(smin(ell(p-vec3(0,1.87,.45),vec3(.075,.09,.06)),length(p-vec3(.01,2.1,.44))-.05,.04),5.));r=U(r,vec2(cap(p,vec3(-.02,2.1,.46),vec3(-.09,2.075,.48),.015),5.));r=U(r,vec2(ell(p-vec3(0,1.85,.51),vec3(.028,.038,.02)),7.));r=U(r,vec2(length(vec3(abs(p.x-.01)-.028,p.y-2.11,p.z-.478))-.009,11.));
+#endif
+#ifdef WORN_tiara
+  {vec3 q=p-vec3(0,1.97,-.04);float c=abs(length(q.xz)-.155)-.012;c=max(c,abs(q.y)-.035);r=U(r,vec2(c*.8,5.));r=U(r,vec2(ell(q-vec3(0,.01,.17),vec3(.028,.04,.02)),7.));}
+#endif
+#ifdef WORN_butterfly
+  {vec3 q=p-vec3(0,1.8,0);float a=atan(p.x,p.z),y=1.86-.09*exp(-a*a*8.)-.05*abs(a);vec3 e=p-vec3(0,1.45,-.02);float on=abs(length(e/vec3(.5,.53,.52))-1.)*.5-.004;r=U(r,vec2(max(max(on,abs(p.y-y)-.008),-p.z)*.8,5.));r=U(r,vec2(ell(p-vec3(0,1.735,.455),vec3(.026,.036,.018)),7.));for(int i=0;i<5;i++){float b=float(i)*1.2566;r=U(r,vec2(ell(p-vec3(sin(b)*.042,1.738+cos(b)*.044,.45),vec3(.022,.022,.01)),9.));}}
+#endif
+  r.x*=HS;p=w;m=vec3(abs(p.x),p.yz);
+  r=bars(p,r);
+  r=U(r,vec2(cap(p,vec3(0,.85,-.01),vec3(0,1.02,0),.07),1.));
+#ifdef FLY
+  {float k=sat((.86-p.y)/.8);p.z+=.62*k*k+.05*sin(k*6.-time*6.2832)*k;p.y+=.12*k*k;}
+#endif
+  float ang=atan(p.x,p.z),y=p.y,k=sat((.93-y)/.9),sway=time*6.2832;
+#ifdef LORD
+  // under robe, then the coat open before it, wide at the shoulders, narrow at the belt
+  float R=mix(.17,.31,pow(k,1.25))+.07*smoothstep(.66,1.,k)-.02*exp(-pow((y-.6)*14.,2.)),fold=(.008+.016*k)*sin(ang*9.+1.+.5*sin(sway+k*3.))*smoothstep(.38,.8,k);vec3 q=vec3(p.x,p.y,p.z*1.14);float L=length(q.xz);
+  float g=(L-R+.03-.008*sin(ang*16.)*smoothstep(.4,.7,k))*.7;g=smax(max(g,y-.93),.1-y,.02);r=U(r,vec2(g,12.));
+  float open=max(abs(p.x)-(.03+.2*sat(k-.36)),-p.z);
+  float b=(L-R-fold)*.7;b=max(b,-(L-R-fold+.026)*.7);b=max(max(b,.075-y+.02*sin(ang*2.)),y-.9);b=max(b,-open*.8);r=U(r,vec2(b,open<.02&&p.z>0.?5.2:3.));
+  r=U(r,vec2(smax(ell(p-vec3(0,.84,-.005),vec3(.25,.115,.15)),-(y-.76),.03),3.));
+  // a mantle over the shoulders with an edge of thread
+  {float M=.15+(.94-y)*.98,l2=length(p.xz*vec2(.8,1.12));float c=(abs(l2-M)-.011)*.55;float edge=.755+.018*cos(ang*6.);c=max(max(c,edge-y),y-.93);c=max(c,-(max(abs(p.x)-.075-(.94-y)*.15,-p.z))*.8);r=U(r,vec2(c,y-edge<.02?5.2:3.));}
+  LAPELS(ell(p-vec3(0,.84,-.005),vec3(.25,.115,.15)),g,vec2(.1,.955),vec2(-.055,.625),.034)
+  // belt, clasp, a stone that hangs from it
+  {float s=max(abs(L-R-.016)-.016,abs(y-.605)-.042);r=U(r,vec2(s*.7,6.));vec3 z=p-vec3(0,.605,.222);r=U(r,vec2(length(max(abs(z)-vec3(.034,.036,.012),0.))-.01,5.));r=U(r,vec2(ell(z-vec3(0,0,.02),vec3(.02,.025,.014)),7.));
+   r=U(r,vec2(cap(p,vec3(.11,.58,.2),vec3(.125,.44,.27),.007),6.));vec3 j=p-vec3(.127,.41,.285);r=U(r,vec2(length(vec2(length(j.xy)-.026,j.z))-.01,9.));r=U(r,vec2(cap(p,vec3(.127,.375,.288),vec3(.132,.27,.305),.013),6.));}
+#ifndef FLY
+  r=U(r,vec2(smax(ell(m-vec3(.105,.045,.09),vec3(.07,.06,.13)),.012-y,.02),11.));
+#endif
+#else
+  // a gown that opens like a bell, with a train, pleats and a panel in front
+  float R=mix(.15,.42,pow(k,1.5))+.12*smoothstep(.7,1.,k)-.02*exp(-pow((y-.63)*14.,2.)),fold=(.008+.02*k)*sin(ang*11.+.5*sin(sway+k*3.))*smoothstep(.35,.85,k);vec3 q=vec3(p.x,p.y,p.z*1.12);float L=length(q.xz);
+  float b=(L-R-fold)*.62;b=smax(b,y-.93,.05);b=smax(b,.012-y,.02);r=U(r,vec2(b,3.));r=U(r,vec2(ell(p-vec3(0,.84,-.005),vec3(.215,.11,.14)),3.));
+  {float s=max(abs(L-R-.014)-.014,abs(y-.64)-.05);r=U(r,vec2(s*.7,6.));vec3 z=p-vec3(0,.64,.195);r=U(r,vec2(ell(z,vec3(.036,.036,.018)),5.));r=U(r,vec2(ell(z-vec3(0,0,.016),vec3(.018,.018,.01)),7.));}
+  for(int i=0;i<2;i++){float sg=i==0?1.:-1.;r=U(r,vec2(cap(p,vec3(.022*sg,.6,.215),vec3(.045*sg,.32,.33),.011),9.));r=U(r,vec2(length(p-vec3(.046*sg,.3,.338))-.017,10.));r=U(r,vec2(cap(p,vec3(.047*sg,.28,.342),vec3(.05*sg,.2,.37),.012),5.));}
+  LAPELS(ell(p-vec3(0,.84,-.005),vec3(.215,.11,.14)),b,vec2(.092,.955),vec2(-.05,.67),.032)
+#endif
+  p=w;m=vec3(abs(p.x),p.yz);
+#ifdef POSE_SEAL
+  {r=U(r,cloth(sleeve(p,vec3(-.16,.85,.02),vec3(-.4,.68,.2),vec3(-.1,.74,.42),.085,.085,.24)));vec3 z=p-vec3(-.035,.765,.45);float f=fist(z*vec3(-1,1,1));f=smin(f,cap(z,vec3(-.008,.03,.012),vec3(-.018,.165,.01),.0155),.012);f=smin(f,cap(z,vec3(.02,.03,.01),vec3(.018,.17,.006),.0155),.012);r=U(r,vec2(f,1.));
+   r=U(r,cloth(sleeve(p,vec3(.16,.85,0),vec3(.36,.76,-.14),vec3(.42,.62,-.4),.085,.1,.2)));r=U(r,vec2(hand((p-vec3(.43,.6,-.43)).xzy*vec3(1,1,1)),1.));}
+#endif
+#ifdef POSE_WAIST
+  {r=U(r,cloth(sleeve(p,vec3(-.16,.85,.02),vec3(-.4,.6,.1),vec3(-.14,.585,.33),.085,.085,.23)));r=U(r,vec2(fist((p-vec3(-.075,.6,.35))*vec3(-1,1,1)),1.));
+   r=U(r,cloth(sleeve(p,vec3(.16,.85,0),vec3(.35,.68,.0),vec3(.34,.42,.05),.085,.09,.13)));r=U(r,vec2(hand(p-vec3(.34,.37,.06)),1.));}
+#endif
+#ifdef POSE_HUSH
+  {r=U(r,cloth(sleeve(p,vec3(-.16,.85,.02),vec3(-.36,.62,.18),vec3(-.06,.805,.285),.085,.075,.2)));vec3 z=p-vec3(.0,.888,.3);float f=fist(z*vec3(-1,1,1)*.95);f=smin(f,cap(z,vec3(.0,.03,.02),vec3(.004,.178,-.028),.0155),.012);r=U(r,vec2(f,1.));
+   r=U(r,cloth(sleeve(p,vec3(.16,.85,0),vec3(.38,.68,.0),vec3(.25,.55,.26),.085,.09,.2)));r=U(r,vec2(fist(p-vec3(.2,.555,.3)),1.));}
+#endif
+#ifdef POSE_UMBRELLA
+  {r=U(r,cloth(sleeve(p,vec3(-.16,.85,.02),vec3(-.42,.64,.1),vec3(-.33,.76,.27),.085,.08,.24)));r=U(r,vec2(fist((p-vec3(-.31,.79,.3))*vec3(-1,1,1)),1.));
+   r=U(r,cloth(sleeve(p,vec3(.16,.85,0),vec3(.35,.68,.0),vec3(.34,.42,.05),.085,.09,.15)));r=U(r,vec2(hand(p-vec3(.34,.37,.06)),1.));
+   vec3 a=vec3(-.31,.7,.325),e=vec3(-.13,1.8,-.12),ax=normalize(e-a);r=U(r,vec2(cap(p,a,e,.011),5.));vec3 z=p-e;float ht=dot(z,ax);vec3 fl=z-ax*ht;float rr=length(fl),an=atan(dot(fl,normalize(cross(ax,vec3(0,0,1)))),dot(fl,normalize(cross(cross(ax,vec3(0,0,1)),ax)))),rib=abs(fract(an/6.28318*10.)-.5)*2.;
+   float top=-.62*rr*rr-.1*rr+.03*(1.-rib)*rr;float u=(abs(ht-top)-.007)*.6;u=max(u,rr-.66-.05*(1.-rib));r=U(r,vec2(u,rib>.93?5.:13.));r=U(r,vec2(ell(z-ax*.04,vec3(.022,.05,.022)),5.));
+   for(int i=0;i<10;i++){float t=(float(i)+.5)*.62832+3.14159;vec3 X=normalize(cross(ax,vec3(0,0,1))),Y=normalize(cross(X,ax));vec3 c=e+(X*sin(t)+Y*cos(t))*.665+ax*(-.335);r=U(r,vec2(cap(p,c,c-vec3(0,.1,0),.0045),5.));r=U(r,vec2(ell(p-c+vec3(0,.12,0),vec3(.012,.022,.012)),10.));}}
+#endif
+#ifdef POSE_CLASP
+  {vec3 z=vec3(abs(p.x),p.yz);r=U(r,cloth(sleeve(z,vec3(.15,.85,0),vec3(.46,.66,.1),vec3(.1,.6,.34),.08,.085,.3)));r=U(r,vec2(smin(ell(z-vec3(.035,.62,.365),vec3(.055,.05,.045)),cap(z,vec3(.03,.645,.395),vec3(.0,.655,.405),.015),.03),1.));}
+#endif
+#ifdef POSE_FAN
+  {r=U(r,cloth(sleeve(p,vec3(-.15,.85,0),vec3(-.42,.64,.12),vec3(-.13,.64,.34),.08,.08,.28)));r=U(r,vec2(fist((p-vec3(-.07,.655,.355))*vec3(-1,1,1)*1.08),1.));
+   r=U(r,cloth(sleeve(p,vec3(.15,.85,0),vec3(.4,.72,.04),vec3(.42,.52,.2),.08,.08,.26)));r=U(r,vec2(hand((p-vec3(.42,.49,.25))*1.1),1.));
+   vec3 z=p-vec3(-.07,.655,.385);r=U(r,vec2(cap(z,vec3(0,-.08,0),vec3(0,.1,0),.008),5.));float f=max(length(z.xy-vec2(0,.2))-.115,abs(z.z)-.004);r=U(r,vec2(f*.9,length(z.xy-vec2(0,.2))>.105?5.:8.));}
+#endif
+  return r;}
+vec3 nor(vec3 p){vec2 e=vec2(.0009,-.0009);return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
+float shadow(vec3 p,vec3 l){float s=1.,t=.025;for(int i=0;i<28;i++){float d=map(p+l*t).x;s=min(s,8.*d/t);t+=clamp(d,.02,.12);if(s<.02||t>1.8)break;}return smoothstep(0.,1.,sat(s));}
+float occ(vec3 p,vec3 n){float a=0.,w=1.;for(int i=1;i<6;i++){float h=.026*float(i);a+=(h-map(p+n*h).x)*w;w*=.72;}return sat(1.-3.6*a);}
+${LIGHT}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*res)/S;uv.x-=shift;vec3 rd=normalize(ff*3.05+(rt*uv.x+uu*uv.y)*zoom);
+  float t=5.2;vec2 h=vec2(1.);bool hit=false;for(int i=0;i<170;i++){h=map(ro+rd*t);if(h.x<.0007){hit=true;break;}t+=h.x*.85;if(t>9.4)break;}
+  if(!hit)discard;
+  vec3 p=ro+rd*t,n=nor(p);gl_FragDepth=clamp((t*dot(rd,ff)-4.)/6.,0.,1.);
+  float idf=floor(h.y+.001),fr=fract(h.y+.001);int id=int(idf);vec3 c=COL[id],L=normalize(vec3(-.55,.8,.72));float gloss=MAT[id].x,rough=MAT[id].y,metal=MAT[id].z,sss=0.;
+  float front=smoothstep(.0,.25,n.z);
+  if(id==3){float w=0.;vec4 th=texture(sewn,vec2(p.x/1.6+.5,p.y));w=th.a*front*.95;if(fr>.15)w=1.;
+#ifdef LADY
+    if(fr<.05){float e=abs(p.x)-(.05+.24*(.62-p.y));w=max(w,smoothstep(.022,.014,abs(p.y-.05)));if(p.y<.6&&p.z>.0&&n.z>.1){if(e<0.){c=COL[12];w*=step(.03,abs(p.y-.05))*0.+step(abs(p.y-.05),.02);}w=max(w,smoothstep(.012,.007,abs(e)));}}
+#else
+    if(fr<.05)w=max(w,smoothstep(.014,.008,abs(p.y-.105)));
+#endif
+    c=mix(c,COL[5],w);metal=mix(metal,MAT[5].z,w);gloss=mix(gloss,MAT[5].x,w);
+    c*=.94+.06*sin(p.x*900.)*sin(p.y*900.);}
+  if(id==5&&fr>.15){c=COL[5];}
+  if(id==4)c*=.8;
+  if(id==13){vec3 z=p-vec3(-.13,1.8,-.12);float rr=length(z);c=mix(COL[13],COL[13]*2.2+vec3(.0,.06,.14),smoothstep(.45,.68,rr));c+=vec3(.05,.35,.9)*pow(sat(sin(atan(z.x,z.z)*7.+rr*14.)*sin(rr*21.-atan(z.x,z.z)*3.)),6.)*.8;}
+  if(id==1){sss=1.;vec3 q=inHead(p);if(q.y>.9&&q.z>.08){vec4 f=texture(face,vec2(q.x+.5,q.y-.8));c=mix(c,pow(f.rgb/max(f.a,.001),vec3(1.75)),f.a);gloss=mix(gloss,.05,f.a);sss*=1.-f.a*.85;}
+    c=mix(c,c*vec3(.86,.68,.7),smoothstep(.1,-.04,abs(q.y-hairline(atan(q.x,q.z))+.03)-.05)*step(1.,q.y)*.55);}
+  float sh=shadow(p+n*.005,L),ao=occ(p,n),df=dot(n,L),wrap=sat((df+.4*sss+.15)/(1.15+.4*sss)),key=wrap*mix(id==1?.7:.32,1.,sh);
+  if(id==1){key=mix(key,.92,.35);ao=mix(ao,1.,.3);}
+  vec3 v=-rd,hf=normalize(L+v),rf=reflect(rd,n);float fres=pow(1.-sat(dot(n,v)),4.),e2=pow(1.-sat(dot(n,v)),2.4);
+  vec3 amb=mix(vec3(.38,.35,.46),vec3(.72,.76,.9),n.y*.5+.5)*mix(ao,1.,.1);
+  vec3 dif=c*(key*vec3(1.22,1.15,1.08)+amb*.72+sss*vec3(.2,.06,.04)*(1.-key)*ao);float sp=pow(sat(dot(n,hf)),rough)*sh;
+  vec3 col=dif*(1.-metal*.8)+vec3(sp*gloss)*mix(vec3(1),c*1.6,metal)+studio(rf)*mix(vec3(.04+.3*fres)*gloss,c*(.95+.4*fres),metal)*mix(ao,1.,.2);
+  float r1=e2*sat(dot(n,normalize(vec3(.8,.3,-.6)))+.45),r2=e2*sat(dot(n,normalize(vec3(-.85,.2,-.55)))+.4);
+  col+=(r1*RIM[0]+r2*RIM[1])*(id==1?.35:.7)*mix(ao,1.,.4);
+  o=vec4(film(col),1.);}`;
+
+/* ---------- The hair ---------- */
+const HV = `#version 300 es
+precision highp float;layout(location=0)in vec4 P;layout(location=1)in vec3 T;layout(location=2)in vec3 N;layout(location=3)in vec4 A;uniform vec3 ro,ff,rt,uu;uniform vec2 res;uniform float S,shift,zoom;out vec3 t,n,w;out vec4 a;
+void main(){vec3 v=normalize(P.xyz-ro),s=normalize(cross(T,v)),p=P.xyz+s*P.w;vec3 q=p-ro;float z=dot(q,ff),k=3.05/zoom/z;vec2 u=vec2(dot(q,rt)*k+shift,dot(q,uu)*k)*2.*S/res;gl_Position=vec4(u,(z-4.)/3.-1.,1.);t=T;n=N;a=A;a.w=sign(P.w);w=p;}`;
+const HF = `#version 300 es
+precision highp float;in vec3 t,n,w;in vec4 a;uniform vec3 ro,BASE,DEEP,SHINE;uniform vec3 RIM[2];uniform float gloss,rimk;out vec4 o;float sat(float x){return clamp(x,0.,1.);}
+${LIGHT}
+void main(){vec3 T=normalize(t),N=normalize(n),V=normalize(ro-w),L=normalize(vec3(-.55,.8,.72)),H=normalize(L+V);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.6);
+  float ph=sat(dot(N,L)*.62+.42),TL=dot(T,L),strand=sqrt(sat(1.-TL*TL));vec3 c=mix(DEEP,BASE,sat(.52+a.y*.42+a.z*.36));c=mix(c,DEEP,smoothstep(.1,.0,a.x)*.35);
+  float s1=dot(normalize(T+N*(.1+(a.y-.5)*.24)),H),s2=dot(normalize(T-N*(.16+(a.y-.5)*.2)),H),sp=pow(sqrt(sat(1.-s1*s1)),150.)*.75,sq=pow(sqrt(sat(1.-s2*s2)),34.)*.3;
+  float body=sat(ph+.12);vec3 col=c*1.14*(mix(vec3(.4,.38,.47),vec3(1.2,1.14,1.08),body)*(.62+.38*strand));col+=SHINE*(sp+sq*.7)*body*gloss*(.55+.45*a.z);
+  float e=pow(1.-sat(abs(dot(N,V))),2.2);col+=e*rimk*(RIM[0]*sat(dot(N,normalize(vec3(.8,.3,-.6)))+.45)+RIM[1]*sat(dot(N,normalize(vec3(-.85,.2,-.55)))+.4))*.55;
+  col*=1.-.12*abs(a.w)*abs(a.w);o=vec4(film(col),1.);}`;
+
+const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, depth: true }), built = {};
+const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+const program = (key, v, f) => (built[key] ||= (() => { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, v)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; })());
+window.render = async (who, { W = 520, H = 570, fly = false, time = 0, close = false } = {}) => {
+  const w = WHO[who], X = W * 2, Y = H * 2, S = (Y * 260) / 285, shift = fly ? -((X / S - 1) / 2) : 0;
+  Object.assign(cv, { width: X, height: Y });
+  const yaw = fly ? -1.02 : w.yaw ?? -0.3, pit = 0.1, ff = norm([Math.sin(yaw) * Math.cos(pit), -Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)]), rt = norm(cross(ff, [0, 1, 0])), uu = cross(rt, ff), zoom = close ? 0.42 : w.zoom ?? 0.68, ta = [0, close ? 1.3 : w.mid ?? 0.765, 0], ro = add(ta, ff, -7);
+  const view = (p) => { const u = (n) => gl.getUniformLocation(p, n); gl.uniform2f(u('res'), X, Y); gl.uniform1f(u('S'), S); gl.uniform1f(u('shift'), shift); gl.uniform1f(u('zoom'), zoom); for (const [k, v] of Object.entries({ ro, ff, rt, uu })) gl.uniform3f(u(k), ...v); gl.uniform3fv(u('RIM'), w.rim.flat()); return u; };
+  gl.viewport(0, 0, X, Y); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  // the body
+  const parts = w.worn ? WORN[w.worn]() : [bar([0, 1.4, 0], [0, 1.41, 0], [0, 1.42, 0.01], 0.01)], A = { LA: [], LB: [], LC: [], LN: [], LS: [] };
+  for (const l of parts) { const wide = (v) => add(v, l.n, dot(v, l.n) * (l.flat - 1)), b = sub(l.b, l.a), c = sub(l.c, l.a), mid = mix(l.a, l.c, 0.5); A.LA.push(...l.a, l.r); A.LB.push(...wide(b), l.root); A.LC.push(...wide(c), l.mat + Math.min(0.98, l.tip)); A.LN.push(...l.n, l.flat); A.LS.push(...mid, Math.max(Math.hypot(...sub(l.a, mid)), Math.hypot(...sub(l.b, mid)) * 0.8) + l.r + 0.02); }
+  const pr = program(who + fly, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}', FS(w, parts.length, fly)); gl.useProgram(pr);
+  const u = view(pr); for (const k in A) gl.uniform4fv(u(k), A[k]);
+  gl.uniform3fv(u('COL'), w.stuff.map((m) => m[0]).flat()); gl.uniform3fv(u('MAT'), w.stuff.map((m) => m.slice(1)).flat()); gl.uniform1f(u('time'), time);
+  for (const [i, svg] of [face(w), sewn(w.sewn)].entries()) { gl.activeTexture(gl.TEXTURE0 + i); const key = 'tx' + who + i; if (!built[key]) { gl.bindTexture(gl.TEXTURE_2D, (built[key] = gl.createTexture())); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, await picture(svg)); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); } gl.bindTexture(gl.TEXTURE_2D, built[key]); }
+  gl.uniform1i(u('face'), 0); gl.uniform1i(u('sewn'), 1);
+  gl.bindVertexArray(null); gl.enable(gl.SCISSOR_TEST); const T = 190, one = new Uint8Array(4);
+  for (let y = 0; y < Y; y += T) for (let x = 0; x < X; x += T) { gl.scissor(x, y, T, T); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); await new Promise((r) => setTimeout(r)); }
+  gl.disable(gl.SCISSOR_TEST);
+  // the hair over it
+  const g = strands(comb(w.hair, fly ? 1 : 0, time), w.hair, place, HS), hp = program('hair', HV, HF); gl.useProgram(hp); const hu = view(hp);
+  for (const [k, v] of Object.entries({ BASE: w.hair.base, DEEP: w.hair.deep, SHINE: w.hair.shine })) gl.uniform3f(hu(k), ...v); gl.uniform1f(hu('gloss'), w.hair.gloss ?? 1); gl.uniform1f(hu('rimk'), w.hair.rim ?? 0.4);
+  const va = gl.createVertexArray(), bufs = []; gl.bindVertexArray(va); [[g.P, 4], [g.T, 3], [g.N, 3], [g.A, 4]].forEach(([d, n], i) => { const b = gl.createBuffer(); bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); });
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.I, gl.STATIC_DRAW); gl.drawElements(gl.TRIANGLES, g.I.length, gl.UNSIGNED_INT, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
+  gl.bindVertexArray(null); bufs.concat(ib).forEach((b) => gl.deleteBuffer(b)); gl.deleteVertexArray(va);
+  const small = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = small.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, W, H);
+  return small.toDataURL('image/png');
+};
+window.ready = true;
+</script>

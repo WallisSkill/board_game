@@ -136,6 +136,7 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .sh-fig{position:relative;display:flex;align-items:flex-end;justify-content:center;width:100%;height:128px}.sh-fig img{position:relative;max-width:100%;height:122px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45))}
 .sh-fig.n4 img{width:27%;height:auto;margin:0 -1.2%}.sh-fig.n4 img:nth-of-type(1){width:20%}.sh-fig.n4 img:nth-of-type(4){width:34%}
 .sh-see .sh-fig.n4{display:grid;grid-template-columns:repeat(2,auto);justify-content:center;align-content:end;gap:3px 8px;height:136px}.sh-see .sh-fig.n4 img,.sh-see .sh-fig.n4 img:nth-of-type(n){width:auto;height:66px;margin:0}
+.sh-fig>.fg-rider{flex:none;height:92px;aspect-ratio:260/285;margin-bottom:9px}.sh-fig>.fg-rider>img{width:100%;height:100%}.sh-figs .sh-fig>.fg-rider{height:80px}
 .sh-fig>.fg-halo{left:50%;bottom:-16px;width:128px;height:52px;margin-left:-64px}.sh-fig.n4>.fg-halo{width:94%;margin-left:-47%}.sh-fig>.fg-halo>u{animation:none}
 .k-skin .sh-see,.k-house .sh-see{padding:10px 6px 16px}
 .sh-step{position:relative;display:block;width:112px;height:76px;background:var(--pics);background-repeat:no-repeat;background-size:40px,32px,28px;background-position:12% 78%,52% 12%,88% 62%}.sh-step::before{content:"";position:absolute;inset:0;background:var(--pics);background-repeat:no-repeat;background-size:24px,22px,20px;background-position:66% 92%,14% 18%,42% 60%;opacity:.75}
