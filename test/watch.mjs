@@ -120,8 +120,8 @@ async function play(game, opts) {
   assert.equal((await e.next((m) => m.t === 'state')).eye.of, b.id, 'the same view after a lost line');
   a.send({ t: 'watch', on: false });
   assert.match((await e.next((m) => m.t === 'gone')).msg.$, /đã tắt/);
-  await wait(100);
-  assert.ok(a.state.view && !a.state.room.watch, 'the game goes on');
+  const on = await a.next((m) => m.t === 'state' && !m.room.watch); // on a line of its own, so it may come after the word to those who watched
+  assert.ok(on.view && a.state.view && !a.state.room.watch, 'the game goes on');
   return { code, P, e };
 }
 
