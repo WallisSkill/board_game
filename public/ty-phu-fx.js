@@ -8,16 +8,18 @@ import { SEAT } from './ty-phu-art.js';
 import { TP_IMG } from './art/ty-phu/manifest.js';
 import { painted } from './pics.js';
 import { tumble } from './table3d.js';
-import { stepAt } from './step-fx.js';
+import { stepAt, wake as wind } from './step-fx.js';
 import { t } from './i18n.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let room = null, seen = null, line = [], end = 0, wake = null, redraw = null, running = false, told = new Set();
+let room = null, seen = null, line = [], end = 0, wake = null, redraw = null, running = false, told = new Set(), flies = () => false;
 
 const span = (f) => ({ roll: SHOW.roll, move: f.fly ? SHOW.fly : Math.abs(f.n || 0) * SHOW.step, card: SHOW.card, pay: SHOW.pay, gain: SHOW.small, buy: SHOW.small, build: SHOW.small, jail: SHOW.pay, goal: SHOW.pay, out: SHOW.pay, win: 2300 })[f.k] || 0; // after a win the server waits for nothing any more
 // Called before every drawing. render: called once more after a throw, when a story comes up, and when all has come to rest.
-export function follow(v, code, render) {
+// has(seat, kind): what they have bought and put on (figures.js).
+export function follow(v, code, render, has) {
   redraw = render;
+  flies = (i) => has?.(i, 'skin')?.fly;
   const now = Date.now(), max = Math.max(0, ...v.fx.map((f) => f.seq));
   const fresh = room !== code || seen == null ? [] : max < seen ? v.fx : v.fx.filter((f) => f.seq > seen);
   if (room !== code || max < seen) {
@@ -61,6 +63,15 @@ export const cell = (s) => (s <= 8 ? { x: 0, y: 8 - s } : s <= 16 ? { x: s - 8, 
 const PLACE = [[0.3, 0.74], [0.7, 0.74], [0.5, 0.82], [0.28, 0.92], [0.72, 0.92], [0.5, 0.66]];
 const spot = (s, i) => { const c = cell(s); return { x: c.x + PLACE[i][0], y: c.y + PLACE[i][1] }; };
 const mix = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
+// Whoever flies does not go square by square: one sweep from the first to the last, slow at both ends, round the corners.
+const glide = (u) => u * u * (3 - 2 * u), when = (x) => 0.5 - Math.sin(Math.asin(1 - 2 * x) / 3); // how far at u, and the other way round
+function sweep(f, i, u) {
+  const n = Math.abs(f.n), dir = Math.sign(f.n), sq = (k) => spot((f.from + dir * k + SIZE) % SIZE, i);
+  const on = (x) => { const k = Math.min(n - 1, Math.floor(x)); return mix(sq(k), sq(k + 1), x - k); };
+  const x = n * glide(u), r = Math.min(0.4, x, n - x), a = on(x - r), b = on(x), c = on(x + r), up = Math.min(1, u * 5, (1 - u) * 5);
+  const way = { x: c.x - a.x, y: c.y - a.y }, l = Math.hypot(way.x, way.y) || 1;
+  return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3, lift: up * 0.24, dx: way.x / l, dy: way.y / l, lean: (way.x / l) * up * 15 };
+}
 function whereNow(v, i) {
   const now = Date.now();
   for (const e of line) {
@@ -68,6 +79,7 @@ function whereNow(v, i) {
     if (e.end <= now || f.k !== 'move' || f.who !== i) continue;
     const u = Math.min(1, Math.max(0, (now - e.at) / span(f)));
     if (f.fly) return { ...mix(spot(f.from, i), spot(f.to, i), u), lift: Math.sin(Math.PI * u) * 1.9, big: 1 + Math.sin(Math.PI * u) * 0.3 };
+    if (f.n && flies(i)) return sweep(f, i, u);
     const x = u * Math.abs(f.n), k = Math.min(Math.abs(f.n) - 1, Math.floor(x)), dir = Math.sign(f.n), at = (n) => (f.from + dir * n + SIZE) % SIZE;
     return { ...mix(spot(at(k), i), spot(at(k + 1), i), x - k), lift: Math.sin(Math.PI * (x - k)) * 0.3 };
   }
@@ -75,15 +87,14 @@ function whereNow(v, i) {
 }
 export function placeOf(v, i) {
   const p = whereNow(v, i), pct = (u) => `${((u / 9) * 100).toFixed(2)}%`;
-  return { x: p.x, y: p.y, left: pct(p.x), top: pct(p.y), lift: +((p.lift || 0) * 1.2).toFixed(3), big: +(p.big || 1).toFixed(3), look: p.y < 1 ? -1 : 1 }; // along the far side the way goes to the right
+  return { x: p.x, y: p.y, left: pct(p.x), top: pct(p.y), lift: +((p.lift || 0) * 1.2).toFixed(3), big: +(p.big || 1).toFixed(3), lean: +(p.lean || 0).toFixed(1), dx: p.dx, dy: p.dy, look: Math.abs(p.dx || 0) > 0.2 ? -Math.sign(p.dx) : p.y < 1 ? -1 : 1 }; // along the far side the way goes to the right
 }
-export const stand = (p) => `left:${p.left};top:${p.top};--z:${p.lift};--b:${p.big};--f:${p.look};z-index:${Math.round((p.y + p.lift) * 10)}`; // who stands lower on the screen stands before the others
+export const stand = (p) => `left:${p.left};top:${p.top};--z:${p.lift};--b:${p.big};--l:${p.lean}deg;--f:${p.look};z-index:${Math.round((p.y + p.lift) * 10)}`; // who stands lower on the screen stands before the others
 // Broke, and not yet off the board: they fall over first.
 export const falling = (i) => line.some((e) => e.f.k === 'out' && e.f.who === i && e.end > Date.now());
 
 /* ---------- Frames ---------- */
 let shown = null;
-// has(seat, kind): what they have bought and put on (figures.js).
 export function animate(v, has) {
   shown = { v, has };
   if (!running && !resting()) frame();
@@ -103,6 +114,8 @@ function frame() {
     if (el.was === at) continue; // it stands still
     el.was = at;
     el.style.cssText = `--pc:${SEAT[i]};${at}`;
+    el.classList.toggle('go', p.dx != null);
+    if (p.dx != null && now - (el.blew || 0) > 55) { el.blew = now; wind(p, 9, p.dx, p.dy, has(i, 'skin')); }
   }
   const roll = line.find((e) => e.f.k === 'roll' && e.end > now);
   // The last part of the time shows what the dice came to.
@@ -149,7 +162,7 @@ function scene(k, size, ms) {
 function tracks(f, x) {
   if (!x) return;
   if (f.fly) return stepAt(spot(f.from, f.who), 9, x), void setTimeout(() => stepAt(spot(f.to, f.who), 9, x, true), SHOW.fly);
-  for (let k = 1, n = Math.abs(f.n || 0); k <= n; k++) setTimeout(() => stepAt(spot((f.from + Math.sign(f.n) * k + SIZE) % SIZE, f.who), 9, x, k === n), k * SHOW.step);
+  for (let k = 1, n = Math.abs(f.n || 0); k <= n; k++) setTimeout(() => stepAt(spot((f.from + Math.sign(f.n) * k + SIZE) % SIZE, f.who), 9, x, k === n), (flies(f.who) ? when(k / n) * n : k) * SHOW.step);
 }
 // A building comes up out of the ground.
 function rise(f, x) {
