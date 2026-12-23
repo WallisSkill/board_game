@@ -16,7 +16,7 @@ export const allowBots = false;
 export const HOURS = 48, WRONG = 8, HINT = 4, TABLE = 3; // TABLE: papers everybody may read at a time
 export const COST = { hoi: 1, chat: 2, kham: 3, tra: 4, giam: 6 };
 export const MEDALS = [20, 10]; // hours left for gold, for silver
-const verb = (v) => ({ hoi: m('Hỏi lại'), chat: m('Đối chất'), kham: m('Khám'), tra: m('Tra'), giam: m('Giám định') })[v];
+const went = (v, who, what) => (v === 'hoi' ? m`${who} hỏi lại ${what}.` : v === 'kham' ? m`${who} đi khám: ${what}.` : v === 'tra' ? m`${who} gửi yêu cầu tra: ${what}.` : m`${who} gửi giám định: ${what}.`);
 
 export const defaults = () => ({ c: 'vang' });
 export const cleanOpts = (o) => ({ c: Object.hasOwn(FILES, o?.c) ? o.c : 'vang' });
@@ -77,7 +77,7 @@ function dig(g, i, a) {
     spend(g, COST[v]);
     got = d.gives.filter((id) => !g.files[id]);
     note = d.say;
-    what = m`${p.name}: ${verb(v)}, ${digName(g, d)}.`;
+    what = went(v, p.name, digName(g, d));
   }
   g.done[at] = 1;
   give(g, got);

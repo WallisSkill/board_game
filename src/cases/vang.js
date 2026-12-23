@@ -3,7 +3,7 @@ export default {
   day: "Sáng mùng 10 tháng Giêng, chợ Rạch Sậy ~ Morning of the God of Wealth's day, Rach Say market",
   people: [
     { id: 'thoai', n: "Bảy Thoại ~ Bay Thoai", age: 61, r: "chủ tiệm ~ owner of the shop" },
-    { id: 'le', n: "Hồ Thị Lệ ~ Ho Thi Le", age: 57, r: "vợ ông Thoại, giữ chìa két ~ his wife, keeps the key of the safe" },
+    { id: 'le', n: "Hồ Thị Lệ ~ Ho Thi Le", age: 57, r: "vợ ông Thoại, coi két ~ his wife, looks after the safe" },
     { id: 'quan', n: "Đỗ Quốc Quân ~ Do Quoc Quan", age: 35, r: "con rể ~ son-in-law" },
     { id: 'khanh', n: "Trần Út Khánh ~ Tran Ut Khanh", age: 33, r: "thợ bạc ~ goldsmith" },
     { id: 'diem', n: "Võ Ngọc Diễm ~ Vo Ngoc Diem", age: 26, r: "bán hàng ~ shop assistant" },
@@ -16,7 +16,7 @@ export default {
       ],
       ask: [{
         k: 'luc', q: "Vàng bị tráo lúc nào? ~ When was the gold swapped?", ok: 'toi', opts: [
-          ['sang', "Trước 12:05 trưa mùng 9 ~ Before 12:05 on the 9th", ['phieu12', 'nhan'], "Trưa mùng 9 cả khay còn nặng 317,5 g, đúng bằng 62 chỉ vàng cộng khay. Chiếc nhẫn bán lúc 17:40 cũng là vàng thật. ~ At noon the tray still weighed 317.5 g, exactly 62 gold rings plus the tray. The ring sold at 17:40 was real gold too."],
+          ['sang', "Trước 17:40 chiều mùng 9 ~ Before 17:40 on the 9th", ['nhan'], "Chiếc nhẫn bán lúc 17:40, lấy từ chính khay đó, là vàng thật. ~ The ring sold at 17:40 came from that very tray and was real gold."],
           ['toi', "Từ 17:40 tới 21:02 mùng 9 ~ Between 17:40 and 21:02 on the 9th"],
           ['dem', "Trong đêm, lúc két đang khóa ~ In the night, while the safe was locked", ['ket', 'phieu21'], "Két không mở lần nào từ 21:15 tới 5:38, mà lúc 21:02 khay đã nhẹ đi rồi. ~ The safe never opened between 21:15 and 5:38, and the tray was already too light at 21:02."],
           ['mo', "Sáng mùng 10, lúc mở hàng ~ On the 10th, when the shop opened", ['phieu21'], "Khay đã nhẹ đi từ 21:02 tối hôm trước. ~ The tray was already too light at 21:02 the evening before."],
@@ -37,7 +37,7 @@ export default {
       ask: [{
         k: 'can', q: "Vì sao phiếu cân tối vẫn ra đủ vàng? ~ Why did the evening slip still show all the gold?", ok: 'bi', opts: [
           ['hong', "Cân bị hỏng ~ The scale was broken", ['baotri'], "Cân vừa được kiểm định sáng hôm đó, sai số chưa tới 0,1 gam. ~ The scale had been tested that very morning and was right to a tenth of a gram."],
-          ['bi', "Người cân tự gõ sai số trừ bì ~ Whoever weighed it keyed in a false tray weight"],
+          ['bi', "Người cân cố ý gõ sai số trừ bì ~ Whoever weighed it keyed in a false tray weight on purpose"],
           ['giay', "Phiếu bị in lại bằng máy khác ~ The slip was printed on another machine", ['baotri'], "Số thứ tự và mã máy trên phiếu khớp với bộ nhớ của cân. ~ The serial number and machine code on the slip match the memory of the scale."],
           ['khay', "Nhẫn đồng nặng đúng bằng nhẫn vàng ~ The brass rings weigh the same as gold ones", ['phieu21'], "Cả khay tối đó chỉ nặng 187,3 gam, nhẹ hơn buổi trưa 130 gam. ~ The whole tray weighed only 187.3 grams that evening, 130 grams less than at noon."],
         ],
@@ -95,6 +95,7 @@ export default {
       "Két này hai người biết mã: tôi với vợ. Không ai cạy gì hết. ~ Two people know the code of the safe: my wife and I. Nothing was forced.",
     ] },
     le1: { k: 'khai', t: "Lời khai bà Lệ ~ Statement of Mrs Le", who: 'le', at: '7:40', p: [
+      "Khay nhẫn trơn lúc nào cũng bày đủ 62 chiếc, bán chiếc nào tôi bù chiếc đó. Hôm qua chỉ bán một chiếc trong khay, lúc 17:40. ~ The tray of plain rings always holds 62; whenever one is sold I put another in. Yesterday only one was sold from it, at 17:40.",
       "Tối qua tôi ở trên lầu nói chuyện điện thoại với con gái. Hơn chín giờ con Diễm gọi vọng lên là cân xong rồi. ~ Last night I was upstairs on the phone with my daughter. A little after nine Diem called up that the weighing was done.",
       "Tôi xuống thấy khay nằm trên quầy, đậy khăn nhung, phiếu cân kẹp bên trên ghi 232,6 gam vàng, đủ 62 chỉ. Tôi cất vô két rồi bấm khóa. ~ I came down and found the tray on the counter under its velvet cloth, the slip on top: 232.6 grams of gold, all 62 rings. I put it in the safe and locked it.",
       "Tôi có nhìn phiếu, chứ không giở khăn ra đếm. Lúc đó trong tiệm chỉ còn mình con Diễm. ~ I looked at the slip, I did not lift the cloth to count. Only Diem was left in the shop then.",
@@ -140,14 +141,14 @@ export default {
     ], sign: "Người ký: Đỗ Quốc Quân ~ Signed: Do Quoc Quan" },
     bai: { k: 'so', t: "Camera bãi giữ xe ~ Camera of the parking lot", cols: ["Lúc ~ Time", "Thấy gì ~ What it shows"], rows: [
       ['17:02', "Ông Thoại đi bộ về phía đình ~ Bay Thoai walks towards the temple"], ['20:50', "Khánh dắt xe ra, chạy hướng cầu ~ Khanh takes his motorbike out and rides towards the bridge"], ['21:12', "Ông Thoại đi bộ về ~ Bay Thoai walks home"], ['21:19', "Diễm dắt xe ra, mang ba lô trước ngực ~ Diem takes her motorbike out, a backpack held in front of her"], ['2:10', "Quân đi bộ vào ngõ sau, cầm một phong bì ~ Quan walks into the back lane with an envelope"], ['2:16', "Quân đi ra, tay không ~ Quan comes out empty-handed"],
-    ], note: "Bãi xe là lối duy nhất cho xe máy ra vào khu tiệm. ~ The lot is the only way in and out for motorbikes." },
+    ], note: "Đây là lối duy nhất ra vào khu tiệm và ngõ sau, đi xe hay đi bộ cũng phải qua. ~ This is the only way to the shop and the back lane, on wheels or on foot." },
     diem2: { k: 'khai', t: "Diễm trả lời về chuyện cân ~ Diem on the weighing", who: 'diem', at: '15:30', p: [
       "Xem camera rồi, cô Diễm im lặng một lúc. ~ Diem looked at the camera log and said nothing for a while.",
       "Chắc tôi nhớ lộn hôm khác. Vậy tối qua chắc tôi tự cân. Tôi mệt quá nên bấm đại, sao tôi biết số trừ bì là gì. ~ I must have mixed up the days. Then I suppose I did the weighing myself. I was so tired that I just pressed the keys; how should I know what a tray weight is.",
       "Sáu mươi hai chiếc nhẫn đó đâu phải của người ta làm lụng ra. Có người để dành cả đời mới mua được một chiếc. ~ Those sixty-two rings were not made by honest work. Some people save all their lives to buy a single one.",
     ] },
     gui: { k: 'phieu', t: "Phiếu gửi hàng ~ Parcel slip", head: "BƯU CỤC CHỢ RẠCH SẬY ~ RACH SAY POST OFFICE", r: [
-      ["Ngày nhận ~ Collected", "18 tháng Chạp ~ three weeks earlier"], ["Hàng ~ Goods", "Nhẫn đồng xi vàng, cỡ 1 chỉ ~ Plated brass rings, 1 chi size"], ["Số lượng ~ Quantity", '62'], ["Người gửi ~ Sender", "Xưởng nữ trang giả Kim Phát ~ Kim Phat costume jewellery"], ["Người nhận ~ Receiver", "chị Hai ~ Sister Hai"], ["Điện thoại ~ Phone", '09xx 417 226'],
+      ["Ngày nhận ~ Collected", "18 tháng Chạp ~ three weeks earlier"], ["Đặt hàng ~ Ordered", "Qua mạng ~ Online"], ["Hàng ~ Goods", "Nhẫn đồng xi vàng, cỡ 1 chỉ ~ Plated brass rings, 1 chi size"], ["Số lượng ~ Quantity", '62'], ["Người gửi ~ Sender", "Xưởng nữ trang giả Kim Phát ~ Kim Phat costume jewellery"], ["Người nhận ~ Receiver", "chị Hai ~ Sister Hai"], ["Điện thoại ~ Phone", '09xx 417 226'],
     ], big: ["Trả tiền mặt ~ Paid in cash", "1.240.000 đ ~ 1,240,000 d"] },
     donxin: { k: 'thu', t: "Đơn xin việc của Diễm ~ Diem's job application", head: "ĐƠN XIN VIỆC ~ JOB APPLICATION", p: [
       "Võ Ngọc Diễm, 26 tuổi. Đã bán hàng ở tiệm trang sức hai năm. ~ Vo Ngoc Diem, 26. Two years as an assistant in a jewellery shop.",

@@ -59,6 +59,8 @@ function mem(v) {
   if (U?.key !== key) U = { key, ...load(key) };
   if (v.log.length === 1 && v.stage === 0 && v.hours === HOURS && U.last > 1) U = { key, ...load(null) }; // the same case once more
   U.last = v.log.length;
+  if (U.stage != null && U.stage !== v.stage) Object.assign(U, { dlg: null, tab: 'ng' }); // a new order from the captain: that first
+  U.stage = v.stage;
   const can = new Set(v.files.filter((f) => f.read).map((f) => f.id));
   U.open = U.open.filter((d) => can.has(d));
   if (!U.open.length && !U.shut) U.open = v.files.filter((f) => f.read).slice(0, small.matches ? 1 : 2).map((f) => f.id);

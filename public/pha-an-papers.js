@@ -33,11 +33,11 @@ export function paper(D, { c, P, line }) {
 
 // Words in a box: as many lines as they need.
 function wrap(s, w, size) {
-  const max = Math.max(5, Math.floor(w / (size * 0.55))), out = [''];
+  const max = Math.max(5, Math.floor(w / (size * 0.53))), out = [''];
   for (const x of s.split(' ')) (out.at(-1) + ' ' + x).trim().length > max && out.at(-1) ? out.push(x) : (out[out.length - 1] = (out.at(-1) + ' ' + x).trim());
   return out;
 }
 const words = (s, x, y, w, size, cls = '') => { const L = wrap(s, w, size); return `<text class="${cls}" font-size="${size}" text-anchor="middle">${L.map((l, i) => `<tspan x="${x}" y="${(y + (i - (L.length - 1) / 2) * size * 1.15 + size * 0.35).toFixed(2)}">${esc(l)}</tspan>`).join('')}</text>`; };
 function plan(D) {
-  return `<svg viewBox="0 0 100 70" role="img" aria-label="${esc(D.t)}"><g class="rooms">${D.b.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</g>${(D.l || []).map(([a, b, c, d]) => `<path class="wire" d="M${a} ${b}H${(a + c) / 2}V${d}H${c}"/>`).join('')}${D.b.map(([x, y, w, h, s]) => words(s, x + w / 2, y + h / 2, w - 2, 3)).join('')}${(D.pts || []).map(([x, y, s]) => `<circle cx="${x}" cy="${y - 3.4}" r="1"/>${words(s, x, y, 22, 2.7, 'pt')}`).join('')}</svg>`;
+  return `<svg viewBox="0 0 100 70" role="img" aria-label="${esc(D.t)}"><g class="rooms">${D.b.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</g>${(D.l || []).map(([a, b, c, d]) => `<path class="wire" d="M${a} ${b}H${(a + c) / 2}V${d}H${c}"/>`).join('')}${D.b.map(([x, y, w, h, s]) => words(s, x + w / 2, y + h / 2, w - 2, 3.6)).join('')}${(D.pts || []).map(([x, y, s]) => `<circle cx="${x}" cy="${y - 3.4}" r="1"/>${words(s, Math.max(12, Math.min(88, x)), y, 24, 3.3, 'pt')}`).join('')}</svg>`;
 }

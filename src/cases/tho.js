@@ -57,7 +57,7 @@ export default {
       ask: [
         {
           k: 'ai', q: "Ai làm? ~ Who did it?", who: true, ok: 'hanh', not: {
-            hien: [['bao2', 'tuthuoc'], "Rửa chén sau nhà với hai thím hàng xóm tới 14:05, và thuốc ngủ của chị còn đủ viên. ~ She washed up behind the house with two neighbours until 14:05, and none of her own sleeping tablets is missing."],
+            hien: [['bao2', 'tuthuoc'], "Rửa chén sau nhà với hai thím hàng xóm tới 14:10, và thuốc ngủ của chị còn đủ viên. ~ She washed up behind the house with two neighbours until 14:10, and none of her own sleeping tablets is missing."],
             tan: [['anhvong'], "Say, ngủ trên võng trước sân, ảnh chụp lúc 13:45 và 14:05 đều thấy. ~ Drunk and asleep in the hammock in the front yard, as photos at 13:45 and 14:05 show."],
             bao: [['pha'], "Đưa ông Tư ra phà lúc 13:35, vé phà về in lúc 14:12. ~ He took an uncle to the ferry at 13:35; his ticket back was printed at 14:12."],
             liem: [['liem2'], "Rời nhà lúc 13:35, ký sổ trực ở trạm xá lúc 13:50. ~ He left at 13:35 and signed in at the clinic at 13:50."],
@@ -94,7 +94,7 @@ export default {
       "Tôi già nhưng chưa bao giờ ngủ như vậy. Bữa nay đầu óc còn quay. Tôi xin công an coi giùm ai cho tôi uống thứ gì. ~ I am old, but I never slept like that. My head is still spinning. Please find out who gave me what.",
     ], sign: "Phan Văn Nhường ~ Phan Van Nhuong" },
     benhvien: { k: 'bb', t: "Phiếu xét nghiệm ~ Hospital test", p: [
-      "Trong máu có thuốc ngủ loại kê toa, liều gấp ba người thường. ~ The blood contains a prescription sleeping drug, three times the normal dose.",
+      "Trong máu có thuốc ngủ loại kê toa, gấp ba liều người thường. ~ The blood contains a prescription sleeping drug, three times the normal dose.",
       "Thuốc tan nhanh, không màu, vị hơi đắng. Người lớn tuổi bắt đầu buồn ngủ sau 15 tới 30 phút. ~ It dissolves quickly, has no colour and tastes a little bitter. Old people grow sleepy within 15 to 30 minutes.",
       "Tính mạng không nguy hiểm. ~ No danger to life.",
     ] },
@@ -143,7 +143,7 @@ export default {
     ], note: "Trạm xá chỉ có thuốc hạ sốt, huyết áp và sát trùng, không có thuốc ngủ. ~ The clinic only stocks fever and blood pressure medicine and antiseptics, no sleeping drugs." },
     bao2: { k: 'khai', t: "Bảo kể thêm ~ Bao, second statement", who: 'bao', at: '14:30', p: [
       "Tuần rồi mẹ nhờ con tải mẫu giấy tặng cho đất, in ra hai bản. Mẹ nói cho người quen. Con đâu có nghĩ gì. ~ Last week my mother asked me to download a form for a gift of land and print two copies. She said it was for a friend. I thought nothing of it.",
-      "Hai thím hàng xóm rửa chén với cô Hai tới hai giờ năm phút mới về, con gặp hai thím ở đầu ngõ lúc con quay về. ~ The two neighbours washed up with my aunt until five past two; I met them at the end of the lane on my way back.",
+      "Lúc con quay về thì gặp hai thím hàng xóm ở đầu ngõ. Hai thím nói rửa chén với cô Hai không rời nhau, tới hai giờ mười cô vô thăm ông nội thì hai thím mới về. ~ On my way back I met the two neighbours at the end of the lane. They said they had washed up side by side with my aunt until ten past two, when she went in to look after my grandfather.",
     ] },
     chen: { k: 'bb', t: "Giám định chén và bát ~ Test of the cup and the bowl", p: [
       "Chén trà sứt miệng của cụ: có cặn thuốc ngủ, cùng loại trong máu. ~ The chipped tea cup: traces of the sleeping drug, the same as in the blood.",
@@ -169,7 +169,7 @@ export default {
       "Thùng rác bếp có hai tờ khăn ướt dính mực dấu đỏ. ~ In the kitchen bin: two wet wipes with red stamp ink on them.",
     ] },
     kho: { k: 'so', t: "Sổ kho nhà thuốc ~ Stock book of the pharmacy", cols: ["Ngày ~ Day", "Ghi chép ~ Entry", "Người ghi ~ By"], rows: [
-      ["Thứ Tư ~ Wednesday", "Nhập thuốc ngủ, 20 vỉ ~ Sleeping tablets in, 20 strips", "Chủ tiệm ~ Owner"], ["Thứ Sáu ~ Friday", "Hủy 1 vỉ thuốc ngủ, lý do: rơi vỡ ~ 1 strip of sleeping tablets written off, dropped and broken", "Hạnh ~ Hanh"], ["Thứ Bảy ~ Saturday", "Kiểm kho, còn 19 vỉ, không thấy vỉ vỡ ~ Stock check: 19 strips, the broken one is not there", "Chủ tiệm ~ Owner"],
+      ["Thứ Tư ~ Wednesday", "Nhập thuốc ngủ, 20 vỉ ~ Sleeping tablets in, 20 strips", "Chủ tiệm ~ Owner"], ["Thứ Sáu ~ Friday", "Hủy 1 vỉ thuốc ngủ, lý do: rách vỉ ~ 1 strip of sleeping tablets written off, torn", "Hạnh ~ Hanh"], ["Thứ Bảy ~ Saturday", "Kiểm kho, còn 19 vỉ, không thấy vỉ rách đâu ~ Stock check: 19 strips, the torn one is nowhere", "Chủ tiệm ~ Owner"],
     ] },
     pha: { k: 'phieu', t: "Vé phà của Bảo ~ Bao's ferry ticket", head: "BẾN PHÀ AN LẠC ~ AN LAC FERRY", r: [
       ["Chuyến đi ~ Out", "13:48, xe máy, 2 người ~ 13:48, motorbike, 2 people"], ["Chuyến về ~ Back", "14:12, xe máy, 1 người ~ 14:12, motorbike, 1 person"], ["Tên ~ Name", "Phan Gia Bảo ~ Phan Gia Bao"],
@@ -189,7 +189,7 @@ export default {
     { v: 'kham', t: 'vuon', n: "Mảnh vườn ấp Giữa ~ The garden in Giua hamlet", gives: [], say: "Có người mới cắm cọc đo đất ở bốn góc. ~ Somebody has lately put surveyor's pegs in the four corners.", from: 1 },
     { v: 'tra', t: 'lang', n: "Sổ khám bệnh của cụ ~ The old man's medical record", gives: [], say: "Cụ khỏe, chỉ có huyết áp hơi cao. Chưa bao giờ được kê thuốc ngủ. ~ He is in good health but for his blood pressure. He was never given sleeping tablets." },
     { v: 'tra', t: 'khach', n: "Khách dự tiệc ~ The other guests", gives: [], say: "Mười hai người, ai về nhà cũng khỏe. Không ai để ý người bưng trà. ~ Twelve people, all well when they got home. Nobody paid attention to who served the tea." },
-    { v: 'giam', t: 'muc', n: "Mực đỏ trên tờ giấy ~ The red ink on the deed", gives: [], say: "Mực dấu loại phổ biến, tiệm văn phòng phẩm nào cũng bán. ~ Common stamp ink, sold in every stationer's.", from: 1 },
+    { v: 'giam', t: 'muc', n: "Mực đỏ trên tờ giấy ~ The red ink on the deed", gives: [], say: "Mực dấu loại thường, chưa khô quá một ngày. Khăn ướt lau được, nên trong nhà phải còn vết. ~ Common stamp ink, less than a day old. It comes off with a wet wipe, so there should be traces in the house.", from: 1 },
     { v: 'kham', t: 'phongcu', n: "Phòng của cụ Nhường ~ The old man's room", gives: [], say: "Cửa hông gài hờ, bản lề mới tra dầu. Trên chiếu có một vệt đỏ nhỏ. ~ The side door is only on the latch and its hinges were oiled lately. A small red smear on the mat." },
   ],
   clash: [

@@ -51,7 +51,7 @@ export default {
     },
     {
       order: [
-        "Người này lên lầu từ 20:30 tới 21:00, nhấc nổi quả tạ bốn ký, và không rành đồng hồ cổ. ~ This person went upstairs between 20:30 and 21:00, could lift a weight of four kilos, and does not know old clocks.",
+        "Người này lên lầu từ 20:30 tới 21:00, nhấc nổi quả tạ bốn ký, và không rành máy móc bên trong đồng hồ cổ. ~ This person went upstairs between 20:30 and 21:00, could lift a weight of four kilos, and does not know how old clocks work inside.",
         "Cho tôi tên và lý do. Kèm một tờ bác lời khai của người đó, một tờ cho thấy lý do. ~ Give me the name and the reason. Attach one paper that breaks this person's story and one that shows the reason.",
       ],
       ask: [
@@ -104,7 +104,7 @@ export default {
       "Chín giờ mười có điện lại. Tôi bưng trà ra phòng khách, ai cũng ở đó. Mười rưỡi tôi lên mời ông uống thuốc thì... ~ At ten past nine the power was back. I took tea to the living room and everybody was there. At half past ten I went up with his medicine, and then...",
     ] },
     phuc1: { k: 'khai', t: "Lời khai ông Phúc ~ Statement of Phuc", who: 'phuc', at: '7:00', p: [
-      "Tôi nằm nghỉ ở phòng khách nhỏ dưới nhà, một mình. Tôi bị té tuần trước, còn đau. ~ I was lying down in the small sitting room downstairs, alone. I had a fall last week and am still in pain.",
+      "Từ lúc mất điện tôi nằm nghỉ ở phòng khách, một mình, hơn chín giờ mọi người mới ra. Tôi bị té tuần trước, còn đau. ~ From the moment the lights went out I was lying down in the living room, alone; the others only came after nine. I had a fall last week and am still in pain.",
       "Vỹ với tôi chơi với nhau bốn chục năm. Có lúc giận, vì tiền, nhưng hết từ lâu rồi. ~ Vy and I were friends for forty years. We did quarrel once, over money, but that is long past.",
       "Mấy hôm nay ổng cứ kêu tôi lên coi giùm mấy cái đồng hồ. Ổng nói: Phúc, mày nghe nó chạy có lạ không? ~ These last days he kept asking me up to look at his clocks. He said: Phuc, do they not sound strange to you?",
     ] },
@@ -147,7 +147,7 @@ export default {
       "Chị Vân và anh Sáu mỗi người 100 triệu, vì đã ở với tôi mười lăm năm. ~ Van and Sau get 100 million each, for fifteen years with me.",
     ], sign: "Hoàng Đình Vỹ ~ Hoang Dinh Vy" },
     kygui: { k: 'chat', t: "Nhà đấu giá Lam Kiều trả lời ~ The auction house replies", m: [
-      [0, "Lam Kiều ~ Lam Kieu", '8:05', "Đúng là tối qua ông Vỹ có gọi. Ông thấy trong catalogue của chúng tôi cái đồng hồ số 14 giống hệt cái trong tủ nhà ông. ~ Yes, Mr Vy rang last night. He had seen clock no. 14 in our catalogue, the very image of one in his own cabinet."],
+      [0, "Lam Kiều ~ Lam Kieu", '8:05', "Đúng là tối qua ông Vỹ có gọi. Ông thấy trong cuốn danh mục của chúng tôi cái đồng hồ số 14 giống hệt cái trong tủ nhà ông. ~ Yes, Mr Vy rang last night. He had seen clock no. 14 in our catalogue, the very image of one in his own cabinet."],
       [1, "Đội điều tra ~ Squad", '8:06', "Ai ký gửi cái đồng hồ đó? ~ Who put it up for sale?"],
       [0, "Lam Kiều ~ Lam Kieu", '8:09', "Người ký gửi tên Lưu Thế Kha. Bốn cái trong ba tháng, tiền đã chuyển vào tài khoản anh ấy. Tôi có đọc tên đó cho ông Vỹ nghe. ~ The seller is Luu The Kha. Four clocks in three months, the money went to his account. I read that name out to Mr Vy."],
       [0, "Lam Kiều ~ Lam Kieu", '8:10', "Ông im lặng một lúc rồi nói: để tôi hỏi nó. ~ He was silent for a while and then said: I will ask him myself."],
@@ -175,7 +175,7 @@ export default {
   ],
   clash: [{ who: 'kha', docs: ['dien', 'maytinh', 'phong'], gives: ['kha2'] }],
   end: [
-    "Suốt ba tháng, thư ký Lưu Thế Kha lén thay bốn đồng hồ cổ bằng đồ nhái rồi đem bán. Đúng đêm bão, ông Vỹ thấy một cái của mình trong catalogue đấu giá, gọi hỏi, và nghe đọc tên Kha. ~ For three months the secretary Luu The Kha had been swapping old clocks for copies and selling them. On the night of the storm Vy found one of his own in an auction catalogue, rang up, and was given Kha's name.",
+    "Suốt ba tháng, thư ký Lưu Thế Kha lén thay bốn đồng hồ cổ bằng đồ nhái rồi đem bán. Đúng đêm bão, ông Vỹ thấy một cái của mình trong cuốn danh mục đấu giá, gọi hỏi, và nghe đọc tên Kha. ~ For three months the secretary Luu The Kha had been swapping old clocks for copies and selling them. On the night of the storm Vy found one of his own in an auction catalogue, rang up, and was given Kha's name.",
     "Ông gọi Kha lên. Lúc ông quay lưng mở tủ, Kha gỡ một quả tạ của đồng hồ cây. Xong việc anh ta lau sạch, móc lại, vặn cái đồng hồ vỡ tới 21:20 rồi xuống phòng khách ngồi chung với mọi người. ~ He called Kha up. When he turned his back to open the cabinet, Kha took a weight off the tall clock. Then he wiped it, hung it back, turned the broken clock to 21:20 and went down to sit with the others.",
     "Anh ta sai hai chỗ. Chuông đồng hồ cổ không chạy theo kim. Và để chứng tỏ ông Vỹ còn sống lúc tám rưỡi, anh ta kể đã nghe máy hát, trong khi cả lầu trên không có điện. ~ He made two mistakes. The strike of an old clock does not follow its hands. And to prove that Vy was alive at half past eight he claimed to have heard the record player, when the whole upper floor was without power.",
   ],

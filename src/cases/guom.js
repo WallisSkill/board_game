@@ -18,7 +18,7 @@ export default {
         k: 'luc', q: "Thanh gươm bị đổi lúc nào? ~ When was the sword exchanged?", ok: 'giua', opts: [
           ['truoc', "Trước khi mở màn 19:30 ~ Before the curtain rose at 19:30", ['phim', 'loc1'], "Ở cảnh một, lúc 19:41, chính thanh gươm đó còn thụt lưỡi vào khi đâm tên lính. ~ In scene one, at 19:41, that very sword still slid in when it struck the soldier."],
           ['giua', "Từ 19:42 tới 20:33 ~ Between 19:42 and 20:33"],
-          ['san', "Ngay trên sân khấu, trong cảnh ba ~ On stage, during scene three", ['phim'], "Phụng cầm gươm từ bàn đạo cụ ra thẳng sân khấu, không rời tay. ~ Phung took the sword from the props table straight on stage and never let go of it."],
+          ['san', "Ngay trên sân khấu, trong cảnh ba ~ On stage, during scene three", ['phim'], "Từ lúc Phụng bước ra tới nhát đâm, thanh gươm không rời tay cô. ~ From the moment Phung walked on until the thrust, the sword never left her hand."],
           ['sau', "Sau khi anh Thành ngã, để đánh lạc hướng ~ After Thanh fell, to mislead us", ['yte'], "Vết thương do lưỡi thép thật, đúng thanh gươm thu được. ~ The wound comes from a real steel blade, the one that was seized."],
         ],
       }],
@@ -72,7 +72,7 @@ export default {
           ],
         },
       ],
-      proof: [['sochia', 'nhan2', 'den'], ['baohiem']],
+      proof: [['sochia', 'nhan2', 'den'], ['baohiem', 'notien']],
       hints: [
         "Ông từ giữ đình ghi sổ mỗi lần cho mượn chìa. ~ The temple keeper writes down whoever borrows the key.",
         "Người mượn chìa nói mượn giùm Lộc. Xem bảng đèn coi Lộc có rời chỗ được không. ~ Whoever took the key says it was for Loc. See from the light cues whether Loc could have left his place.",
@@ -93,14 +93,14 @@ export default {
       ['20:33', "Cảnh 3: Lưỡi gươm oan. Phụng dùng gươm lúc 20:35 ~ Scene 3: The unjust sword. Phung uses the sword at 20:35", "Phụng, Thành ~ Phung, Thanh"],
     ], note: "Cảnh 2 hạ màn lúc 20:28. ~ The curtain falls on scene 2 at 20:28." },
     phim: { k: 'so', t: "Phim của khán giả hàng đầu ~ Film from the front row", cols: ["Lúc ~ Time", "Thấy gì ~ What it shows"], rows: [
-      ['19:41', "Phụng đâm tên lính, lưỡi gươm thụt vào cán, tiếng lò xo nghe rõ ~ Phung stabs the soldier; the blade slides into the hilt and the spring can be heard"], ['19:42', "Phụng vào trong, đặt gươm lên bàn đạo cụ ~ Phung goes off and lays the sword on the props table"], ['19:45', "Đạt và Thành diễn cảnh hai, không ai rời sân khấu tới 20:28 ~ Dat and Thanh play scene two; neither leaves the stage until 20:28"], ['20:33', "Phụng cầm gươm từ bàn đạo cụ bước thẳng ra ~ Phung picks the sword up from the table and walks straight on"], ['20:35', "Nhát đâm. Thành khuỵu xuống ~ The thrust. Thanh sinks to his knees"],
+      ['19:41', "Phụng đâm tên lính, lưỡi gươm thụt vào cán, tiếng lò xo nghe rõ ~ Phung stabs the soldier; the blade slides into the hilt and the spring can be heard"], ['19:42', "Phụng cầm gươm đi vào cánh gà ~ Phung goes off into the wings with the sword"], ['19:45', "Đạt và Thành diễn cảnh hai, không ai rời sân khấu tới 20:28 ~ Dat and Thanh play scene two; neither leaves the stage until 20:28"], ['20:33', "Phụng từ cánh gà bước ra, gươm đã cầm sẵn trên tay ~ Phung walks on from the wings, the sword already in her hand"], ['20:35', "Nhát đâm. Thành khuỵu xuống ~ The thrust. Thanh sinks to his knees"],
     ] },
     nhan1: { k: 'khai', t: "Lời khai ông bầu Nhàn ~ Statement of Tu Nhan", who: 'nhan', at: '21:40', p: [
       "Tôi ngồi quầy vé ngoài cổng từ đầu tới lúc nghe la. Đoàn đang thiếu trước hụt sau, tôi phải đếm từng vé. ~ I sat in the ticket booth at the gate from the start until I heard the screams. We are short of money everywhere, I count every ticket.",
       "Thằng Lộc giữ đạo cụ. Nó già rồi, hay lộn đồ. Tôi nhắc nó hoài. ~ Loc is in charge of the props. He is getting old and mixes things up. I keep telling him.",
     ] },
     phung1: { k: 'khai', t: "Lời khai Kim Phụng ~ Statement of Kim Phung", who: 'phung', at: '21:55', p: [
-      "Tôi cầm gươm như mọi đêm. Có hơi nặng tay, mà lúc đó đèn đỏ, nhạc dồn, tôi đâu kịp nghĩ. ~ I picked the sword up as I do every night. It felt a little heavy, but the red light was on and the drums were racing, there was no time to think.",
+      "Hết cảnh một tôi đặt gươm lại bàn đạo cụ, tới cảnh ba cầm lên, như mọi đêm. Có hơi nặng tay, mà lúc đó đèn đỏ, nhạc dồn, tôi đâu kịp nghĩ. ~ After scene one I put the sword back on the props table and took it up again for scene three, as I do every night. It felt a little heavy, but the red light was on and the drums were racing, there was no time to think.",
       "Tôi với anh Thành ly hôn hai năm rồi. Mấy người đừng viết là tôi ghen. ~ Thanh and I have been divorced for two years. Do not write that I was jealous.",
     ] },
     dat1: { k: 'khai', t: "Lời khai Đạt ~ Statement of Dat", who: 'dat', at: '22:10', p: [
@@ -115,7 +115,7 @@ export default {
       "Cảnh hai em ở phòng hóa trang. Chị Phụng đổi nguyên bộ đồ tang, bới lại đầu, lâu lắm. ~ During scene two I was in the dressing room. Phung changes into full mourning and has her hair done again, that takes a long time.",
       "Em có nghe tiếng chân đi ngang bàn đạo cụ, chừng tám giờ hơn, dép lẹp xẹp. Em tưởng ai đi lấy nước. ~ I heard steps going past the props table, a bit after eight, in slippers. I thought somebody was fetching water.",
     ] },
-    sodo: { k: 'plan', t: "Sơ đồ sân đình ~ Plan of the temple yard", b: [[4, 6, 40, 24, "Chánh điện, khóa 19:00 ~ Main hall, locked at 19:00"], [44, 6, 24, 24, "Phòng hóa trang ~ Dressing room"], [22, 30, 50, 18, "Sân khấu ~ Stage"], [4, 48, 92, 16, "Khán giả ~ Audience"]], pts: [[46, 27, "bàn đạo cụ ~ props table"], [78, 40, "bàn đèn ~ light board"], [88, 62, "quầy vé, cổng ~ ticket booth, gate"], [10, 27, "cửa hông ~ side door"]], p: ["Từ cửa hông chánh điện tới bàn đạo cụ chừng mười bước, khuất sau phông. ~ From the side door of the main hall to the props table it is ten steps, hidden behind the backdrop."] },
+    sodo: { k: 'plan', t: "Sơ đồ sân đình ~ Plan of the temple yard", b: [[4, 6, 40, 24, "Chánh điện ~ Main hall"], [44, 6, 24, 24, "Phòng hóa trang ~ Dressing room"], [22, 30, 50, 18, "Sân khấu ~ Stage"], [4, 48, 92, 16, "Khán giả ~ Audience"]], pts: [[46, 27, "bàn đạo cụ ~ props table"], [78, 40, "bàn đèn ~ light board"], [88, 62, "quầy vé, cổng ~ ticket booth, gate"], [10, 27, "cửa hông ~ side door"]], p: ["Bàn đạo cụ nằm khuất sau phông, sát phòng hóa trang và cửa hông chánh điện. ~ The props table stands behind the backdrop, close to the dressing room and the side door of the main hall."] },
     yte: { k: 'bb', t: "Giấy của trạm y tế ~ Report of the clinic", p: [
       "Vết đâm ở vai trái, sâu hai phân, khớp với lưỡi thép thu tại chỗ. Lệch xuống một gang là tới tim. ~ A stab wound in the left shoulder, two centimetres deep, matching the steel blade seized there. A hand's breadth lower and it would have reached the heart.",
       "Phải nghỉ diễn ít nhất ba tháng. ~ No stage for at least three months.",
@@ -124,7 +124,7 @@ export default {
       "Lưỡi thép rèn tay, hơn một trăm năm. Kẽ cán bám bụi nhang và sáp nến. ~ Hand-forged steel, more than a hundred years old. Incense dust and candle wax in the cracks of the hilt.",
       "Dây đỏ quấn cán còn mới, quấn đè lên lớp dây cũ, cho giống gươm đạo cụ. ~ The red cord on the hilt is new, wound over an older one to make it look like the prop.",
     ] },
-    chanhdien: { k: 'anh', t: "Khám chánh điện ~ Search of the main hall", pic: 'dien', p: ["Giá gươm trước bàn thờ có hai thanh. Thanh bên phải nhẹ hều: ấn mũi vào tay thì lưỡi thụt mất. Đó là gươm đạo cụ của đoàn. ~ The rack before the altar holds two swords. The one on the right weighs next to nothing: press the point against your hand and the blade disappears. It is the troupe's prop sword.", "Ổ khóa cửa hông không bị phá. ~ The lock of the side door has not been forced."] },
+    chanhdien: { k: 'anh', t: "Khám chánh điện ~ Search of the main hall", pic: 'dien', p: ["Giá gươm trước bàn thờ có hai thanh. Thanh bên phải rất nhẹ, ấn mũi vào tay thì lưỡi thụt vào cán. Đó là gươm đạo cụ của đoàn. ~ The rack before the altar holds two swords. The one on the right weighs next to nothing: press the point against your hand and the blade disappears. It is the troupe's prop sword.", "Ổ khóa cửa hông không bị phá. ~ The lock of the side door has not been forced."] },
     khogiam: { k: 'bb', t: "Kiểm thùng đạo cụ ~ Check of the prop trunks", p: [
       "Mười một thanh gươm: chín bằng gỗ, hai bằng nhôm. Không có thanh nào bằng thép, và chưa từng có theo sổ của Lộc. ~ Eleven swords: nine of wood, two of aluminium. None of steel, and by Loc's book there never was one.",
       "Trong thùng phục trang mất một cuộn dây đỏ. ~ A roll of red cord is missing from the costume trunk.",
@@ -132,7 +132,7 @@ export default {
     sochia: { k: 'so', t: "Sổ mượn chìa khóa của ông từ ~ The keeper's key book", cols: ["Lúc ~ Time", "Ai ~ Who", "Lý do ~ Reason"], rows: [
       ['17:10', "Cúc ~ Cuc", "Mượn thêm ghế, trả 17:25 ~ To borrow chairs, back at 17:25"], ['19:52', "Ông bầu Nhàn ~ Tu Nhan", "Lộc cần kéo dây điện trong chánh điện ~ Loc has to lay a cable in the main hall"], ['20:14', "Ông bầu Nhàn ~ Tu Nhan", "Trả chìa ~ Key returned"],
     ], note: "Ông từ dặn: chìa chỉ có một chiếc, tôi đeo ở lưng quần. ~ The keeper adds: there is only one key, and it hangs from my belt." },
-    nhan2: { k: 'khai', t: "Ông bầu Nhàn khai lại ~ Tu Nhan, second statement", who: 'nhan', at: '9:30', p: [
+    nhan2: { k: 'khai', t: "Ông bầu Nhàn khai lại ~ Tu Nhan, second statement", who: 'nhan', at: "9:30 sáng hôm sau ~ 9:30 the next morning", p: [
       "À, chìa khóa. Tôi quên. Tôi mượn giùm thằng Lộc, nó cần điện. Tôi đưa chìa cho nó rồi quay lại quầy vé. ~ Oh, the key. I forgot. I borrowed it for Loc, he needed power. I gave it to him and went back to my booth.",
       "Còn dép lẹp xẹp thì cả đoàn ai không đi dép. ~ And slippers, who in this troupe does not wear slippers.",
     ] },
@@ -143,7 +143,7 @@ export default {
     dat2: { k: 'thu', t: "Hợp đồng mới của Đạt ~ Dat's new contract", head: "HỢP ĐỒNG BIỂU DIỄN ~ STAGE CONTRACT", p: [
       "Đoàn Sông Hậu mời Châu Văn Đạt làm kép chính từ mùng 1 tháng sau. Đã ký cách đây mười ngày. ~ The Song Hau troupe engages Chau Van Dat as leading man from the first of next month. Signed ten days ago.",
     ], sign: "Châu Văn Đạt ~ Chau Van Dat" },
-    loc2: { k: 'khai', t: "Chú Lộc nói thêm ~ Loc, second statement", who: 'loc', at: '8:50', p: [
+    loc2: { k: 'khai', t: "Chú Lộc nói thêm ~ Loc, second statement", who: 'loc', at: "8:50 sáng hôm sau ~ 8:50 the next morning", p: [
       "Con tôi té giàn đèn năm ngoái, anh Thành bán xe máy trả viện phí cho nó. Tôi mang ơn ảnh cả đời. ~ My son fell from the lighting rig last year, and Thanh sold his motorbike to pay the hospital. I owe him for life.",
       "Tối đó không ai đưa chìa khóa nào cho tôi hết. Tôi cần gì vô chánh điện? ~ Nobody gave me any key that night. What would I want in the main hall?",
     ] },
@@ -159,7 +159,7 @@ export default {
   digs: [
     { v: 'hoi', t: 'cuc', gives: ['cuc2'] },
     { v: 'hoi', t: 'dat', gives: ['dat2'] },
-    { v: 'hoi', t: 'loc', gives: ['loc2'] },
+    { v: 'hoi', t: 'loc', gives: ['loc2'], from: 2 },
     { v: 'kham', t: 'chanh', n: "Chánh điện ~ Main hall", gives: ['chanhdien'], from: 1 },
     { v: 'kham', t: 'thung', n: "Thùng đạo cụ ~ Prop trunks", gives: ['khogiam'] },
     { v: 'tra', t: 'phim', n: "Phim của khán giả ~ Film by the audience", gives: ['phim'] },
@@ -167,7 +167,7 @@ export default {
     { v: 'tra', t: 'den', n: "Bảng bấm đèn ~ Light board", gives: ['den'] },
     { v: 'tra', t: 'bh', n: "Hãng bảo hiểm ~ Insurance company", gives: ['baohiem'], from: 1 },
     { v: 'giam', t: 'guom', n: "Thanh gươm gây án ~ The sword that did it", gives: ['giamguom'] },
-    { v: 'kham', t: 'quayve', n: "Quầy vé ngoài cổng ~ Ticket booth at the gate", gives: [], say: "Cuống vé bán tới số 214, số 215 bán lúc 20:20. Giữa chừng có mẩu giấy ghi: chờ chút. ~ Stubs up to no. 214; no. 215 was sold at 20:20. In between, a note: back in a minute.", from: 1 },
+    { v: 'kham', t: 'quayve', n: "Quầy vé ngoài cổng ~ Ticket booth at the gate", gives: [], say: "Cuống vé ghi giờ: số 214 bán lúc 19:46, số 215 bán lúc 20:20. Giữa hai lúc đó quầy treo tấm bảng: chờ chút. ~ The stubs carry the time: no. 214 was sold at 19:46, no. 215 at 20:20. In between, a sign hung there: back in a minute.", from: 1 },
     { v: 'kham', t: 'xetai', n: "Xe tải của đoàn ~ The troupe's truck", gives: [], say: "Phông màn và loa thùng. Dưới ghế lái có mấy giấy đòi nợ chưa bóc. ~ Backdrops and loudspeakers. Under the driver's seat a few demands for payment, unopened." },
     { v: 'tra', t: 'dienthoai', n: "Điện thoại của Kim Phụng ~ Kim Phung's phone", gives: [], say: "Toàn tin nhắn hỏi thuê phòng mở lớp dạy hát. ~ Nothing but messages about renting a room for a singing school." },
     { v: 'giam', t: 'thuocdo', n: "Đồ hóa trang ~ The make-up", gives: [], say: "Phấn, son, keo dán râu. Không có gì lạ. ~ Powder, rouge, glue for beards. Nothing unusual." },

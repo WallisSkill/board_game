@@ -11,7 +11,7 @@ export default {
   stages: [
     {
       order: [
-        "Đêm qua đèn biển Hòn Én tắt từ 1:10 tới 1:52. Trong sương mù, tàu cá Hai Thành đâm vào bãi cạn. Ba người bị thương, tàu bỏ. ~ Last night the light of Hon En was out from 1:10 to 1:52. In the fog the trawler Hai Thanh ran on the reef. Three men are hurt, the boat is lost.",
+        "Đêm qua đèn biển Hòn Én tắt từ 1:10 tới 1:52. Trong sương mù, tàu cá Hai Thành đâm vào bãi cạn. Ba người bị thương, tàu hư phải bỏ. ~ Last night the light of Hon En was out from 1:10 to 1:52. In the fog the trawler Hai Thanh ran on the reef. Three men are hurt, the boat is lost.",
         "Tai nạn máy móc, hay có người làm? Vì sao đèn tắt? ~ A fault, or somebody's doing? Why did the light go out?",
       ],
       ask: [{
@@ -51,7 +51,7 @@ export default {
     },
     {
       order: [
-        "Kẻ đó đứng trong kho dầu lúc 1:10, và một lần nữa lúc 1:52. Kho dầu nằm ngay trên cầu tàu. ~ That person stood in the fuel store at 1:10 and again at 1:52. The store is right above the jetty.",
+        "Kẻ đó đứng trong kho dầu lúc 1:10, và một lần nữa lúc 1:52. Kho dầu nằm sát cầu tàu. ~ That person stood in the fuel store at 1:10 and again at 1:52. The store is right beside the jetty.",
         "Ai, và vì sao cần bóng tối bốn mươi phút? Kèm một tờ bác lời khai của người đó, một tờ cho thấy lý do. ~ Who, and why did they need forty minutes of darkness? Attach one paper that breaks this person's story and one that shows the reason.",
       ],
       ask: [
@@ -59,7 +59,7 @@ export default {
           k: 'ai', q: "Ai gạt cầu dao? ~ Who pulled the breaker?", who: true, ok: 'thuan', not: {
             dong: [['vhf'], "Nói bộ đàm từ đỉnh tháp với đài duyên hải liên tục từ 1:11 tới 1:55. ~ He was on the radio at the top of the tower, talking to the coast station from 1:11 to 1:55."],
             man: [['man2'], "Gọi hình cho bác sĩ vì con sốt, từ 1:02 tới 1:47, bác sĩ xác nhận. ~ Her child had a fever and she was on a video call with a doctor from 1:02 to 1:47, as he confirms."],
-            dung: [['thuytrieu'], "Nước ròng tới 2:20, ghe từ bè cá không vào được đảo. ~ The tide was out until 2:20 and no boat from the fish farm could reach the island."],
+            dung: [['thuytrieu'], "0:35 còn trả lời bộ đàm trên bè, mà nước ròng tới 2:20, ghe từ bè cá không vào được đảo. ~ At 0:35 he answered the radio on his raft, and until 2:20 the tide was too low for his boat to reach the island."],
             viet: [['viet2'], "Nhắn tin với phòng thí nghiệm suốt từ 1:05 tới 1:50, cách nhau không quá ba phút. ~ He was exchanging messages with his laboratory from 1:05 to 1:50, never more than three minutes apart."],
           },
         },
@@ -72,7 +72,7 @@ export default {
           ],
         },
       ],
-      proof: [['ung', 'thuan2'], ['bienphong', 'khodau']],
+      proof: [['ung', 'thuan2', 'suachua'], ['bienphong', 'khodau']],
       hints: [
         "Sổ dầu và que đo dầu trong bồn có khớp nhau không? Khám kho dầu. ~ Do the fuel book and the dipstick agree? Search the fuel store.",
         "Đêm qua biên phòng có giữ một chiếc ghe lạ không? ~ Did the border guard stop a strange boat last night?",
@@ -119,7 +119,7 @@ export default {
     ] },
     caudao: { k: 'bb', t: "Giám định các cầu dao ~ Examination of the breakers", p: [
       "Loại cầu dao này khi tự nhảy thì cần gạt dừng ở nấc giữa, bên trong có vết cháy. ~ When a breaker of this type trips by itself, its lever stops halfway and there are burn marks inside.",
-      "Không cầu dao nào trên đảo có vết cháy. Đèn mất điện vì có người gạt hẳn xuống, rồi gạt lên lại bốn mươi hai phút sau. ~ No breaker on the island shows any. The lamp lost its power because somebody pushed a lever all the way down and forty-two minutes later up again.",
+      "Không cầu dao nào trên đảo có vết cháy. Đèn mất điện vì có người gạt hẳn xuống, sau đó gạt lên lại. ~ No breaker on the island shows any. The lamp lost its power because somebody pushed a lever all the way down and later up again.",
       "Cầu dao nào cũng dính dầu mỡ sẵn, không lấy được dấu tay. ~ All of them are greasy; no fingerprints could be taken.",
     ] },
     phongden: { k: 'bb', t: "Khám đỉnh tháp ~ Search of the tower top", p: [
@@ -128,7 +128,7 @@ export default {
     ] },
     phao: { k: 'so', t: "Trạm thu phao đo sóng ~ Receiver of the wave buoy", cols: ["Lúc ~ Time", "Sóng ~ Waves", "Nguồn điện ~ Power"], rows: [
       ['1:05', "0,6 m ~ 0.6 m", "Có ~ On"], ['1:10', '', "MẤT ~ LOST"], ['1:52', "0,6 m ~ 0.6 m", "Có lại ~ Back"], ['2:00', "0,7 m ~ 0.7 m", "Có ~ On"],
-    ], note: "Trạm thu tắt và sáng lại cùng lúc với đèn biển. ~ The receiver went off and came back together with the lamp." },
+    ], note: "Trạm thu mất điện và có điện lại cùng lúc với đèn biển. ~ The receiver went off and came back together with the lamp." },
     man2: { k: 'so', t: "Điện thoại và tủ đông của chị Mận ~ Man's phone and freezer", cols: ["Lúc ~ Time", "Ghi lại ~ Record"], rows: [
       ['1:02', "Gọi hình cho bác sĩ trực trong đất liền ~ Video call to the doctor on duty on the mainland"], ['1:47', "Kết thúc cuộc gọi. Bác sĩ: chị ấy ngồi cạnh con suốt ~ Call ends. The doctor: she sat beside the child all the time"], ['0:00 - 6:00', "Tủ đông giữ âm 18 độ, không mất điện lần nào ~ Freezer steady at minus 18, never without power"],
     ], note: "Đèn trong bếp cũng không chớp. ~ The kitchen lights did not even flicker." },
@@ -137,22 +137,25 @@ export default {
       [0, "Phòng thí nghiệm ~ Laboratory", '7:40', "À, đề án đèn tự động của anh bị bác từ tháng 9 rồi, anh thôi nhắc với ông Thuận đi. ~ By the way, your automatic light was turned down in September. Do stop teasing Thuan with it."],
     ] },
     thuytrieu: { k: 'so', t: "Bảng thủy triều đêm qua ~ Last night's tides", cols: ["Lúc ~ Time", "Mực nước ~ Water", "Ghe vào được ~ Boats can land"], rows: [
-      ['23:10', "1,9 m ~ 1.9 m", "Cầu tàu và bãi bè cá ~ Jetty and fish farm beach"], ['0:30', "1,1 m ~ 1.1 m", "Chỉ cầu tàu ~ Jetty only"], ['1:30', "0,7 m ~ 0.7 m", "Chỉ cầu tàu ~ Jetty only"], ['2:20', "1,2 m ~ 1.2 m", "Cầu tàu và bãi bè cá ~ Jetty and fish farm beach"],
-    ], note: "Từ bè cá ra tới luồng nước sâu phải qua bãi cạn: nước dưới 1,2 m thì ghe của Dũng mắc cạn. ~ From the fish farm to deep water a boat has to cross a bank: below 1.2 m Dung's boat runs aground." },
+      ['22:50', "1,9 m ~ 1.9 m", "Cầu tàu và bãi bè cá ~ Jetty and fish farm beach"], ['0:20', "1,1 m ~ 1.1 m", "Chỉ cầu tàu ~ Jetty only"], ['1:30', "0,7 m ~ 0.7 m", "Chỉ cầu tàu ~ Jetty only"], ['2:20', "1,2 m ~ 1.2 m", "Cầu tàu và bãi bè cá ~ Jetty and fish farm beach"],
+    ], note: "Từ bè cá ra tới luồng nước sâu phải qua bãi cạn: nước dưới 1,2 m thì ghe của Dũng mắc cạn. Lúc 0:35 biên phòng gọi điểm danh, Dũng còn trả lời từ máy bộ đàm gắn cứng trên bè. ~ From the fish farm to deep water a boat has to cross a bank: below 1.2 m Dung's boat runs aground. At 0:35 the border guard made its radio round, and Dung answered from the set bolted to his raft." },
     khodau: { k: 'bb', t: "Khám kho dầu ~ Search of the fuel store", p: [
       "Sổ dầu, ông Thuận ghi: tồn 2.400 lít. Que đo trong bồn: 1.180 lít. ~ Fuel book in Thuan's hand: 2,400 litres in stock. Dipstick in the tank: 1,180 litres.",
       "Ống bơm còn ướt, kéo dài về phía cầu tàu. Dầu của trạm pha màu xanh để chống bán ra ngoài. ~ The hose is still wet and leads towards the jetty. The station's fuel is dyed blue so that it cannot be sold.",
-      "Ổ khóa nguyên vẹn. Có hai chìa: một của trưởng trạm, một treo ở phòng khách của trạm. ~ The lock is intact. There are two keys: one is Thuan's, one hangs in the guest room.",
+      "Kho cách khu nhà ở năm phút đi bộ. Ổ khóa nguyên vẹn. Có hai chìa: một của trưởng trạm, một treo ở phòng khách của trạm. ~ The store is five minutes on foot from the living quarters. The lock is intact. There are two keys: one is Thuan's, one hangs in the guest room.",
     ] },
     ung: { k: 'anh', t: "Phòng ông Thuận ~ Thuan's room", pic: 'ung', p: ["Dưới gầm giường có đôi ủng còn ướt, đế dính cát cầu tàu và dầu màu xanh. ~ Under the bed a pair of boots, still wet, with sand from the jetty and blue fuel on the soles.", "Vỉ thuốc hạ sốt trên bàn còn nguyên, chưa bóc viên nào. ~ On the table a strip of fever tablets, not one of them taken out."] },
     bienphong: { k: 'thu', t: "Biên phòng báo về ~ Message from the border guard", head: "ĐỒN BIÊN PHÒNG CỬA LẠCH ~ CUA LACH BORDER POST", p: [
       "3:40 sáng chúng tôi giữ một ghe không đèn, chở 600 lít dầu màu xanh, không giấy tờ. ~ At 3:40 we stopped a boat without lights carrying 600 litres of blue fuel and no papers.",
-      "Trong sổ tay chủ ghe có dòng: Hòn Én, 1 giờ 15, 600 lít, T. tắt đèn, đưa 9 triệu. Tháng trước cũng có một dòng y vậy. ~ The owner's notebook says: Hon En, 1:15, 600 litres, T. puts the light out, pay 9 million. There is a line just like it last month.",
+      "Trong sổ tay chủ ghe có dòng: Hòn Én, 1 giờ 15, 600 lít, chờ tắt đèn mới vào, đưa 9 triệu. Tháng trước cũng có một dòng y vậy. ~ The owner's notebook says: Hon En, 1:15, 600 litres, wait until the light is out, pay 9 million. There is a line just like it last month.",
       "Tàu Hai Thành đổi đường lúc 0:50 vì sương, chỉ báo cho chúng tôi. ~ The Hai Thanh changed course at 0:50 because of the fog and told nobody but us.",
     ] },
+    suachua: { k: 'so', t: "Sổ xin sửa chữa của trạm ~ The station's repair requests", cols: ["Lúc ~ Time", "Xin gì ~ Request", "Trả lời ~ Answer"], rows: [
+      ["tháng 3 ~ March", "Sơn lại lan can tháp ~ New paint for the tower railing", "Duyệt ~ Granted"], ["tháng 8 ~ August", "Bóng đèn biển mới ~ New lamp for the light", "Duyệt, đã thay ~ Granted and fitted"],
+    ], note: "Hai năm nay không có đơn nào xin sửa đường điện. Người ký mọi đơn: ông Thuận. ~ No request about the wiring in two years. All requests are signed by Thuan." },
     thuan2: { k: 'khai', t: "Ông Thuận khai lại ~ Thuan, second statement", who: 'thuan', at: '13:00', p: [
       "Ừ thì tôi có dậy một lúc, ra cầu tàu coi neo ghe. Người sốt nằm hoài cũng khó chịu. ~ All right, I did get up for a while to look at the moorings. Lying there with a fever is no fun either.",
-      "Hai lần rồi có sao đâu. Ai mà biết đêm đó có tàu đi ngang. Tôi đâu muốn ai chết. ~ Nothing happened the other times. Who could know that a boat would pass that night. I never wanted anybody to get hurt.",
+      "Hai lần rồi có sao đâu. Ai mà biết đêm đó có tàu đi ngang. Tôi đâu muốn ai bị thương. ~ Nothing happened the other times. Who could know that a boat would pass that night. I never wanted anybody to get hurt.",
     ] },
   },
   digs: [
@@ -169,9 +172,9 @@ export default {
     { v: 'tra', t: 'thoitiet', n: "Đài khí tượng ~ Weather office", gives: [], say: "Sương dày từ 23:00 tới 5:00, không sét, không gió giật. ~ Thick fog from 23:00 to 5:00, no lightning, no squalls." },
     { v: 'tra', t: 'tau', n: "Chủ tàu Hai Thành ~ The owner of the trawler", gives: [], say: "Chuyện rách lưới đã đền xong tuần trước. ~ The torn nets were paid for last week." },
     { v: 'giam', t: 'bong', n: "Dây điện của trạm ~ The wiring of the station", gives: [], say: "Dây cũ nhưng còn tốt, không có chỗ nào chập. ~ Old but sound. No short circuit anywhere." },
-    { v: 'tra', t: 'luong', n: "Sổ xin sửa chữa của trạm ~ The station's repair requests", gives: [], say: "Hai năm nay trạm không gửi đơn xin sửa điện nào. ~ In two years the station has not asked for a single repair.", from: 1 },
+    { v: 'tra', t: 'luong', n: "Sổ xin sửa chữa của trạm ~ The station's repair requests", gives: ['suachua'], from: 1 },
   ],
-  clash: [{ who: 'thuan', docs: ['khodau', 'bienphong', 'ung'], gives: ['thuan2'] }],
+  clash: [{ who: 'thuan', docs: ['khodau', 'bienphong', 'ung', 'suachua'], gives: ['thuan2'] }],
   end: [
     "Trưởng trạm Thuận bán dầu của trạm từ nhiều tháng nay. Mỗi lần ghe tới lấy hàng, ông tắt đèn biển để không ai thấy nó dưới cầu tàu. ~ Thuan, head of the station, had been selling its fuel for months. Whenever the boat came for it he put out the light, so that nobody would see her at the jetty.",
     "Đêm 14, ông khai sốt để khỏi ra ngoài, rồi xỏ ủng đi xuống kho dầu. 1:10 ông gạt cầu dao, bơm 600 lít xuống ghe, 1:52 gạt lên lại. ~ On the night of the 14th he claimed a fever, then put on his boots and went down to the fuel store. At 1:10 he pulled the breaker, pumped 600 litres into the boat, and at 1:52 pushed it up again.",

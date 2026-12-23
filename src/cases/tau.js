@@ -11,7 +11,7 @@ export default {
   stages: [
     {
       order: [
-        "Ông Cao Xuân Trạc, 63 tuổi, đem đạo sắc phong về làng Hà Lộc sau một năm phục chế. Tối qua ông mở ống cho cả buồng xem. Sáng nay trong ống chỉ có một tờ báo cuộn tròn. ~ Cao Xuan Trac, 63, was taking a royal scroll home to Ha Loc village after a year of restoration. Last night he opened the tube and showed it to the whole compartment. This morning there was only a rolled-up newspaper in it.",
+        "Ông Cao Xuân Trạc, 63 tuổi, đem đạo sắc phong về làng Hà Lộc sau gần một năm phục chế. Tối qua ông mở ống cho cả buồng xem. Sáng nay trong ống chỉ có một tờ báo cuộn tròn. ~ Cao Xuan Trac, 63, was taking a royal scroll home to Ha Loc village after almost a year of restoration. Last night he opened the tube and showed it to the whole compartment. This morning there was only a rolled-up newspaper in it.",
         "Tàu dừng ba ga trong đêm. Tôi nghĩ kẻ trộm có xuống ga. Ga nào? ~ The train stopped at three stations in the night. I think the thief got off at one of them. Which one?",
       ],
       ask: [{
@@ -52,7 +52,7 @@ export default {
     {
       order: [
         "Người mặc áo mưa của tiếp viên đã gửi một ống dài 55 phân lúc 2:24, ghi tên người gửi giả. ~ At 2:24 somebody in an attendant's raincoat posted a tube 55 centimetres long under a false name.",
-        "Ai, và vì sao? Tôi không chắc đây là chuyện tiền. Kèm một tờ bác lời khai của người đó, một tờ cho thấy lý do. ~ Who, and why? I am not sure that this is about money. Attach one paper that breaks this person's story and one that shows the reason.",
+        "Ai, và vì sao? Kèm một tờ bác lời khai của người đó, một tờ cho thấy lý do. ~ Who, and why? Attach one paper that breaks this person's story and one that shows the reason.",
       ],
       ask: [
         {
@@ -68,7 +68,7 @@ export default {
             ['ban', "Bán cho người sưu tập ~ To sell it to a collector", ['hung2', 'sophuche'], "Hùng nhìn là biết: đạo sắc trong ống là bản chép, không bán được cho ai. ~ Hung saw it at once: the scroll in the tube was a copy that nobody would buy."],
             ['giau', "Giấu chuyện đạo sắc trong ống là bản chép ~ To hide that the scroll in the tube was only a copy"],
             ['lang', "Phá lễ hội vì mâu thuẫn trong làng ~ To spoil the festival over a village quarrel", ['trac2'], "Bốn người kia đều không dính gì tới làng Hà Lộc. ~ None of them has anything to do with Ha Loc village."],
-            ['thuong', "Lấy tiền chuộc ~ To ask for a ransom", ['buucuc'], "Ống được gửi về hộp thư ở bảo tàng, không ai đòi tiền. ~ The tube was sent to a box at the museum and nobody asked for money."],
+            ['thuong', "Lấy tiền chuộc ~ To ask for a ransom", ['buucuc'], "Ống được gửi về một hộp thư, không ai đòi tiền. ~ The tube was sent to a post box and nobody asked for money."],
           ],
         },
       ],
@@ -96,7 +96,7 @@ export default {
       "Còn đạo sắc của ông già... thôi, để ông ấy vui. ~ As for the old man's scroll... never mind, let him be happy.",
     ] },
     tram1: { k: 'khai', t: "Lời khai Trâm ~ Statement of Tram", who: 'tram', at: '7:00', p: [
-      "Tôi phục chế đạo sắc đó suốt một năm, giờ đi theo để bàn giao cho làng. Mất nó tôi đau như mất đồ của mình. ~ I worked on that scroll for a year and came along to hand it over to the village. Losing it hurts me as if it were my own.",
+      "Tôi phục chế đạo sắc đó gần một năm, giờ đi theo để bàn giao cho làng. Mất nó tôi đau như mất đồ của mình. ~ I worked on that scroll for almost a year and came along to hand it over to the village. Losing it hurts me as if it were my own.",
       "Tôi uống thuốc say tàu, ngủ từ mười một giờ tới sáng. Tôi không xuống ga nào hết. ~ I took something for travel sickness and slept from eleven until morning. I did not get off anywhere.",
     ] },
     an1: { k: 'khai', t: "Lời khai An ~ Statement of An", who: 'an', at: '7:10', p: [
@@ -123,11 +123,11 @@ export default {
       ['2:17', "Lực cầm đèn đứng ở cửa toa 7, đứng yên tới lúc tàu đi ~ Luc with his lamp at the door of carriage 7, where he stays until the train leaves"], ['2:18', "Hùng ra cuối sân hút thuốc, 2:29 mới quay lại ~ Hung walks to the end of the platform to smoke, back at 2:29"], ['2:19', "An ngồi vào quầy mì, 2:28 đứng dậy ~ An sits down at the noodle stall, gets up at 2:28"], ['2:22', "Một người mặc áo mưa xanh trùm đầu, ôm một ống dài, đi tới bưu điện ~ Somebody in a blue raincoat, hood up, walks to the post counter with a long tube"], ['2:27', "Người đó mua một tờ báo rồi lên toa 7 ~ The same person buys a newspaper and boards carriage 7"],
     ], note: "Không ai trao đồ cho ai. Ban đêm chỉ khách có vé được vào sân ga. ~ Nothing changes hands. At night only ticket holders are let on the platform." },
     buucuc: { k: 'phieu', t: "Phiếu gửi bưu điện ~ Post office slip", head: "BƯU ĐIỆN GA CỒN TRE ~ CON TRE STATION POST OFFICE", r: [
-      ["Lúc ~ Time", '2:24'], ["Món gửi ~ Item", "Ống giấy dài 55 cm ~ Paper tube, 55 cm"], ["Người gửi ~ Sender", "Trần Văn Ba ~ Tran Van Ba"], ["Nơi nhận ~ To", "Hộp thư 214, Bảo tàng tỉnh Nam Giang ~ Box 214, Nam Giang provincial museum"],
-    ], big: ["Cước ~ Postage", "47.000 đ ~ 47,000 d"], note: "Khách tự điền phiếu, đeo khẩu trang. Số 7 viết có gạch ngang. ~ The customer filled in the slip and wore a mask. The sevens are written with a bar." },
-    hopthu: { k: 'thu', t: "Bảo tàng trả lời về hộp thư ~ The museum on box 214", head: "BẢO TÀNG TỈNH NAM GIANG ~ NAM GIANG PROVINCIAL MUSEUM", p: [
-      "Hộp thư 214 cấp cho xưởng phục chế. Hiện chỉ một người giữ chìa: cô Bùi Ngọc Trâm. ~ Box 214 belongs to the restoration workshop. Only one person holds the key at present: Bui Ngoc Tram.",
-      "Sáng nay chúng tôi chưa nhận kiện nào. ~ No parcel has arrived this morning.",
+      ["Lúc ~ Time", '2:24'], ["Món gửi ~ Item", "Ống giấy dài 55 cm ~ Paper tube, 55 cm"], ["Người gửi ~ Sender", "Trần Văn Ba ~ Tran Van Ba"], ["Điện thoại ~ Phone", '09xx 717 270'], ["Nơi nhận ~ To", "Hộp thư 214, thành phố Nam Giang ~ Box 214, Nam Giang city"],
+    ], big: ["Cước ~ Postage", "47.000 đ ~ 47,000 d"], note: "Khách mua ống giấy tại quầy, đeo khẩu trang, tự điền phiếu. Các số 7 viết có gạch ngang. ~ The customer bought the tube at the counter, wore a mask and filled in the slip by hand. The sevens are written with a bar." },
+    hopthu: { k: 'thu', t: "Ai thuê hộp thư 214 ~ Who rents box 214", head: "BƯU ĐIỆN NAM GIANG ~ NAM GIANG POST OFFICE", p: [
+      "Hộp thư 214 do xưởng phục chế của bảo tàng tỉnh thuê. Người ký nhận chìa khóa duy nhất: cô Bùi Ngọc Trâm. ~ Box 214 is rented by the restoration workshop of the provincial museum. Only one key was handed out, to Bui Ngoc Tram.",
+      "Ống giấy từ Cồn Tre đang trên đường, mai mới tới. ~ The tube from Con Tre is on its way and arrives tomorrow.",
     ] },
     sophuche: { k: 'so', t: "Sổ xưởng phục chế ~ Book of the restoration workshop", cols: ["Tháng ~ Month", "Ghi chép của Trâm ~ Tram's entry"], rows: [
       ["Tháng 2 ~ February", "Nhận sắc phong Hà Lộc: 128 × 51 cm, 24 con dấu mây ~ Ha Loc scroll received: 128 × 51 cm, 24 cloud marks"], ["Tháng 5 ~ May", "Ống nước vỡ trong đêm, tủ số 7 ngập ~ A pipe burst in the night, cabinet 7 flooded"], ["Tháng 6 ~ June", "Đặt giấy dó mới, bột vàng, 3 tấm ~ Ordered new bark paper and gold powder, 3 sheets"], ["Tháng 12 ~ December", "Giao sắc phong Hà Lộc: 124 × 50 cm ~ Ha Loc scroll delivered: 124 × 50 cm"],
@@ -157,7 +157,8 @@ export default {
     { v: 'tra', t: 'bao', n: "Nơi phát hành báo Tin Sáng ~ Office of the Tin Sang", gives: ['giaobao'] },
     { v: 'tra', t: 'camera', n: "Camera sân ga Cồn Tre ~ Platform camera, Con Tre", gives: ['camera'], from: 1 },
     { v: 'tra', t: 'buu', n: "Bưu điện ga Cồn Tre ~ Station post office, Con Tre", gives: ['buucuc'], from: 1 },
-    { v: 'tra', t: 'baotang', n: "Bảo tàng tỉnh ~ Provincial museum", gives: ['hopthu', 'sophuche'], after: 'buucuc' },
+    { v: 'tra', t: 'hop', n: "Hộp thư 214, Nam Giang ~ Box 214, Nam Giang", gives: ['hopthu'], after: 'buucuc' },
+    { v: 'tra', t: 'baotang', n: "Xưởng phục chế của bảo tàng ~ Museum workshop", gives: ['sophuche'], from: 1 },
     { v: 'giam', t: 'chu', n: "Chữ viết trên phiếu bưu điện ~ Handwriting on the post slip", gives: ['chuviet'], after: 'buucuc' },
     { v: 'hoi', t: 'luc', gives: [], say: "Lực: áo mưa treo ở móc ngoài, sáng ra tôi thấy nó bị treo nhầm chỗ. ~ Luc: my raincoat hangs on the outer hook, and this morning it was in the wrong place.", from: 1 },
     { v: 'kham', t: 'buong', n: "Buồng 3 ~ Compartment 3", gives: [], say: "Dưới giường 3 có vỉ thuốc say tàu, chưa bóc viên nào. ~ Under berth 3 a strip of travel sickness tablets, not one of them used.", from: 1 },
@@ -177,5 +178,5 @@ export default {
     "Tối trên tàu, Hùng nhìn bản chép và cười. Tuần sau lại có người của viện về đọc sắc. Trâm hiểu rằng chỉ còn cách cho nó biến mất. ~ On the train that evening Hung looked at the copy and smiled. And next week a scholar would come to read it. Tram saw only one way out: it had to disappear.",
     "Ở Cồn Tre, cô khoác áo mưa của tiếp viên, gửi đạo sắc về hộp thư của chính mình, mua tờ báo nhét vào ống cho có tiếng giấy. Tờ báo mới ra lò lúc 2:18 đã chỉ đúng cái ga cô nói mình không hề xuống. ~ At Con Tre she put on the attendant's raincoat, posted the scroll to her own box and bought a newspaper so that the tube would still rustle. That paper, delivered at 2:18, points to the very station where she claims not to have got off.",
   ],
-  path: [['tra:bao'], ['tra:buu', 'tra:camera'], ['hoi:hung', 'hoi:trac', 'tra:baotang']],
+  path: [['tra:bao'], ['tra:buu', 'tra:camera'], ['hoi:hung', 'hoi:trac', 'tra:hop', 'tra:baotang']],
 };
