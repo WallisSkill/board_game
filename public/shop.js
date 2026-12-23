@@ -6,11 +6,11 @@ import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
 import { RANK, TOP, LEAST, rankOf } from './season-rules.js';
 import { MARKS, ICE, STEP, MOST, coinsOn, markOf, nextMark } from './streak.js';
 import { MONTH, CAPS, BLOCKS, tierOf, forever, saving } from './vip.js';
-import { backOf, feltOf, picture } from './wear-art.js';
+import { backOf, feltOf } from './wear-art.js';
 import { shield, COIN, frameHTML, titleHTML, badgeHTML, bubble, hello, gemSVG, nameTag, auraHTML } from './wear.js';
 import { celebrate, poster, stillOf } from './win-fx.js';
-import { picsOf, halo } from './figures.js';
-import { burst } from './step-fx.js';
+import { picsOf, halo, rider } from './figures.js';
+import { burst, picsAt } from './step-fx.js';
 import { init as boardStyle } from './table3d.js';
 
 let C = null; // { S, GAMES, esc, B, toast, render, api, me, confirm, login, notice }
@@ -134,7 +134,7 @@ export async function stills() {
   making = false;
 }
 const card = (x, cls = '') => `<span class="sh-card ${cls}" style='--cb:${backOf(x)}'></span>`;
-const figure = (x, cls = '') => `<span class="sh-fig k-${x.kind} n${picsOf(x).length} ${cls}">${halo(x)}${picsOf(x).map((src) => `<img src="${src}" alt="" loading="lazy" draggable="false">`).join('')}</span>`;
+const figure = (x, cls = '') => `<span class="sh-fig k-${x.kind} n${picsOf(x).length} ${cls}">${halo(x)}${rider(x, picsOf(x).map((src) => `<img src="${src}" alt="" loading="lazy" draggable="false">`).join(''))}</span>`;
 export function sample(x) {
   if (x.kind === 'frame') return `<span class="sh-plate worn">${C.esc(user().name)}${frameHTML(x.id)}</span>`;
   if (x.kind === 'name') return `<span class="sh-plate sh-name">${nameTag(C.esc(user().name), x.id)}${auraHTML(x.id)}</span>`;
@@ -143,7 +143,7 @@ export function sample(x) {
   if (x.kind === 'fx') return `<span class="sh-fx" data-fx="${x.look}"${stillOf(x.look) ? ` style="background-image:url(${stillOf(x.look)})"` : ''}>${PLAY_ICON}</span>`;
   if (x.kind === 'hi') return bubble(x);
   if (x.kind === 'skin' || x.kind === 'house') return figure(x);
-  if (x.kind === 'step') return `<span class="sh-step" data-step="${x.look}" style='--pics:${x.art.split('|')[0].split(' ').map((n) => picture([n, ...x.art.split('|')[1].split(' ')])).join()}'>${PLAY_ICON}</span>`;
+  if (x.kind === 'step') return `<span class="sh-step" data-step="${x.look}" style='--pics:${picsAt(x).join()}'>${PLAY_ICON}</span>`;
   if (x.kind === 'title') return titleHTML(x.id);
   return badgeHTML(x.id, gameName, 'hd');
 }

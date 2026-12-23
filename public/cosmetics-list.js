@@ -6,6 +6,7 @@
 //   effects    nothing here: each has a scene of its own in fx-scenes.js
 //   greetings  the motif beside the words
 //   skins, houses, steps  see there
+// xu: a price of its own, for what came later: the others keep theirs (cosmetics.js).
 import { loc } from './i18n.js';
 
 export const FRAMES = loc([
@@ -312,25 +313,48 @@ export const NAMES = loc([
 ], ['name']);
 
 // People for Cờ Tỷ Phú and riders for Cá Ngựa, painted one by one (figures.js). art: the light under their feet, from Sử thi up.
+// fly: they stand on a flying sword and glide over the board: which sword (art/nhan-vat/buoc) and how many more behind their back.
+// glow: a light of two colours all round them, standing and gliding. pose: they have pictures of their own in flight, <look>-bay, -len and -xuong (figures.js).
 export const SKINS = loc([
   { look: 'ty-phu:hoc-tro', name: 'Cậu Học Trò', level: 1, art: '#ffe27a' },
+  { look: 'ty-phu:tho', name: 'Thỏ Cà Rốt', level: 1, xu: 110, art: '#ffb0cc' },
+  { look: 'ty-phu:vit', name: 'Vịt Vàng Quàng Khăn', level: 1, xu: 120, art: '#ffe27a' },
+  { look: 'ty-phu:ech', name: 'Ếch Áo Mưa', level: 1, xu: 130, art: '#a8e86a' },
   { look: 'ty-phu:banh-mi', name: 'Cô Bán Bánh Mì', level: 1, art: '#f0c48a' },
   { look: 'ca-ngua:chan-trau', name: 'Mục Đồng Thổi Sáo', level: 1, art: '#a8d86a' },
   { look: 'ca-ngua:tho-san', name: 'Thợ Săn Rừng Già', level: 1, art: '#5fae55' },
   { look: 'ty-phu:dau-bep', name: 'Đầu Bếp Phở', level: 2, art: '#ffffff' },
+  { look: 'ty-phu:cun', name: 'Cún Shiba Đi Bụi', level: 2, xu: 270, art: '#ffb06a' },
+  { look: 'ty-phu:meo', name: 'Mèo Chiêu Tài', level: 2, xu: 280, art: '#ffd24a' },
+  { look: 'ty-phu:heo', name: 'Heo Con Túi Vàng', level: 2, xu: 300, art: '#ff9ac0' },
   { look: 'ty-phu:ngu-dan', name: 'Ngư Dân Trúng Cá', level: 2, art: '#5cc8ff' },
   { look: 'ca-ngua:cao-boi', name: 'Cao Bồi Quăng Dây', level: 2, art: '#e8a05a' },
   { look: 'ca-ngua:hiep-si', name: 'Hiệp Sĩ Giáp Bạc', level: 2, art: '#cfe0ff' },
   { look: 'ty-phu:phi-cong', name: 'Cơ Trưởng', level: 3, art: '#e0b070' },
+  { look: 'ty-phu:canh-cut', name: 'Cánh Cụt Quàng Khăn', level: 3, xu: 530, art: '#8ad0ff' },
+  { look: 'ty-phu:gau-truc', name: 'Gấu Trúc Ôm Tre', level: 3, xu: 550, art: '#8ae08a' },
+  { look: 'ty-phu:cao', name: 'Cáo Thám Tử', level: 3, xu: 580, art: '#ff9a4a' },
+  { look: 'ty-phu:kiem-dong', name: 'Tiểu Kiếm Đồng', level: 3, xu: 600, art: '#7ad4ff', fly: 'kiem-lam 3' },
   { look: 'ty-phu:ca-si', name: 'Ngôi Sao Ca Nhạc', level: 3, art: '#c78aff' },
   { look: 'ca-ngua:nu-tuong', name: 'Nữ Tướng Cưỡi Voi', level: 3, art: '#ffb84a' },
   { look: 'ca-ngua:phu-thuy', name: 'Phù Thủy Bóng Đêm', level: 3, art: '#a86aff' },
   { look: 'ty-phu:phi-hanh-gia', name: 'Phi Hành Gia', level: 4, art: '#4fd0ff' },
+  { look: 'ty-phu:capybara', name: 'Capybara Đại Gia', level: 4, xu: 2300, art: '#ffb04a' },
+  { look: 'ty-phu:rong-con', name: 'Rồng Con Ngọc Bích', level: 4, xu: 2500, art: '#4fe0d0' },
+  { look: 'ty-phu:tien-tu', name: 'Tiên Tử Ngự Kiếm', level: 4, xu: 2800, art: '#ff9ad8', fly: 'kiem-hong 5' },
   { look: 'ty-phu:mua-lan', name: 'Lân Sư Rồng', level: 4, art: '#ff6a3c' },
   { look: 'ca-ngua:ky-lan', name: 'Hoàng Tử Kỳ Lân', level: 4, art: '#ff9ae0' },
   { look: 'ca-ngua:bach-ho', name: 'Chiến Binh Bạch Hổ', level: 4, art: '#7ad4ff' },
   { look: 'ty-phu:vua-rong', name: 'Hoàng Đế Áo Rồng', level: 5, art: '#ffd24a' },
+  { look: 'ty-phu:tho-ngoc', name: 'Thỏ Ngọc Cung Trăng', level: 5, xu: 6400, art: '#fff0b8' },
+  { look: 'ty-phu:ma-ton', name: 'Ma Tôn Huyết Kiếm', level: 5, xu: 7000, art: '#ff3a4a', fly: 'kiem-do 7' },
+  { look: 'ty-phu:kiem-tien', name: 'Kiếm Tiên Bạch Phát', level: 5, xu: 7500, art: '#ffd86a', fly: 'kiem-vang 7' },
   { look: 'ty-phu:ro-bot', name: 'Người Máy Triệu Đô', level: 5, art: '#5affe0' },
+  { look: 'ty-phu:kiem-thanh', name: 'Kiếm Thánh Hắc Y', level: 5, xu: 9000, art: '#a05aff', fly: 'kiem-tim 7', glow: '#a03cff #ff2a4a', pose: true },
+  { look: 'ty-phu:tan-nuong', name: 'Tân Nương Phượng Quan', level: 5, xu: 9000, art: '#5ae0d0', fly: 'kiem-vang 7', glow: '#2ad8e8 #ffd23c', pose: true },
+  { look: 'ty-phu:lam-diep', name: 'Lam Điệp Tiên Tử', level: 5, xu: 9500, art: '#5a9cff', fly: 'kiem-lam 7', glow: '#4a8cff #d8f0ff', pose: true },
+  { look: 'ty-phu:bang-diem', name: 'Băng Diễm Tán Tiên', level: 5, xu: 10000, art: '#3aa8ff', fly: 'kiem-lam 7', glow: '#1f6aff #7af0ff', pose: true },
+  { look: 'ty-phu:hoa-ma', name: 'Hồng Phát Ma Quân', level: 5, xu: 11000, art: '#ff5a2a', fly: 'kiem-do 7', glow: '#ff3a1a #ffb02a', pose: true },
   { look: 'ca-ngua:ngua-sat', name: 'Tráng Sĩ Ngựa Sắt', level: 5, art: '#ff7a2a' },
   { look: 'ca-ngua:cuoi-rong', name: 'Kỵ Sĩ Cưỡi Rồng', level: 5, art: '#ffcf3c' },
 ], ['name']);
@@ -351,21 +375,33 @@ export const HOUSES = loc([
   { look: 'ca-ngua:dien-rong', name: 'Điện Song Long', level: 5, art: '#ffcf3c' },
 ], ['name']);
 
-// What flies up at every step on those two boards (step-fx.js): motifs|their body, shine and lines|the ring where you stop.
+// What flies up at every step on those two boards (step-fx.js): motifs|their body, shine and lines|the ring where you stop|how they move.
+// @name is a painted thing instead of a motif (art/nhan-vat/buoc, tools/art/pack_figures.py) and needs no colours.
+// How: nothing, they are thrown about; bay, they float up; in, they are prints on the ground; tim, they float up and those of the last step open into a heart; kiem, swords shoot up, and at the last step they turn in a ring.
 export const STEPS = loc([
   { look: 'bui', name: 'Bụi Đường', level: 1, art: 'cloud|#d8c39a #fff3d6 #9a7c4a' },
   { look: 'la', name: 'Lá Rơi', level: 1, art: 'leaf|#e0862a #ffd98a #7a3c0c' },
+  { look: 'tim-hong', name: 'Tim Hồng Phồng', level: 1, xu: 160, art: '@tim-hong||#ff9ac0|bay' },
+  { look: 'dem-chan', name: 'Đệm Chân Mèo', level: 1, xu: 180, art: '@chan||#ffb0cc|in' },
   { look: 'giot', name: 'Vũng Nước Mưa', level: 1, art: 'drop|#5cb8f0 #e3f6ff #1c5f9a' },
   { look: 'dao', name: 'Cánh Đào Bay', level: 2, art: 'blossom|#ffc2d9 #f7c948 #d9457f' },
   { look: 'tuyet', name: 'Tuyết Tung', level: 2, art: 'snow|#ffffff #bfeaff #3b8fd6' },
+  { look: 'keo-tim', name: 'Kẹo Trái Tim', level: 2, xu: 370, art: '@keo-vang @keo-hong @keo-xanh||#ffd0e8' },
+  { look: 'hoa-hong', name: 'Hoa Hồng Tặng Bạn', level: 2, xu: 400, art: '@hong @tim-do||#ff5a7a' },
   { look: 'nhac', name: 'Bước Nhảy Vui', level: 2, art: 'note star|#b28cff #ffffff #5a2a9c' },
   { look: 'tim', name: 'Tim Bay', level: 3, art: 'heart|#ff4f7a #ffd0dc #9c1238|#ff86a8' },
+  { look: 'bong-tim', name: 'Bóng Bay Trái Tim', level: 3, xu: 560, art: '@bong-do @bong-hong @bong-tim||#ff6a8a|bay' },
+  { look: 'tim-canh', name: 'Tim Có Cánh', level: 3, xu: 620, art: '@canh||#ffb0d8|bay' },
   { look: 'xu', name: 'Rơi Đồng Xu', level: 3, art: 'coin|#ffc83c #fff3b8 #9a6205|#ffd24a' },
   { look: 'buom', name: 'Đàn Bướm', level: 3, art: 'butterfly|#5ad0ff #ffe08a #1c4f8a|#8ae0ff' },
   { look: 'set', name: 'Bước Chân Sấm', level: 4, art: 'bolt spark|#fff36b #ffffff #8a6a00|#7ab8ff' },
+  { look: 'gau-tim', name: 'Gấu Bông Tỏ Tình', level: 4, xu: 2400, art: '@gau @tim-do @tim-hong||#ff8a9a|tim' },
+  { look: 'kiem-khi', name: 'Kiếm Khí Lướt Gió', level: 4, xu: 2800, art: '@kiem-lam @may @kiem-vang||#9ae0ff|kiem' },
+  { look: 'tim-cau-vong', name: 'Tim Cầu Vồng', level: 4, xu: 3200, art: '@tim-do @tim-cam @tim-vang @tim-luc @tim-lam @tim-tim||#ffc0f0|tim' },
   { look: 'lua', name: 'Gót Lửa', level: 4, art: 'flame spark|#ff7a1f #ffe27a #9c1f05|#ff6a1f' },
   { look: 'den', name: 'Đèn Trời', level: 4, art: 'lantern star|#ff5a3c #ffe08a #8c0f2c|#ffb84a' },
   { look: 'rong', name: 'Long Ấn', level: 5, art: 'dragon flame coin|#ffd24a #fff3b8 #a8320c|#ffcf3c' },
+  { look: 'pha-le', name: 'Tình Yêu Pha Lê', level: 5, xu: 7500, art: '@pha-le @pha-le-tim @hong||#ff6ab0|tim' },
   { look: 'phuong', name: 'Phượng Vũ', level: 5, art: 'phoenix feather spark|#ff8a3c #ffe9a0 #a81c2c|#ff5a3c' },
   { look: 'ngan-ha', name: 'Bụi Ngân Hà', level: 5, art: 'star planet gem|#b8a0ff #ffffff #4a2aa8|#9a8aff' },
 ], ['name']);

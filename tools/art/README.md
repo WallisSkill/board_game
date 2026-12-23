@@ -83,6 +83,16 @@ The riders of Cá Ngựa, the people and buildings of Cờ Tỷ Phú and the lan
 2. `python pack_figures.py <rawdir> ../../public check.png` cuts out the picked seeds (`PICK`), gives the one rider four colours and writes
    `public/art/nhan-vat/manifest.js` (FIG_IMG). `check.png` shows them all. What the shop sells (`ban-…`, one file per look) is cut along its outline (`outline`), so that white things stay whole. A building as pale as its backdrop needs a line drawn round it (`LINE`).
 
+The animals and the first cultivators are painted the same way (`CRITTER`, `IMMORTAL`), as is what flies up at a step (`THING`, packed into `buoc/`, some
+dyed in several colours). The sword is painted over a drawing: run `python figures_sketch.py <rawdir>` first. `whole` in `pack_figures.py` cuts them out: white fur on grey
+needs more than an outline. On a coloured backdrop SDXL paints part of the animal in that colour: use light grey.
+
+### The five modelled by hand
+
+Kiếm Thánh, Tân Nương, Lam Điệp, Băng Diễm and Hồng Phát are not painted but modelled in code: `node figures/draw.mjs <rawdir>` (WebGL in a headless browser) makes a standing
+picture of each and three in flight (to the side, up and down the board), which `pack_figures.py` packs with the rest. `figures/who.mjs` says what each looks like, `model.html` holds the bodies (signed distances)
+and the light, `hair.mjs` combs the hair strand by strand.
+
 ## Cờ Tỷ Phú
 
 All SDXL base, from words alone or painted very freely over the page's own SVG drawings, with `sketch.mjs`, `paint2.py` and `pack2.py`:

@@ -8,9 +8,13 @@ from scipy import ndimage
 from pack2 import cover, cut, manifest, onto, save, trim
 
 raw, out = sys.argv[1], sys.argv[2] + '/art/nhan-vat'
-PICK = {'ban-ky-ky-lan': 8, 'ban-ky-bach-ho': 3, 'ban-ky-ngua-sat': 4, 'ban-nv-vua-rong': 2, 'nv-co': 5, 'nv-di': 6, 'nv-cap': 1, 'nv-phuot': 1, 'nv-trau': 1, 'nv-xich': 1, 'ky-si': 1, 'nha-1': 3, 'nha-2': 2, 'nha-3': 3, 'nha-4': 3, 'dat-nuoc': 2}
+PICK = {'ban-nv-tho': 4, 'ban-nv-ech': 4, 'ban-nv-heo': 3, 'ban-nv-cun': 3, 'ban-nv-canh-cut': 4, 'ban-nv-cao': 3, 'ban-nv-rong-con': 4, 'ban-nv-meo': 3, 'ban-nv-gau-truc': 3, 'ban-kiem': 2,
+        'ban-buoc-tim': 3, 'ban-buoc-keo': 4, 'ban-buoc-bong': 2, 'ban-buoc-canh': 2, 'ban-buoc-gau': 1, 'ban-buoc-pha-le': 4, 'ban-buoc-hong': 2, 'ban-buoc-chan': 4,
+        'ban-ky-ky-lan': 8, 'ban-ky-bach-ho': 3, 'ban-ky-ngua-sat': 4, 'ban-nv-vua-rong': 2, 'nv-co': 5, 'nv-di': 6, 'nv-cap': 1, 'nv-phuot': 1, 'nv-trau': 1, 'nv-xich': 1, 'ky-si': 1, 'nha-1': 3, 'nha-2': 2, 'nha-3': 3, 'nha-4': 3, 'dat-nuoc': 2}
 SHADOW = {'ky-si': 80}
-FLOOR = {'ban-nha-lang-tuyet-1': 0.918, 'ban-nha-pho-co-1': 0.922, 'ban-nha-vu-tru-1': 0.93}  # nothing stands lower than this: it is light on the ground
+FLOOR = {'ban-nha-lang-tuyet-1': 0.918, 'ban-nha-pho-co-1': 0.922, 'ban-nha-vu-tru-1': 0.93, 'ban-buoc-pha-le': 0.75, 'ban-buoc-keo': 0.815}  # nothing stands lower than this: it is light on the ground
+PARTS = {'ban-buoc-chan': 0.05}  # in several pieces: how small one may be beside the biggest
+NEAT = {f'ban-nv-{x}' for x in ('tho', 'vit', 'ech', 'cun', 'meo', 'heo', 'canh-cut', 'gau-truc', 'cao', 'capybara', 'rong-con', 'tho-ngoc', 'kiem-dong', 'tien-tu', 'kiem-tien', 'ma-ton')}  # cut by whole()
 MIRROR = {'ban-ky-ngua-sat'}  # painted looking to the right; riders look to the left
 # Where a building is as pale as its backdrop, a line drawn round it by hand (in 270ths of the picture) says what belongs to it.
 LINE = {
@@ -102,6 +106,52 @@ def outline(k):
     return trim(o, 0.004)
 
 
+def whole(k):
+    """Cut out along its outline and by colour, and where the two do not agree (white fur on grey, a glow round a balloon) water
+    settles it: it rises from what is surely the thing and what is surely backdrop, and they meet at the sharpest line between them."""
+    im = pic(k)
+    small = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
+    b = np.asarray(small.filter(ImageFilter.GaussianBlur(0.8)), np.float32)
+    h, w = b.shape[:2]
+    y = np.arange(h)[:, None] / h
+    # The backdrop has a colour of its own on every line of the picture, read off at both sides.
+    left, right = (ndimage.gaussian_filter1d(np.median(e, 1), 3, axis=0)[:, None] for e in (b[:, 2:14], b[:, -14:-2]))
+    t = np.linspace(0, 1, w)[None, :, None]
+    bg = left * (1 - t) + right * t
+    line = np.max([np.hypot(ndimage.sobel(b[..., c], 1), ndimage.sobel(b[..., c], 0)) / 8 for c in range(3)], 0)
+    shade = (b * bg).sum(2) / (bg * bg).sum(2)
+    off = np.abs(b - bg * shade[..., None]).max(2)
+    rim = np.zeros((h, w), bool)
+    rim[:3] = rim[-3:] = rim[:, :3] = rim[:, -3:] = True
+
+    def reach(m):  # what can be reached from the edge of the picture
+        lab, _ = ndimage.label(ndimage.binary_erosion(m | rim, iterations=1, border_value=1))
+        return np.isin(lab, np.setdiff1d(np.unique(lab[rim]), 0))
+
+    like = reach(((off < 13) & (shade > 0.88) & (shade < 1.07) & (line < 5)) | ((y > 0.72) & (off < 24) & (shade > 0.2) & (shade < 1.1) & (line < 6)))
+    calm = reach((line < 3.2) & (off < 34))  # no line in between
+    m = np.zeros((h, w), np.int16)
+    m[ndimage.binary_erosion(~calm & ~like, iterations=5)] = 2
+    m[(calm & like) | rim] = 1
+    keep = ndimage.watershed_ift(np.clip(line * 9, 0, 255).astype(np.uint8), m, np.ones((3, 3), int)) == 2
+    keep = ndimage.binary_opening(keep, iterations=1)
+    lab, n = ndimage.label(~keep)  # holes: only what is exactly the backdrop, between legs or behind a handle, stays one
+    for i in range(1, n + 1):
+        q = lab == i
+        if not (q & rim).any() and not (q.sum() > 260 and np.abs(b - bg).max(2)[q].mean() < 12):
+            keep |= q
+    low = round(h * 0.8)
+    keep[low:] = ndimage.binary_opening(keep, iterations=5)[low:]
+    keep[round(h * FLOOR.get(k, 1)):] = False
+    lab, n = ndimage.label(keep)
+    size = ndimage.sum(keep, lab, range(1, n + 1))
+    keep = np.isin(lab, [i + 1 for i in range(n) if size[i] > PARTS.get(k, 0.3) * size.max()])
+    al = Image.fromarray((ndimage.binary_erosion(keep) * 255).astype('uint8')).resize(im.size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(1.4))
+    o = im.convert('RGBA')
+    o.putalpha(al)
+    return trim(o, 0.004)
+
+
 def team(im, hue, sat, val):
     """The same rider for another stable: what is red changes its colour, and the grey coat of the horse takes a tint of it."""
     a = np.asarray(im.convert('HSV')).astype(np.float32).copy()
@@ -141,16 +191,56 @@ for k in (1, 2, 3, 4):
     seen.append(im)
 # ---------- For sale: one file each, named after its look in public/cosmetics-list.js ----------
 for f in sorted(os.listdir(raw)):
-    k, seed = f[:-4].rsplit('_', 1)
-    if not k.startswith('ban-') or not f.endswith('.png') or int(seed) != PICK.get(k, 1):
+    k, _, seed = f[:-4].rpartition('_')
+    if not k.startswith('ban-') or k.startswith(('ban-buoc', 'ban-kiem', 'ban-may')) or not f.endswith('.png') or int(seed) != PICK.get(k, 1):
         continue
     PICK[k] = int(seed)
-    tall = outline(k)
+    tall = whole(k) if k in NEAT else outline(k)
     if k in MIRROR:
         tall = tall.transpose(Image.FLIP_LEFT_RIGHT)
     im = onto(tall, 230, 250, foot=True) if k.startswith('ban-nha') else onto(tall, 260, 285, foot=True)
     save(im, f'{out}/ban/{k[4:]}.webp', 22_000)
     seen.append(im)
+# ---------- Modelled by hand (figures/draw.mjs, into the same folder): standing, and in flight to the side, away and towards you ----------
+for k in ('kiem-thanh', 'tan-nuong', 'lam-diep', 'bang-diem', 'hoa-ma'):
+    for part, w in (('', 260), ('-bay', 416), ('-len', 260), ('-xuong', 260)):
+        im = Image.open(f'{raw}/ve-{k}{part}.png').convert('RGBA').resize((w, 285), Image.LANCZOS)
+        save(im, f'{out}/ban/nv-{k}{part}.webp', 30_000)
+        seen.append(onto(im, 260, 285, foot=True))
+# ---------- What flies up at a step: 120 pixels each, some in several colours ----------
+def dye(im, hue, sat=1.0, val=1.0):
+    """The same thing in another colour (hue 0 to 255): what has colour takes it, white and grey stay."""
+    a = np.asarray(im.convert('HSV')).astype(np.float32).copy()
+    m = a[..., 1] > 45
+    a[..., 0][m] = hue
+    a[..., 1][m] = np.clip(a[..., 1][m] * sat, 0, 255)
+    a[..., 2][m] = np.clip(a[..., 2][m] * val, 0, 255)
+    o = Image.fromarray(a.astype('uint8'), 'HSV').convert('RGBA')
+    o.putalpha(im.getchannel('A'))
+    return o
+
+
+DYES = {
+    'tim': {'tim-hong': None, 'tim-do': (252, 2.5, 0.98), 'tim-cam': (17, 1.5, 1.04), 'tim-vang': (33, 1.5, 1.08), 'tim-luc': (88, 1.15, 0.96), 'tim-lam': (146, 1.35, 1.04), 'tim-tim': (190, 1.05, 1)},
+    'keo': {'keo-vang': None, 'keo-hong': (238, 0.75, 1), 'keo-xanh': (128, 0.7, 1)},
+    'bong': {'bong-do': None, 'bong-hong': (234, 0.62, 1.15), 'bong-tim': (192, 0.72, 1.1)},
+    'pha-le': {'pha-le': None, 'pha-le-tim': (194, 0.85, 1.05)},
+}
+for name, c in {'kiem-lam': None, 'kiem-hong': (228, 1, 1.05), 'kiem-vang': (30, 1.1, 1.12), 'kiem-do': (252, 1.35, 0.95), 'kiem-tim': (190, 1.1, 1)}.items():
+    im = onto(whole('ban-kiem'), 72, 248)
+    save(dye(im, *c) if c else im, f'{out}/buoc/{name}.webp', 9_000)
+    seen.append(onto(dye(im, *c) if c else im, 260, 260))
+PICK.setdefault('ban-may', 1)
+im = onto(whole('ban-may'), 150, 90)
+save(im, f'{out}/buoc/may.webp', 9_000)
+seen.append(im)
+for k in ('tim', 'keo', 'bong', 'canh', 'gau', 'pha-le', 'hong', 'chan'):
+    PICK.setdefault(f'ban-buoc-{k}', 1)
+    im = onto(whole(f'ban-buoc-{k}'), 120, 120)
+    for name, c in DYES.get(k, {k: None}).items():
+        one = dye(im, *c) if c else im
+        save(one, f'{out}/buoc/{name}.webp', 9_000)
+        seen.append(onto(one, 260, 260))
 save(cover(pic('dat-nuoc'), 760, 760), f'{out}/dat-nuoc.webp', 80_000)
 manifest(f'{out}/manifest.js', 'FIG_IMG', M, 'pack_figures.py')
 if len(sys.argv) > 3:

@@ -30,8 +30,8 @@ const DEAR = [null, [100, 200], [250, 420], [500, 850], [2000, 5000], [6000, 120
 const ITEMS = {};
 for (const [kind, list] of Object.entries(SHELVES)) {
   for (const x of list) {
-    const same = list.filter((y) => y.level === x.level), [lo, hi] = (kind === 'hi' ? WORDS : DEAR)[x.level];
-    ITEMS[`${kind}:${x.look}`] = { x, price: Math.round((lo + ((hi - lo) * same.indexOf(x)) / Math.max(1, same.length - 1)) / 10) * 10 };
+    const same = list.filter((y) => y.level === x.level && !y.xu), [lo, hi] = (kind === 'hi' ? WORDS : DEAR)[x.level];
+    ITEMS[`${kind}:${x.look}`] = { x, price: x.xu || Math.round((lo + ((hi - lo) * same.indexOf(x)) / Math.max(1, same.length - 1)) / 10) * 10 };
   }
 }
 
@@ -61,7 +61,7 @@ export function item(id) {
   const [kind, a, b, c, more] = String(id || '').split(':');
   if (Object.hasOwn(ITEMS, id)) {
     const { x, price } = ITEMS[id], game = PER_GAME.includes(kind) ? a : null;
-    return { id, kind, slot: game ? `${kind}:${game}` : kind, look: x.look, level: x.level, art: x.art, ...(game && { game }), get name() { return x.name; }, price };
+    return { id, kind, slot: game ? `${kind}:${game}` : kind, look: x.look, level: x.level, art: x.art, ...(game && { game }), ...(x.fly && { fly: x.fly }), ...(x.glow && { glow: x.glow }), ...(x.pose && { pose: true }), get name() { return x.name; }, price };
   }
   if (Object.hasOwn(VIP_ITEMS, id)) {
     const x = VIP_ITEMS[id];
