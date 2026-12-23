@@ -8,6 +8,7 @@ import { homeArt as coupArt } from './coup-art.js';
 import { homeArt as horseArt } from './ca-ngua-art.js';
 import { homeArt as tycoonArt } from './ty-phu-art.js';
 import { homeArt as hauntedArt } from './dung-vao-art.js';
+import { homeArt as caseArt } from './pha-an-art.js';
 import { place, throwAnew } from './scatter.js';
 import { WIS, BOARDGAME } from './logo.js';
 import { VERSION } from './version.js';
@@ -38,6 +39,8 @@ const SHOW = loc({
     head: 'Đi khắp đất nước, mua hết những gì mua được', text: 'Từ Mộc Châu tới Sài Gòn, gom đất, xây nhà nghỉ thành khu nghỉ dưỡng và chờ người khác ghé vào trả tiền. Đấu giá, trao đổi, cầm đất, và ai giàu nhất khi hết vòng thì thắng.' },
   'dung-vao': { seats: [2, 5], art: hauntedArt, bg: '#0d1a2c', at: '70% 50%', small: '72% 45%',
     head: 'Vào trước thì được chọn, vào sâu thì gặp ma', text: 'Ba người một phòng là ma tỉnh dậy. Giành lá bài nguyền ít điểm, gom đúng bộ để khử, và đừng là người nhiều Ma nhất. Có đủ Lâu Đài Dracula, hai bản giới hạn và Bảng Cầu Cơ.' },
+  'pha-an': { seats: [1, 6], art: caseArt, bg: '#0d211c', at: '60% 60%', small: '65% 60%',
+    head: 'Sáu vụ án, 48 giờ, và ai cũng giữ một nửa sự thật', text: 'Mỗi người trong đội giữ vài tờ giấy của hồ sơ, muốn biết gì phải hỏi nhau. Hỏi cung, khám nhà, tra camera, đem đi giám định, rồi cùng ký tên vào báo cáo: ai làm, vì sao, chứng cứ đâu.' },
 }, ['head', 'text']);
 const PLAIN = { seats: null, art: () => '', bg: '#3a1c2e', at: '50%', small: '50%', head: '', text: '' }; // a game without an entry still shows up
 const show = (g) => SHOW[g.k] || { ...PLAIN, text: g.sub };
@@ -63,6 +66,7 @@ const T = loc({
   guide: 'Hướng dẫn chơi',
   fill: 'thiếu người có máy ngồi vào',
   humans: 'cần người thật, không có máy',
+  alone: 'chơi một mình cũng được, không có máy',
   guestBots: 'Chơi với máy thì không cần đăng nhập.',
   guestRoom: 'Lập phòng thì cần đăng nhập.',
   how: 'Vào bàn trong một phút',
@@ -119,7 +123,7 @@ export function gamesView({ games, pick, rooms, esc, guest }) {
   const stage = (g) => {
     const s = show(g), [a, b] = s.seats || [];
     return `<section class="hm-stage${g.k === pick ? ' on' : ''}${s.flip ? ' flip' : ''}${s.tall ? ' tall' : ''}" data-k="${g.k}" style="${paint(s)}"><div class="hm-art" aria-hidden="true">${s.art()}</div>
-    <div class="hm-words"><h1>${g.name}</h1><h2>${s.head}</h2><p class="hm-text">${s.text}</p><p class="hm-seats">${a ? t`${a}–${b} người` + ' · ' : ''}${g.bot ? T.fill : T.humans}</p>
+    <div class="hm-words"><h1>${g.name}</h1><h2>${s.head}</h2><p class="hm-text">${s.text}</p><p class="hm-seats">${a ? t`${a}–${b} người` + ' · ' : ''}${g.bot ? T.fill : a === 1 ? T.alone : T.humans}</p>
     <div class="hm-acts"><button class="btn big" data-a="create" data-g="${g.k}">${T.create}</button>${g.bot ? `<a class="ghost big" href="#may-${g.k}">${T.bots}</a>` : ''}${g.ladder ? `<a class="ghost big" href="#rank-${g.ladder}">${T.rank}</a>` : ''}</div>
     <p class="hm-more"><button data-a="guide" data-g="${g.k}">${T.guide}</button>${guest ? `<span>${g.bot ? T.guestBots : T.guestRoom}</span>` : ''}</p></div></section>`;
   };

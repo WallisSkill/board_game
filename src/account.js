@@ -281,7 +281,7 @@ export async function api(req, env, GAMES) {
       if (what === 'admin/bans') { // cards ranked play does without
         const wrong = post && (await setBans(env, GAMES, body.game, body.ban));
         if (wrong) return no(wrong);
-        return json({ bans: await allBans(env, GAMES), cards: Object.fromEntries(Object.entries(GAMES).map(([k, E]) => [k, E.ranked.cards()])) });
+        return json({ bans: await allBans(env, GAMES), cards: Object.fromEntries(Object.entries(GAMES).filter(([, E]) => E.ranked).map(([k, E]) => [k, E.ranked.cards()])) });
       }
     }
     if (what === 'logout' && post) {

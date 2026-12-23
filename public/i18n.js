@@ -13,6 +13,8 @@
 // English lives in lang/en*.js as { 'Vietnamese key': 'English text' }. In English text {0} is a value and
 // {0?card:cards} picks a word by whether value 0 is 1. A key may end in ##note to tell apart two meanings of
 // the same words; the note is never shown. test/i18n.mjs fails on any sentence without an English text.
+// A text that must not lie about in a dictionary anybody can read (a paper of a detective case, src/cases/) brings its own
+// English along: { $: 'Vietnamese', en: 'English' }.
 // Shared by the worker (which never changes the language and so always speaks Vietnamese) and the browser.
 
 class Msg {
@@ -58,7 +60,7 @@ const hasWords = (s) => /\p{L}/u.test(s.replace(HOLE, ''));
 export function tr(x) {
   if (x == null) return '';
   if (!isMsg(x)) return String(x);
-  let s = lang === 'vi' ? null : dict[lang]?.[x.$];
+  let s = lang === 'vi' ? null : x[lang] ?? dict[lang]?.[x.$];
   if (s == null) {
     if (lang !== 'vi' && hasWords(x.$)) missing.add(x.$);
     s = x.$.replace(/##.*$/, '');

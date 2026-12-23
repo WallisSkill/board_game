@@ -16,7 +16,7 @@ export default {
   'Đã đổi chỗ với {0}.': 'You changed places with {0}.',
   '{0} đang mất kết nối.': '{0} is offline.',
   '{0} vừa từ chối, lát nữa hãy hỏi lại.': '{0} has just said no. Ask again in a moment.',
-  'WiS BoardGame, board game online cùng bạn bè: Ma Sói, UNO, Cuộc Chiến Viễn Tây, Mèo Nổ, Loạn Chiến Hầm Ngục, Cuộc Chiến Vương Quyền, Cá Ngựa, Cờ Tỷ Phú, Đừng Vào Đó. Mỗi người một điện thoại, nhập mã phòng là chơi.': 'WiS BoardGame, board games online with friends: Werewolf, UNO, BANG!, Exploding Kittens, Dungeon Mayhem, Coup, Horse Race, Tycoon Road, Don’t Go In There. One phone each, one room code, and you are playing.',
+  'WiS BoardGame, board game online cùng bạn bè: Ma Sói, UNO, Cuộc Chiến Viễn Tây, Mèo Nổ, Loạn Chiến Hầm Ngục, Cuộc Chiến Vương Quyền, Cá Ngựa, Cờ Tỷ Phú, Đừng Vào Đó, Phá Án. Mỗi người một điện thoại, nhập mã phòng là chơi.': 'WiS BoardGame, board games online with friends: Werewolf, UNO, BANG!, Exploding Kittens, Dungeon Mayhem, Coup, Horse Race, Tycoon Road, Don’t Go In There, Case Files. One phone each, one room code, and you are playing.',
   'Bài theo màu hoặc số, rút 2, đảo chiều, đổi màu · chơi cùng bạn bè và máy': 'Match colours or numbers, pile on draws, turn play around, change the colour · play with friends and bots',
   '4–24 người · mỗi người một điện thoại · server làm quản trò': '4–24 players · hidden roles in a village with werewolves · one phone each, the server runs the game',
   'Chơi': 'Play',

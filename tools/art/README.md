@@ -111,6 +111,17 @@ All SDXL base, 35 cards, 18 rooms, five friends, tokens and effects, with `sketc
 
 Lesson: what has to stand on black (tokens, effects) must not share the style words of the cards: their violet shadows end up behind it.
 
+## Phá Án
+
+All SDXL base, from words alone, with `paint2.py` and `pack2.py`: 30 portraits, 13 scenes, the table and the cover. Ink and watercolour, as if by the
+squad's own sketch artist, so that nobody in them can be taken for a real person.
+
+1. `python paint2.py phaan_list.py <rawdir> 1,2 [key ...]` paints them; `... sheet out.jpg` shows every seed beside the others.
+2. `python pack_phaan.py <rawdir> ../../public` packs the picked seeds (`PICK`) and writes `public/art/pha-an/manifest.js` (PA_IMG).
+
+A new case needs its five faces (`<case>-<person>`), a cover (`<case>-bia`) and a picture for every photo among its papers. Papers, slips and plans are
+not pictures: `public/pha-an-papers.js` draws them. For a scene at night use `night()`, the watercolour of `place()` always comes out by day.
+
 ## The beasts on film
 
 `beasts/` makes the films behind the victory effects of `public/fx-films.js`: WebM and MP4 in `public/art/fx/`, 6 seconds at 60

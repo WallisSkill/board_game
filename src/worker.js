@@ -8,6 +8,7 @@ import * as coup from '../public/games/coup.js';
 import * as caNgua from '../public/games/ca-ngua.js';
 import * as tyPhu from '../public/games/ty-phu.js';
 import * as dungVao from '../public/games/dung-vao.js';
+import * as phaAn from './pha-an.js'; // not under public/: it holds the solutions
 import { m as say } from '../public/i18n.js';
 import * as chat from './chat.js';
 import * as voice from './voice.js';
@@ -28,12 +29,12 @@ import { SHORTEST } from '../public/quests.js';
 // when the number of seats depends on the rules (the most of them is maxPlayers),
 // create(opts, players), act(state, playerId, action, isHost), view(state, playerId),
 // and optionally nextTick(state) -> ms | null, tick(state) -> changed? and chat(state, playerId) (see chat.js).
-// For ranked matches: ranked { min, max, opts(n) }, create(…, { ban }) for a game with a clock on every wait,
+// For ranked matches (a game without ranked has no ladder): ranked { min, max, opts(n) }, create(…, { ban }) for a game with a clock on every wait,
 // cards() and fits(state) (see bans.js),
 // outcome(state) -> ids of the winners, or null while it goes on, isOut(state, playerId) and gone(state, playerId).
 // deeds(state, playerId) -> what they did that a daily quest may ask for, unless it is noted on g.ps (games/deeds.js).
 // Among friends leave(state, playerId) is asked instead of gone where there is one; false: nobody is left to play with.
-const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin, 'ham-nguc': dungeon, coup, 'ca-ngua': caNgua, 'ty-phu': tyPhu, 'dung-vao': dungVao };
+const GAMES = { 'ma-soi': werewolf, 'xep-mau': colors, 'mien-tay': mienTay, 'meo-min': meoMin, 'ham-nguc': dungeon, coup, 'ca-ngua': caNgua, 'ty-phu': tyPhu, 'dung-vao': dungVao, 'pha-an': phaAn };
 const ROOM_TTL = 24 * 3600 * 1000;
 const TEAMS = ['ma-soi', 'mien-tay']; // sides win here, not single players
 const RANK_JOIN = 30 * 1000; // a ranked room waits this long for everybody to appear, or the match is called off
