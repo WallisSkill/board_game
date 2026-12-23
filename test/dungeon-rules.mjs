@@ -553,6 +553,27 @@ head("4. Tự chơi 12 bộ thẻ");
   
 }
 
+/* ================= Gục giữa lá bài ================= */
+head("Gục giữa lá bài");
+{
+  // Struck down by the shield their own card breaks: what else the card does no longer happens.
+  const who = id => CHARS.find(c => c.deck.some(d => d.id === id)).id;
+  const third = CHARS.map(c => c.id).find(c => c !== who("tongue") && c !== who("bones"));
+  for (const ghosts of [false, true]) {
+    const G = createGame(mkSeats([who("tongue"), who("bones"), third]), { ghosts }), [a, b] = G.players;
+    const all = q => [...q.deck, ...q.hand, ...q.disc, ...q.wards.map(w => w.card), ...(q.formCard ? [q.formCard] : [])].filter(c => c.owner === a.i || c.owner === b.i).length;
+    const bones = giveCard(G, b, "bones");
+    b.hand.splice(b.hand.indexOf(bones), 1);
+    b.wards.push({ card: bones, max: 3, dmg: 2 });
+    a.hp = 2;
+    const n = b.hand.length, cards = all(a) + all(b), tongue = forcePlay(G, a, "tongue", q => q.options.find(o => o === b.i));
+    ok(!a.alive && a.hand.length === 0, `người gục không cầm thêm thẻ (hồn ma ${ghosts})`, `còn sống ${a.alive}, ${a.hand.length} thẻ`);
+    ok(b.hand.length === n + (G.cur === b.i ? 1 : 0), "không ai bị người đã gục móc thẻ", `${n} → ${b.hand.length}`);
+    ok(a.disc.includes(tongue) && all(a) + all(b) === cards, "thẻ đang dở về chồng bỏ, không mất lá nào", `${cards} → ${all(a) + all(b)}`);
+    ok(!G.over && !G.stack.length && G.cur !== a.i, "lượt sang người kế");
+  }
+}
+
 /* ================= 5. Dữ liệu 12 bộ thẻ ================= */
 head("5. Dữ liệu thẻ");
 {
