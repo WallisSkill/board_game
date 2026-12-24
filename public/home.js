@@ -35,7 +35,7 @@ const SHOW = loc({
     head: 'Nói mình là ai cũng được, miễn đừng bị bắt bài', text: 'Mỗi người hai lá úp. Nhận là Duke để thu thuế, là Assassin để trừ khử đối thủ, có lá đó thật hay không thì tùy bạn. Ai nghi thì Challenge, bên sai mất một lá.' },
   'ca-ngua': { seats: [2, 4], art: horseArt, bg: '#4a2a12', at: '60% 60%', small: '58% 60%',
     head: 'Ra quân, đá ngựa, lên chuồng', text: 'Bốn con ngựa, một vòng đua và đủ kiểu bị đá về nhà ngay trước cửa chuồng. Thêm Đường Làng, Thẻ Mưu và Đồng Đội 2–2 nếu muốn ván đua kịch tính hơn.' },
-  'ty-phu': { seats: [2, 6], art: tycoonArt, bg: '#123a5c', at: '60% 88%', small: '70% 60%',
+  'ty-phu': { seats: [2, 10], art: tycoonArt, bg: '#123a5c', at: '60% 88%', small: '70% 60%',
     head: 'Đi khắp đất nước, mua hết những gì mua được', text: 'Từ Mộc Châu tới Sài Gòn, gom đất, xây nhà nghỉ thành khu nghỉ dưỡng và chờ người khác ghé vào trả tiền. Đấu giá, trao đổi, cầm đất, và ai giàu nhất khi hết vòng thì thắng.' },
   'dung-vao': { seats: [2, 5], art: hauntedArt, bg: '#0d1a2c', at: '70% 50%', small: '72% 45%',
     head: 'Vào trước thì được chọn, vào sâu thì gặp ma', text: 'Ba người một phòng là ma tỉnh dậy. Giành lá bài nguyền ít điểm, gom đúng bộ để khử, và đừng là người nhiều Ma nhất. Có đủ Lâu Đài Dracula, hai bản giới hạn và Bảng Cầu Cơ.' },

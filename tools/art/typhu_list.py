@@ -28,6 +28,16 @@ PLACE = {
     'Chợ Đồng Xuân': 'old covered market hall with three arched gables, busy stalls of fabric and fruit under awnings',
     'Chợ Đầm': 'round two storey seaside market building, stalls of dried squid and seashells',
     'Chợ Nổi Cái Răng': 'river market boat with a bamboo pole hanging vegetables, watermelons and bananas, seen close',
+    # on the large map only
+    'Vũng Tàu': 'white lighthouse on a green hill above a curved sandy bay, fishing boats on blue sea, sunny',
+    'Tây Ninh': 'single dark green volcanic mountain rising from flat rice fields, cable car cabins gliding up to the top, clouds round the peak',
+    'Cần Giờ': 'mangrove forest with tangled roots over calm green water, a wooden canoe on a narrow channel, long tailed monkey on a branch',
+    'Cô Tô': 'rocky shore of layered reddish stone washed by foaming turquoise waves, small green island behind, clear sky',
+    'Lý Sơn': 'small flat tropical island in deep blue sea seen from above, patchwork of white sand and green garlic fields, one low round grassy hill with a green hollow on top, fishing boats, calm clear day',
+    'Côn Đảo': 'lonely wild beach between jungle covered mountains, sea turtle on white sand, crystal clear lagoon',
+    'Chợ Bến Thành': 'indoor market entrance of a wide low yellow hall, one square tower with a round clock above the gate, striped awnings, busy stalls of flowers and tropical fruit, motorbikes, palm trees, sunny southeast asian city',
+    'Điện Gió': 'row of tall white wind turbines standing in shallow blue sea along the coast at sunrise',
+    'Nhà Máy Nước': 'tall round concrete water tower with blue pipes and big round water basins, green trees, sunny',
 }
 PAINT = 'rich digital oil painting, visible brush strokes, volumetric warm light, realistic materials, glossy highlights, polished fantasy game art'
 ONE = 'single big centered object, smooth plain cream background with soft vignette, nothing else, '
@@ -38,6 +48,9 @@ SPECIAL = {
     'fly': 'a blue and white passenger airplane flying upwards, seen from the side',
     'toll': 'a highway toll station with a small orange booth, red and white striped barrier raised, one truck waiting, sunny road, no signs',
     'lot': 'a golden lottery ticket with three white lottery balls, red edges, sparkles, no writing',
+    'rail': 'a red and cream passenger train locomotive arriving at a small yellow station, seen from the front at an angle',
+    'tax': 'a stack of paper forms with a big red wax stamp and a golden coin on top, calculator beside it, no writing',
+    'stock': 'three rising green bar chart columns with a big golden arrow going up over them, golden coins at the foot',
     'event': 'a rolled out old parchment scroll with one big red question mark shape, wooden rollers',
 }
 ROLE = {
@@ -45,6 +58,7 @@ ROLE = {
     'luat': 'a sharp lawyer, man in a dark suit with neat hair, golden scales of justice beside him', 'dau': 'a confident investor, woman in a green blazer, golden rising arrow behind her',
     'phuot': 'a backpacker, young man with a cap and a big orange travel backpack', 'bao': 'a curious journalist, woman with a beret and a camera round her neck',
     'nong': 'a proud landowner farmer, old man with a conical hat and a sheaf of golden rice', 'vay': 'a pawnbroker, elderly man with small round spectacles, big gold coin in front of him',
+    'ga': 'a friendly railway worker, middle aged man with a plain red cap and an orange reflective safety vest, blowing a silver whistle, holding a green flag, train station behind him', 'cong': 'a tidy office clerk, young man with a white shirt, blue tie and a lanyard, holding a red rubber stamp and folders',
 }
 EVENT = {
     'pho': 'a steaming bowl of beef noodle soup on a street stall table, happy queue of customers behind', 'xe': 'an old vintage motorbike with a red bow on it, golden coins around',
@@ -56,7 +70,7 @@ EVENT = {
     'tet': 'a country house with pink peach blossom, green square rice cakes and red lanterns for lunar new year', 'hoi': 'people in colourful long dresses dancing at a village festival under lanterns',
     've': 'a paper airplane ticket with wings flying above clouds, small plane', 'den': 'a traffic light glowing red above a motorbike rider stopped by a policeman with a whistle',
     'tac': 'a huge traffic jam of motorbikes and cars on a city street, seen from above', 'tat': 'a narrow sunny path through a bamboo forest, light at the end',
-    'lanh': 'a rolled letter with a big red wax seal beside open handcuffs', 'giam': 'a pair of scissors cutting a red and yellow striped paper coupon, blank',
+    'lanh': 'a rolled letter with a big red wax seal beside open handcuffs', 'tau': 'a surprised man with a suitcase running along a railway platform beside a departing green train', 'giam': 'a pair of scissors cutting a red and yellow striped paper coupon, blank',
 }
 BLACK = 'isolated on a pure black background, glowing, dramatic, '
 BNEG = NEG + ', grey background, white background, ground, floor, scenery'
@@ -66,7 +80,7 @@ PICTURES = {
     'home': {'pos': f'a red cyclo rickshaw on a winding road through Vietnam at golden sunset, green rice terrace mountains far on the left, old imperial gate and glowing modern skyscrapers by the sea on the right, coconut palms, lanterns, grand adventure, {STYLE}', 'neg': NEG, 'w': 1344, 'h': 768},
     'nen': {'pos': 'old wooden table top covered with a faded teal travel map of mountains and rivers, seen straight from above, compass and dried leaves near the edges, dark muted teal, even soft light, low contrast, gouache texture, fills the whole picture', 'neg': NEG + ', perspective, people, bright, horizon, sky, objects in the middle', 'w': 1344, 'h': 840},
     **{f'dat-{slug(k)}': {'pos': f'{v}, {SCENE}{STYLE}', 'neg': NEG + ', dark', 'w': 1152, 'h': 896} for k, v in PLACE.items()},
-    **{f'o-{k}': {'pos': f'{v}, {ONE}{PAINT}', 'neg': NEG, **S, **({} if k == 'toll' else {'src': f'o-{k}', 'den': 0.92 if k == 'home' else 0.84})} for k, v in SPECIAL.items()},
+    **{f'o-{k}': {'pos': f'{v}, {ONE}{PAINT}', 'neg': NEG, **S, **({} if k in ('toll', 'rail', 'tax', 'stock') else {'src': f'o-{k}', 'den': 0.92 if k == 'home' else 0.84})} for k, v in SPECIAL.items()},
     **{f'nghe-{k}': {'pos': f'portrait of {v}, vietnamese, head and shoulders, facing the viewer, friendly, centered, plain warm cream background, {STYLE}', 'neg': NEG + ', two people, full body, hands, extra fingers', **S} for k, v in ROLE.items()},
     **{f'chuyen-{k}': {'pos': f'{v}, simple strong composition, few details, humorous, {STYLE}', 'neg': NEG, **S} for k, v in EVENT.items()},
     'fx-pha-san': {'pos': f'a broken cracked red piggy bank with one last coin and moths flying out, sad, shards, {BLACK}{STYLE}', 'neg': BNEG, **S},

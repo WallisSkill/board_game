@@ -13,11 +13,17 @@ FIGURE = {
     'phuot': 'a vietnamese backpacker man with a green jacket, huge orange backpack, cap, camera hanging on his neck',
     'trau': 'a vietnamese farmer man with a straw conical hat and brown clothes, sitting on the back of a friendly grey water buffalo with curved horns',
     'xich': 'a vietnamese cyclo driver man with a green helmet and blue shirt, riding a red three wheeled cyclo rickshaw',
+    # the seventh to the tenth at the large map of Cờ Tỷ Phú
+    'hoa': 'a smiling vietnamese flower seller girl in a pink blouse and white trousers, holding a huge bouquet of yellow and red flowers',
+    'bien': 'a cheerful sailor man with a white sailor cap, striped blue and white shirt, rolled up trousers, holding a coil of rope',
+    'giao': 'a delivery man with an orange jacket and orange helmet, carrying a big orange delivery box on his back',
+    'dan': 'a happy street musician man with a brown vest and red scarf, playing a wooden guitar',
 }
 BUILDING = {
     1: 'a tiny wooden street drink stall with a red and white striped awning, a counter with coconuts and drinks, two plastic stools',
     2: 'a small cosy two storey guest house with cream walls, orange tiled roof, balcony with flowers, wooden door',
     3: 'a tall narrow modern hotel of six floors, light blue walls, many windows, golden entrance canopy, flag on the roof',
+    5: 'an extremely tall slender glass skyscraper tower with golden crown on top, glowing windows, sky garden terraces, small golden entrance',  # on the large map only
     4: 'a grand luxury resort palace with three golden towers, big glass windows, palm trees and a round swimming pool in front',
 }
 # ---------- For sale (public/cosmetics-list.js) ----------

@@ -134,5 +134,5 @@ export function volley(from, to, n, x, ms) {
 export function stepAt(p, n, x, big, more) {
   if (x?.ways) return tread({ p, n }, x, { big, ...more });
   const flat = x && document.querySelector('.b3-flat');
-  if (flat) burst(onScreen(p.x / n, p.y / n), x, (flat.offsetWidth / n) * (n > 12 ? 1.25 : 0.8), big);
+  if (flat) burst(onScreen(p.x / n, p.y / n), x, (flat.offsetWidth / n) * (n === 15 ? 1.25 : 0.8), big);
 }

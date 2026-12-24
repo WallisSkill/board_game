@@ -11,6 +11,7 @@ import { cardFace, portrait, roleIcon, evIcon, itemIcon } from './mien-tay-art.j
 import { cardFace as courtFace, sideSign } from './coup-art.js';
 import { horse, die, fieldIcon, cardFace as trickFace } from './ca-ngua-art.js';
 import { regionIcon, squareIcon, roleIcon as tradeIcon } from './ty-phu-art.js';
+import { MAPS } from './ty-phu-data.js';
 import { cardFace as curseFace, roomPic, foeIcon, die as ghostDie } from './dung-vao-art.js';
 import { cardFace as labelFace, ghostCard, catFace, ghostFace, moveIcon } from './meo-min-art.js';
 
@@ -77,7 +78,7 @@ const KINDS = { hero: heroPic, spell: (k) => dungeonCard({ cid: k.split('/')[0],
   label: (k) => labelFace({ k }), spook: (k) => ghostCard({ k }), cat: (k) => (k === 'ma' ? ghostFace() : catFace(k)), move: moveIcon,
   court: (k) => courtFace(k), side: sideSign,
   horse: (k) => horse(+k, +k + 1), die: (k) => die(+k), field: fieldIcon, trick: (k) => trickFace(k),
-  region: (k) => regionIcon(+k), square: (k) => squareIcon(+k), trade: tradeIcon,
+  region: (k) => regionIcon(+k), square: (k) => squareIcon(MAPS[k.split('/')[1] || 'small'].squares[+k.split('/')[0]]), trade: tradeIcon,
   curse: (k) => curseFace({ k }), haunt: roomPic, foe: foeIcon, bone: (f) => ghostDie(f, true) };
 function picture(id) {
   const [, kind, k] = id.match(/^(\w+):(.+)$/) || [];

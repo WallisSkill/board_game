@@ -242,12 +242,12 @@ function frame(now) {
   g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
   for (const o of live) {
     if (o.free || o.at0) {
-      const n = o.n0 || 9; Object.assign(o, { c: o.free || onScreen(o.at0.x / n, o.at0.y / n), size: o.free?.size || (flat.offsetWidth / n) * (n > 12 ? 1.5 : 1) });
+      const n = o.n0 || 9; Object.assign(o, { c: o.free || onScreen(o.at0.x / n, o.at0.y / n), size: o.free?.size || (flat.offsetWidth / n) * (n === 15 ? 1.5 : 1) });
       if (o.from) o.c0 = onScreen(o.from.x / n, o.from.y / n);
       if (now >= o.t0) { g.save(); o.draw(g, o, now - o.t0); g.restore(); }
       continue;
     }
-    o.size = flat.offsetWidth / 9; o.pt = (k) => { const b = o.line(k); return onScreen(b.x / 9, b.y / 9); };
+    const n = o.n0 || 9; o.size = flat.offsetWidth / n; o.pt = (k) => { const b = o.line(k); return onScreen(b.x / n, b.y / n); };
     // the way on the screen, worked out once a frame: the dragon asks for it hundreds of times
     const M = 48, L = Array.from({ length: M + 1 }, (_, i) => o.pt(i / M)); o.at = (k) => { const v = clamp(k) * M, i = min(M - 1, floor(v)), f = v - i; return { x: mix(L[i].x, L[i + 1].x, f), y: mix(L[i].y, L[i + 1].y, f) }; };
     o.dir = (k) => { const a = o.at(clamp(k - 0.03)), b = o.at(clamp(k + 0.03)), l = hypot(b.x - a.x, b.y - a.y) || 1; return { dx: (b.x - a.x) / l, dy: (b.y - a.y) / l }; };

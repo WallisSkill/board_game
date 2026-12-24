@@ -174,3 +174,61 @@
 .tps>.nexttag{left:auto;right:14px;transform:translate(0,-72%)}.tps>.turnring b{left:auto;right:18px;transform:translate(0,-55%)}
 /* On a phone the little signs sit on the lower edge of a seat, clear of the money (a placed child of a grid goes by its area) */
 @media (max-width:760px),(max-height:560px){.tp-seats .tps.tps.tps .tp-bits{grid-area:auto;position:absolute;left:auto;right:5px;bottom:-9px;min-height:0}}
+
+/* ---------- The large map ----------
+   The board takes the whole table, lying or, on a phone held upright, standing; the players and the buttons are in the middle of
+   it. --cols by --rows squares, each --u wide and --v high. */
+.band.tp.playing.playing>.wrap:has(.tp-long){max-width:2100px}.band.tp.playing.playing:has(.tp-long){padding-inline:max(6px,min(1vw,16px))}
+.band.tp .tp-table.tp-table.tp-long{--cols:17;--rows:9;display:block}
+.band.tp .tp-table.tp-long.up{--cols:9;--rows:17}
+.tp-table.tp-long>*{--v0:calc((100cqh - 6px)/(var(--rows) + .5));--u:min(calc((100cqw - 4px)/(var(--cols) + .3)),calc(var(--v0)*1.3));--v:min(var(--v0),calc(var(--u)*1.18));--h:calc(var(--v)*var(--rows));--e:calc(var(--u)*.13);--mid:calc(50% - var(--u)*.1);position:absolute!important}
+.band.tp .tp-table.tp-long>.tp-stage{left:50%;top:50%;translate:-50% -50%;z-index:0;isolation:isolate;margin:0;max-height:none;width:calc(var(--u)*var(--cols) + var(--e)*2);height:calc(var(--h) + var(--e)*2 + var(--u)*.2)}
+.tp-long .tp-board{grid-template:repeat(var(--rows),minmax(0,1fr))/repeat(var(--cols),minmax(0,1fr))}
+.tp-long .tp-mid{grid-area:2/2/var(--rows)/var(--cols)}
+.tp-long .tpc.corner .art{height:56%}
+.tp-long .tp-pc>.b3-fig{--w:calc(var(--u)*var(--man,.72))}
+/* Left the players, right the buttons, the dice between them */
+.band.tp .tp-table.tp-long>:is(.tp-seats,.tp-side){--w5:calc(var(--u)*4.85);z-index:2;top:var(--mid);translate:0 -50%;width:var(--w5);max-height:calc(var(--v)*(var(--rows) - 2.2));margin:0}
+.band.tp .tp-table.tp-long>.tp-seats{left:calc(50% - var(--u)*(var(--cols)/2 - 1.15));display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(6px,calc(var(--v)*.12),12px);padding:4px 0}
+.band.tp .tp-table.tp-long>.tp-seats:is([data-n="6"],[data-n="7"],[data-n="8"],[data-n="9"],[data-n="10"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.band.tp .tp-table.tp-long>.tp-side{right:calc(50% - var(--u)*(var(--cols)/2 - 1.15));justify-content:center;gap:9px;padding:12px;overflow:hidden;background:rgba(6,20,28,.72);border:1px solid rgba(255,255,255,.14);border-radius:18px}
+.tp-long>.tp-side>.tp-ctl{min-height:0;overflow:auto;scrollbar-width:thin}.band.tp.playing.playing .tp-long>.tp-side>.tp-msg{min-height:2.8em;font-size:clamp(13px,calc(var(--u)*.2),17px)}
+.tp-long .tp-mid{padding-inline:calc(var(--u)*5)}
+.tp-long .tp-seats>.tps.tps{gap:0 8px;padding:3px 9px 3px 5px;border-radius:12px;border-width:2px;grid-template-columns:auto minmax(0,1fr)}
+.tp-long .tp-seats>.tps.tps>.tp-token{grid-row:1/3;width:calc(var(--v)*.52);height:calc(var(--v)*.56);max-width:46px;max-height:50px;min-width:30px;min-height:33px;margin:-5px 0 -2px -2px}
+.tp-long .tp-seats .tp-nm.tp-nm{grid-area:1/2}.tp-long .tp-seats .tp-nm>b{font-size:clamp(12px,calc(var(--u)*.19),16px);line-height:1.25}.tp-long .tp-seats .tps .tp-cash.tp-cash{grid-area:2/2;font-size:clamp(13px,calc(var(--u)*.225),19px);line-height:1.15}
+.tp-long .tp-seats .tps.tps .tp-sub{display:none}.tp-long .tp-seats .tps.tps.tps .tp-bits{grid-area:auto;position:absolute;left:auto;right:6px;bottom:3px;min-height:0;gap:2px}.tp-long .tp-seats .tp-role{width:20px;height:20px;border-radius:5px}
+.tp-long .tp-deed td{padding-block:calc(var(--u)*.016)}
+/* Standing: the players above, the buttons below */
+.band.tp .tp-table.tp-long.up>:is(.tp-seats,.tp-side){left:50%;right:auto;translate:-50% 0;width:calc(var(--u)*6.76);padding:0}
+.band.tp .tp-table.tp-long.up>.tp-seats{top:calc(50% - var(--h)/2 + var(--v)*1.12);gap:calc(var(--v)*.15) 6px;padding-top:4px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.band.tp .tp-table.tp-long.up>.tp-side{top:auto;bottom:calc(50% - var(--h)/2 + var(--v)*1.2);height:calc(var(--v)*5.1);max-height:none;background:none;border:0;border-radius:0;justify-content:flex-start;gap:6px}
+.tp-long.up .tp-mid{padding:calc(var(--u)*.12)}.tp-long.up .tp-mid:has(.tp-deed){padding-bottom:calc(var(--v)*5.4)}.tp-long.up:has(.tp-deed)>.tp-seats{visibility:hidden}
+.tp-long.up .tp-seats>.tps.tps{padding:2px 6px 2px 4px;border-width:1.5px;grid-template-columns:auto minmax(0,1fr) auto}.tp-long.up .tp-seats>.tps.tps>.tp-token{width:27px;height:30px;min-width:0;min-height:0;margin:-3px -2px -1px -2px;grid-row:1}
+.tp-long.up .tp-seats .tp-nm>b{font-size:11.5px}.tp-long.up .tp-seats .tps .tp-cash.tp-cash{grid-area:1/3;font-size:12.5px}.tp-long.up .tp-seats .tp-coin{display:none}.tp-long.up .tp-seats .tps.tps.tps .tp-bits{right:4px;bottom:-8px}.tp-long.up .tp-seats .tp-role{width:15px;height:15px}
+.band.tp.playing.playing .tp-long.up>.tp-side>.tp-msg{font-size:13px;min-height:2.6em}
+.tp-long.up .tp-wait,.tp-long.up .tp-q{font-size:14px}
+.tp-long.up .tpc b{font-size:clamp(6.4px,calc(var(--u)*.165),13px)}
+/* The third die */
+.tp-third{position:absolute;z-index:200;display:grid;place-items:center;width:calc(var(--u)*.8);height:calc(var(--u)*.8);translate:-50% -50%;rotate:8deg;border-radius:22%;background:linear-gradient(150deg,#ffe487,#f0b429);box-shadow:inset 0 calc(var(--u)*-.05) 0 #c98a14,0 calc(var(--u)*.06) calc(var(--u)*.14) rgba(0,0,0,.45);color:#6a2a08;font:800 calc(var(--u)*.42)/1 "Baloo 2",sans-serif}.tp-third svg{width:78%}
+/* A skyscraper */
+.tp-b.l5>.b3-fig{--w:calc(var(--u)*.6)}.tp-b.l5 .tpi{filter:drop-shadow(0 0 calc(var(--u)*.08) #ffd24a)}.tp-b.myth.l5>.b3-fig{--w:calc(var(--u)*.8)}
+.tp-deed .tp-shares td{padding:2px 6px;font:600 1em/1.3 "Be Vietnam Pro",sans-serif;text-align:left}.tp-deed .tp-shares td+td{font:700 1em/1.3 "Be Vietnam Pro",sans-serif}.tp-shares i{display:inline-block;width:.7em;height:.7em;margin-right:5px;border-radius:3px;background:var(--rc)}.tp-shares .ghost{min-height:26px;padding:1px 8px;font-size:.95em}
+.tp-money.tp-stay{flex-wrap:nowrap}.tp-stay span{min-width:0;font-size:13px;line-height:1.2}.tp-stay .ghost{flex:none}
+.tp-long:not(.up) .tpc:not(.corner){--ah:37%}.tp-long:not(.up) .tpc b{font-size:clamp(6.6px,calc(var(--u)*.155),15px);line-height:1}
+.band.tp.playing.playing:has(.tp-long){overflow-x:clip} /* swords and robes reach past the edge of the board */
+.tp-chips.regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:5px;max-height:none;overflow:visible}.tp-chips.regs .tp-chip{flex-direction:column;align-items:flex-start;gap:0;min-height:36px;padding:2px 7px 2px 7px;font-size:12.5px;line-height:1.2}.tp-chips.regs .tp-chip:disabled{opacity:.45}
+.tp-long.up .tp-chips.regs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.tp-long.up .tp-chips.regs .tp-chip{border-left-width:5px;font-size:11.5px;min-height:34px;line-height:1.15}
+@media (max-height:560px) and (orientation:landscape){
+  .tp-long:not(.up) .tpc:not(.corner){--ah:29%}.tp-long .tp-chips.regs{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.tp-long .tp-chips.regs .tp-chip{min-height:24px;font-size:10.5px;padding:0 4px;border-left-width:4px;line-height:1.1}
+  .tp-long .tp-go>.tp-roll{padding-inline:8px;font-size:14.5px}.tp-long .tp-go>.tp-roll>.tp-die{display:none}.tp-long .tp-go>.ghost{padding-inline:10px;font-size:13px}
+  .band.tp.playing.playing:has(.tp-long) .status{top:auto;bottom:calc(100%/9*1.35);right:calc(100%/17*1.35)!important;width:auto;height:26px}.band.tp.playing:has(.tp-long) .status>span:first-of-type{display:none}
+  .band.tp .tp-table.tp-long>.tp-side{padding:8px 10px}
+}
+/* The exchange on a phone: nine regions and the buttons without scrolling */
+.tp-long.up .tp-chips.regs{gap:3px;padding:0}.tp-long.up .tp-chips.regs .tp-chip{min-height:0;padding:1px 4px 2px;font-size:10.5px;line-height:1.12;white-space:nowrap;letter-spacing:-.01em}.tp-long.up .tp-chips.regs+.ctl>*{min-height:38px;padding:3px 8px;font-size:13.5px}
+@media (max-height:560px) and (orientation:landscape){.band.tp.playing.playing .tp-side:has(.regs) .tp-msg{display:none}.tp-long .tp-chips.regs{padding:0}.tp-long .tp-chips.regs+.ctl{flex-wrap:nowrap}.tp-long .tp-chips.regs+.ctl>*{min-height:30px;padding:1px 6px;font-size:12px;white-space:nowrap}}
+@media (max-height:560px) and (orientation:landscape){.tp-long .tp-chips.regs .tp-chip{white-space:nowrap;font-size:9.5px;letter-spacing:-.02em}.tp-long .tp-chips.regs+.ctl{gap:4px}.tp-long .tp-chips.regs+.ctl>*{font-size:10.5px;letter-spacing:-.03em;padding-inline:2px;flex:1 1 auto}.tp-long .tp-chips.regs+.ctl>.ghost{flex:0 0 40px}}
+/* Many to trade with: three in a row on a phone */
+@media (max-width:760px){.tp-dlg .seg:has(>button:nth-child(5)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.tp-dlg .seg:has(>button:nth-child(5))>button{min-width:0;min-height:38px;padding:3px 5px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.tpc.q-rail .art img.tpi{object-position:50% 30%}.tpc.q-tax .art img.tpi{object-position:50% 62%}

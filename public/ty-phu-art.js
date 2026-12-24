@@ -1,7 +1,7 @@
 // Cờ Tỷ Phú pictures. Every place, special square, piece, profession and story is painted (art/ty-phu,
 // tools/art/pack_typhu.py); until a picture has arrived (pics.js) the drawings here stand in for it. One flat drawing each in a
 // box of 100 by 100, so that they still read on a square of forty pixels.
-import { SQUARES, TOKENS, EVENTS, inRegion } from './ty-phu-data.js';
+import { MAPS, TOKENS, EVENTS } from './ty-phu-data.js';
 import { TP_IMG } from './art/ty-phu/manifest.js';
 import { FIG_IMG } from './art/nhan-vat/manifest.js';
 import { cube } from './table3d.js';
@@ -27,8 +27,17 @@ const REGION = [
   '<path d="M0 66h100v34H0z" fill="#7fb06a"/><path d="M0 74h100v26H0z" fill="#b58a45"/><path d="M82 70C78 50 78 34 84 20" fill="none" stroke="#7a4a20" stroke-width="6" stroke-linecap="round"/><path d="M84 20C70 8 60 14 56 24c10-4 18-4 28-4zM84 20c4-10 10-12 16-10v8c-6-2-10 0-16 2z" fill="#2f8a3c"/><path d="M4 74c10 14 60 14 72 0l-8 18H14z" fill="#6b3a1c"/><path d="M30 76c0-16 22-16 22 0z" fill="#e8c88a"/><circle cx="22" cy="72" r="5" fill="#ffb52e"/><circle cx="60" cy="72" r="5" fill="#d23b2a"/>',
   // towers at night
   '<path d="M0 0h100v100H0z" fill="#3a2a5c"/><path d="M8 100V48h18v52zM30 100V30h16v70zM78 100V54h16v46z" fill="#7a5aa8"/><path d="M50 100V24l10-18 10 18v76z" fill="#e878b4"/><path d="M60 6V0" stroke="#fff" stroke-width="3"/><g fill="#ffe27a"><path d="M12 54h4v5h-4zM19 54h4v5h-4zM12 66h4v5h-4zM19 78h4v5h-4zM34 38h3v5h-3zM40 38h3v5h-3zM34 52h3v5h-3zM40 66h3v5h-3zM82 62h4v5h-4zM88 74h4v5h-4zM82 86h4v5h-4z"/></g><path d="M55 32h10v4H55zM55 44h10v4H55zM55 56h10v4H55zM55 68h10v4H55zM55 80h10v4H55z" fill="#fff0f8"/>',
+  // a lighthouse on the hill
+  '<path d="M0 62h100v38H0z" fill="#38a5c6"/><path d="M0 100V70c24-24 54-24 76 2l12 28z" fill="#5fae55"/><path d="M34 60l4-40h14l4 40z" fill="#fff6dc"/><path d="M36 42h18l1 8H35z" fill="#d23b2a"/><path d="M35 20h20l-10-12z" fill="#d23b2a"/>',
+  // an island far out
+  '<path d="M0 56h100v44H0z" fill="#2468d6"/><path d="M12 60c10-26 24-34 36-20 10-16 26-8 40 20z" fill="#3f9142"/><path d="M8 60h84l-10 8H18z" fill="#f3dca0"/><path d="M0 78c20-8 34 6 54-2s30-8 46-2" fill="none" stroke="#8fc0ff" stroke-width="5"/>',
 ];
 const SPECIAL = {
+  rail: '<path d="M0 0h100v100H0z" fill="#ffe0bd"/><path d="M22 72h56l-7-46q-1-9-10-9H39q-9 0-10 9z" fill="#c8402c"/><path d="M35 26h30v20H35z" fill="#bfe8ff"/><circle cx="36" cy="59" r="5" fill="#ffe27a"/><circle cx="64" cy="59" r="5" fill="#ffe27a"/><path d="M30 74L18 94M70 74l12 20M24 86h52" stroke="#5a4030" stroke-width="5"/>',
+  'dien-gio': '<path d="M0 0h100v100H0z" fill="#8fd0f0"/><path d="M50 94V44" stroke="#fff" stroke-width="7"/><g fill="#fff" stroke="#7a99a8" stroke-width="2"><path d="M50 42L46 8q10 6 8 32zM50 42l32 14q-12 6-33-9zM50 42L22 64q0-12 25-24z"/></g><circle cx="50" cy="42" r="5" fill="#f0b030"/>',
+  'nha-may-nuoc': '<path d="M0 0h100v100H0z" fill="#cdeeff"/><path d="M50 12q27 34 27 53a27 27 0 0 1-54 0q0-19 27-53z" fill="#3aa0f0"/><path d="M36 64a14 14 0 0 0 14 14" stroke="#fff" stroke-width="6" fill="none"/>',
+  tax: '<path d="M22 8h56v84H22z" fill="#fff" stroke="#b08040" stroke-width="4"/><path d="M32 26h36M32 38h36M32 50h22" stroke="#9a8a70" stroke-width="6"/><circle cx="62" cy="70" r="15" fill="#d8302a"/><path d="M55 77l14-14" stroke="#fff" stroke-width="5"/>',
+  stock: '<path d="M0 0h100v100H0z" fill="#e2f3da"/><path d="M12 88h78" stroke="#5a4030" stroke-width="5"/><path d="M20 86V60h13v26zM42 86V46h13v40zM64 86V30h13v56z" fill="#3f9142"/><path d="M14 50l24-18 14 9 32-29" stroke="#d8302a" stroke-width="7" fill="none"/>',
   market: '<path d="M14 44h72v50H14z" fill="#f3dca0"/><path d="M8 20h84l6 24H2z" fill="#d23b2a"/><path d="M26 20h16l-2 24H20zM58 20h16l6 24H60z" fill="#fff6dc"/><path d="M2 44c0 10 16 10 18 0 2 10 18 10 20 0 2 10 18 10 20 0 2 10 18 10 20 0 2 10 18 10 18 0z" fill="#a82818"/><path d="M22 70h56v8H22z" fill="#8a5a2b"/><circle cx="32" cy="64" r="7" fill="#e8872c"/><circle cx="46" cy="64" r="7" fill="#5fae55"/><circle cx="60" cy="64" r="7" fill="#e8872c"/><circle cx="71" cy="65" r="6" fill="#c43f86"/>',
   home: '<path d="M50 8L4 48h12v44h68V48h12z" fill="#d8641f"/><path d="M22 48l28-25 28 25v38H22z" fill="#fff0cf"/><path d="M42 86V60h16v26z" fill="#6b3a1c"/><path d="M28 52h10v11H28zM62 52h10v11H62z" fill="#5aa6d8"/><circle cx="50" cy="43" r="6" fill="#d23b2a"/>',
   jail: '<path d="M8 10h84v82H8z" fill="#6f7a8c"/><path d="M18 20h64v62H18z" fill="#1d2430"/><path d="M26 20h7v62h-7zM42 20h7v62h-7zM58 20h7v62h-7zM74 20h7v62h-7z" fill="#aab6c8"/><path d="M18 46h64v7H18z" fill="#aab6c8"/>',
@@ -38,18 +47,20 @@ const SPECIAL = {
   lot: '<path d="M6 26h88v16a9 9 0 0 0 0 18v16H6V60a9 9 0 0 0 0-18z" fill="#ffd24a"/><path d="M6 26h88v8H6zM6 68h88v8H6z" fill="#e4312a"/><circle cx="30" cy="51" r="10" fill="#fff"/><circle cx="52" cy="51" r="10" fill="#fff"/><circle cx="74" cy="51" r="10" fill="#fff"/><path d="M27 46h7l-4 10M48 47h8v9h-8zM70 51h8M74 46v10" fill="none" stroke="#b5271a" stroke-width="3"/>',
   event: '<path d="M16 14h60c10 0 10 14 0 14v54c0 12-14 12-14 0H22c-10 0-10-14 0-14V28c-14 0-14-14-6-14z" fill="#fff0cf" stroke="#b5894a" stroke-width="3"/><path d="M36 42c0-14 24-14 24 0 0 9-11 9-11 18" fill="none" stroke="#b5271a" stroke-width="8" stroke-linecap="round"/><circle cx="49" cy="72" r="5" fill="#b5271a"/>',
 };
-export const squareIcon = (s) => { const q = SQUARES[s]; return or(q.p ? TP_IMG.land[s] : TP_IMG.square[q.k], q.k === 'land' ? REGION[q.r] : SPECIAL[q.k]); };
-export const regionIcon = (r) => or(TP_IMG.land[inRegion(r)[0]], REGION[r]);
+// q: a square of either map. One of a kind by its name, to have it anywhere: icon('lot').
+export const squareIcon = (q) => or(TP_IMG.land[q.pic] || TP_IMG.square[q.k], q.k === 'land' ? REGION[q.r] : SPECIAL[q.pic] || SPECIAL[q.k]);
+export const icon = (k) => squareIcon({ k });
+export const regionIcon = (r) => squareIcon(MAPS.big.squares[MAPS.big.in(r)[0]]);
 
 /* ---------- Pieces ---------- */
 // Who is who at the table: the person and the colour belong to the seat. Until they are painted, a pawn stands in.
-export const SEAT = ['#e4573d', '#3f7fe0', '#f0b429', '#34a86a', '#b05ad0', '#26b3bd'];
+export const SEAT = ['#e4573d', '#3f7fe0', '#f0b429', '#34a86a', '#b05ad0', '#26b3bd', '#e86aa6', '#8d6a4a', '#7f93a6', '#8fbf2f'];
 const pawn = (i) => `<svg class="tpi" viewBox="0 0 91 100" aria-hidden="true"><path d="M24 96c0-24 8-34 12-44h20c4 10 12 20 12 44z" fill="${SEAT[i]}" stroke="#fff6dc" stroke-width="3"/><circle cx="46" cy="34" r="21" fill="${SEAT[i]}" stroke="#fff6dc" stroke-width="3"/><ellipse cx="39" cy="27" rx="7" ry="5" fill="#fff" opacity=".5"/></svg>`;
 export const person = (i, skin) => (skin ? img(skin) : painted(FIG_IMG.person[TOKENS[i]]) ? img(FIG_IMG.person[TOKENS[i]]) : pawn(i));
 // skin: the picture of what they have bought (figures.js), in place of the one of the seat.
 export const token = (i, cls = '', skin = null) => `<span class="tp-token ${skin ? '' : `k-${TOKENS[i]}`} ${cls}" style="--pc:${SEAT[i]}">${person(i, skin)}</span>`;
 // What has been built: a stall, a guest house, a hotel, a resort.
-const HOUSE = ['<path d="M18 54h64v40H18z" fill="#fff0cf"/><path d="M10 34h80l6 22H4z" fill="#d23b2a"/><path d="M30 34h14l-3 22H24zM58 34h14l5 22H60z" fill="#fff"/>', '<path d="M18 46h64v48H18z" fill="#ffe2a8"/><path d="M50 12l42 36H8z" fill="#d8641f"/><path d="M42 66h16v28H42z" fill="#6b3a1c"/>', '<path d="M22 10h56v84H22z" fill="#7fb4e8"/><path d="M30 20h12v10H30zM58 20h12v10H58zM30 38h12v10H30zM58 38h12v10H58zM30 56h12v10H30zM58 56h12v10H58z" fill="#fff6c0"/><path d="M42 74h16v20H42z" fill="#8a6420"/>', '<path d="M8 44h84v50H8z" fill="#fff0cf"/><path d="M8 44l12-24 12 24zM68 44l12-24 12 24zM34 44L50 8l16 36z" fill="#f0b000"/><path d="M42 70h16v24H42z" fill="#8a6420"/><path d="M16 54h14v12H16zM70 54h14v12H70z" fill="#7fb4e8"/>'];
+const HOUSE = ['<path d="M18 54h64v40H18z" fill="#fff0cf"/><path d="M10 34h80l6 22H4z" fill="#d23b2a"/><path d="M30 34h14l-3 22H24zM58 34h14l5 22H60z" fill="#fff"/>', '<path d="M18 46h64v48H18z" fill="#ffe2a8"/><path d="M50 12l42 36H8z" fill="#d8641f"/><path d="M42 66h16v28H42z" fill="#6b3a1c"/>', '<path d="M22 10h56v84H22z" fill="#7fb4e8"/><path d="M30 20h12v10H30zM58 20h12v10H58zM30 38h12v10H30zM58 38h12v10H58zM30 56h12v10H30zM58 56h12v10H58z" fill="#fff6c0"/><path d="M42 74h16v20H42z" fill="#8a6420"/>', '<path d="M8 44h84v50H8z" fill="#fff0cf"/><path d="M8 44l12-24 12 24zM68 44l12-24 12 24zM34 44L50 8l16 36z" fill="#f0b000"/><path d="M42 70h16v24H42z" fill="#8a6420"/><path d="M16 54h14v12H16zM70 54h14v12H70z" fill="#7fb4e8"/>', '<path d="M34 94V24l16-20 16 20v70z" fill="#5a86d8"/><path d="M44 94V22l6-8 6 8v72z" fill="#a8d0ff"/><path d="M26 94V56h10v38zM64 94V48h10v46z" fill="#3a62a8"/><path d="M50 4V0" stroke="#ffd24a" stroke-width="4"/><path d="M42 80h16v14H42z" fill="#ffd24a"/>'];
 export const house = (lv, skin) => (skin ? img(skin) : or(FIG_IMG.house[lv - 1], HOUSE[lv - 1]));
 
 /* ---------- Trades and events ---------- */
@@ -65,7 +76,7 @@ const ROLE = {
 };
 export const roleIcon = (k) => or(TP_IMG.role[k], ROLE[k]);
 // What sort of story it is: money in, money out, a journey, or a card to keep.
-const kind = (c) => { const E = EVENTS[c]; return E.keep ? 'keep' : E.gain || E.each ? 'good' : E.lose || E.all ? 'bad' : E.to === 8 ? 'jail' : 'go'; };
+const kind = (c) => { const E = EVENTS[c]; return E.keep ? 'keep' : E.gain || E.each ? 'good' : E.lose || E.all ? 'bad' : E.to === 'jail' ? 'jail' : 'go'; };
 const STORY = {
   good: '<path d="M14 60c0-20 20-30 36-30s36 10 36 30c0 22-18 30-36 30S14 82 14 60z" fill="#c9762a"/><path d="M36 30c-6-8-8-14-4-20 8 4 12 4 18 0 6 4 10 4 18 0 4 6 2 12-4 20z" fill="#e8a04a"/><path d="M34 28h32v6H34z" fill="#d23b2a"/><circle cx="50" cy="62" r="15" fill="#ffd75e"/><path d="M50 53v18M44 58h12M44 66h12" stroke="#8a5a10" stroke-width="4"/>',
   bad: '<path d="M12 28h62c8 0 12 4 12 12v40c0 8-4 12-12 12H24c-8 0-12-4-12-12z" fill="#7a4a2a"/><path d="M12 28l54-16c4 0 8 2 8 8v8z" fill="#a8683a"/><path d="M62 50h30v22H62c-12 0-12-22 0-22z" fill="#a8683a"/><circle cx="68" cy="61" r="5" fill="#ffd75e"/><path d="M30 44l20 36M50 44L30 80" stroke="#ff7a5c" stroke-width="7" stroke-linecap="round"/>',
@@ -81,6 +92,9 @@ export const eventCard = (c) => `<span class="tp-card k-${kind(c)}"><span class=
 export const die = (n, cls = '', attrs = '') => `<span class="tp-die ${cls}" data-n="${n}" ${attrs}>${'<i></i>'.repeat(7)}</span>`;
 const side = (n) => `<b class="tp-die" data-n="${n}">${'<i></i>'.repeat(7)}</b>`;
 export const block = (n, attrs = '', style = '') => cube(side, n, attrs, style);
+// The third die of the large map: more squares, nothing, or the coach.
+const COACH = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="26" width="80" height="46" rx="9" fill="#d8502a"/><path d="M18 34h18v17H18zM41 34h18v17H41zM64 34h18v17H64z" fill="#fff"/><circle cx="30" cy="73" r="10" fill="#2a1a10"/><circle cx="70" cy="73" r="10" fill="#2a1a10"/></svg>';
+export const thirdFace = (f) => (f === 'xe' ? COACH : f ? `+${f}` : '–');
 export const coin = '<svg class="tp-coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#b9770a"/><circle cx="12" cy="11" r="10" fill="#f7c948"/><circle cx="12" cy="11" r="7" fill="none" stroke="#b9770a" stroke-width="1.4"/><path d="M9.5 8.5h5v5h-5z" fill="#b9770a"/></svg>';
 
 // The front page: a road from the hills past the old gate to the towers by the sea.

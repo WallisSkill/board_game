@@ -5,7 +5,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
-from pack2 import cover, cut, manifest, onto, save, trim
+from pack2 import cover, cut, manifest, onto, parted, save, trim
 
 raw, out = sys.argv[1], sys.argv[2] + '/art/nhan-vat'
 PICK = {'ban-nv-tho': 4, 'ban-nv-ech': 4, 'ban-nv-heo': 3, 'ban-nv-cun': 3, 'ban-nv-canh-cut': 4, 'ban-nv-cao': 3, 'ban-nv-rong-con': 4, 'ban-nv-meo': 3, 'ban-nv-gau-truc': 3, 'ban-kiem': 2,
@@ -106,50 +106,7 @@ def outline(k):
     return trim(o, 0.004)
 
 
-def whole(k):
-    """Cut out along its outline and by colour, and where the two do not agree (white fur on grey, a glow round a balloon) water
-    settles it: it rises from what is surely the thing and what is surely backdrop, and they meet at the sharpest line between them."""
-    im = pic(k)
-    small = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
-    b = np.asarray(small.filter(ImageFilter.GaussianBlur(0.8)), np.float32)
-    h, w = b.shape[:2]
-    y = np.arange(h)[:, None] / h
-    # The backdrop has a colour of its own on every line of the picture, read off at both sides.
-    left, right = (ndimage.gaussian_filter1d(np.median(e, 1), 3, axis=0)[:, None] for e in (b[:, 2:14], b[:, -14:-2]))
-    t = np.linspace(0, 1, w)[None, :, None]
-    bg = left * (1 - t) + right * t
-    line = np.max([np.hypot(ndimage.sobel(b[..., c], 1), ndimage.sobel(b[..., c], 0)) / 8 for c in range(3)], 0)
-    shade = (b * bg).sum(2) / (bg * bg).sum(2)
-    off = np.abs(b - bg * shade[..., None]).max(2)
-    rim = np.zeros((h, w), bool)
-    rim[:3] = rim[-3:] = rim[:, :3] = rim[:, -3:] = True
-
-    def reach(m):  # what can be reached from the edge of the picture
-        lab, _ = ndimage.label(ndimage.binary_erosion(m | rim, iterations=1, border_value=1))
-        return np.isin(lab, np.setdiff1d(np.unique(lab[rim]), 0))
-
-    like = reach(((off < 13) & (shade > 0.88) & (shade < 1.07) & (line < 5)) | ((y > 0.72) & (off < 24) & (shade > 0.2) & (shade < 1.1) & (line < 6)))
-    calm = reach((line < 3.2) & (off < 34))  # no line in between
-    m = np.zeros((h, w), np.int16)
-    m[ndimage.binary_erosion(~calm & ~like, iterations=5)] = 2
-    m[(calm & like) | rim] = 1
-    keep = ndimage.watershed_ift(np.clip(line * 9, 0, 255).astype(np.uint8), m, np.ones((3, 3), int)) == 2
-    keep = ndimage.binary_opening(keep, iterations=1)
-    lab, n = ndimage.label(~keep)  # holes: only what is exactly the backdrop, between legs or behind a handle, stays one
-    for i in range(1, n + 1):
-        q = lab == i
-        if not (q & rim).any() and not (q.sum() > 260 and np.abs(b - bg).max(2)[q].mean() < 12):
-            keep |= q
-    low = round(h * 0.8)
-    keep[low:] = ndimage.binary_opening(keep, iterations=5)[low:]
-    keep[round(h * FLOOR.get(k, 1)):] = False
-    lab, n = ndimage.label(keep)
-    size = ndimage.sum(keep, lab, range(1, n + 1))
-    keep = np.isin(lab, [i + 1 for i in range(n) if size[i] > PARTS.get(k, 0.3) * size.max()])
-    al = Image.fromarray((ndimage.binary_erosion(keep) * 255).astype('uint8')).resize(im.size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(1.4))
-    o = im.convert('RGBA')
-    o.putalpha(al)
-    return trim(o, 0.004)
+whole = lambda k: parted(pic(k), FLOOR.get(k, 1), PARTS.get(k, 0.3))
 
 
 def team(im, hue, sat, val):
