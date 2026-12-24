@@ -83,15 +83,22 @@ The riders of Cá Ngựa, the people and buildings of Cờ Tỷ Phú and the lan
 2. `python pack_figures.py <rawdir> ../../public check.png` cuts out the picked seeds (`PICK`), gives the one rider four colours and writes
    `public/art/nhan-vat/manifest.js` (FIG_IMG). `check.png` shows them all. What the shop sells (`ban-…`, one file per look) is cut along its outline (`outline`), so that white things stay whole. A building as pale as its backdrop needs a line drawn round it (`LINE`).
 
-The animals and the first cultivators are painted the same way (`CRITTER`, `IMMORTAL`), as is what flies up at a step (`THING`, packed into `buoc/`, some
+The animals are painted the same way (`CRITTER`), as is what flies up at a step (`THING`, packed into `buoc/`, some
 dyed in several colours). The sword is painted over a drawing: run `python figures_sketch.py <rawdir>` first. `whole` in `pack_figures.py` cuts them out: white fur on grey
 needs more than an outline. On a coloured backdrop SDXL paints part of the animal in that colour: use light grey.
 
+### The cultivators, in pixels
+
+All ten are drawn by hand in code, 12 frames each: `cd pixel && python make.py all` (or one name) writes them into `public/art/nhan-vat/ban`, each pixel of the figure
+3 of the picture. `brush.py` is the brush, `kit.py` the face and ways to do the hair, `heads.py` each one's colours and head, `bodies.py` what they wear and the four poses,
+`side.py` the heads from the side for gliding (they look where they fly), `thanh_van.py` Thanh Vân himself with the larger pictures for his entrance.
+`python fx.py` draws what they do and what is about them: the dragon, lotus, cranes, tears, storm cloud, swords, runes, wings, the peaks. `public/feats.js` moves them on a canvas of whole pixels.
+
 ### Modelled by hand
 
-Thanh Vân is the only one of the highest level: his cape and hair are a film (`moves` in `figures/who.mjs`), `figures/scene.mjs <public dir>` draws the array of runes, the wing
+Thanh Vân is the only one of the highest level: `figures/scene.mjs <public dir>` draws the array of runes, the wing
 and the peaks round him, and `public/cut.js` plays his entrance.
-`figures/long.mjs <rawdir>` draws the dragon he rides, head and body apart, and `public/feats.js` bends it along his way.
+The dragon he rides is drawn head and body apart (`pixel/fx.py`); `public/feats.js` bends it along his way.
 
 Cu Tèo and Bé Bướm are smooth toys: `node figures/toys.mjs <rawdir>` draws them, `figures/toys.html` holds every shape (signed distances), the colours and the light.
 

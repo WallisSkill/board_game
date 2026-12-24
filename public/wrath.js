@@ -78,7 +78,7 @@ export const warmDragon = () => ['rong-dau.webp', 'rong-than.webp'].forEach((n) 
 function coil(g, o, ms, color, T = 1700) {
   const body = dye('rong-than.webp', color), head = dye('rong-dau.webp', color), s = o.size, c = o.c, LEN = 5.4, nose = out(ms / T) * 6.6 + ms * 0.0006, gone = ramp(ms, T * 0.72, T); if (!body || !head) return;
   const spot = (d) => { const a = d * 1.62 + 0.6, r = s * (0.86 - 0.05 * d) * (0.6 + 0.4 * ramp(d, 0, 1)); return { x: c.x + cos(a) * r, y: c.y + sin(a) * r * 0.42 - d * s * 0.29, back: sin(a) < 0 }; };
-  const N = 78, w0 = body.width / N, tall = s * 0.74;
+  const N = 78, w0 = body.width / N, tall = s; g.imageSmoothingEnabled = false; // drawn in pixels: their edges stay hard
   glow(g, c.x, c.y - s * 0.7, s * 1.7, o.p, 0.34 * (1 - gone)); g.globalAlpha = 1 - gone;
   for (const over of [true, false]) for (let i = 0; i < N; i++) {
     const d = nose - LEN * (1 - (i + 0.5) / N); if (d < 0) continue;
@@ -86,7 +86,7 @@ function coil(g, o, ms, color, T = 1700) {
     if (a.back !== over || (a.back && abs(x - c.x) < s * 0.3 && y > c.y - s)) continue; // behind them, not over them
     g.save(); g.translate(x, y); g.rotate(atan2(b.y - a.y, b.x - a.x)); g.scale(1, a.back ? 1 : -1); g.globalAlpha = (1 - gone) * clamp(d / 0.3) * (a.back ? 0.8 : 1); const l = max(1.2, hypot(b.x - a.x, b.y - a.y)) * 1.5; g.drawImage(body, i * w0, 0, min(w0 * 1.35, body.width - i * w0), body.height, -l / 2, -tall / 2, l, tall); g.restore();
   }
-  const a = spot(nose - 0.08), b = spot(nose + 0.08), hw = s * 1.5, hh = (hw * head.height) / head.width;
+  const a = spot(nose - 0.08), b = spot(nose + 0.08), hw = s * 1.8, hh = (hw * head.height) / head.width;
   g.save(); g.translate(b.x, b.y); g.rotate(atan2(b.y - a.y, b.x - a.x)); g.scale(-1, b.x >= a.x ? 1 : -1); g.drawImage(head, -hw * 0.47, -hh * 0.5, hw, hh); g.restore(); g.globalAlpha = 1;
   for (let i = 0; i < 20; i++) { const d = nose - LEN * hash(i); if (d < 0) continue; const e = spot(d), l = (ms * 0.0012 + hash(i + 40)) % 1; star(g, e.x + (hash(i + 7) - 0.5) * s * 0.6, e.y - l * s * 0.6, s * 0.12 * (1 - l), i % 3 ? o.p : o.q, (1 - l) * (1 - gone)); }
 }
