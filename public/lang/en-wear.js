@@ -331,7 +331,7 @@ export default {
   'Tiểu Kiếm Đồng': 'Little Sword Apprentice',
   'Tiên Tử Ngự Kiếm': 'Sword Fairy',
   'Ma Tôn Huyết Kiếm': 'Demon Lord of the Blood Swords',
-  'Lam Điệp Tiên Tử': 'Blue Butterfly Fairy',
+  'Lam Điệp Tiên Tử': 'Blue Butterfly Fairy', 'Hàn Nguyệt Kiếm Tiên': 'Cold Moon Sword Fairy',
   'Băng Diễm Tán Tiên': 'Immortal of the Frostfire Parasol',
   'Hồng Phát Ma Quân': 'Red-Haired Demon Lord',
   'Kiếm Thánh Hắc Y': 'Sword Saint in Black',

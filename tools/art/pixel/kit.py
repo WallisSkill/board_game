@@ -94,14 +94,17 @@ def face(c, P):
     elif kind == 'lady':  # long lashes, thin brows
         c.dots(37, 18, ['...bbb..', '..b...b.', '........', 'L.LLLL..', '.LLiiiL.', '..WiIiL.', '..gIwI..', '...LL...'], k)
         c.dots(49, 18, ['.bbb..', 'b...b.', '......', '.LLLLL', 'LiiiL.', 'LiIiW.', '.IwI..', '..LL..'], k)
+    elif kind == 'cold':  # a long level lid, thin brows: calm and far away
+        c.dots(37, 18, ['..bbbb..', '.b......', '........', 'L.......', '.LLLLLL.', '..WiiiL.', '..gIiI..', '...IwI..', '...ss...'], k)
+        c.dots(49, 18, ['bbbb..', '....b.', '......', '.....L', 'LLLLL.', 'LiiiW.', '.IiIg.', '.IwI..', '..ss..'], k)
     else:  # round eyes of a child
         c.dots(38, 17, ['.bbb...', '.......', '.......', '..LLLL.', '.LiwiL.', '.LiiiL.', '.WiiIL.', '.gIII..', '.......'], k)
         c.dots(49, 17, ['..bbb', '.....', '.....', 'LLLL.', 'LiwiL', 'LiiiL', 'LiIIW', '.III.', '.....'], k)
     if P.get('blush'):
         c.dots(39, 26, ['rr'], k)
         c.dots(52, 26, ['rr'], k)
-    c.dots(47, 27, ['.n', 'n.'] if kind in ('stern', 'calm') else ['n'], k)
-    c.dots(45, 30, P.get('mouth', {'stern': ['', '.mmm.'], 'calm': ['', '.mmm.'], 'lady': ['.m.m.', '.MmM.', '..s..'], 'child': ['m...m', '.mmm.']}[kind]), k)
+    c.dots(47, 27, ['.n', 'n.'] if kind in ('stern', 'calm', 'cold') else ['n'], k)
+    c.dots(45, 30, P.get('mouth', {'stern': ['', '.mmm.'], 'calm': ['', '.mmm.'], 'lady': ['.m.m.', '.MmM.', '..s..'], 'cold': ['.mmm.', '..M..'], 'child': ['m...m', '.mmm.']}[kind]), k)
     return f
 
 
