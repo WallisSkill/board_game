@@ -14,7 +14,7 @@ PICK = {'ban-nv-tho': 4, 'ban-nv-ech': 4, 'ban-nv-heo': 3, 'ban-nv-cun': 3, 'ban
 SHADOW = {'ky-si': 80}
 FLOOR = {'ban-nha-lang-tuyet-1': 0.918, 'ban-nha-pho-co-1': 0.922, 'ban-nha-vu-tru-1': 0.93, 'ban-buoc-pha-le': 0.75, 'ban-buoc-keo': 0.815}  # nothing stands lower than this: it is light on the ground
 PARTS = {'ban-buoc-chan': 0.05}  # in several pieces: how small one may be beside the biggest
-NEAT = {f'ban-nv-{x}' for x in ('tho', 'vit', 'ech', 'cun', 'meo', 'heo', 'canh-cut', 'gau-truc', 'cao', 'capybara', 'rong-con', 'tho-ngoc', 'kiem-dong', 'tien-tu', 'kiem-tien', 'ma-ton')}  # cut by whole()
+NEAT = {f'ban-nv-{x}' for x in ('tho', 'vit', 'ech', 'cun', 'meo', 'heo', 'canh-cut', 'gau-truc', 'cao', 'capybara', 'rong-con', 'tho-ngoc')}  # cut by whole()
 MIRROR = {'ban-ky-ngua-sat'}  # painted looking to the right; riders look to the left
 # Where a building is as pale as its backdrop, a line drawn round it by hand (in 270ths of the picture) says what belongs to it.
 LINE = {
@@ -194,6 +194,8 @@ for f in sorted(os.listdir(raw)):
     k, _, seed = f[:-4].rpartition('_')
     if not k.startswith('ban-') or k.startswith(('ban-buoc', 'ban-kiem', 'ban-may')) or not f.endswith('.png') or int(seed) != PICK.get(k, 1):
         continue
+    if k[7:] in ('kiem-dong', 'tien-tu', 'kiem-tien', 'ma-ton'):
+        continue  # drawn in pixels now (pixel/make.py)
     PICK[k] = int(seed)
     tall = whole(k) if k in NEAT else outline(k)
     if k in MIRROR:
@@ -201,29 +203,7 @@ for f in sorted(os.listdir(raw)):
     im = onto(tall, 230, 250, foot=True) if k.startswith('ban-nha') else onto(tall, 260, 285, foot=True)
     save(im, f'{out}/ban/{k[4:]}.webp', 22_000)
     seen.append(im)
-# ---------- Modelled by hand (figures/draw.mjs, into the same folder): standing, and in flight to the side, away and towards you ----------
-for k in ('kiem-thanh', 'tan-nuong', 'lam-diep', 'bang-diem', 'hoa-ma'):
-    for part, w in (('', 260), ('-bay', 416), ('-len', 260), ('-xuong', 260)):
-        im = Image.open(f'{raw}/ve-{k}{part}.png').convert('RGBA').resize((w, 285), Image.LANCZOS)
-        save(im, f'{out}/ban/nv-{k}{part}.webp', 30_000)
-        seen.append(onto(im, 260, 285, foot=True))
-# ---------- And the greatest: a film of each (animated WebP), larger ones for his entrance and the shop, and his eyes ----------
-def film(k, part, w, h, path, q, ms=95):
-    f = sorted(x for x in os.listdir(raw) if x.startswith(f've-{k}{part}-') and x[len(f've-{k}{part}-'):-4].isdigit())
-    ims = [Image.open(f'{raw}/{x}').convert('RGBA').resize((w, h), Image.LANCZOS) for x in f]
-    ims[0].save(path, save_all=True, append_images=ims[1:], duration=ms, loop=0, quality=q, method=6, alpha_quality=80, minimize_size=True)
-    print(f'{os.path.getsize(path) / 1024:6.1f} KB {len(ims)} pictures {os.path.basename(path)}')
-
-
-os.makedirs(f'{out}/tien', exist_ok=True)
-for k in ('thanh-van',):
-    for part, w in (('', 260), ('-bay', 416), ('-len', 260), ('-xuong', 260)):
-        film(k, part, w, 285, f'{out}/ban/nv-{k}{part}.webp', 72)
-    film(k, '', 657, 720, f'{out}/tien/nv-{k}-to.webp', 70)
-    im = Image.open(f'{raw}/ve-{k}-gan.png').convert('RGBA')
-    im.resize((1200, 800), Image.LANCZOS).save(f'{out}/tien/nv-{k}-gan.webp', quality=82, method=6)
-for part, name, size in (('head', 'rong-dau', (700, 500)), ('body', 'rong-than', (1600, 320))):  # his dragon (figures/long.mjs)
-    Image.open(f'{raw}/long-{part}.png').convert('RGBA').resize(size, Image.LANCZOS).save(f'{out}/tien/{name}.webp', quality=84, method=6)
+# The cultivators, their swords and all they do are drawn in pixels: pixel/make.py and pixel/fx.py write them into the same folders.
 # ---------- Children modelled by hand (figures/toys.mjs, into the same folder) ----------
 for k in ('cu-teo', 'be-buom'):
     im = onto(trim(Image.open(f'{raw}/ve-{k}.png').convert('RGBA'), 0.004), 260, 285, foot=True)
@@ -248,10 +228,6 @@ DYES = {
     'bong': {'bong-do': None, 'bong-hong': (234, 0.62, 1.15), 'bong-tim': (192, 0.72, 1.1)},
     'pha-le': {'pha-le': None, 'pha-le-tim': (194, 0.85, 1.05)},
 }
-for name, c in {'kiem-lam': None, 'kiem-hong': (228, 1, 1.05), 'kiem-vang': (30, 1.1, 1.12), 'kiem-do': (252, 1.35, 0.95), 'kiem-tim': (190, 1.1, 1)}.items():
-    im = onto(whole('ban-kiem'), 72, 248)
-    save(dye(im, *c) if c else im, f'{out}/buoc/{name}.webp', 9_000)
-    seen.append(onto(dye(im, *c) if c else im, 260, 260))
 PICK.setdefault('ban-may', 1)
 im = onto(whole('ban-may'), 150, 90)
 save(im, f'{out}/buoc/may.webp', 9_000)

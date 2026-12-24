@@ -7,7 +7,7 @@ import { picsOf } from './figures.js';
 const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const TIEN = '/art/nhan-vat/tien/', esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const bigPic = (x, part = 'to') => picsOf(x)[0].replace('/ban/', '/tien/').replace('.webp', `-${part}.webp`);
-const pictures = (x) => [bigPic(x), bigPic(x, 'gan'), picsOf(x)[0].replace('.webp', '-bay.webp'), TIEN + 'nui.svg', TIEN + 'tran.svg'];
+const pictures = (x) => [bigPic(x), bigPic(x, 'gan'), picsOf(x)[0].replace('.webp', '-bay.webp'), TIEN + 'nui.webp', TIEN + 'tran.webp', TIEN + 'may.webp'];
 export function init() {
   const css = new URL('./cut.css', import.meta.url).href;
   if (!document.querySelector(`link[href="${css}"]`)) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: css }));
@@ -37,7 +37,7 @@ export async function entrance(x, name) {
   play('.c-sky', [{ transform: 'scale(1.3) translateX(4%)', opacity: 0 }, { opacity: 1, offset: 0.06 }, { transform: 'scale(1.02) translateX(-2%)', opacity: 1 }], 0, END, 'linear');
   play('.c-bar', [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 0, 380);
   play('.c-rush', [{ opacity: 0, transform: 'translateX(20%)' }, { opacity: 0.85, offset: 0.25 }, { opacity: 0.85, offset: 0.75 }, { opacity: 0, transform: 'translateX(-20%)' }], 250, 1450, 'linear');
-  play('.c-bay', [{ transform: 'translate(90vw,-14vh) scale(.5) rotate(7deg)', opacity: 0 }, { transform: 'translate(24vw,-3vh) scale(.92) rotate(3deg)', opacity: 1, offset: 0.34 }, { transform: 'translate(-4vw,0) scale(1.05) rotate(0deg)', opacity: 1, offset: 0.7 }, { transform: 'translate(-110vw,9vh) scale(1.6) rotate(-6deg)', opacity: 1 }], 250, 1500, 'linear');
+  play('.c-bay', [{ transform: 'translate(90vw,-14vh) scale(.5) rotate(7deg)', opacity: 0 }, { transform: 'translate(24vw,-3vh) scale(.92) rotate(3deg)', opacity: 1, offset: 0.34 }, { transform: 'translate(-4vw,0) scale(1.05) rotate(0deg)', opacity: 1, offset: 0.7 }, { transform: 'translate(calc(-55vw - 85%),9vh) scale(1.6) rotate(-6deg)', opacity: 1 }], 250, 1500, 'linear');
   play('.c-slash', [{ transform: 'rotate(-12deg) scale(0,1)', opacity: 1 }, { transform: 'rotate(-12deg) scale(1,1)', opacity: 1, offset: 0.4 }, { transform: 'rotate(-12deg) scale(1,26)', opacity: 0 }], 1560, 460, 'ease-in');
   play('.c-eyes', [{ opacity: 0, transform: 'translateY(-50%) rotate(-5deg) scale(1.3,.02)' }, { opacity: 1, transform: 'translateY(-50%) rotate(-5deg) scale(1)', offset: 0.18 }, { opacity: 1, transform: 'translateY(-50%) rotate(-5deg) scale(1.03)', offset: 0.84 }, { opacity: 0, transform: 'translateY(-50%) rotate(-5deg) scale(1.2,.02)' }], 1720, 1150);
   play('.c-eyes img', [{ transform: 'translate(-46%,-46%)' }, { transform: 'translate(-54%,-46%)' }], 1720, 1150, 'linear');
