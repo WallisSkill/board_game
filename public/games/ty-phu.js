@@ -115,7 +115,7 @@ function report(g) {
 }
 // A goal they do not have yet, nor had last, nor have reached already.
 function newGoal(g, p) {
-  const i = g.ps.indexOf(p), free = Object.keys(GOALS).filter((k) => k !== p.goal && GOALS[k].now(g, i) < GOALS[k].need);
+  const i = g.ps.indexOf(p), free = Object.keys(GOALS).filter((k) => k !== p.goal && (GOALS[k].map || g.o.map) === g.o.map && GOALS[k].now(g, i) < GOALS[k].need);
   return free.length ? rnd(free) : null;
 }
 

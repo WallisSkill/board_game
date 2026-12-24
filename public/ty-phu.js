@@ -209,7 +209,7 @@ function controls(v, U, idle) {
     const out = P.out.includes(v.me), top = P.by === v.me;
     const head = `<p class="tp-q">${t`Đấu giá ${`<b>${M.squares[P.sq].n}</b>`}`} ${timer(v)}<br>${P.by == null ? t`Khởi điểm ${money(P.least)}` : t`${nameOf(v, P.by)} trả cao nhất: ${money(P.high)}`}</p>`;
     if (out || top || p.cash < P.least) return `${head}<p class="tp-wait">${top ? t`Bạn đang dẫn đầu.` : out ? t`Bạn đã thôi đấu giá.` : t`Bạn không đủ tiền để trả thêm.`}</p>`;
-    return `${head}<div class="ctl">${[0, 20, 50, 100].map((x) => P.least + x).filter((n) => n <= p.cash).map((n, k) => B('tp-bid', `${cash(n)}`, { data: `data-n="${n}"`, cls: k ? 'ghost' : 'btn' })).join('')}${B('tp-do', t('Thôi'), { data: 'data-k="drop"', cls: 'ghost' })}</div>`;
+    return `${head}<div class="ctl">${[0, 20, 50, 100].map((x) => P.least + x).filter((n) => n <= p.cash).map((n, k) => B('tp-bid', `${cash(n)}`, { data: `data-n="${n}"`, cls: k ? 'ghost' : 'btn' })).join('')}${B('tp-do', t('Bỏ qua'), { data: 'data-k="drop"', cls: 'ghost' })}</div>`;
   }
   if (P && P.who !== v.me) return wait(P.k === 'deal' ? t`${nameOf(v, P.who)} đang xem đề nghị trao đổi của ${nameOf(v, P.from)}…` : P.k === 'debt' ? t`${nameOf(v, P.who)} đang xoay tiền…` : t`Chờ ${nameOf(v, P.who)} chọn…`);
   switch (P?.k) {
@@ -223,7 +223,7 @@ function controls(v, U, idle) {
     case 'rail': return `<p class="tp-q">${t`Đi tàu tới ga nào của bạn?`} ${timer(v)}</p><div class="tp-chips">${rides(v).map((s) => chip(v, s, `data-a="tp-do" data-k="rail" data-s="${s}"`)).join('')}</div><div class="ctl">${B('tp-do', t('Ở lại'), { data: 'data-k="rail"', cls: 'ghost' })}</div>`;
     case 'stock': {
       const r = U.reg, cost = r != null ? sharePrice(v, r) : 0;
-      return `<p class="tp-q">${t`Mua cổ phiếu vùng nào?`} ${timer(v)}</p><div class="tp-chips regs">${M.regions.filter((x) => sharesLeft(v, x)).map((x) => `<button class="tp-chip${x === r ? ' on' : ''}" style="--rc:${REGIONS[x].c}" data-a="tp-reg" data-r="${x}"${sharePrice(v, x) > p.cash ? ' disabled' : ''}><span>${REGIONS[x].n}</span><small>${cash(sharePrice(v, x))}</small></button>`).join('')}</div><div class="ctl">${r == null ? '' : Array.from({ length: LOT }, (_, k) => k + 1).filter((n) => n <= sharesLeft(v, r) && n * cost <= p.cash).map((n) => B('tp-do', t`Mua ${n} · ${cash(n * cost)}`, { data: `data-k="stock" data-r="${r}" data-n="${n}"`, cls: 'btn' })).join('')}${B('tp-do', t('Thôi'), { data: 'data-k="stock"', cls: 'ghost' })}</div>`;
+      return `<p class="tp-q">${t`Mua cổ phiếu vùng nào?`} ${timer(v)}</p><div class="tp-chips regs">${M.regions.filter((x) => sharesLeft(v, x)).map((x) => `<button class="tp-chip${x === r ? ' on' : ''}" style="--rc:${REGIONS[x].c}" data-a="tp-reg" data-r="${x}"${sharePrice(v, x) > p.cash ? ' disabled' : ''}><span>${REGIONS[x].n}</span><small>${cash(sharePrice(v, x))}</small></button>`).join('')}</div><div class="ctl">${r == null ? '' : Array.from({ length: LOT }, (_, k) => k + 1).filter((n) => n <= sharesLeft(v, r) && n * cost <= p.cash).map((n) => B('tp-do', t`Mua ${n} · ${cash(n * cost)}`, { data: `data-k="stock" data-r="${r}" data-n="${n}"`, cls: 'btn' })).join('')}${B('tp-do', t('Bỏ qua'), { data: 'data-k="stock"', cls: 'ghost' })}</div>`;
     }
     case 'debt': {
       const lack = P.owe - p.cash;
@@ -295,6 +295,7 @@ export function view() {
   const over = v.phase === 'over' && idle ? ending(v, U) : '';
   const now = v.phase !== 'play' || !idle ? '' : v.myTurn ? `<span class="mehint">${t('Đến lượt bạn.')}</span>` : !P ? `<span class="whose">${t`Lượt của ${nameOf(v, v.turn)}…`}</span>` : '';
   const goal = v.goal && v.phase === 'play' ? `<p class="tp-goal" title="${GOALS[v.goal.k].d}"><b>${GOALS[v.goal.k].n}</b> ${GOALS[v.goal.k].d} <i>${GOALS[v.goal.k].money ? `${cash(v.goal.now)} / ${cash(GOALS[v.goal.k].need)}` : `${v.goal.now}/${GOALS[v.goal.k].need}`}</i></p>` : '';
+  const asks = !idle || U.closed ? '' : P ? (P.k === 'bid' || P.who === v.me ? P.k : '') : v.myTurn && v.ps[v.me].jail ? 'jail' : ''; // what you are asked: standing up, its buttons come first
   queueMicrotask(() => {
     if (C.S.view !== v || !document.querySelector('.tp-table')) return;
     animate(v, wears);
@@ -310,7 +311,7 @@ export function view() {
    <div class="tp-table${v.o.map === 'big' ? ` tp-long ${G.up ? 'up' : 'flat'}` : ''}" data-n="${seats.length}">
     <div class="tp-seats" data-n="${seats.length}">${seats.map((i) => seat(v, i, T)).join('')}</div>
     <div class="tp-stage b3"><div class="b3-flat"><div class="tp-board${marks.size > MANY ? ' many' : ''}">${M.squares.map((_, s) => square(v, s, U, marks)).join('')}${middle(v, U, roll, idle)}</div><div class="tp-top b3-up">${standing(v, U, marks, roll, idle)}</div></div></div>
-    <div class="tp-side"><p class="msg tp-msg" aria-live="polite">${roll ? t`${esc(v.ps[roll.who].name)} tung xúc xắc…` : esc(v.msg)} ${now}</p>${goal}
+    <div class="tp-side" data-ask="${asks}"><p class="msg tp-msg" aria-live="polite">${roll ? t`${esc(v.ps[roll.who].name)} tung xúc xắc…` : esc(v.msg)} ${now}</p>${goal}
      <div class="tp-ctl">${U.closed ? over : controls(v, U, idle)}</div><ol class="tp-feed" aria-hidden="true">${feed.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
    </div>
    ${U.closed ? '' : over}${U.deal && v.can?.offer && idle ? trade(v, U) : ''}

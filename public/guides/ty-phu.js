@@ -118,7 +118,7 @@ ${ul(Object.keys(ROLES).filter((k) => !ROLES[k].big).map((k) => `{trade:${k}} <b
     id: 'nhiem-vu-mat',
     h: 'Bản mở rộng: Nhiệm Vụ Mật',
     html: () => `<p>Mỗi người giữ kín một nhiệm vụ. Làm xong thì được thưởng <b>${money(GOAL)}</b>, cả bàn biết bạn vừa làm gì, và bạn nhận nhiệm vụ mới.</p>
-${ul(Object.keys(GOALS).map((k) => `<b>${GOALS[k].n}</b>: ${GOALS[k].d}`))}`,
+${ul(Object.keys(GOALS).map((k) => `<b>${GOALS[k].n}</b>: ${GOALS[k].d}${GOALS[k].map === 'big' ? ' (Bàn lớn)' : ''}`))}`,
   },
   {
     id: 'roi-ban',

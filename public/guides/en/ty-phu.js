@@ -115,7 +115,7 @@ ${ul(Object.keys(ROLES).filter((k) => !ROLES[k].big).map((k) => `{trade:${k}} <b
     id: 'nhiem-vu-mat',
     h: 'Expansion: Secret Goals',
     html: () => `<p>Everybody keeps one goal secret. Reach it and you get <b>${money(GOAL)}</b>, the table learns what it was, and you get a new one.</p>
-${ul(Object.keys(GOALS).map((k) => `<b>${GOALS[k].n}</b>: ${GOALS[k].d}`))}`,
+${ul(Object.keys(GOALS).map((k) => `<b>${GOALS[k].n}</b>: ${GOALS[k].d}${GOALS[k].map === 'big' ? ' (Large board)' : ''}`))}`,
   },
   {
     id: 'roi-ban',

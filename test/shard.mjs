@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 // About how many seconds the slow ones take, so that the parts end together. Off by some, nothing breaks: every file is in
 // exactly one part whatever it says here.
-const SLOW = { 'i18n.mjs': 50, 'ws-sim.mjs': 42, 'room.mjs': 43, 'ca-ngua.sim.mjs': 45, 'ty-phu.sim.mjs': 40, 'watch.mjs': 30, 'seats-mode.mjs': 15, 'rank.mjs': 28, 'coup.sim.mjs': 25, 'dung-vao.sim.mjs': 20, 'seat.mjs': 15, 'meo-min.sim.mjs': 15, 'ranked-room.mjs': 10, 'season.mjs': 8, 'dungeon.sim.mjs': 8, 'colors-sim.mjs': 9, 'vip.mjs': 7 };
+const SLOW = { 'asks.mjs': 25, 'i18n.mjs': 50, 'ws-sim.mjs': 42, 'room.mjs': 43, 'ca-ngua.sim.mjs': 45, 'ty-phu.sim.mjs': 40, 'watch.mjs': 30, 'seats-mode.mjs': 15, 'rank.mjs': 28, 'coup.sim.mjs': 25, 'dung-vao.sim.mjs': 20, 'seat.mjs': 15, 'meo-min.sim.mjs': 15, 'ranked-room.mjs': 10, 'season.mjs': 8, 'dungeon.sim.mjs': 8, 'colors-sim.mjs': 9, 'vip.mjs': 7 };
 const { pretest, test, posttest } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
 const all = [pretest, test, posttest].join(' && ').split(' && ').map((s) => s.trim());
 if (!all.length || all.some((c) => !c.startsWith('node '))) throw new Error('not a list of `node …`: ' + all.find((c) => !c.startsWith('node ')));
