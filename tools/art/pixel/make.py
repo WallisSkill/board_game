@@ -6,7 +6,7 @@ import bodies, thanh_van
 from brush import *
 
 N, K = 12, 3
-OUT = '../../../public/art/nhan-vat/ban/'
+OUT = '../../../public/art/nhan-vat/tu/'
 WAYS = (('stand', ''), ('fly', '-bay'), ('up', '-len'), ('down', '-xuong'))
 
 
@@ -34,6 +34,5 @@ if __name__ == '__main__':
             f = film(who, way)
             save(f, f'{out}nv-{who}{end}.webp')
         if who == 'thanh-van':  # larger for his entrance and his frame in the shop, and his eyes
-            to = out.replace('/ban/', '/tien/')
-            save(film(who, 'stand', 8), f'{to}nv-{who}-to.webp')
-            thanh_van.near().image(8).convert('RGB').save(f'{to}nv-{who}-gan.webp', lossless=True, quality=90, method=6)
+            save(film(who, 'stand', 8), f'{out}nv-{who}-to.webp')
+            thanh_van.near().image(8).convert('RGB').save(f'{out}nv-{who}-gan.webp', lossless=True, quality=90, method=6)

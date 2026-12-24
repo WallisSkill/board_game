@@ -525,12 +525,12 @@ def save(im, name, k=1):
 
 
 WANT = {
-    'rong': lambda: (save(dragon_head(), 'tien/rong-dau'), save(dragon_body(), 'tien/rong-than')),
+    'rong': lambda: (save(dragon_head(), 'tu/rong-dau'), save(dragon_body(), 'tu/rong-than')),
     'sen': lambda: save(sheet([lotus(o) for o in (.08, .3, .55, .8, 1)]), 'tien/sen'),
     'hac': lambda: save(sheet([crane(f) for f in (1, .55, .05, -.45, -.8)]), 'tien/hac'),
     'xe': lambda: save(sheet([rift(o, s) for o, s in ((.12, 0), (.35, 1), (.6, 2), (.85, 3), (1, 4), (1, 5), (1, 6))]), 'tien/xe'),
     'may': lambda: save(sheet([storm(0), storm(1)]), 'tien/may-set'),
-    'kiem': lambda: [save(sword(*v), f'buoc/kiem-{k}', 3) for k, v in SWORDS.items()],
+    'kiem': lambda: [save(sword(*v), f'tu/kiem-{k}', 3) for k, v in SWORDS.items()],
     'canh': lambda: save(wing(), 'tien/canh', 3),
     'tran': lambda: save(array(), 'tien/tran', 4),
     'lua': lambda: save(flame(), 'tien/lua', 3),
