@@ -1,6 +1,7 @@
 // Cờ Tỷ Phú: the board, the events, the trades people play and the secret goals, in tables shared by the server
 // (public/games/ty-phu.js) and the browser. A journey through Vietnam of our own: 32 squares, seven regions from the
 // mountains in the north to the delta, three markets, and corners that send people home, to jail, to a festival or anywhere.
+// The large map has 48 of them for up to ten people: two more regions, stations, power and water, the tax and the exchange.
 import { loc, m } from './i18n.js';
 
 // Money is counted in millions. From a thousand of them on it is said in billions: 5000 is "5 tỷ", 1660 is "1,66 tỷ". Never
@@ -26,55 +27,99 @@ export const REGIONS = loc([
   { n: 'Tây Nguyên', c: '#8a5a34', d: '#4d2d14' },
   { n: 'Miền Tây', c: '#c9a21a', d: '#6e5604' },
   { n: 'Đô Thị', c: '#c43f86', d: '#701c48' },
+  { n: 'Đông Nam Bộ', c: '#dd6f22', d: '#7a3608' }, // these two on the large map only
+  { n: 'Biển Đảo', c: '#2468d6', d: '#0f3478' },
 ], ['n']);
 
-// k: land (r: region, p: price), market (p), or one of a kind. s: the name on the board, where a long one has no room.
-const land = (n, r, p) => ({ k: 'land', n, r, p }), market = (n) => ({ k: 'market', n, p: 200 }), event = (n) => ({ k: 'event', n });
-export const SQUARES = loc([
-  { k: 'home', n: 'Sân Nhà' }, land('Mộc Châu', 0, 100), land('Sa Pa', 0, 120), event('Chuyện Dọc Đường'), land('Mù Cang Chải', 0, 110), market('Chợ Đồng Xuân'), land('Đồng Văn', 1, 140), land('Bản Giốc', 1, 140),
-  { k: 'jail', n: 'Trại Giam' }, land('Hạ Long', 1, 170), { k: 'toll', n: 'Trạm Thu Phí' }, land('Ninh Bình', 2, 180), land('Phong Nha', 2, 180), land('Huế', 2, 210), event('Chuyện Dọc Đường'), land('Đà Nẵng', 3, 240),
-  { k: 'fest', n: 'Lễ Hội' }, land('Hội An', 3, 220), land('Nha Trang', 3, 230), market('Chợ Đầm'), land('Buôn Ma Thuột', 4, 260), land('Pleiku', 4, 250), { k: 'lot', n: 'Xổ Số' }, land('Đà Lạt', 4, 290),
-  { k: 'fly', n: 'Sân Bay' }, land('Châu Đốc', 5, 300), land('Cần Thơ', 5, 310), market('Chợ Nổi Cái Răng'), land('Phú Quốc', 5, 340), event('Chuyện Dọc Đường'), land('Hà Nội', 6, 400), land('Sài Gòn', 6, 440),
+// k: land (r: region, p: price), market, rail or util (p), or one of a kind. pic: its painting (art/ty-phu/manifest.js).
+const land = (n, r, p, pic) => ({ k: 'land', n, r, p, pic }), market = (n, pic) => ({ k: 'market', n, p: 200, pic }), event = (n) => ({ k: 'event', n }), rail = (n) => ({ k: 'rail', n, p: 220 });
+const small = loc([
+  { k: 'home', n: 'Sân Nhà' }, land('Mộc Châu', 0, 100, 'moc-chau'), land('Sa Pa', 0, 120, 'sa-pa'), event('Chuyện Dọc Đường'), land('Mù Cang Chải', 0, 110, 'mu-cang-chai'), market('Chợ Đồng Xuân', 'cho-dong-xuan'), land('Đồng Văn', 1, 140, 'dong-van'), land('Bản Giốc', 1, 140, 'ban-gioc'),
+  { k: 'jail', n: 'Trại Giam' }, land('Hạ Long', 1, 170, 'ha-long'), { k: 'toll', n: 'Trạm Thu Phí' }, land('Ninh Bình', 2, 180, 'ninh-binh'), land('Phong Nha', 2, 180, 'phong-nha'), land('Huế', 2, 210, 'hue'), event('Chuyện Dọc Đường'), land('Đà Nẵng', 3, 240, 'da-nang'),
+  { k: 'fest', n: 'Lễ Hội' }, land('Hội An', 3, 220, 'hoi-an'), land('Nha Trang', 3, 230, 'nha-trang'), market('Chợ Đầm', 'cho-dam'), land('Buôn Ma Thuột', 4, 260, 'buon-ma-thuot'), land('Pleiku', 4, 250, 'pleiku'), { k: 'lot', n: 'Xổ Số' }, land('Đà Lạt', 4, 290, 'da-lat'),
+  { k: 'fly', n: 'Sân Bay' }, land('Châu Đốc', 5, 300, 'chau-doc'), land('Cần Thơ', 5, 310, 'can-tho'), market('Chợ Nổi Cái Răng', 'cho-noi-cai-rang'), land('Phú Quốc', 5, 340, 'phu-quoc'), event('Chuyện Dọc Đường'), land('Hà Nội', 6, 400, 'ha-noi'), land('Sài Gòn', 6, 440, 'sai-gon'),
 ], ['n']);
-export const SIZE = SQUARES.length, JAIL = 8, FEST = 16, FLY = 24;
-export const LANDS = SQUARES.map((x, i) => i).filter((i) => SQUARES[i].p), MARKETS = LANDS.filter((i) => SQUARES[i].k === 'market');
-export const inRegion = (r) => LANDS.filter((i) => SQUARES[i].r === r);
+const large = loc([
+  { k: 'home', n: 'Sân Nhà' }, land('Mộc Châu', 0, 100, 'moc-chau'), land('Sa Pa', 0, 120, 'sa-pa'), event('Chuyện Dọc Đường'), land('Mù Cang Chải', 0, 110, 'mu-cang-chai'), market('Chợ Đồng Xuân', 'cho-dong-xuan'), rail('Ga Hà Nội'), land('Đồng Văn', 1, 140, 'dong-van'),
+  land('Bản Giốc', 1, 140, 'ban-gioc'), { k: 'tax', n: 'Thuế Nhà Đất' }, land('Hạ Long', 1, 170, 'ha-long'), land('Ninh Bình', 2, 180, 'ninh-binh'), { k: 'util', n: 'Điện Gió', p: 180, pic: 'dien-gio' }, land('Phong Nha', 2, 180, 'phong-nha'), event('Chuyện Dọc Đường'), land('Huế', 2, 210, 'hue'),
+  { k: 'jail', n: 'Trại Giam' }, land('Đà Nẵng', 3, 240, 'da-nang'), rail('Ga Đà Nẵng'), land('Hội An', 3, 220, 'hoi-an'), market('Chợ Đầm', 'cho-dam'), land('Nha Trang', 3, 230, 'nha-trang'), { k: 'stock', n: 'Sàn Chứng Khoán' }, land('Buôn Ma Thuột', 4, 260, 'buon-ma-thuot'),
+  { k: 'fest', n: 'Lễ Hội' }, land('Pleiku', 4, 250, 'pleiku'), land('Đà Lạt', 4, 290, 'da-lat'), { k: 'toll', n: 'Trạm Thu Phí' }, land('Vũng Tàu', 7, 300, 'vung-tau'), market('Chợ Bến Thành', 'cho-ben-thanh'), land('Tây Ninh', 7, 290, 'tay-ninh'), land('Cần Giờ', 7, 310, 'can-gio'),
+  event('Chuyện Dọc Đường'), rail('Ga Sài Gòn'), land('Châu Đốc', 5, 310, 'chau-doc'), land('Cần Thơ', 5, 320, 'can-tho'), { k: 'util', n: 'Nhà Máy Nước', p: 180, pic: 'nha-may-nuoc' }, market('Chợ Nổi Cái Răng', 'cho-noi-cai-rang'), land('Phú Quốc', 5, 340, 'phu-quoc'), { k: 'lot', n: 'Xổ Số' },
+  { k: 'fly', n: 'Sân Bay' }, land('Cô Tô', 8, 350, 'co-to'), land('Lý Sơn', 8, 360, 'ly-son'), event('Chuyện Dọc Đường'), rail('Ga Cần Thơ'), land('Côn Đảo', 8, 380, 'con-dao'), land('Hà Nội', 6, 420, 'ha-noi'), land('Sài Gòn', 6, 460, 'sai-gon'),
+], ['n']);
+// A map: its squares; the numbers of those of one kind; long and wide: how many squares its sides have; top: the highest level that can be built.
+function map(k, squares, regions, long, wide, more) {
+  const at = (what) => squares.findIndex((q) => q.k === what), of = (what) => squares.map((_, s) => s).filter((s) => squares[s].k === what);
+  const lands = squares.map((_, s) => s).filter((s) => squares[s].p), parts = Object.fromEntries(regions.map((r) => [r, lands.filter((s) => squares[s].r === r)]));
+  return { k, squares, size: squares.length, regions, long, wide, lands, markets: of('market'), rails: of('rail'), utils: of('util'), at: { home: 0, jail: at('jail'), fest: at('fest'), fly: at('fly'), lot: at('lot'), stock: at('stock') }, in: (r) => parts[r] || [], ...more };
+}
+export const MAPS = {
+  small: map('small', small, [0, 1, 2, 3, 4, 5, 6], 9, 9, { top: 4, seats: 6, cash: 1600, wage: 180, late: 30 }),
+  big: map('big', large, [0, 1, 2, 3, 4, 7, 5, 8, 6], 17, 9, { top: 5, seats: 10, cash: 1800, wage: 230, late: 20 }),
+};
+// The map a game is played on. g: the game itself, what a player sees of it, or the options of a room as { o }.
+export const mapOf = (g) => MAPS[g?.o?.map] || MAPS.small;
+export const SQUARES = small, SIZE = small.length, JAIL = 8, LANDS = MAPS.small.lands, MARKETS = MAPS.small.markets, inRegion = MAPS.small.in; // the small one, for whoever needs no other
 
 // What stands on a land, one after another.
-export const LEVELS = loc(['Đất trống', 'Quán Nước', 'Nhà Nghỉ', 'Khách Sạn', 'Khu Nghỉ Dưỡng']);
-export const TOP = 4;
+export const LEVELS = loc(['Đất trống', 'Quán Nước', 'Nhà Nghỉ', 'Khách Sạn', 'Khu Nghỉ Dưỡng', 'Cao Ốc']); // the last on the large map only
 const ten = (x) => Math.round(x / 10) * 10, five = (x) => Math.round(x / 5) * 5;
-const SHARE = [0.1, 0.35, 0.9, 1.7, 2.8]; // the rent of every level, as a share of the price
-const STALLS = [0, 6, 14, 28]; // a market: the dice times this, by how many markets the owner has
+const SHARE = [0.1, 0.35, 0.9, 1.7, 2.8, 3.5]; // the rent of every level, as a share of the price
+const STALLS = [0, 6, 14, 28, 44]; // a market: the dice times this, by how many markets the owner has
+export const TRAINS = [0, 50, 100, 200, 400], POWER = [0, 10, 24]; // a station, and power or water: likewise, the second times the dice
 
 /* ---------- Sums, the same for the server and the page ----------
  * g: { own: { square: { o: owner, lv, mort } }, ps, news, fest }, the game itself or what a player sees of it. */
-export const whole = (g, i, r) => r != null && inRegion(r).every((s) => g.own[s]?.o === i);
-export const markets = (g, i) => MARKETS.filter((s) => g.own[s]?.o === i && !g.own[s].mort).length;
-export const buildCost = (g, i, s) => ten(SQUARES[s].p * 0.5 * (g.ps[i].role === 'kts' ? 0.7 : 1));
-export const mortgage = (g, i, s) => ten(SQUARES[s].p * (g.ps[i].role === 'vay' ? 0.75 : 0.5));
+export const whole = (g, i, r) => { const l = mapOf(g).in(r); return l.length > 0 && l.every((s) => g.own[s]?.o === i); };
+const having = (g, i, list) => list.filter((s) => g.own[s]?.o === i && !g.own[s].mort).length;
+export const markets = (g, i) => having(g, i, mapOf(g).markets);
+const price = (g, s) => mapOf(g).squares[s].p;
+export const buildCost = (g, i, s) => ten(price(g, s) * 0.5 * (g.ps[i].role === 'kts' ? 0.7 : 1));
+export const mortgage = (g, i, s) => ten(price(g, s) * (g.ps[i].role === 'vay' ? 0.75 : 0.5));
 export const redeem = (g, i, s) => ten(mortgage(g, i, s) * (g.ps[i].role === 'vay' ? 1 : 1.2));
-export const sellBack = (s) => ten(SQUARES[s].p * 0.25); // of one level
+export const sellBack = (g, s) => ten(price(g, s) * 0.25); // of one level
 // A game without a last round gets dearer after this many, a tenth of the rent more every round, so that it does end.
-export const LATE = 30;
-const dearer = (g) => (g.o?.rounds === 0 && g.round > LATE ? 1 + (g.round - LATE) / 10 : 1);
-// What somebody who stops here pays. dice: their sum, for a market (7 when nobody has thrown).
+export const late = (g) => mapOf(g).late;
+const dearer = (g) => (g.o?.rounds === 0 && g.round > late(g) ? 1 + (g.round - late(g)) / 10 : 1);
+// What somebody who stops here pays. dice: their sum, for a market, power and water (7 when nobody has thrown).
 export function rent(g, s, dice = 7) {
-  const x = g.own[s], q = SQUARES[s];
+  const M = mapOf(g), x = g.own[s], q = M.squares[s];
   if (!x || x.mort) return 0;
-  let n = q.k === 'market' ? dice * STALLS[markets(g, x.o)] * (g.ps[x.o].role === 'lai' ? 2 : 1) : q.p * SHARE[x.lv] * (whole(g, x.o, q.r) ? 2 : 1);
+  const role = g.ps[x.o].role;
+  let n = q.k === 'market' ? dice * STALLS[markets(g, x.o)] * (role === 'lai' ? 2 : 1)
+    : q.k === 'rail' ? TRAINS[having(g, x.o, M.rails)] * (role === 'ga' ? 2 : 1)
+    : q.k === 'util' ? dice * POWER[having(g, x.o, M.utils)]
+    : q.p * SHARE[x.lv] * (whole(g, x.o, q.r) ? 2 : 1);
   if (g.fest === s) n *= 2;
   if (g.news && q.r === g.news.r) n *= g.news.up ? 1.5 : 0.5;
   return five(n * dearer(g));
 }
-// All somebody has: money, lands at their price (half when pawned) and what is built on them.
-export const wealth = (g, i) => g.ps[i].cash + Object.entries(g.own).reduce((a, [s, x]) => a + (x.o === i ? (x.mort ? SQUARES[s].p / 2 : SQUARES[s].p) + x.lv * ten(SQUARES[s].p * 0.5) : 0), 0);
-// What could be had at once by selling every building and pawning every land.
-export const raisable = (g, i) => Object.entries(g.own).reduce((a, [s, x]) => a + (x.o === i ? x.lv * sellBack(s) + (x.mort ? 0 : mortgage(g, i, +s)) : 0), 0);
+
+/* ---------- The exchange (large map) ----------
+ * Every region has a few shares. Each brings its holder a tenth of every rent paid in that region, out of what the owner gets. */
+export const SHARES = 5, PART = 0.1, LOT = 2; // of a region, of the rent, and how many one may buy at a time
+export const sharePrice = (g, r) => { const M = mapOf(g), l = M.in(r); return ten((l.reduce((a, s) => a + M.squares[s].p, 0) / l.length) * 0.4); };
+export const held = (g, i, r) => g.shares?.[r]?.[i] || 0;
+export const sharesLeft = (g, r) => SHARES - Object.values(g.shares?.[r] || {}).reduce((a, n) => a + n, 0);
+export const shareValue = (g, i) => (g.shares ? mapOf(g).regions.reduce((a, r) => a + held(g, i, r) * sharePrice(g, r), 0) : 0);
+export const unload = (g, r) => ten(sharePrice(g, r) / 2); // for one given back
+
+/* ---------- A builder's yard that runs empty (large map) ---------- */
+export const YARD = (g) => 14 + 5 * g.ps.length;
+export const yardLeft = (g) => YARD(g) - Object.values(g.own).reduce((a, x) => a + x.lv, 0);
+// The tax: so much, or a part of the money in hand.
+export const TAX = { flat: 150, part: 0.1 };
+export const taxOf = (g, i) => ten(g.ps[i].cash * TAX.part);
+
+// All somebody has: money, lands at their price (half when pawned), what is built on them, and shares.
+export const wealth = (g, i) => g.ps[i].cash + shareValue(g, i) + Object.entries(g.own).reduce((a, [s, x]) => a + (x.o === i ? (x.mort ? price(g, s) / 2 : price(g, s)) + x.lv * ten(price(g, s) * 0.5) : 0), 0);
+// What could be had at once by selling every building and share and pawning every land.
+export const raisable = (g, i) => (g.shares ? mapOf(g).regions.reduce((a, r) => a + held(g, i, r) * unload(g, r), 0) : 0) + Object.entries(g.own).reduce((a, [s, x]) => a + (x.o === i ? x.lv * sellBack(g, s) + (x.mort ? 0 : mortgage(g, i, +s)) : 0), 0);
 
 /* ---------- Chuyện Dọc Đường ----------
  * One effect each: gain, lose (to the pot), each: from every other player, all: to every other player, per: for every
- * land ('land') or level built ('lv'), to: go to a square, back: squares back, keep: a card to hold on to. */
+ * land ('land') or level built ('lv'), to: go to a corner or the next station, back: squares back, keep: a card to hold on to.
+ * big: on the large map only. */
 export const EVENTS = loc({
   pho: { n: 'Quán phở lên báo', d: 'Khách xếp hàng dài tới đầu ngõ. Nhận 120 triệu.', gain: 120 },
   xe: { n: 'Bán được xe máy cũ', d: 'Người mua không hề trả giá. Nhận 90 triệu.', gain: 90 },
@@ -88,14 +133,15 @@ export const EVENTS = loc({
   bao: { n: 'Bão tốc mái', d: 'Sửa lại nhà cửa. Trả 30 triệu cho mỗi cấp nhà đã xây.', lose: 30, per: 'lv' },
   chay: { n: 'Kiểm tra phòng cháy', d: 'Thiếu bình chữa cháy. Trả 20 triệu cho mỗi mảnh đất bạn có.', lose: 20, per: 'land' },
   tra: { n: 'Khao cả bàn trà sữa', d: 'Ai cũng gọi thêm trân châu. Trả mỗi người 30 triệu.', all: 30 },
-  tet: { n: 'Về quê ăn Tết', d: 'Về thẳng Sân Nhà và nhận lương.', to: 0 },
-  hoi: { n: 'Được mời đi trẩy hội', d: 'Đi thẳng tới Lễ Hội.', to: 16 },
-  ve: { n: 'Săn được vé rẻ', d: 'Đi thẳng tới Sân Bay.', to: 24 },
-  den: { n: 'Vượt đèn đỏ', d: 'Vào thẳng Trại Giam.', to: 8 },
+  tet: { n: 'Về quê ăn Tết', d: 'Về thẳng Sân Nhà và nhận lương.', to: 'home' },
+  hoi: { n: 'Được mời đi trẩy hội', d: 'Đi thẳng tới Lễ Hội.', to: 'fest' },
+  ve: { n: 'Săn được vé rẻ', d: 'Đi thẳng tới Sân Bay.', to: 'fly' },
+  den: { n: 'Vượt đèn đỏ', d: 'Vào thẳng Trại Giam.', to: 'jail' },
   tac: { n: 'Kẹt xe ngày lễ', d: 'Lùi lại 3 ô.', back: 3 },
   tat: { n: 'Biết đường tắt', d: 'Tiến thêm 4 ô.', back: -4 },
   lanh: { n: 'Giấy Bảo Lãnh', d: 'Giữ lại. Dùng để ra Trại Giam mà không mất tiền.', keep: 'bail' },
   giam: { n: 'Phiếu Giảm Giá', d: 'Giữ lại. Lần tới phải trả từ 60 triệu tiền thuê thì chỉ trả một nửa.', keep: 'half' },
+  tau: { n: 'Lên nhầm tàu', d: 'Đi thẳng tới nhà ga kế tiếp.', to: 'rail', big: true },
 }, ['n', 'd']);
 
 /* ---------- Expansions ---------- */
@@ -109,17 +155,19 @@ export const ROLES = loc({
   bao: { n: 'Nhà Báo', d: 'Tiền nhận được từ Chuyện Dọc Đường nhân đôi.' },
   nong: { n: 'Điền Chủ', d: 'Mỗi lần qua Sân Nhà nhận thêm 20 triệu cho mỗi mảnh đất.' },
   vay: { n: 'Chủ Tiệm Cầm Đồ', d: 'Cầm đất được 75% giá, và chuộc lại đúng số tiền đó.' },
+  ga: { n: 'Trưởng Ga', d: 'Nhà ga của bạn thu tiền gấp đôi.', big: true }, // these two on the large map only
+  cong: { n: 'Công Chức', d: 'Mọi khoản nộp vào hũ Xổ Số chỉ phải trả một nửa.', big: true },
 }, ['n', 'd']);
 
 // Nhiệm Vụ Mật: one at a time, seen by nobody else until it is done. Each is worth GOAL.
 export const GOAL = 300;
-const lands = (g, i) => LANDS.filter((s) => g.own[s]?.o === i), levels = (g, i) => lands(g, i).reduce((a, s) => a + g.own[s].lv, 0);
-const regions = (g, i) => new Set(lands(g, i).map((s) => SQUARES[s].r).filter((r) => r != null)).size;
+const lands = (g, i) => mapOf(g).lands.filter((s) => g.own[s]?.o === i), levels = (g, i) => lands(g, i).reduce((a, s) => a + g.own[s].lv, 0);
+const regions = (g, i) => new Set(lands(g, i).map((s) => mapOf(g).squares[s].r).filter((r) => r != null)).size;
 export const GOALS = loc({
   bon: { n: 'Dấu chân bốn phương', d: 'Có đất ở 4 vùng khác nhau.', need: 4, now: regions },
   nam: { n: 'Địa chủ', d: 'Có 6 mảnh đất.', need: 6, now: (g, i) => lands(g, i).length },
-  vung: { n: 'Trùm một vùng', d: 'Có trọn một vùng.', need: 1, now: (g, i) => REGIONS.filter((_, r) => whole(g, i, r)).length },
-  cho: { n: 'Vua chợ', d: 'Có 2 khu chợ.', need: 2, now: (g, i) => MARKETS.filter((s) => g.own[s]?.o === i).length },
+  vung: { n: 'Trùm một vùng', d: 'Có trọn một vùng.', need: 1, now: (g, i) => mapOf(g).regions.filter((r) => whole(g, i, r)).length },
+  cho: { n: 'Vua chợ', d: 'Có 2 khu chợ.', need: 2, now: (g, i) => mapOf(g).markets.filter((s) => g.own[s]?.o === i).length },
   xay: { n: 'Thợ xây', d: 'Có tổng cộng 6 cấp nhà.', need: 6, now: levels },
   khu: { n: 'Khai trương', d: 'Có một mảnh đất xây tới Khách Sạn.', need: 3, now: (g, i) => Math.max(0, ...lands(g, i).map((s) => g.own[s].lv)) },
   mat: { n: 'Két sắt đầy', d: 'Có 2,2 tỷ tiền mặt.', need: 2200, money: true, now: (g, i) => g.ps[i].cash },
@@ -128,4 +176,4 @@ export const GOALS = loc({
 }, ['n', 'd']);
 
 // The pieces people move.
-export const TOKENS = ['co', 'xich', 'cap', 'phuot', 'trau', 'di'];
+export const TOKENS = ['co', 'xich', 'cap', 'phuot', 'trau', 'di', 'hoa', 'bien', 'giao', 'dan'];

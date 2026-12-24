@@ -1,7 +1,7 @@
 // The rules of Cờ Tỷ Phú, one by one, on boards set up by hand. Run: node test/ty-phu-rules.mjs
 import assert from 'node:assert/strict';
 import * as T from '../public/games/ty-phu.js';
-import { SQUARES, SIZE, JAIL, LANDS, MARKETS, REGIONS, EVENTS, GOALS, GOAL, rent, wealth, raisable, buildCost, inRegion } from '../public/ty-phu-data.js';
+import { MAPS, SHARES, TAX, YARD, sharePrice, yardLeft, taxOf, SQUARES, SIZE, JAIL, LANDS, MARKETS, REGIONS, EVENTS, GOALS, GOAL, rent, wealth, raisable, buildCost, inRegion } from '../public/ty-phu-data.js';
 
 let clock = 1e12, n = 0;
 Date.now = () => clock;
@@ -27,8 +27,13 @@ const story = (g, c, i = 0) => { g.deck = [c]; g.ps[i].at = at('Chuyện Dọc �
 test('the board is our own and adds up', () => {
   assert.equal(SIZE, 32);
   assert.deepEqual([0, 8, 16, 24].map((s) => SQUARES[s].k), ['home', 'jail', 'fest', 'fly']);
-  assert.deepEqual([LANDS.length, MARKETS.length, REGIONS.length], [23, 3, 7]);
-  assert.deepEqual(REGIONS.map((_, r) => inRegion(r).length), [3, 3, 3, 3, 3, 3, 2]);
+  assert.deepEqual([LANDS.length, MARKETS.length, MAPS.small.regions.length], [23, 3, 7]);
+  assert.deepEqual(MAPS.small.regions.map((r) => inRegion(r).length), [3, 3, 3, 3, 3, 3, 2]);
+  const B = MAPS.big;
+  assert.deepEqual([B.size, 2 * (B.long + B.wide) - 4, B.lands.length, B.markets.length, B.rails.length, B.utils.length, B.regions.length], [48, 48, 36, 4, 4, 2, REGIONS.length]);
+  assert.deepEqual([0, B.long - 1, B.long + B.wide - 2, 2 * B.long + B.wide - 3].map((s) => B.squares[s].k), ['home', 'jail', 'fest', 'fly'], 'the corners');
+  assert.deepEqual(B.regions.map((r) => B.in(r).length), [3, 3, 3, 3, 3, 3, 3, 3, 2]);
+  for (const k of ['jail', 'fest', 'fly', 'lot', 'stock']) assert.equal(B.squares[B.at[k]].k, k);
   for (const E of Object.values(EVENTS)) assert.ok([E.gain, E.lose, E.each, E.all, E.keep, E.back, E.to].filter((x) => x !== undefined).length === 1, 'one effect each');
 });
 test('rent', () => {
@@ -390,4 +395,146 @@ test('leaving', () => {
   T.act(d, 'p0', { k: 'again' }, true);
   assert.deepEqual([d.phase, d.ps.filter((p) => !p.bot).map((p) => p.id)], ['play', ['p0']]);
 });
+// ---------- The large map ----------
+const B = MAPS.big, on = (name) => { const s = B.squares.findIndex((q) => q.n === name); assert.ok(s >= 0, name); return s; };
+const big = (k = 3, opts = {}, own = {}) => table(k, { map: 'big', speed: false, ...opts }, own);
+const [R1, R2, R3] = B.rails, [U1, U2] = B.utils, TAXED = on('Thuế Nhà Đất'), EX = B.at.stock, PN = on('Phong Nha'), NB = on('Ninh Bình'), HUB = on('Huế'), HNB = on('Hà Nội'), SGB = on('Sài Gòn');
+test('ten at the large map, six at the other', () => {
+  assert.deepEqual([T.maxFor({ map: 'big' }), T.maxFor({}), T.maxPlayers], [10, 6, 10]);
+  assert.deepEqual([T.cleanOpts({ map: 'big', seats: 12 }).seats, T.cleanOpts({ seats: 12 }).seats, T.cleanOpts({ map: 'x' }).map], [10, 6, 'small']);
+  assert.equal(T.create({ map: 'big', seats: 10, roles: true }, people(1)).ps.length, 10);
+  assert.equal(new Set(T.create({ map: 'big', seats: 10, roles: true }, people(1)).ps.map((p) => p.role)).size, 10, 'a trade for everybody');
+  const g = T.create({ seats: 6, roles: true }, people(1));
+  assert.ok(!('shares' in g) && g.ps.every((p) => !['ga', 'cong'].includes(p.role)), 'nothing of it at the small one');
+});
+test('stations, power and water', () => {
+  const g = big(3, {}, { [R1]: [1], [U1]: [1] });
+  assert.deepEqual([rent(g, R1), rent(g, U1, 8)], [50, 80]);
+  g.own[R2] = { o: 1, lv: 0, mort: false };
+  g.own[U2] = { o: 1, lv: 0, mort: false };
+  assert.deepEqual([rent(g, R1), rent(g, R3), rent(g, U1, 8)], [100, 0, 190]);
+  g.own[R2].mort = true;
+  assert.equal(rent(g, R1), 50, 'a pawned one does not count');
+  g.ps[1].role = 'ga';
+  assert.equal(rent(g, R1), 100);
+  no(() => act(big(3, {}, { [R1]: [0] }), 0, { k: 'build', s: R1 }), /không phải của bạn/);
+});
+test('riding on from a station of your own', () => {
+  const g = big(3, {}, { [R1]: [0], [R3]: [0], [R2]: [1] });
+  g.ps[0].at = R1 - 3;
+  roll(g, 1, 2);
+  assert.deepEqual([g.pend.k, g.ps[0].at], ['rail', R1]);
+  no(() => act(g, 0, { k: 'rail', s: R2 }), /nhà ga khác của bạn/);
+  act(g, 0, { k: 'rail', s: R3 });
+  assert.deepEqual([g.ps[0].at, g.ps[0].cash, g.turn], [R3, 1000, 1], 'and that is all');
+  const h = big(3, {}, { [R1]: [0] });
+  h.ps[0].at = R1 - 3;
+  roll(h, 1, 2);
+  assert.equal(h.turn, 1, 'nowhere to go with only one');
+});
+test('the tax', () => {
+  for (const [part, cash] of [[false, 1000 - TAX.flat], [true, 900]]) {
+    const g = big();
+    g.ps[0].at = TAXED - 3;
+    roll(g, 1, 2);
+    assert.deepEqual([g.pend.k, taxOf(g, 0)], ['tax', 100]);
+    act(g, 0, { k: 'tax', part });
+    assert.deepEqual([g.ps[0].cash, g.pot, g.turn], [cash, T.POT + 1000 - cash, 1]);
+  }
+  const g = big();
+  Object.assign(g.ps[0], { at: TAXED - 3, role: 'cong' });
+  roll(g, 1, 2);
+  act(g, 0, { k: 'tax' });
+  assert.equal(g.ps[0].cash, 925, 'a clerk pays half');
+});
+test('the exchange: buying, dividends, giving back', () => {
+  const g = big();
+  g.ps[0].at = EX - 1;
+  roll(g, 1, 3); // past it, to a free land
+  assert.equal(g.pend.k, 'buy');
+  act(g, 0, { k: 'buy', yes: true });
+  assert.equal(g.pend.k, 'stock', 'the way led past it');
+  const r = 2, n = sharePrice(g, r), had = g.ps[0].cash;
+  no(() => act(g, 0, { k: 'stock', r, n: 3 }), /từ 1 đến 2/);
+  no(() => act(g, 0, { k: 'stock', r: 99, n: 1 }), /một vùng/);
+  act(g, 0, { k: 'stock', r, n: 2 });
+  assert.deepEqual([g.shares[r], had - g.ps[0].cash, wealth(g, 0), g.turn], [{ 0: 2 }, 2 * n, 1000, 1]);
+  g.own[HUB] = { o: 2, lv: 2, mort: false };
+  Object.assign(g.ps[1], { at: HUB - 3, cash: 1000 });
+  Object.assign(g.ps[2], { cash: 0 });
+  const due = rent(g, HUB), cash = g.ps[0].cash;
+  roll(g, 1, 2, 1);
+  assert.deepEqual([g.ps[1].cash, g.ps[0].cash - cash, g.ps[2].cash], [1000 - due, Math.round(due * 0.2), due - Math.round(due * 0.2)], 'two tenths, off what the owner gets');
+  Object.assign(g, { turn: 0, pend: null });
+  act(g, 0, { k: 'unload', r });
+  assert.deepEqual(g.shares[r], { 0: 1 });
+  no(() => act(g, 0, { k: 'unload', r: 0 }), /không có cổ phiếu/);
+  g.shares[r] = { 0: 1, 1: SHARES - 1 };
+  g.pend = { k: 'stock', who: 0 };
+  no(() => act(g, 0, { k: 'stock', r, n: 1 }), /không còn đủ/);
+  const off = big(3, { stocks: false });
+  off.ps[0].at = EX - 3;
+  roll(off, 1, 2);
+  assert.equal(off.turn, 1, 'shut');
+});
+test('the third die', () => {
+  const g = big(3, { speed: true });
+  g.ps[0].at = R3;
+  force(1, 3, 2);
+  T.act(g, 'p0', { k: 'roll' });
+  Math.random = real;
+  assert.deepEqual([g.third, g.ps[0].at], [2, R3 + 6]);
+  const h = big(3, { speed: true, auction: false }, Object.fromEntries(B.lands.filter((s) => s !== HUB && s !== SAPA).map((s) => [s, [0]])));
+  force(1, 3, 5); // the coach: from Mù Cang Chải to the next free land
+  T.act(h, 'p0', { k: 'roll' });
+  Math.random = real;
+  assert.deepEqual([h.ps[0].at, h.pend.k, h.pend.sq], [HUB, 'buy', HUB]);
+  act(h, 0, { k: 'buy' });
+  assert.deepEqual([h.turn, h.bus], [1, false], 'once');
+});
+test('skyscrapers, and a yard that runs empty', () => {
+  const g = big(3, {}, { [HNB]: [0, 4], [SGB]: [1], [PN]: [0] });
+  no(() => act(g, 0, { k: 'build', s: HNB }), /Cao Ốc/);
+  g.own[SGB].o = 0;
+  const was = rent(g, HNB);
+  act(g, 0, { k: 'build', s: HNB });
+  assert.ok(g.own[HNB].lv === 5 && rent(g, HNB) > was);
+  g.round++;
+  no(() => act(g, 0, { k: 'build', s: HNB }), /cao nhất/);
+  assert.equal(yardLeft(g), YARD(g) - 5);
+  B.lands.filter((s) => B.squares[s].k === 'land' && s !== PN).slice(0, 8).forEach((s) => (g.own[s] = { o: 1, lv: 3, mort: false }));
+  assert.ok(yardLeft(g) < 1);
+  no(() => act(g, 0, { k: 'build', s: PN }), /hết nhà/);
+  g.o.scarce = false;
+  act(g, 0, { k: 'build', s: PN });
+});
+test('free stays in a trade', () => {
+  const g = big(3, {}, { [HUB]: [0], [NB]: [1] });
+  act(g, 0, { k: 'offer', t: 1, give: { l: [HUB], f: 9 }, get: { l: [], n: 100 } });
+  assert.equal(g.pend.give.f, T.PASSES);
+  act(g, 1, { k: 'answer', yes: true });
+  assert.deepEqual(g.passes, { '0>1': 3 });
+  g.own[PN] = { o: 0, lv: 1, mort: false };
+  Object.assign(g, { turn: 1 });
+  Object.assign(g.ps[1], { at: PN - 3 });
+  const cash = g.ps[1].cash;
+  roll(g, 1, 2, 1);
+  assert.deepEqual([g.ps[1].cash, g.passes, g.turn], [cash, { '0>1': 2 }, 2]);
+  T.gone(g, 'p0');
+  assert.deepEqual(g.passes, {});
+});
+test('the wrong train, and only there', () => {
+  const g = big();
+  g.deck = ['tau'];
+  g.ps[0].at = on('Chuyện Dọc Đường') - 3;
+  g.ps[0].at = 0;
+  roll(g, 1, 2);
+  assert.deepEqual([g.ps[0].at, g.pend.k], [R1, 'buy']);
+  const s = table();
+  s.deck = [];
+  s.ps[0].at = 0;
+  roll(s, 1, 2);
+  assert.ok(!s.deck.includes('tau'));
+});
+
 console.log(`OK: ${n} rules of Cờ Tỷ Phú`);

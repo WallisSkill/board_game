@@ -10,12 +10,9 @@ pic = lambda k: Image.open(f'{raw}/{k}_{PICK.get(k, 1)}.png').convert('RGB')
 url = lambda f: f'/art/ty-phu/{f}'
 keys = lambda pre: sorted({f[len(pre):].rsplit('_', 1)[0] for f in os.listdir(raw) if f.startswith(pre) and f.endswith('.png')})
 M = {'land': {}, 'square': {}, 'role': {}, 'event': {}, 'fx': {}}
-# The number of the square each place has on the board (public/ty-phu-data.js).
-AT = {1: 'moc-chau', 2: 'sa-pa', 4: 'mu-cang-chai', 5: 'cho-dong-xuan', 6: 'dong-van', 7: 'ban-gioc', 9: 'ha-long', 11: 'ninh-binh', 12: 'phong-nha', 13: 'hue', 15: 'da-nang', 17: 'hoi-an', 18: 'nha-trang',
-      19: 'cho-dam', 20: 'buon-ma-thuot', 21: 'pleiku', 23: 'da-lat', 25: 'chau-doc', 26: 'can-tho', 27: 'cho-noi-cai-rang', 28: 'phu-quoc', 30: 'ha-noi', 31: 'sai-gon'}
-for s, k in AT.items():
+for k in keys('dat-'):
     save(cover(pic('dat-' + k), 340, 212), f'{out}/dat-{k}.webp', 17_000)
-    M['land'][s] = url(f'dat-{k}.webp')
+    M['land'][k] = url(f'dat-{k}.webp')
 for k in keys('o-'):
     save(cover(pic('o-' + k), 260, 260, zoom=1.22), f'{out}/o-{k}.webp', 12_000)
     M['square'][k] = url(f'o-{k}.webp')

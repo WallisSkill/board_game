@@ -87,6 +87,9 @@ The animals are painted the same way (`CRITTER`), as is what flies up at a step 
 dyed in several colours). The sword is painted over a drawing: run `python figures_sketch.py <rawdir>` first. `whole` in `pack_figures.py` cuts them out: white fur on grey
 needs more than an outline. On a coloured backdrop SDXL paints part of the animal in that colour: use light grey.
 
+The large map of Cờ Tỷ Phú needs a few more of both lists (marked there): `python pack_banlon.py <rawdir> ../../public check.png` packs those alone and adds them to both manifests.
+Places are kept by name (`dat-…`), and a square says which is its own (`pic` in `public/ty-phu-data.js`).
+
 ### The cultivators, in pixels
 
 All ten are drawn by hand in code, 12 frames each: `cd pixel && python make.py all` (or one name) writes them into `public/art/nhan-vat/ban`, each pixel of the figure

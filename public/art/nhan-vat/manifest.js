@@ -6,7 +6,11 @@ export const FIG_IMG = {
     "cap": "/art/nhan-vat/nv-cap.webp",
     "phuot": "/art/nhan-vat/nv-phuot.webp",
     "trau": "/art/nhan-vat/nv-trau.webp",
-    "di": "/art/nhan-vat/nv-di.webp"
+    "di": "/art/nhan-vat/nv-di.webp",
+    "hoa": "/art/nhan-vat/nv-hoa.webp",
+    "bien": "/art/nhan-vat/nv-bien.webp",
+    "giao": "/art/nhan-vat/nv-giao.webp",
+    "dan": "/art/nhan-vat/nv-dan.webp"
   },
   "rider": [
     "/art/nhan-vat/ky-si-do.webp",
@@ -18,7 +22,8 @@ export const FIG_IMG = {
     "/art/nhan-vat/nha-1.webp",
     "/art/nhan-vat/nha-2.webp",
     "/art/nhan-vat/nha-3.webp",
-    "/art/nhan-vat/nha-4.webp"
+    "/art/nhan-vat/nha-4.webp",
+    "/art/nhan-vat/nha-5.webp"
   ],
   "land": "/art/nhan-vat/dat-nuoc.webp"
 };
