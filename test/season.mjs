@@ -6,6 +6,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { unstable_startWorker } from 'wrangler';
 import { CAP, WIN, PLAY, SHORTEST, QUESTS, questsOf, progress, dayOf, dayEnd, fade } from '../public/quests.js';
 import { SALE, RANKED, item, atTable } from '../public/cosmetics.js';
+import { flying } from '../public/figures.js';
 import { DAYS, RANKS, TOP, CROWD, TITLES } from '../public/season-rules.js';
 
 /* ---------- The rules by themselves ---------- */
@@ -42,7 +43,7 @@ for (const x of SALE.map(item)) {
   if (x.kind === 'hi') assert.ok(x.art in MOTIFS, x.id);
   if (x.kind === 'skin' || x.kind === 'house') { assert.match(x.art, /^#[0-9a-f]{6}$/, x.id); assert.equal(x.slot, `${x.kind}:${x.game}`); for (const f of picsOf(x)) assert.ok(existsSync('public' + f), `${x.id}: ${f}`); } // each is painted
   if (x.ways && x.kind !== 'skin') { for (const w of x.ways) { assert.ok(knows(x, w), `${x.id}: ${w}`); if (x.level > 6) assert.ok(WAYS[x.kind][w], `${x.id}: ${w} has a name`); } assert.match(x.glow, /^#[0-9a-f]{6} #[0-9a-f]{6}$/); }
-  if (x.kind === 'step') for (const n of x.art.split('|')[0].split(' ')) assert.ok(n[0] === '@' ? existsSync(`public/art/nhan-vat/buoc/${n.slice(1)}.webp`) : n in MOTIFS, `${x.id}: ${n}`);
+  if (x.kind === 'step') for (const n of x.art.split('|')[0].split(' ')) assert.ok(n[0] === '@' ? existsSync(`public${flying(n.slice(1))}`) : n in MOTIFS, `${x.id}: ${n}`);
   if (x.kind === 'felt') assert.ok(clothOf(x) !== look && !/undefined|NaN|'/.test(clothOf(x)), x.id);
   if (x.kind !== 'hi') assert.ok(!looks.has(look), `${x.id} looks like another`);
   looks.add(look);

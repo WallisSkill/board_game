@@ -3,7 +3,7 @@
 // root: the page has rules like body:has(.playing), and every piece added in the open would have all of it styled anew.
 import { picture, full } from './wear-art.js';
 import { onScreen } from './table3d.js';
-import { stepPics } from './figures.js';
+import { stepPics, flying } from './figures.js';
 import { tread } from './wrath.js';
 
 const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -124,8 +124,8 @@ export function volley(from, to, n, x, ms) {
   hold(piece({ x: a.x, y: a.y }, s * 2.4, s * 2.4, runes(x)), [{ transform: 'scaleY(.5) scale(.3)', opacity: 0 }, { transform: 'scaleY(.5) rotate(60deg) scale(1)', opacity: 0.95, offset: 0.35 }, { transform: 'scaleY(.5) rotate(120deg) scale(1.3)', opacity: 0 }], 800, 'ease-out');
   for (const i of [0, 1, 2, 4, 5, 6]) { // the one in the middle he stands on himself
     const side = (i - 3) * s * 0.42, off = { x: (-dy / l) * side, y: (dx / l) * side - s * 0.7 }, back = Math.abs(i - 3) * s * 0.4, at = { x: a.x + off.x, y: a.y + off.y }, late = 0.12 + Math.abs(i - 3) * 0.035, go = (k) => `translate(${(dx / l) * k}px,${(dy / l) * k}px) rotate(${turn}deg)`;
-    const el = piece(at, s * 1.5, s * 0.42, `background:url(/art/nhan-vat/buoc/${sword}.webp) no-repeat;background-size:0 0`);
-    el.innerHTML = `<i style="left:-90%;top:22%;width:150%;height:56%;border-radius:99px;background:linear-gradient(90deg,transparent,color-mix(in srgb,${i % 2 ? c2 : c1} 75%,transparent) 70%,rgba(255,255,255,.9))"></i><i style="left:36%;top:-130%;width:28%;height:360%;transform:rotate(90deg);background-image:url(/art/nhan-vat/buoc/${sword}.webp)"></i>`;
+    const el = piece(at, s * 1.5, s * 0.42, `background:url(${flying(sword)}) no-repeat;background-size:0 0`);
+    el.innerHTML = `<i style="left:-90%;top:22%;width:150%;height:56%;border-radius:99px;background:linear-gradient(90deg,transparent,color-mix(in srgb,${i % 2 ? c2 : c1} 75%,transparent) 70%,rgba(255,255,255,.9))"></i><i style="left:36%;top:-130%;width:28%;height:360%;transform:rotate(90deg);background-image:url(${flying(sword)})"></i>`;
     hold(el, [{ transform: `${go(-s * 1.2)} scale(.4)`, opacity: 0 }, { transform: `${go(-back)} scale(1)`, opacity: 1, offset: late }, { transform: `${go(l * 0.5)} scale(1.1)`, opacity: 1, offset: 0.55 }, { transform: `${go(l - back * 0.4)} scale(1)`, opacity: 0.9, offset: 0.86 }, { transform: `${go(l + s * 0.9)} scale(.6)`, opacity: 0 }], Math.max(420, ms * 1.12), 'ease-in-out');
   }
 }

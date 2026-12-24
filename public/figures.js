@@ -4,15 +4,18 @@
 import { item } from './cosmetics.js';
 import { painted } from './pics.js';
 
-const at = (name) => `/art/nhan-vat/ban/${name}.webp`;
+// The cultivators, their swords and their dragon are drawn in pixels and have a folder of their own (tu). A picture that is drawn anew
+// always gets a new address: browsers keep the old one for weeks (public/_headers, test/art.mjs).
+const at = (name, dir = 'ban') => `/art/nhan-vat/${dir}/${name}.webp`;
 // Every picture of a thing: one, or the four buildings of Cờ Tỷ Phú from the smallest to the greatest.
 const SORT = { 'skin ty-phu': 'nv', 'skin ca-ngua': 'ky', 'house ty-phu': 'nha', 'house ca-ngua': 'chuong' };
 export function picsOf(x) {
   const name = `${SORT[`${x.kind} ${x.game}`]}-${x.look.split(':')[1]}`;
-  return name.startsWith('nha-') ? [1, 2, 3, 4].map((n) => at(`${name}-${n}`)) : [at(name)];
+  return name.startsWith('nha-') ? [1, 2, 3, 4].map((n) => at(`${name}-${n}`)) : [at(name, x.fly ? 'tu' : 'ban')];
 }
+export const flying = (n) => at(n, n.startsWith('kiem-') ? 'tu' : 'buoc'); // what flies up at a step, or a sword
 // The painted things among what flies up at a step (cosmetics-list.js, STEPS).
-export const stepPics = (x) => (x?.art || '').split('|')[0].split(' ').filter((n) => n[0] === '@').map((n) => `/art/nhan-vat/buoc/${n.slice(1)}.webp`);
+export const stepPics = (x) => (x?.art || '').split('|')[0].split(' ').filter((n) => n[0] === '@').map((n) => flying(n.slice(1)));
 // The light under the richest of them.
 export const halo = (x) => (x?.level > 3 && x.level < 7 ? `<i class="fg-halo l${x.level}" style="--gl:${x.art}"><u></u></i>` : '');
 
@@ -31,7 +34,7 @@ export function rider(x, body) {
   if (x.level > 6) return `<span class="fg-rider myth l${x.level}" style="--gl:${x.art};--p:${c1};--q:${c2}"><span class="fg-mist"><u></u><u></u><u></u></span><i class="fg-seal"></i>${body}${bay}<span class="fg-motes">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<i style="--i:${i}"></i>`).join('')}</span></span>`;
   // Of the one below it: wings of light in their own colours for when they glide (w-bay on the piece, ty-phu-fx.js).
   const wings = x.ways ? `<span class="fg-wings" style="--p:${c1};--q:${c2}"><u></u><u></u></span>` : '';
-  return `<span class="fg-rider l${x.level}" style="--gl:${x.art};--sw:url(/art/nhan-vat/buoc/${sword}.webp)">${light}${wings}<span class="fg-swords">${fan}</span><i class="fg-ride"></i>${body}${bay}<span class="fg-wind"><u></u><u></u><u></u></span></span>`;
+  return `<span class="fg-rider l${x.level}" style="--gl:${x.art};--sw:url(${flying(sword)})">${light}${wings}<span class="fg-swords">${fan}</span><i class="fg-ride"></i>${body}${bay}<span class="fg-wind"><u></u><u></u><u></u></span></span>`;
 }
 
 // What seat i of this game has on: { skin, house, step }, each an item or undefined.

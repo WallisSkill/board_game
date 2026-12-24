@@ -15,9 +15,10 @@ export const ramp = (u, a, b) => ease(clamp((u - a) / (b - a)));
 export const hash = (i) => { const s = sin(i * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
 const pics = new Map();
 export const TIEN = '/art/nhan-vat/tien/', pic = (src) => { if (!pics.has(src)) pics.set(src, Object.assign(new Image(), { src })); const im = pics.get(src); return im.complete && im.naturalWidth ? im : null; };
+export const DRAGON = { head: '/art/nhan-vat/tu/rong-dau.webp', body: '/art/nhan-vat/tu/rong-than.webp' };
 const posesOf = (x) => ['-bay', '-len', '-xuong', ''].map((k) => picsOf(x)[0].replace('.webp', `${k}.webp`));
 const SHEET = { sen: 116, hac: 72, xe: 84, 'may-set': 190 }; // pictures side by side in one file, and how wide each is
-export function warm(x) { [...['rong-dau', 'rong-than', ...Object.keys(SHEET)].map((n) => `${TIEN}${n}.webp`), ...posesOf(x)].forEach(pic); } // fetched before the first step
+export function warm(x) { [...Object.values(DRAGON), ...Object.keys(SHEET).map((n) => `${TIEN}${n}.webp`), ...posesOf(x)].forEach(pic); } // fetched before the first step
 
 export const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const dots = new Map(); // a soft round light of each colour, drawn once: a gradient made anew for every spark is slow
@@ -63,9 +64,9 @@ export const star = (g, x, y, r, c, a) => {
 
 /* ---------- 1: the azure dragon ---------- */
 // He stands on its back behind the head. Its body follows the way he goes (o.line), sways, and winds round him where he comes down.
-const LONG = 5.6, LEAD = 1.15; // in squares: how long it is, and how far its head is before him
+const LONG = 5.6, LEAD = 1.15, HEAD = 2.1; // in squares: how long it is, how far its head is before him, and how wide the head is
 function dragon(g, o, ms) {
-  const head = pic(`${TIEN}rong-dau.webp`), body = pic(`${TIEN}rong-than.webp`), s = o.size, after = max(0, ms - o.T), u = clamp(ms / o.T);
+  const head = pic(DRAGON.head), body = pic(DRAGON.body), s = o.size, after = max(0, ms - o.T), u = clamp(ms / o.T);
   if (!head || !body) return;
   const him = o.len * o.go(u), nose = him + LEAD * ramp(u, 0, 0.25) + after * 0.0052, gone = ramp(after, 780, 1250), end = o.pt(1), up = s * 0.36;
   // where its back is at a way of d squares: below nought it has not come out yet, past the end it winds round him
@@ -88,7 +89,7 @@ function dragon(g, o, ms) {
     g.globalAlpha = (1 - gone) * clamp(d / 0.4) * (a.back ? 0.75 : 1);
     const w = max(1.2, hypot(b.x - a.x, b.y - a.y)) * 1.4; g.drawImage(body, i * sw, 0, sw * 1.35, body.naturalHeight, -w / 2, -tall * 0.5, w * 1.02, tall); g.restore();
   }
-  const a = sway(nose - 0.1), b = sway(nose + 0.05), t = atan2(b.y - a.y, b.x - a.x), hw = (s * head.naturalWidth) / FINE, hh = (hw * head.naturalHeight) / head.naturalWidth;
+  const a = sway(nose - 0.1), b = sway(nose + 0.05), t = atan2(b.y - a.y, b.x - a.x), hw = s * HEAD, hh = (hw * head.naturalHeight) / head.naturalWidth;
   glow(g, b.x, b.y, s * 1.1, o.p, 0.35 * (1 - gone));
   g.save(); g.translate(b.x, b.y); g.rotate(t); g.scale(-1, roll(nose) < 0 ? -1 : 1); g.globalAlpha = 1 - gone; g.drawImage(head, -hw * 0.47, -hh * 0.5, hw, hh); g.restore(); // the picture looks to the left
   if (u < 1) { const k = o.go(u), h = o.at(k); drawHim(g, o, { x: h.x, y: h.y - s * 0.6 * min(1, u * 5, (1 - u) * 5) }, o.dir(k), 1, s * 0.84); } // on its back, before it: his own picture is under this canvas
@@ -240,7 +241,7 @@ function frame(now) {
   const r = min(2, devicePixelRatio || 1), W = Math.round(innerWidth * r), H = Math.round(innerHeight * r);
   if (cv.width !== W || cv.height !== H) Object.assign(cv, { width: W, height: H });
   g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
-  for (const o of live) {
+  for (const o of live) try {
     if (o.free || o.at0) {
       const n = o.n0 || 9; Object.assign(o, { c: o.free || onScreen(o.at0.x / n, o.at0.y / n), size: o.free?.size || (flat.offsetWidth / n) * (n === 15 ? 1.5 : 1) });
       if (o.from) o.c0 = onScreen(o.from.x / n, o.from.y / n);
@@ -253,6 +254,6 @@ function frame(now) {
     o.dir = (k) => { const a = o.at(clamp(k - 0.03)), b = o.at(clamp(k + 0.03)), l = hypot(b.x - a.x, b.y - a.y) || 1; return { dx: (b.x - a.x) / l, dy: (b.y - a.y) / l }; };
     const d = o.dir(1), run = o.at(1).x - o.at(0).x; o.hand = abs(run) > o.size * 0.5 ? Math.sign(run) : o.at(0).x < innerWidth / 2 ? 1 : -1; o.turn = d.dx >= 0 ? 1 : -1; o.a0 = atan2(d.dy, d.dx) - (o.turn * PI) / 2;
     const lo = pixels(g, o.size / FINE, r); lo.save(); o.draw(lo, o, max(0, now - o.t0)); lo.restore(); lo.lay(false);
-  }
+  } catch (e) { console.error(o.kind || 'fx', e); o.T = o.tail = 0; g.reset?.(); g.setTransform(r, 0, 0, r, 0, 0); } // one that fails goes, the others play on
   requestAnimationFrame(frame);
 }

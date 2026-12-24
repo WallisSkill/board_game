@@ -6,7 +6,7 @@ import { picsOf } from './figures.js';
 
 const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const TIEN = '/art/nhan-vat/tien/', esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-export const bigPic = (x, part = 'to') => picsOf(x)[0].replace('/ban/', '/tien/').replace('.webp', `-${part}.webp`);
+export const bigPic = (x, part = 'to') => picsOf(x)[0].replace('.webp', `-${part}.webp`);
 const pictures = (x) => [bigPic(x), bigPic(x, 'gan'), picsOf(x)[0].replace('.webp', '-bay.webp'), TIEN + 'nui.webp', TIEN + 'tran.webp', TIEN + 'may.webp'];
 export function init() {
   const css = new URL('./cut.css', import.meta.url).href;

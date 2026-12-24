@@ -92,7 +92,7 @@ Places are kept by name (`dat-…`), and a square says which is its own (`pic` i
 
 ### The cultivators, in pixels
 
-All ten are drawn by hand in code, 12 frames each: `cd pixel && python make.py all` (or one name) writes them into `public/art/nhan-vat/ban`, each pixel of the figure
+All ten are drawn by hand in code, 12 frames each: `cd pixel && python make.py all` (or one name) writes them into `public/art/nhan-vat/tu`, each pixel of the figure
 3 of the picture. `brush.py` is the brush, `kit.py` the face and ways to do the hair, `heads.py` each one's colours and head, `bodies.py` what they wear and the four poses,
 `side.py` the heads from the side for gliding (they look where they fly), `thanh_van.py` Thanh Vân himself with the larger pictures for his entrance.
 `python fx.py` draws what they do and what is about them: the dragon, lotus, cranes, tears, storm cloud, swords, runes, wings, the peaks. `public/feats.js` moves them on a canvas of whole pixels.
@@ -108,6 +108,11 @@ Cu Tèo and Bé Bướm are smooth toys: `node figures/toys.mjs <rawdir>` draws 
 Kiếm Thánh, Tân Nương, Lam Điệp, Băng Diễm and Hồng Phát are not painted but modelled in code: `node figures/draw.mjs <rawdir>` (WebGL in a headless browser) makes a standing
 picture of each and three in flight (to the side, up and down the board), which `pack_figures.py` packs with the rest. `figures/who.mjs` says what each looks like, `model.html` holds the bodies (signed distances)
 and the light, `hair.mjs` combs the hair strand by strand.
+
+## Drawing a picture anew
+
+Browsers keep a picture for up to a month (`public/_headers`), while the code is always new. So a picture that is drawn anew goes
+to a new address: another name or folder, never over the old file. `node test/art.mjs` fails otherwise; `node test/art.mjs --add` notes new pictures.
 
 ## Cờ Tỷ Phú
 

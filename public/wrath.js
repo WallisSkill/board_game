@@ -2,10 +2,11 @@
 // (cosmetics-list.js, STEPS and HOUSES). Drawn on the canvas of feats.js, with its pens. A thing has several ways (x.ways); which one
 // it is comes from the number of the event, so that everybody at the table sees the same. x.glow: its two colours, p and q.
 import { loc } from './i18n.js';
-import { show, pic, TIEN, TAU, clamp, hash, ramp, rgba, glow, star, ring, bolt, cloud, lotus } from './feats.js';
+import { flying } from './figures.js';
+import { show, pic, DRAGON, TAU, clamp, hash, ramp, rgba, glow, star, ring, bolt, cloud, lotus } from './feats.js';
 
 const { PI, sin, cos, min, max, abs, floor, hypot, atan2 } = Math, mix = (a, b, k) => a + (b - a) * k;
-const BUOC = '/art/nhan-vat/buoc/', DARK = '#1a1030';
+const DARK = '#1a1030';
 const out = (u) => 1 - (1 - clamp(u)) ** 3, back = (u) => { const v = clamp(u) - 1; return 1 + 2.7 * v * v * v + 1.7 * v * v; }; // it comes fast and settles; it goes a little too far and returns
 const lay = (g, x, y, turn, zx, zy, f) => { g.save(); g.translate(x, y); g.scale(zx, zy); g.rotate(turn); f(); g.restore(); };
 
@@ -70,13 +71,13 @@ function coin(g, x, y, r, turn, a = 1) {
 /* ---------- A dragon that winds up round somebody ---------- */
 const dyed = new Map();
 function dye(name, color) { // the azure dragon of feats.js in another colour
-  const im = pic(TIEN + name); if (!im || !color) return im;
+  const im = pic(name); if (!im || !color) return im;
   const key = name + color; if (!dyed.has(key)) { const el = Object.assign(document.createElement('canvas'), { width: im.naturalWidth, height: im.naturalHeight }), d = el.getContext('2d'); d.drawImage(im, 0, 0); d.globalCompositeOperation = 'color'; d.fillStyle = color; d.fillRect(0, 0, el.width, el.height); d.globalCompositeOperation = 'color-dodge'; d.globalAlpha = 0.42; d.fillStyle = '#b98a3a'; d.fillRect(0, 0, el.width, el.height); d.globalAlpha = 1; d.globalCompositeOperation = 'destination-in'; d.drawImage(im, 0, 0); el.naturalWidth = el.width; el.naturalHeight = el.height; dyed.set(key, el); }
   return dyed.get(key);
 }
-export const warmDragon = () => ['rong-dau.webp', 'rong-than.webp'].forEach((n) => pic(TIEN + n));
+export const warmDragon = () => Object.values(DRAGON).forEach(pic);
 function coil(g, o, ms, color, T = 1700) {
-  const body = dye('rong-than.webp', color), head = dye('rong-dau.webp', color), s = o.size, c = o.c, LEN = 5.4, nose = out(ms / T) * 6.6 + ms * 0.0006, gone = ramp(ms, T * 0.72, T); if (!body || !head) return;
+  const body = dye(DRAGON.body, color), head = dye(DRAGON.head, color), s = o.size, c = o.c, LEN = 5.4, nose = out(ms / T) * 6.6 + ms * 0.0006, gone = ramp(ms, T * 0.72, T); if (!body || !head) return;
   const spot = (d) => { const a = d * 1.62 + 0.6, r = s * (0.86 - 0.05 * d) * (0.6 + 0.4 * ramp(d, 0, 1)); return { x: c.x + cos(a) * r, y: c.y + sin(a) * r * 0.42 - d * s * 0.29, back: sin(a) < 0 }; };
   const N = 78, w0 = body.width / N, tall = s; g.imageSmoothingEnabled = false; // drawn in pixels: their edges stay hard
   glow(g, c.x, c.y - s * 0.7, s * 1.7, o.p, 0.34 * (1 - gone)); g.globalAlpha = 1 - gone;
@@ -160,7 +161,7 @@ function eclipse(g, o, ms, T) {
   star(g, c.x + r * 0.72, c.y - r * 0.7, r * 1.1 * beam, '#ffffff', a * beam);
   if (beam > 0) { const q = g.createLinearGradient(0, c.y, 0, o.c.y); q.addColorStop(0, rgba(o.q, 0.75 * a * beam)); q.addColorStop(1, rgba(o.q, 0.18 * a)); g.fillStyle = q; g.beginPath(); g.moveTo(c.x - r * 0.5, c.y + r * 0.8); g.lineTo(c.x + r * 0.5, c.y + r * 0.8); g.lineTo(c.x + s * 0.95, o.c.y); g.lineTo(c.x - s * 0.95, o.c.y); g.fill(); ring(g, o.c, s * (0.95 + 0.08 * sin(ms * 0.02)), o.q, a * beam, 0.05); }
 }
-const sword = (k) => pic(`${BUOC}kiem-${k}.webp`);
+const sword = (k) => pic(flying(`kiem-${k}`));
 function swordRing(g, o, ms, T, kind = 'vang') {
   const s = o.size, c = o.c, im = sword(kind), a = ramp(ms, 0, 200) * (1 - ramp(ms, T * 0.84, T)), r = s * 1.12 * out(ms / 400), fly = ramp(ms, T * 0.6, T) ** 2; array(g, c, r * 1.12, ms * 0.001, a, o, 8);
   for (let i = 0; i < 12; i++) { const d = (i / 12) * TAU + ms * 0.0024, x = c.x + cos(d) * r, y = c.y + sin(d) * r * 0.46, up = back((ms - 120 - i * 22) / 260); glow(g, x, y - s * 0.5, s * 0.42, i % 2 ? o.p : o.q, 0.6 * a); stand(g, im, x, y - s * (0.12 + fly * 2.6), s * 1.02 * max(0, up), a); }
@@ -308,9 +309,9 @@ export function tread(at, x, { big = false, me, from, seq = 0, who = 0, way } = 
   const [T, draw] = STOP[way || wayAt(x, seq, who)];
   show({ ...place(at), x, me, T, tail: 0, draw: (g, o, ms) => { first(g, o); draw(g, o, ms, T); } });
 }
-// lv: how great the building is, 1 to 4, or 0 for bare land: then only the money moves. home: { x, y } on the page.
+// lv: how great the building is, 1 to 5, or 0 for bare land: then only the money moves. home: { x, y } on the page.
 export function punish(at, x, { lv = 1, me, home, seq = 0, who = 0, way } = {}) {
-  const k = [1, 0.84, 0.95, 1.08, 1.22][lv], big = (o) => ({ ...o, size0: o.size, size: o.size * k });
+  const k = [1, 0.84, 0.95, 1.08, 1.22, 1.36][lv], big = (o) => ({ ...o, size0: o.size, size: o.size * k });
   if (lv && x.ways) { const [T, draw] = PUNISH[way || wayAt(x, seq, who)]; show({ ...place(at), x, me, T, tail: 0, tower: x.level > 6 && towerOf(x), dye: x.level > 6 ? '#ffc22e' : '', draw: (g, o, ms) => { first(g, o); draw(g, big(o), ms, T); } }); }
   else if (lv && x.level > 2) show({ ...place(at), x, me, T: 1100, tail: 0, draw: (g, o, ms) => { first(g, o); toll(g, big(o), ms, 1100); } });
   const many = lv ? [0, 5, 6, 8, 11, 15, 20, 26][x.level] : 4, gap = 340 / many;
