@@ -55,7 +55,7 @@ function map(k, squares, regions, long, wide, more) {
 }
 export const MAPS = {
   small: map('small', small, [0, 1, 2, 3, 4, 5, 6], 9, 9, { top: 4, seats: 6, cash: 1600, wage: 180, late: 30 }),
-  big: map('big', large, [0, 1, 2, 3, 4, 7, 5, 8, 6], 17, 9, { top: 5, seats: 10, cash: 1800, wage: 230, late: 20 }),
+  big: map('big', large, [0, 1, 2, 3, 4, 7, 5, 8, 6], 17, 9, { top: 5, seats: 10, cash: 2500, wage: 300, late: 20 }),
 };
 // The map a game is played on. g: the game itself, what a player sees of it, or the options of a room as { o }.
 export const mapOf = (g) => MAPS[g?.o?.map] || MAPS.small;
@@ -170,7 +170,8 @@ export const GOALS = loc({
   cho: { n: 'Vua chợ', d: 'Có 2 khu chợ.', need: 2, now: (g, i) => mapOf(g).markets.filter((s) => g.own[s]?.o === i).length },
   xay: { n: 'Thợ xây', d: 'Có tổng cộng 6 cấp nhà.', need: 6, now: levels },
   khu: { n: 'Khai trương', d: 'Có một mảnh đất xây tới Khách Sạn.', need: 3, now: (g, i) => Math.max(0, ...lands(g, i).map((s) => g.own[s].lv)) },
-  mat: { n: 'Két sắt đầy', d: 'Có 2,2 tỷ tiền mặt.', need: 2200, money: true, now: (g, i) => g.ps[i].cash },
+  mat: { n: 'Két sắt đầy', d: 'Có 2,2 tỷ tiền mặt.', need: 2200, money: true, map: 'small', now: (g, i) => g.ps[i].cash },
+  ket: { n: 'Két sắt đầy', d: 'Có 3 tỷ tiền mặt.', need: 3000, money: true, map: 'big', now: (g, i) => g.ps[i].cash }, // there everybody starts with more than 2.2
   vong: { n: 'Chân đi không mỏi', d: 'Qua Sân Nhà 4 lần.', need: 4, now: (g, i) => g.ps[i].laps },
   thue: { n: 'Ngồi mát ăn bát vàng', d: 'Thu tổng cộng 500 triệu tiền thuê.', need: 500, money: true, now: (g, i) => g.ps[i].got },
 }, ['n', 'd']);

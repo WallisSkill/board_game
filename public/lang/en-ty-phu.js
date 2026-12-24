@@ -125,7 +125,7 @@ export default {
   'Khai trương': 'Grand opening',
   'Có một mảnh đất xây tới Khách Sạn.': 'Build one land up to a Hotel.',
   'Két sắt đầy': 'A full safe',
-  'Có 2,2 tỷ tiền mặt.': 'Have 2.2 billion in cash.',
+  'Có 2,2 tỷ tiền mặt.': 'Have 2.2 billion in cash.', 'Có 3 tỷ tiền mặt.': 'Have 3 billion in cash.',
   '{0} triệu': '{0} million',
   '{0} tỷ': '{0} billion',
   '{0},{1} tỷ': '{0}.{1} billion',
