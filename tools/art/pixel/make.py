@@ -2,7 +2,7 @@
 # game's flight to the side looks to the left. What is painted: standing, gliding to the side (bay),
 # up the board from behind (len) and down it towards you (xuong).
 import sys
-import bodies, thanh_van
+import bodies, thanh_van, han_nguyet
 from brush import *
 
 N, K = 12, 3
@@ -10,8 +10,11 @@ OUT = '../../../public/art/nhan-vat/tu/'
 WAYS = (('stand', ''), ('fly', '-bay'), ('up', '-len'), ('down', '-xuong'))
 
 
+OWN = {'thanh-van': thanh_van, 'han-nguyet': han_nguyet}  # who has a drawing of their own
+
+
 def draw(who, way, t):
-    c = getattr(thanh_van, way)(t) if who == 'thanh-van' else getattr(bodies, way)(who, t)
+    c = getattr(OWN[who], way)(t) if who in OWN else getattr(bodies, way)(who, t)
     if who != 'thanh-van' or way in ('up', 'down'):
         c.comb()
     c.outline(bodies.WHO[who]['ink'])

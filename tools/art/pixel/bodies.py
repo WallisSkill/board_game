@@ -370,7 +370,8 @@ def braids(c, P, t, dx, dy, back=0):
 
 
 # ---- gliding to the right -----------------------------------------------------------------------------------------------------------
-def fly(who, t):
+def fly(who, t, held=None):
+    """held(c) draws what the trailing hand holds, and gives back what lays the hand on it."""
     P = WHO[who]
     c = Canvas(139, 96)
     b = round(.6 * math.sin(TAU * t))
@@ -444,11 +445,13 @@ def fly(who, t):
         c.part(c.lock(q, 3.2, tip=.7, root=.8), A, 2, [(c.lock(q, 1, tip=1, root=1), 3)], line=0)
     # the near arm, trailing
     c.move = wind(t, (82, 46), 1.4, .9, 30, side=.1)
-    hand(c, P, 'trail', 54, 57)
+    held = held(c) if held else hand(c, P, 'trail', 54, 57)
     sl = c.shape('86,41 80,42.6 73,47 66,51 59,52.6! 59.6,58 57,63 51.6,68.6! 61,69.4 70,64.6 79,56 86,49.6')
     c.part(sl, R, lit - 1, [(c.shape('88,48 76,55 64,60 54,65 60,69 80,58'), 1), (c.lock('82,51 71,59 60,65', 1.6), 0 if lit == 3 else 1), (c.lock('84,43.6 74,49.4 63,54.6', 2.2), lit), (c.lock('80,49 70,56 61,60', 1.2), lit), (c.lock('78,47.4 70,52.6', 1), 1)], line=0)
     hem(c, sl, T, '48,50 63,50 66,72 48,72', 2, -1)
     c.move = still
+    if held:
+        held()
     if P.get('cape'):
         c.move = wind(t, (90, 42), 1.6, .3, 30, side=.1)
         m = c.shape('91,37! 85,36.8 78,39.4 71,41 63,40.4! 65,45 63,49.6! 72,50.6 80,50.4 86,52! 90.6,46 92,41!')
@@ -551,7 +554,7 @@ def up(who, t, body=None):
         m = h.shape('46,2 42,4 39,-1! 37.6,4.6 31,3! 31,9 24.6,9.6! 27.6,15 22.4,18.6! 27,22 23,28! 28,30 26,37! 32,36 34,41! 46,39 58,41! 60,36 66,37! 64,30 69,28! 65,22 69.6,18.6! 64.4,15 67.4,9.6! 61,9 61,3! 54.4,4.6 53,-1! 50,4')
         h.put(m, P['hair'][2])
     nape(h, P)
-    if hat in (phoenix, ice, wreath, diadem):
+    if hat in (phoenix, ice, wreath, diadem) or P.get('hat'):
         hat(h, P)
     if who == 'lam-diep':
         butterfly(h, 28, 6, ramp('#1c3a9a #3f7cf0 #8cc4ff #eef8ff')); butterfly(h, 57, 6, ramp('#1c3a9a #3f7cf0 #8cc4ff #eef8ff'), True)

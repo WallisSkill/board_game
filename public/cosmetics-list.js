@@ -358,6 +358,7 @@ export const SKINS = loc([
   { look: 'ty-phu:bang-diem', name: 'Băng Diễm Tán Tiên', level: 6, xu: 24000, art: '#3aa8ff', fly: 'kiem-lam 7', glow: '#1f6aff #7af0ff', pose: true, ways: 'bay kiem dich' },
   { look: 'ty-phu:thanh-van', name: 'Thanh Vân Đạo Tổ', level: 7, xu: 50000, art: '#7af0e0', fly: 'kiem-lam 9', glow: '#5ff0dc #ffd76a', pose: true, ways: 'long than sen xe hac loi' },
   { look: 'ty-phu:hoa-ma', name: 'Hồng Phát Ma Quân', level: 6, xu: 26000, art: '#ff5a2a', fly: 'kiem-do 7', glow: '#ff3a1a #ffb02a', pose: true, ways: 'bay kiem dich' },
+  { look: 'ty-phu:han-nguyet', name: 'Hàn Nguyệt Kiếm Tiên', level: 6, xu: 28000, art: '#8cc8ff', fly: 'kiem-lam 7', glow: '#5cb4ff #cdbcff', pose: true, ways: 'bay kiem dich' },
   { look: 'ca-ngua:ngua-sat', name: 'Tráng Sĩ Ngựa Sắt', level: 5, art: '#ff7a2a' },
   { look: 'ca-ngua:cuoi-rong', name: 'Kỵ Sĩ Cưỡi Rồng', level: 5, art: '#ffcf3c' },
 ], ['name']);

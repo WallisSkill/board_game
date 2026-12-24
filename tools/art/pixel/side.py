@@ -19,11 +19,12 @@ def profile(c, P):
         'stern': ['bb.....', '.bbbb..', '...bbb.', '.......', '.LLLLL.', '..WiiL.', '..WIi..', '..gwI..', '...ss..'],
         'calm': ['.......', '.bbbbb.', 'b......', '.......', '.LLLLL.', '..WiiL.', '..WIi..', '..gwI..', '...ss..'],
         'lady': ['..bbb..', '.b...b.', '.......', 'L......', '.LLLLL.', '.LWiiL.', '..WIi..', '..gwI..', '...LL..'],
+        'cold': ['..bbbb.', '.b.....', '.......', 'L......', '.LLLLL.', '..WiiL.', '..WIi..', '..gwI..', '...ss..'],
         'child': ['..bbb..', '.......', '.......', '..LLLL.', '.LWiiL.', '..WwiL.', '..WiI..', '..gII..', '.......']}[kind], k)
     c.dots(54, 26, ['n'], k)  # under the nose
     if P.get('blush'):
         c.dots(47, 27, ['rr'], k)
-    c.dots(51, 28, {'lady': ['..mM', '.mMm'], 'child': ['....', 'm..m', '.mm.']}.get(kind, ['....', '.mmm']), k)
+    c.dots(51, 28, {'lady': ['..mM', '.mMm'], 'cold': ['...m', '..mM'], 'child': ['....', 'm..m', '.mm.']}.get(kind, ['....', '.mmm']), k)
     return f
 
 
