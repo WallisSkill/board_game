@@ -12,8 +12,15 @@ import { isMsg } from '../public/i18n.js';
 const VI = /[À-ÖØ-öø-ỹ]/, KINDS = ['khai', 'phieu', 'so', 'thu', 'chat', 'anh', 'bb', 'plan'];
 assert.deepEqual(Object.keys(FILES).sort(), Object.keys(CASES).sort(), 'the list for the lobby and the cases');
 
+// An hour told in words has it in figures behind it, "hai giờ mười lăm chiều (14:15)": nobody should have to guess whether two is in the
+// night or in the afternoon. Not meant: "24 giờ", open all day, and "hai giờ này", these two times.
+const HOUR = /(?:một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|(?<!\d)(?!24 )\d+) (?:giờ(?! này)|rưỡi)(?![^.,:;?!()]*\([^()]*\d:\d\d\))[^.,:;?!]*/i;
+for (const x of ['Hơn một giờ tôi đi', 'Tám rưỡi tôi gọi', '1 giờ 15, 600 lít']) assert.match(x, HOUR);
+for (const x of ['Hơn một giờ (13:00) tôi đi', 'nên hai giờ mười lăm chiều (14:15) mới về', 'Bưu điện 24 giờ', 'mấy giờ, ở đâu']) assert.doesNotMatch(x, HOUR);
+
 // Every text in both languages, and nothing Vietnamese left alone.
 function texts(x, at) {
+  if (isMsg(x)) assert.doesNotMatch(x.$, HOUR, `${at}: an hour in words without its figures`);
   if (isMsg(x)) return assert.ok(x.$ && x.en && !VI.test(x.en) && !/[{}~]/.test(x.$ + x.en), `${at}: ${JSON.stringify(x)}`);
   if (typeof x === 'string') return assert.ok(!VI.test(x) && !/^\p{Lu}\p{Ll}/u.test(x), `${at} is in one language only: ${x}`);
   if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) texts(v, `${at}.${k}`);

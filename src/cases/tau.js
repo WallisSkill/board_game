@@ -44,7 +44,7 @@ export default {
       }],
       proof: [['buucuc']],
       hints: [
-        "Mười lăm phút lúc hai giờ sáng, trong ga Cồn Tre có gì còn mở cửa? ~ Fifteen minutes at two in the morning: what is still open at Con Tre?",
+        "Mười lăm phút lúc hai giờ sáng (2:00), trong ga Cồn Tre có gì còn mở cửa? ~ Fifteen minutes at two in the morning (2:00): what is still open at Con Tre?",
         "Camera sân ga thấy một người mặc áo mưa đi tới một quầy sáng đèn. ~ The platform camera shows somebody in a raincoat walking to a lit counter.",
       ],
       gives: ['changa'],
@@ -84,9 +84,9 @@ export default {
   docs: {
     ongbao: { k: 'anh', t: "Cái ống và tờ báo ~ The tube and the newspaper", pic: 'ong', p: ["Ống tre sơn đen dài 60 phân, nắp vặn, không khóa. Bên trong là báo Tin Sáng, số ra đúng ngày hôm nay, chưa ai đọc. ~ A black bamboo tube, 60 centimetres long, with a screw lid and no lock. Inside, a copy of the morning paper Tin Sang, dated today, unread."] },
     trac1: { k: 'khai', t: "Lời khai ông Trạc ~ Statement of Trac", at: '6:30', p: [
-      "Mười giờ tối tôi mở ống cho mọi người coi. Ai cũng khen. Rồi tôi gối đầu lên ống mà ngủ. ~ At ten I opened the tube for everybody to see. They all admired it. Then I put the tube under my head and slept.",
-      "Ba giờ năm mươi tôi giật mình dậy, thấy ống lăn xuống chân giường. Từ đó tôi ôm chặt, không ngủ nữa. Lúc đó lắc nghe có giấy nên tôi yên tâm. ~ At ten to four I woke with a start and the tube had rolled to the foot of the berth. From then on I held it tight and did not sleep again. I shook it, heard paper, and thought all was well.",
-      "Sáu giờ tôi mở ra. Trời ơi, tờ báo. ~ At six I opened it. Heavens, a newspaper.",
+      "Mười giờ tối (22:00) tôi mở ống cho mọi người coi. Ai cũng khen. Rồi tôi gối đầu lên ống mà ngủ. ~ At ten (22:00) I opened the tube for everybody to see. They all admired it. Then I put the tube under my head and slept.",
+      "Ba giờ năm mươi (3:50) tôi giật mình dậy, thấy ống lăn xuống chân giường. Từ đó tôi ôm chặt, không ngủ nữa. Lúc đó lắc nghe có giấy nên tôi yên tâm. ~ At ten to four (3:50) I woke with a start and the tube had rolled to the foot of the berth. From then on I held it tight and did not sleep again. I shook it, heard paper, and thought all was well.",
+      "Sáu giờ (6:00) tôi mở ra. Trời ơi, tờ báo. ~ At six (6:00) I opened it. Heavens, a newspaper.",
     ] },
     giotau: { k: 'so', t: "Giờ tàu đêm qua ~ Last night's stops", cols: ["Ga ~ Station", "Tới ~ Arrives", "Đi ~ Leaves", "Ghi chú ~ Note"], rows: [
       ["Nam Giang ~ Nam Giang", '', '20:30', ""], ["Đá Dựng ~ Da Dung", '23:48', '23:55', ""], ["Cồn Tre ~ Con Tre", '2:16', '2:31', "Đổi đầu máy ~ Engine change"], ["Suối Vàng ~ Suoi Vang", '4:05', '4:10', ""], ["Bắc Hải ~ Bac Hai", '6:05', '', "Giữ mọi hành khách toa 7 ~ Passengers of carriage 7 held"],
@@ -97,7 +97,7 @@ export default {
     ] },
     tram1: { k: 'khai', t: "Lời khai Trâm ~ Statement of Tram", who: 'tram', at: '7:00', p: [
       "Tôi phục chế đạo sắc đó gần một năm, giờ đi theo để bàn giao cho làng. Mất nó tôi đau như mất đồ của mình. ~ I worked on that scroll for almost a year and came along to hand it over to the village. Losing it hurts me as if it were my own.",
-      "Tôi uống thuốc say tàu, ngủ từ mười một giờ tới sáng. Tôi không xuống ga nào hết. ~ I took something for travel sickness and slept from eleven until morning. I did not get off anywhere.",
+      "Tôi uống thuốc say tàu, ngủ từ mười một giờ (23:00) tới sáng. Tôi không xuống ga nào hết. ~ I took something for travel sickness and slept from eleven (23:00) until morning. I did not get off anywhere.",
     ] },
     an1: { k: 'khai', t: "Lời khai An ~ Statement of An", who: 'an', at: '7:10', p: [
       "Em xuống Cồn Tre ăn tô mì. Lúc em leo xuống thì chú Hùng đã đi rồi, bác Trạc đang ngáy, còn giường 3 kéo rèm kín. ~ I got off at Con Tre for a bowl of noodles. When I climbed down, Hung had gone already, Trac was snoring, and the curtain of berth 3 was drawn.",
@@ -108,7 +108,7 @@ export default {
       "Toa này máy lạnh, cửa sổ kính liền. Trên tàu có bán nước, bán mì, chứ báo thì không bán. ~ This carriage is air-conditioned, the windows do not open. We sell water and noodles on board, but no newspapers.",
     ] },
     sang1: { k: 'khai', t: "Lời khai cô Sang ~ Statement of Sang", who: 'sang', at: '7:30', p: [
-      "Tôi nằm buồng kế bên, có qua coi ké đạo sắc hồi mười giờ. Đẹp thì đẹp mà tôi đâu biết gì. ~ I was next door and came over at ten to have a look at the scroll. Very pretty, but I know nothing about such things.",
+      "Tôi nằm buồng kế bên, có qua coi ké đạo sắc hồi mười giờ (22:00). Đẹp thì đẹp mà tôi đâu biết gì. ~ I was next door and came over at ten (22:00) to have a look at the scroll. Very pretty, but I know nothing about such things.",
       "Nửa đêm tôi có chuyện bực mình với ông thanh tra, thôi khỏi kể. ~ In the night I had some trouble with the inspector, never mind that.",
     ] },
     sodo: { k: 'plan', t: "Sơ đồ toa 7 và ga Cồn Tre ~ Carriage 7 and Con Tre station", b: [[4, 6, 22, 20, "Phòng tiếp viên ~ Attendants"], [26, 6, 30, 20, "Buồng 3: Trạc, Hùng, Trâm, An ~ Compartment 3: Trac, Hung, Tram, An"], [56, 6, 22, 20, "Buồng 4: Sang ~ Compartment 4: Sang"], [4, 34, 92, 14, "Sân ga ~ Platform"], [4, 50, 22, 14, "Quầy mì ~ Noodles"], [40, 50, 22, 14, "Bưu điện 24 giờ ~ Post, 24 hours"], [70, 50, 22, 14, "Sạp báo ~ Newspapers"]], pts: [[15, 30, "cửa toa ~ door"], [92, 38, "chỗ hút thuốc ~ smoking area"]], p: ["Muốn xuống sân ga phải đi ngang phòng tiếp viên. ~ To get down to the platform you pass the attendants' room."] },
