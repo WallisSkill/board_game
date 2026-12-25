@@ -22,9 +22,11 @@ export const halo = (x) => (x?.level > 3 && x.level < 7 ? `<i class="fg-halo l${
 // Some have pictures of their own in flight: to the side (wider than the others, to leave room for the hair and the robe behind
 // them; mirrored for the other side), up the board, seen from behind, and down it, towards you.
 const WAYS = ['bay', 'len', 'xuong'], inFlight = (x) => WAYS.map((w) => picsOf(x)[0].replace('.webp', `-${w}.webp`));
+export const more = (x, part) => picsOf(x)[0].replace('.webp', `-${part}.webp`);
 // Whoever flies, with all that is about them: swords in a fan behind their back, the one they stand on, and the wind. body:
 // their picture as the page draws it. Everybody else is only that. The style is in table3d.css.
 export function rider(x, body) {
+  if (x?.hop) return `<span class="fg-rider cute l${x.level}" style="--gl:${x.art};--p:${x.glow.split(' ')[0]};--q:${x.glow.split(' ')[1]}"><span class="fg-mist"><u></u><u></u><u></u></span><i class="fg-hole"></i>${body}${[...inFlight(x), more(x, 'luon')].map((src, i) => `<img class="fg-fly fg-${WAYS[i] || 'luon'}" src="${src}" alt="" loading="lazy" draggable="false">`).join('')}<i class="fg-hole near"></i><span class="fg-motes">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<i style="--i:${i}"></i>`).join('')}</span></span>`;
   if (!x?.fly) return body;
   const [sword, many] = x.fly.split(' '), n = +many, wide = n > 5 ? 220 : n > 3 ? 170 : 90;
   const fan = Array.from({ length: n }, (_, i) => `<i style="--a:${(wide * (i / (n - 1) - 0.5)).toFixed(0)}deg;--i:${i}"></i>`).join('');
@@ -41,7 +43,7 @@ export function rider(x, body) {
 const worn = (S, i) => S.room?.players?.find((p) => p.i === i)?.w;
 export const thing = (S, i, kind) => { const id = worn(S, i)?.[kind]; return (id && item(id)) || null; };
 // The picture to show in place of the game's own, or null. What flies up at their steps is fetched along with it, to be there at the first one.
-export const skinPic = (S, i) => { stepPics(thing(S, i, 'step')).forEach(painted); const x = thing(S, i, 'skin'); if (x?.pose) inFlight(x).forEach(painted); return x && painted(picsOf(x)[0]); };
+export const skinPic = (S, i) => { stepPics(thing(S, i, 'step')).forEach(painted); const x = thing(S, i, 'skin'); if (x?.pose) inFlight(x).forEach(painted); if (x?.hop) [more(x, 'luon'), more(x, 'do'), '/art/nhan-vat/ban/hang-tho.svg', '/art/nhan-vat/ban/hang-tho-truoc.svg'].forEach(painted); return x && painted(picsOf(x)[0]); };
 // What is about a building of the two highest levels while it stands there: light on the ground, motes that rise, and for the highest
 // an array of runes and a beam into the sky. calm: there are so many of them that they keep still.
 export const glory = (x, calm) => (x?.ways ? `<span class="tp-glory l${x.level}${calm ? ' calm' : ''}" style="--p:${x.glow.split(' ')[0]};--q:${x.glow.split(' ')[1]}"><u></u>${x.level > 6 ? '<b></b><s></s>' : ''}${calm ? '' : '<i></i><i></i><i></i>'}</span>` : '');

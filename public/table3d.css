@@ -67,6 +67,16 @@
 /* Gone here and there again: drawn out into a streak of light */
 .b3-p.w-dich>.b3-fig>.fg-rider{opacity:var(--a,1);scale:calc(.12 + .88*var(--a,1)) calc(1.75 - .75*var(--a,1))}.b3-p.w-dich>:is(.b3-sh,.tp-base){opacity:var(--a,1)}
 .b3-p.w-hide>.b3-fig>.fg-rider,.b3-p.w-hide>:is(.b3-sh,.tp-base){opacity:var(--a,1)}
+/* Bé Mây (figures.js, .cute; hop.js): she breathes while she stands. On her way it is the rabbit's sheet, --k the moment that shows, or she alone in the
+   air; into the burrow they sink by --s, and --o is how wide it is open. The rabbit's sheet is 2.32 of its lengths wide, 0.66 of her width each. */
+.b3-p:not(.won,.lost)>.b3-fig>.fg-rider.cute{animation:cutebob 1.5s ease-in-out infinite alternate}.b3-p.on:not(.won,.lost)>.b3-fig>.fg-rider.cute{animation:b3hop .62s cubic-bezier(.3,.1,.5,1) infinite alternate}.b3-p.go>.b3-fig>.fg-rider.cute{animation:none!important}
+@keyframes cutebob{from{transform:scale(1.015,.985)}to{transform:scale(.99,1.015)}}
+.fg-rider.cute>img.fg-fly{width:153%;height:auto;left:-26.5%;bottom:-12%;aspect-ratio:255/320;object-fit:cover;object-position:var(--k,0%) 0;transform-origin:50% 100%;transition:none}
+.fg-rider.cute>img.fg-luon{width:130%;left:-15%;bottom:-7%;aspect-ratio:344/330}:is(.fg-rider.cute,.fg-rider.cute>img){transition:none}
+.w-luon .fg-rider.cute{transform-origin:50% 50%}.w-luon .fg-rider.cute>img:is(.fg-bay,.fg-len,.fg-xuong){opacity:0!important}.w-luon .fg-rider.cute>.fg-luon{opacity:1}
+.fg-rider.cute .fg-motes>i{clip-path:none;border-radius:0;width:11%;background:url(/art/nhan-vat/buoc/tim-hong.webp) center/contain no-repeat}.go .cute>.fg-mist{opacity:.45}
+.fg-hole{position:absolute;left:-28%;bottom:-21%;width:156%;aspect-ratio:300/120;background:url(/art/nhan-vat/ban/hang-tho.svg) center/contain no-repeat;opacity:0;pointer-events:none}.fg-hole.near{background-image:url(/art/nhan-vat/ban/hang-tho-truoc.svg)}
+.w-hang .fg-hole{opacity:1;scale:var(--o,0);transform:translateY(calc(var(--u)*var(--z,0)))}.w-hang .fg-rider.cute>img.fg-fly{translate:0 calc(var(--s,0)*100%);clip-path:inset(0 0 calc(var(--s,0)*100%) 0)}.b3-p.w-hang>:is(.b3-sh,.tp-base){opacity:calc(1 - var(--s,0))}
 #stepfx{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 
 /* A die with six sides, lying on the table. --d is its edge, --yaw how it lies. The number on top is data-n. */

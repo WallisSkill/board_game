@@ -43,3 +43,17 @@
 .ms-text .sh-do{justify-content:flex-start;gap:12px}
 @media (max-width:760px){.sh-item.myth-box{grid-template-columns:minmax(0,1fr)}.myth-box .sh-see{min-height:330px}.ms-text{padding:16px 16px 18px}}
 @media (prefers-reduced-motion:reduce){.ms-sky,.ms-scene>.ms-glow,.ms-scene>.ms-seal,.c-petals b{animation:none}}
+.cute .c-petals b{animation-name:heartfall!important}@keyframes heartfall{0%{transform:translate(0,0) rotate(-14deg)}50%{transform:translate(-5cqw,58cqh) rotate(16deg)}100%{transform:translate(-14cqw,118cqh) rotate(-14deg)}}
+/* Bé Mây: a meadow under a rainbow instead of the peaks, hearts instead of petals, and rays instead of the array of runes. In the shop the rabbit leaps past below her. */
+#cut.cute{background:#ffd3e6}.cute .c-sky,.ms-scene.cute.k-skin>.ms-sky{background-image:url(/art/nhan-vat/ban/dong-hoa.svg);image-rendering:auto}
+#cut.cute>:is(.c-mist,.c-fog),.ms-scene.cute>:is(.ms-fog,.ms-seal){display:none}.cute :is(.c-bay,.c-full,.c-eyes img),.ms-scene.cute.k-skin>img{image-rendering:auto}
+.cute .c-petals b{background-image:url(/art/nhan-vat/buoc/tim-hong.webp);image-rendering:auto;width:calc(30px*var(--s));height:calc(30px*var(--s))}.cute .c-eyes{background:radial-gradient(closest-side,#fff0f7,#ff9ccb)}.cute .c-bar{background:#ff8fc4}
+.cute .c-seal{background:repeating-conic-gradient(rgba(255,255,255,.75) 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 30%,transparent);mask:radial-gradient(closest-side,#000 30%,transparent)}
+.cute .c-name{text-shadow:0 2px 0 #a8326c,0 0 22px #c2457f}.cute .c-name strong{color:#fff}.cute .c-name em{color:#fff6b8}.cute .c-skip{background:rgba(120,30,75,.6)}
+.cute .c-rush{opacity:.5}
+.ms-scene.cute.k-skin>.ms-glow{background:radial-gradient(closest-side,rgba(255,255,255,.85),rgba(255,200,226,.5) 55%,transparent)}.ms-scene.cute>img{height:78%;bottom:15%;translate:-50% 0}
+.ms-scene>.ms-hop{inset:auto 0 1%;height:34%;animation:mshop 6s linear infinite}.ms-hop>b{position:absolute;left:0;bottom:0;height:100%;aspect-ratio:255/320;background:var(--pic) 0 0/500% 100% no-repeat;animation:msleap .6s linear infinite}
+@keyframes mshop{from{transform:translateX(104%)}to{transform:translateX(-40%)}}
+@keyframes msleap{0%{background-position:0 0;transform:none;animation-timing-function:step-end}12%{background-position:25% 0}12.1%{background-position:25% 0;transform:none;animation-timing-function:ease-out}50%{background-position:50% 0;transform:translateY(-34%)}50.1%{background-position:50% 0;animation-timing-function:ease-in}88%{background-position:75% 0;transform:none}88.1%,100%{background-position:100% 0;transform:none}}
+.sh-item.r8.myth-box{border-color:#ff9ed0;background:linear-gradient(150deg,#5a2448,#33203f 60%);box-shadow:0 0 0 1px #fff0b8 inset,0 0 34px rgba(255,150,205,.35)}.r8 .ms-text>small{background:linear-gradient(90deg,#ff9ed0,#ffe08a);color:#4a1236}.r8 .ms-text>b{color:#ffe3f1}.r8 .ms-text ul{color:#ffe9f4}.r8 .ms-text li::before{content:"♥";color:#ff9ed0}
+@media (prefers-reduced-motion:reduce){.ms-hop{display:none}}

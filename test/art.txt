@@ -487,6 +487,9 @@ f75fb224ea1e /art/nhan-vat/ban/chuong-lau-may.webp
 7eb640f17b07 /art/nhan-vat/ban/chuong-nha-san.webp
 ab93164130e4 /art/nhan-vat/ban/chuong-rom.webp
 6b8fe0a42e33 /art/nhan-vat/ban/chuong-thanh-da.webp
+e898bfc48c04 /art/nhan-vat/ban/dong-hoa.svg
+d10fb1a694f2 /art/nhan-vat/ban/hang-tho-truoc.svg
+9b9e012c5925 /art/nhan-vat/ban/hang-tho.svg
 c00a25b2db26 /art/nhan-vat/ban/ky-bach-ho.webp
 a3aaf957298c /art/nhan-vat/ban/ky-cao-boi.webp
 7d838d77d38b /art/nhan-vat/ban/ky-chan-trau.webp
@@ -543,6 +546,15 @@ f2cc91fddb26 /art/nhan-vat/ban/nv-bang-diem-xuong.webp
 edc183e41633 /art/nhan-vat/ban/nv-bang-diem.webp
 4eb945a19168 /art/nhan-vat/ban/nv-banh-mi.webp
 8f9cf4bcd688 /art/nhan-vat/ban/nv-be-buom.webp
+348b8e033f9d /art/nhan-vat/ban/nv-be-may-bay.webp
+e0b95e1ab0f9 /art/nhan-vat/ban/nv-be-may-do.webp
+45ba5b28091a /art/nhan-vat/ban/nv-be-may-gan.webp
+0d06aa20183a /art/nhan-vat/ban/nv-be-may-len.webp
+92988800ac0b /art/nhan-vat/ban/nv-be-may-luon.webp
+12afa681295a /art/nhan-vat/ban/nv-be-may-nhay.webp
+f89e6e16e8ea /art/nhan-vat/ban/nv-be-may-to.webp
+45dbcb1375d0 /art/nhan-vat/ban/nv-be-may-xuong.webp
+1c2c0af5a253 /art/nhan-vat/ban/nv-be-may.webp
 7466b77d99a3 /art/nhan-vat/ban/nv-ca-si.webp
 af386bf0db23 /art/nhan-vat/ban/nv-canh-cut.webp
 401bcaa63eb4 /art/nhan-vat/ban/nv-cao.webp

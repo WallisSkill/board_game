@@ -255,6 +255,8 @@ export const GREETINGS = loc([
   { look: 'danh-hieu', name: 'Ghế cao nhất để dành cho mình nhé.', level: 4, art: 'king' },
   { look: 'huyen-thoai', name: 'Huyền thoại vào bàn, xin một tràng pháo tay.', level: 4, art: 'wings' },
   { look: 'tien-tri', name: 'Mình đã thấy trước ván này, và mình thắng.', level: 4, art: 'rune' },
+  { look: 'chi-lieu', name: 'Chị Liễu, chị thắng rồi đấy. Nhưng bố mày không bao giờ thua. Mày trước.', level: 4, xu: 2000, art: 'blades' },
+  { look: 'my-name', name: 'You don\'t even know my name, do you?', level: 4, xu: 2000, art: 'mask' },
   { look: 'rong', name: 'Rồng đã thức giấc.', level: 5, art: 'dragon' },
   { look: 'phuong', name: 'Thua bao nhiêu lần cũng tái sinh, mình là phượng hoàng.', level: 5, art: 'phoenix' },
   { look: 'ngan-ha', name: 'Cả dải ngân hà đang xem ván này.', level: 5, art: 'planet' },
@@ -314,6 +316,7 @@ export const NAMES = loc([
 
 // People for Cờ Tỷ Phú and riders for Cá Ngựa, painted one by one (figures.js). art: the light under their feet, from Sử thi up.
 // fly: they stand on a flying sword and glide over the board: which sword (art/nhan-vat/tu) and how many more behind their back.
+// hop: a rabbit carries her instead (hop.js), and ways are hers.
 // glow: a light of two colours all round them, standing and gliding. pose: they have pictures of their own in flight, <look>-bay, -len and -xuong (figures.js).
 export const SKINS = loc([
   { look: 'ty-phu:hoc-tro', name: 'Cậu Học Trò', level: 1, art: '#ffe27a' },
@@ -357,6 +360,7 @@ export const SKINS = loc([
   { look: 'ty-phu:lam-diep', name: 'Lam Điệp Tiên Tử', level: 6, xu: 22000, art: '#5a9cff', fly: 'kiem-lam 7', glow: '#4a8cff #d8f0ff', pose: true, ways: 'bay kiem dich' },
   { look: 'ty-phu:bang-diem', name: 'Băng Diễm Tán Tiên', level: 6, xu: 24000, art: '#3aa8ff', fly: 'kiem-lam 7', glow: '#1f6aff #7af0ff', pose: true, ways: 'bay kiem dich' },
   { look: 'ty-phu:thanh-van', name: 'Thanh Vân Đạo Tổ', level: 7, xu: 50000, art: '#7af0e0', fly: 'kiem-lam 9', glow: '#5ff0dc #ffd76a', pose: true, ways: 'long than sen xe hac loi' },
+  { look: 'ty-phu:be-may', name: 'Bé Mây và Thỏ Bông', level: 8, xu: 60000, art: '#ff9ac8', glow: '#ff8fc4 #8fdcf5', pose: true, hop: true, ways: 'be luon hang' },
   { look: 'ty-phu:hoa-ma', name: 'Hồng Phát Ma Quân', level: 6, xu: 26000, art: '#ff5a2a', fly: 'kiem-do 7', glow: '#ff3a1a #ffb02a', pose: true, ways: 'bay kiem dich' },
   { look: 'ty-phu:han-nguyet', name: 'Hàn Nguyệt Kiếm Tiên', level: 6, xu: 28000, art: '#8cc8ff', fly: 'kiem-lam 7', glow: '#5cb4ff #cdbcff', pose: true, ways: 'bay kiem dich' },
   { look: 'ca-ngua:ngua-sat', name: 'Tráng Sĩ Ngựa Sắt', level: 5, art: '#ff7a2a' },

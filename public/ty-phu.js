@@ -270,12 +270,13 @@ function ending(v, U) {
 let came = null; // the room whose game has just begun: once a game, and not for whoever comes in or reloads later on
 function enter(v) {
   const list = v.ps.map((p, i) => ({ p, x: thing(C.S, i, 'skin') })).filter(({ x }) => x?.level > 6), code = C.S.room.code;
-  list.forEach(({ x }) => { ready(x); warm(x); });
+  list.forEach(({ x }) => { ready(x); if (!x.hop) warm(x); });
   v.ps.forEach((_, i) => ['house', 'step'].forEach((k) => warmWays(thing(C.S, i, k))));
   if (v.phase !== 'play' || v.round > 1 || v.dice.length || v.fx.length) return;
   if (came === code) return;
   came = code;
-  if (list.length) entrance(list[0].x, list.map(({ p }) => p.name).join(' · ')); // one for all who wear him: the game goes on meanwhile
+  // One for all who wear the same, one after another: the game goes on meanwhile.
+  [...new Set(list.map(({ x }) => x.id))].reduce((before, id) => before.then(() => { const own = list.filter(({ x }) => x.id === id); return C.S.room?.code === code && entrance(own[0].x, own.map(({ p }) => p.name).join(' · ')); }), Promise.resolve());
 }
 
 /* ---------- The whole table ---------- */
