@@ -94,7 +94,7 @@ export default {
       ['1:11', "Đông: Hòn Én gọi đài duyên hải, đèn tôi mất điện, báo tàu bè coi chừng ~ Dong: Hon En to coast station, my light has no power, warn all shipping"], ['1:14', "Đài hỏi, Đông trả lời, nói chuyện liên tục ~ The station asks, Dong answers, they keep talking"], ['1:33', "Tàu Hai Thành kêu cứu, Đông chuyển lời ~ The Hai Thanh calls for help, Dong passes it on"], ['1:55', "Đông: đèn sáng lại rồi ~ Dong: the light is back"],
     ], note: "Máy đặt cố định trên tháp, 94 bậc thang. Máy không mất điện phút nào. ~ The set is fixed at the top of the tower, 94 steps up. It never lost power." },
     thuan1: { k: 'khai', t: "Lời khai ông Thuận ~ Statement of Thuan", who: 'thuan', at: '7:00', p: [
-      "Tôi sốt từ chiều, uống thuốc rồi nằm trong phòng từ chín giờ tối. Sáng nay tôi mới biết chuyện. ~ I had a fever since the afternoon, took a tablet and lay in my room from nine in the evening. I only heard of it this morning.",
+      "Tôi sốt từ chiều, uống thuốc rồi nằm trong phòng từ chín giờ tối (21:00). Sáng nay tôi mới biết chuyện. ~ I had a fever since the afternoon, took a tablet and lay in my room from nine in the evening (21:00). I only heard of it this morning.",
       "Trạm này cũ rồi, dây nhợ mục hết. Tôi xin sửa hoài mà trên không duyệt. Chắc là chập điện. ~ This station is old and the wiring is rotten. I keep asking for repairs and nobody listens. It must have been a short circuit.",
     ] },
     dong1: { k: 'khai', t: "Lời khai Đông ~ Statement of Dong", who: 'dong', at: '7:15', p: [
@@ -111,7 +111,7 @@ export default {
     ] },
     viet1: { k: 'khai', t: "Lời khai Việt ~ Statement of Viet", who: 'viet', at: '8:10', p: [
       "Tôi làm việc trong phòng khách của trạm. 1:10 trạm thu của phao đo sóng mất tín hiệu, tôi tưởng phao hỏng. ~ I was working in the guest room. At 1:10 the receiver of my wave buoy went silent and I thought the buoy had failed.",
-      "Gần hai giờ tôi định ra coi thì nó chạy lại. Tôi không gạt cái cầu dao nào hết. ~ Shortly before two I was about to go and look when it started again. I did not touch any breaker.",
+      "Gần hai giờ (2:00) tôi định ra coi thì nó chạy lại. Tôi không gạt cái cầu dao nào hết. ~ Shortly before two (2:00) I was about to go and look when it started again. I did not touch any breaker.",
       "Tôi từng viết đề án thay đèn này bằng đèn tự động, nên ông Thuận không ưa tôi. ~ I once wrote a plan to replace this light by an automatic one, so Thuan does not like me.",
     ] },
     sododien: { k: 'plan', t: "Sơ đồ điện của trạm ~ Wiring plan of the station", b: [[4, 6, 24, 14, "Nhà máy phát, cầu dao tổng ~ Generator, main switch"], [38, 6, 24, 14, "Tủ kho dầu ~ Box, fuel store"], [38, 28, 24, 14, "Tủ nhà bếp ~ Box, kitchen"], [38, 50, 24, 14, "Tủ tháp ~ Box, tower"], [72, 2, 24, 10, "Đường dây đèn biển ~ Line to the lamp"], [72, 14, 24, 10, "Trạm thu phao sóng ~ Buoy receiver"], [72, 28, 24, 14, "Bếp, tủ đông ~ Kitchen, freezer"], [72, 50, 24, 14, "Bộ đàm, đèn cầu thang ~ Radio, stair lights"]], l: [[28, 13, 38, 13], [28, 13, 38, 35], [28, 13, 38, 57], [62, 13, 72, 7], [62, 13, 72, 19], [62, 35, 72, 35], [62, 57, 72, 57]], p: [
@@ -147,7 +147,7 @@ export default {
     ung: { k: 'anh', t: "Phòng ông Thuận ~ Thuan's room", pic: 'ung', p: ["Dưới gầm giường có đôi ủng còn ướt, đế dính cát cầu tàu và dầu màu xanh. ~ Under the bed a pair of boots, still wet, with sand from the jetty and blue fuel on the soles.", "Vỉ thuốc hạ sốt trên bàn còn nguyên, chưa bóc viên nào. ~ On the table a strip of fever tablets, not one of them taken out."] },
     bienphong: { k: 'thu', t: "Biên phòng báo về ~ Message from the border guard", head: "ĐỒN BIÊN PHÒNG CỬA LẠCH ~ CUA LACH BORDER POST", p: [
       "3:40 sáng chúng tôi giữ một ghe không đèn, chở 600 lít dầu màu xanh, không giấy tờ. ~ At 3:40 we stopped a boat without lights carrying 600 litres of blue fuel and no papers.",
-      "Trong sổ tay chủ ghe có dòng: Hòn Én, 1 giờ 15, 600 lít, chờ tắt đèn mới vào, đưa 9 triệu. Tháng trước cũng có một dòng y vậy. ~ The owner's notebook says: Hon En, 1:15, 600 litres, wait until the light is out, pay 9 million. There is a line just like it last month.",
+      "Trong sổ tay chủ ghe có dòng: Hòn Én, 1 giờ 15 (1:15), 600 lít, chờ tắt đèn mới vào, đưa 9 triệu. Tháng trước cũng có một dòng y vậy. ~ The owner's notebook says: Hon En, 1:15, 600 litres, wait until the light is out, pay 9 million. There is a line just like it last month.",
       "Tàu Hai Thành đổi đường lúc 0:50 vì sương, chỉ báo cho chúng tôi. ~ The Hai Thanh changed course at 0:50 because of the fog and told nobody but us.",
     ] },
     suachua: { k: 'so', t: "Sổ xin sửa chữa của trạm ~ The station's repair requests", cols: ["Lúc ~ Time", "Xin gì ~ Request", "Trả lời ~ Answer"], rows: [

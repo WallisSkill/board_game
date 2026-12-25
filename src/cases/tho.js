@@ -11,7 +11,7 @@ export default {
   stages: [
     {
       order: [
-        "Cụ Phan Văn Nhường, 80 tuổi, ngủ mê từ trưa Chủ nhật tới bảy giờ sáng nay. Bệnh viện tìm thấy thuốc ngủ trong người cụ. ~ Phan Van Nhuong, 80, slept from Sunday noon until seven this morning. The hospital found a sleeping drug in him.",
+        "Cụ Phan Văn Nhường, 80 tuổi, ngủ mê từ trưa Chủ nhật tới bảy giờ sáng nay (7:00). Bệnh viện tìm thấy thuốc ngủ trong người cụ. ~ Phan Van Nhuong, 80, slept from Sunday noon until seven this morning (7:00). The hospital found a sleeping drug in him.",
         "Thuốc nằm trong món nào? ~ What was the drug in?",
       ],
       ask: [{
@@ -19,7 +19,7 @@ export default {
           ['ruou', "Rượu thuốc mời khách ~ The herb liquor for the guests", ['video', 'tan1'], "Cả bàn cùng uống một bình, không ai khác buồn ngủ. ~ The whole table drank from one jar and nobody else fell asleep."],
           ['canh', "Bát canh nhạt nấu riêng cho cụ ~ The saltless soup cooked for him alone", ['video', 'benhvien'], "Cụ ăn hết canh lúc 11:42, tới 12:10 còn đứng hát. Thuốc này ngấm sau 15 tới 30 phút. ~ He finished the soup at 11:42 and was still on his feet singing at 12:10. This drug works within 15 to 30 minutes."],
           ['tra', "Chén trà sen sau bữa ~ The cup of lotus tea after the meal"],
-          ['ap', "Viên thuốc huyết áp buổi sáng ~ The blood pressure tablet in the morning", ['benhvien', 'hien1'], "Cụ uống thuốc lúc 6 giờ sáng, nếu có thuốc ngủ thì cụ đã ngủ trước khi khách tới. ~ He took it at six; with a sleeping drug in it he would have been asleep before the guests came."],
+          ['ap', "Viên thuốc huyết áp buổi sáng ~ The blood pressure tablet in the morning", ['benhvien', 'hien1'], "Cụ uống thuốc lúc 6 giờ sáng (6:00), nếu có thuốc ngủ thì cụ đã ngủ trước khi khách tới. ~ He took it at six (6:00); with a sleeping drug in it he would have been asleep before the guests came."],
         ],
       }],
       proof: [['video', 'chen', 'benhvien']],
@@ -90,7 +90,7 @@ export default {
   ],
   docs: {
     trinhbao: { k: 'thu', t: "Đơn trình báo của cụ Nhường ~ Old Nhuong's report to the police", head: "ĐƠN TRÌNH BÁO ~ REPORT", p: [
-      "Trưa Chủ nhật con cháu làm tiệc mừng thọ tôi. Ăn xong, uống chén trà, tôi díp mắt lại. Mở mắt ra đã là bảy giờ sáng thứ Hai. ~ On Sunday my family gave a feast for my eightieth birthday. After the meal I drank a cup of tea and my eyes fell shut. When I opened them it was seven on Monday morning.",
+      "Trưa Chủ nhật con cháu làm tiệc mừng thọ tôi. Ăn xong, uống chén trà, tôi díp mắt lại. Mở mắt ra đã là bảy giờ sáng thứ Hai (7:00). ~ On Sunday my family gave a feast for my eightieth birthday. After the meal I drank a cup of tea and my eyes fell shut. When I opened them it was seven on Monday morning (7:00).",
       "Tôi già nhưng chưa bao giờ ngủ như vậy. Bữa nay đầu óc còn quay. Tôi xin công an coi giùm ai cho tôi uống thứ gì. ~ I am old, but I never slept like that. My head is still spinning. Please find out who gave me what.",
     ], sign: "Phan Văn Nhường ~ Phan Van Nhuong" },
     benhvien: { k: 'bb', t: "Phiếu xét nghiệm ~ Hospital test", p: [
@@ -107,21 +107,21 @@ export default {
       ['12:44', "Hiền và Liêm dìu cụ vào phòng ~ Hien and Liem help him to his room"],
     ] },
     hien1: { k: 'khai', t: "Lời khai chị Hiền ~ Statement of Hien", who: 'hien', at: '9:00', p: [
-      "Cha tôi uống viên huyết áp lúc sáu giờ sáng như mọi ngày. Canh của cha tôi nấu riêng, không muối. ~ My father took his blood pressure tablet at six as always. I cook his soup apart, without salt.",
-      "Mười hai giờ rưỡi cha than buồn ngủ, tôi với chú Liêm dìu vô phòng. Rồi tôi ra sau nhà rửa chén với hai thím hàng xóm. ~ Around half past twelve he said he was sleepy, and Liem and I took him to his room. Then I went behind the house to wash up with two neighbours.",
+      "Cha tôi uống viên huyết áp lúc sáu giờ sáng (6:00) như mọi ngày. Canh của cha tôi nấu riêng, không muối. ~ My father took his blood pressure tablet at six (6:00) as always. I cook his soup apart, without salt.",
+      "Mười hai giờ rưỡi (12:30) cha than buồn ngủ, tôi với chú Liêm dìu vô phòng. Rồi tôi ra sau nhà rửa chén với hai thím hàng xóm. ~ Around half past twelve (12:30) he said he was sleepy, and Liem and I took him to his room. Then I went behind the house to wash up with two neighbours.",
       "Tôi có toa thuốc ngủ, tôi mất ngủ từ hồi mẹ mất. Tôi nói trước cho khỏi nghi. ~ I do have sleeping tablets on prescription, I sleep badly since my mother died. I would rather tell you myself.",
     ] },
     tan1: { k: 'khai', t: "Lời khai anh Tấn ~ Statement of Tan", who: 'tan', at: '9:20', p: [
-      "Tôi uống rượu thuốc với mấy chú tới hơn một giờ, say quá ra võng nằm. Cả bàn uống chung một bình, có ai sao đâu. ~ I drank herb liquor with my uncles until after one, then lay down in the hammock, quite drunk. We all drank from the same jar and nobody was the worse for it.",
+      "Tôi uống rượu thuốc với mấy chú tới hơn một giờ (13:00), say quá ra võng nằm. Cả bàn uống chung một bình, có ai sao đâu. ~ I drank herb liquor with my uncles until after one (13:00), then lay down in the hammock, quite drunk. We all drank from the same jar and nobody was the worse for it.",
       "Tôi có vay ngân hàng làm ăn, cái đó cả nhà biết. Nhưng nói tôi hại cha tôi thì không. ~ I did borrow from the bank for my business, the whole family knows. But do not say that I would harm my father.",
     ] },
     hanh1: { k: 'khai', t: "Lời khai chị Hạnh ~ Statement of Hanh", who: 'hanh', at: '9:45', p: [
       "Trà tôi pha một ấm, rót chung cho mọi người. Chén của cha thì để sẵn trên khay từ trước, ai đi ngang cũng đụng được. ~ I made one pot of tea and poured for everybody. My father-in-law's cup had been standing on the tray for a while, anybody passing by could have touched it.",
-      "Hơn một giờ tôi chạy ra đầu cầu mua nước đá, xe hư dọc đường nên hai giờ mười lăm chiều mới về tới. ~ After one I went to the bridge to buy ice. My motorbike broke down and I did not get back until a quarter past two in the afternoon.",
+      "Hơn một giờ (13:00) tôi chạy ra đầu cầu mua nước đá, xe hư dọc đường nên hai giờ mười lăm chiều (14:15) mới về tới. ~ After one (13:00) I went to the bridge to buy ice. My motorbike broke down and I did not get back until a quarter past two in the afternoon (14:15).",
       "Chị Hiền có thuốc ngủ đó. Tôi không có ý gì, tôi chỉ nói vậy thôi. ~ Hien has sleeping tablets, you know. I am not saying anything, I just mention it.",
     ] },
     bao1: { k: 'khai', t: "Lời khai Bảo ~ Statement of Bao", who: 'bao', at: '10:05', p: [
-      "Con quay phim cho ông nội làm kỷ niệm. Tầm một giờ rưỡi con chở ông Tư ra phà, đợi phà hơi lâu. ~ I filmed the feast as a keepsake for my grandfather. Around half past one I drove my great-uncle to the ferry, and we had to wait a while.",
+      "Con quay phim cho ông nội làm kỷ niệm. Tầm một giờ rưỡi (13:30) con chở ông Tư ra phà, đợi phà hơi lâu. ~ I filmed the feast as a keepsake for my grandfather. Around half past one (13:30) I drove my great-uncle to the ferry, and we had to wait a while.",
       "Lúc con đi, ba con ngủ ngoài võng, cô Hai với hai thím rửa chén. Mẹ con thì con không thấy. ~ When I left, my father was asleep in the hammock and my aunt was washing up with two neighbours. I did not see my mother.",
     ] },
     liem1: { k: 'khai', t: "Lời khai anh Liêm ~ Statement of Liem", who: 'liem', at: '10:20', p: [
@@ -135,7 +135,7 @@ export default {
       "Người làm chứng: chữ ký không đọc được. ~ Witness: a signature nobody can read.",
     ], sign: "(dấu ngón tay đỏ) ~ (a red thumbprint)" },
     hien2: { k: 'khai', t: "Chị Hiền nhớ lại ~ Hien remembers", who: 'hien', at: '13:00', p: [
-      "Rửa chén xong tôi vô thăm cha, đồng hồ trên vách chỉ 2 giờ 10. Tôi lau mặt lau tay cho cha thì thấy ngón cái phải dính đỏ. Tôi tưởng cha dính phẩm bánh. ~ When the washing-up was done I looked in on my father; the clock on the wall said ten past two. I wiped his face and hands and saw red on his right thumb. I took it for food colouring from the cakes.",
+      "Rửa chén xong tôi vô thăm cha, đồng hồ trên vách chỉ 2 giờ 10 (14:10). Tôi lau mặt lau tay cho cha thì thấy ngón cái phải dính đỏ. Tôi tưởng cha dính phẩm bánh. ~ When the washing-up was done I looked in on my father; the clock on the wall said ten past two (14:10). I wiped his face and hands and saw red on his right thumb. I took it for food colouring from the cakes.",
       "Vườn thì cha nói sau này chia đều. Tôi có buồn vì tôi chăm cha mà cha đâu nhắc, nhưng buồn vậy thôi. ~ He always said that the garden would be shared equally. It did hurt me that he never mentioned my looking after him, but that is all.",
     ] },
     liem2: { k: 'so', t: "Sổ đo của y tá Liêm ~ Liem's record book", cols: ["Lúc ~ Time", "Ghi chép ~ Entry"], rows: [
@@ -143,7 +143,7 @@ export default {
     ], note: "Trạm xá chỉ có thuốc hạ sốt, huyết áp và sát trùng, không có thuốc ngủ. ~ The clinic only stocks fever and blood pressure medicine and antiseptics, no sleeping drugs." },
     bao2: { k: 'khai', t: "Bảo kể thêm ~ Bao, second statement", who: 'bao', at: '14:30', p: [
       "Tuần rồi mẹ nhờ con tải mẫu giấy tặng cho đất, in ra hai bản. Mẹ nói cho người quen. Con đâu có nghĩ gì. ~ Last week my mother asked me to download a form for a gift of land and print two copies. She said it was for a friend. I thought nothing of it.",
-      "Lúc con quay về thì gặp hai thím hàng xóm ở đầu ngõ. Hai thím nói rửa chén với cô Hai không rời nhau, tới hai giờ mười cô vô thăm ông nội thì hai thím mới về. ~ On my way back I met the two neighbours at the end of the lane. They said they had washed up side by side with my aunt until ten past two, when she went in to look after my grandfather.",
+      "Lúc con quay về thì gặp hai thím hàng xóm ở đầu ngõ. Hai thím nói rửa chén với cô Hai không rời nhau, tới hai giờ mười (14:10) cô vô thăm ông nội thì hai thím mới về. ~ On my way back I met the two neighbours at the end of the lane. They said they had washed up side by side with my aunt until ten past two (14:10), when she went in to look after my grandfather.",
     ] },
     chen: { k: 'bb', t: "Giám định chén và bát ~ Test of the cup and the bowl", p: [
       "Chén trà sứt miệng của cụ: có cặn thuốc ngủ, cùng loại trong máu. ~ The chipped tea cup: traces of the sleeping drug, the same as in the blood.",

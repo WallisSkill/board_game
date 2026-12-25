@@ -108,12 +108,12 @@ export default {
       "Cảnh hai tôi ở trên sân khấu với ảnh từ đầu tới cuối. ~ All through scene two I was on stage with him.",
     ] },
     loc1: { k: 'khai', t: "Lời khai chú Lộc ~ Statement of Loc", who: 'loc', at: '22:20', p: [
-      "Sáu rưỡi tôi thử gươm vô lòng bàn tay mình, thụt êm ru. Đêm nào tôi cũng thử. ~ At half past six I tried the sword on the palm of my own hand and it slid in smoothly. I do that every night.",
+      "Sáu rưỡi (18:30) tôi thử gươm vô lòng bàn tay mình, thụt êm ru. Đêm nào tôi cũng thử. ~ At half past six (18:30) I tried the sword on the palm of my own hand and it slid in smoothly. I do that every night.",
       "Mở màn rồi thì tôi ngồi bàn đèn bên hông sân khấu. Từ đó không nhìn thấy bàn đạo cụ. ~ Once the show starts I sit at the light board beside the stage. I cannot see the props table from there.",
     ] },
     cuc1: { k: 'khai', t: "Lời khai Cúc ~ Statement of Cuc", who: 'cuc', at: '22:30', p: [
       "Cảnh hai em ở phòng hóa trang. Chị Phụng đổi nguyên bộ đồ tang, bới lại đầu, lâu lắm. ~ During scene two I was in the dressing room. Phung changes into full mourning and has her hair done again, that takes a long time.",
-      "Em có nghe tiếng chân đi ngang bàn đạo cụ, chừng tám giờ hơn, dép lẹp xẹp. Em tưởng ai đi lấy nước. ~ I heard steps going past the props table, a bit after eight, in slippers. I thought somebody was fetching water.",
+      "Em có nghe tiếng chân đi ngang bàn đạo cụ, chừng tám giờ hơn (hơn 20:00), dép lẹp xẹp. Em tưởng ai đi lấy nước. ~ I heard steps going past the props table, a bit after eight (20:00), in slippers. I thought somebody was fetching water.",
     ] },
     sodo: { k: 'plan', t: "Sơ đồ sân đình ~ Plan of the temple yard", b: [[4, 6, 40, 24, "Chánh điện ~ Main hall"], [44, 6, 24, 24, "Phòng hóa trang ~ Dressing room"], [22, 30, 50, 18, "Sân khấu ~ Stage"], [4, 48, 92, 16, "Khán giả ~ Audience"]], pts: [[46, 27, "bàn đạo cụ ~ props table"], [78, 40, "bàn đèn ~ light board"], [88, 62, "quầy vé, cổng ~ ticket booth, gate"], [10, 27, "cửa hông ~ side door"]], p: ["Bàn đạo cụ nằm khuất sau phông, sát phòng hóa trang và cửa hông chánh điện. ~ The props table stands behind the backdrop, close to the dressing room and the side door of the main hall."] },
     yte: { k: 'bb', t: "Giấy của trạm y tế ~ Report of the clinic", p: [

@@ -90,13 +90,13 @@ export default {
   ],
   docs: {
     thoai1: { k: 'khai', t: "Lời khai Bảy Thoại ~ Statement of Bay Thoai", who: 'thoai', at: '7:15', p: [
-      "Chiều mùng 9 tôi ra đình dự lễ từ năm giờ, hơn chín giờ tối mới về. Vợ tôi nói hàng đã cất két, tôi đi ngủ luôn. ~ On the 9th I was at the temple feast from five and came home after nine. My wife said everything was in the safe, so I went to bed.",
+      "Chiều mùng 9 tôi ra đình dự lễ từ năm giờ (17:00), hơn chín giờ tối (21:00) mới về. Vợ tôi nói hàng đã cất két, tôi đi ngủ luôn. ~ On the 9th I was at the temple feast from five (17:00) and came home after nine (21:00). My wife said everything was in the safe, so I went to bed.",
       "Sáng nay 5:38 tôi mở két lấy khay nhẫn trơn ra bày. Chị khách đầu tiên cà thử lên đá, thấy đỏ quạch. Tôi cà thêm chục chiếc, chiếc nào cũng vậy. ~ At 5:38 this morning I opened the safe and put the tray of plain rings out. The first customer rubbed one on the touchstone and it came out red. I tried ten more, all the same.",
       "Két này hai người biết mã: tôi với vợ. Không ai cạy gì hết. ~ Two people know the code of the safe: my wife and I. Nothing was forced.",
     ] },
     le1: { k: 'khai', t: "Lời khai bà Lệ ~ Statement of Mrs Le", who: 'le', at: '7:40', p: [
       "Khay nhẫn trơn lúc nào cũng bày đủ 62 chiếc, bán chiếc nào tôi bù chiếc đó. Hôm qua chỉ bán một chiếc trong khay, lúc 17:40. ~ The tray of plain rings always holds 62; whenever one is sold I put another in. Yesterday only one was sold from it, at 17:40.",
-      "Tối qua tôi ở trên lầu nói chuyện điện thoại với con gái. Hơn chín giờ con Diễm gọi vọng lên là cân xong rồi. ~ Last night I was upstairs on the phone with my daughter. A little after nine Diem called up that the weighing was done.",
+      "Tối qua tôi ở trên lầu nói chuyện điện thoại với con gái. Hơn chín giờ (21:00) con Diễm gọi vọng lên là cân xong rồi. ~ Last night I was upstairs on the phone with my daughter. A little after nine (21:00) Diem called up that the weighing was done.",
       "Tôi xuống thấy khay nằm trên quầy, đậy khăn nhung, phiếu cân kẹp bên trên ghi 232,6 gam vàng, đủ 62 chỉ. Tôi cất vô két rồi bấm khóa. ~ I came down and found the tray on the counter under its velvet cloth, the slip on top: 232.6 grams of gold, all 62 rings. I put it in the safe and locked it.",
       "Tôi có nhìn phiếu, chứ không giở khăn ra đếm. Lúc đó trong tiệm chỉ còn mình con Diễm. ~ I looked at the slip, I did not lift the cloth to count. Only Diem was left in the shop then.",
     ] },
@@ -106,7 +106,7 @@ export default {
       "Xong tôi về liền, trời mưa. ~ Then I went straight home, it was raining.",
     ] },
     khanh1: { k: 'khai', t: "Lời khai Út Khánh ~ Statement of Ut Khanh", who: 'khanh', at: '8:45', p: [
-      "Tôi ngồi xưởng phía sau từ trưa, gò cho xong hai bộ kiềng. Gần chín giờ tối tôi tắt đèn khò rồi về. ~ I sat in the workshop at the back from noon on, finishing two necklaces. A little before nine I turned off the torch and left.",
+      "Tôi ngồi xưởng phía sau từ trưa, gò cho xong hai bộ kiềng. Gần chín giờ tối (21:00) tôi tắt đèn khò rồi về. ~ I sat in the workshop at the back from noon on, finishing two necklaces. A little before nine (21:00) I turned off the torch and left.",
       "Khay nhẫn trơn không phải việc của tôi. Tôi không đụng tới cái cân ngoài quầy. ~ The tray of plain rings is not my job. I never touch the scale at the counter.",
       "Ra giêng tôi nghỉ, tôi thuê được chỗ mở tiệm riêng rồi. Chú Bảy biết, chú đang giận. ~ I am leaving after the holidays, I have rented a place for a shop of my own. Bay Thoai knows and is angry about it.",
     ] },
@@ -165,7 +165,7 @@ export default {
     ], big: ["Còn nợ ~ Still owed", '0'], note: "Khách nói thua độ banh, từ nay chừa. ~ The customer said he lost it on football and was done with betting." },
     khanh2: { k: 'khai', t: "Khánh nói thêm ~ Khanh, second statement", who: 'khanh', at: '14:00', p: [
       "Tiền thuê mặt bằng là anh ruột tôi cho mượn, có giấy viết tay, có chuyển khoản. Nợ cũ thì tôi trả hết rồi, giấy cầm đồ đây. ~ My brother lent me the money for the shop. It is in writing and went through the bank. My old debts are paid, here is the pawn slip.",
-      "Tối qua tôi về trước chín giờ. Lúc tôi đi, con Diễm còn ngồi lau khay. Nó dặn tôi khóa cửa sau giùm, nó nói tối nay nó tự cân. ~ Last night I left before nine. When I went, Diem was still wiping the tray. She asked me to lock the back door and said that she would do the weighing herself.",
+      "Tối qua tôi về trước chín giờ (21:00). Lúc tôi đi, con Diễm còn ngồi lau khay. Nó dặn tôi khóa cửa sau giùm, nó nói tối nay nó tự cân. ~ Last night I left before nine (21:00). When I went, Diem was still wiping the tray. She asked me to lock the back door and said that she would do the weighing herself.",
     ] },
     quan2: { k: 'khai', t: "Quân khai lại ~ Quan, second statement", who: 'quan', at: '14:40', p: [
       "Dạ, tôi có tới. Hai tháng trước tôi lén lấy sổ đất của ba vợ đi vay. Hôm qua tôi trả xong nợ, nên nửa đêm tôi nhét sổ lại dưới khe cửa sau. ~ Yes, I was there. Two months ago I secretly took my father-in-law's land title to borrow on it. I paid the loan off yesterday, so in the night I pushed the title back under the rear door.",
