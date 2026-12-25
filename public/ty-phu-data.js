@@ -95,6 +95,15 @@ export function rent(g, s, dice = 7) {
   return five(n * dearer(g));
 }
 
+// Why nothing more may be built on a land of yours now, in words; '' when it may, or when there is nothing to say.
+export function whyNot(v, s) {
+  const q = mapOf(v).squares[s], x = v.own[s];
+  if (v.phase !== 'play' || q.k !== 'land' || !x || x.o !== v.me || x.mort || x.lv >= mapOf(v).top) return '';
+  const lack = x.lv < 3 ? [] : mapOf(v).in(q.r).filter((y) => v.own[y]?.o !== v.me).map((y) => mapOf(v).squares[y].n);
+  if (lack.length) return m`Muốn xây ${LEVELS[x.lv + 1]} phải có trọn vùng ${REGIONS[q.r].n}. Còn thiếu: ${lack.join(', ')}.`;
+  return v.can ? v.why[s] || '' : m`Muốn xây thêm: chờ tới lượt bạn, bấm vào đây trước khi tung xúc xắc.`;
+}
+
 /* ---------- The exchange (large map) ----------
  * Every region has a few shares. Each brings its holder a tenth of every rent paid in that region, out of what the owner gets. */
 export const SHARES = 5, PART = 0.1, LOT = 2; // of a region, of the rent, and how many one may buy at a time
