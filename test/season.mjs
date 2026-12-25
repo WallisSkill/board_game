@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { unstable_startWorker } from 'wrangler';
 import { CAP, WIN, PLAY, SHORTEST, QUESTS, questsOf, progress, dayOf, dayEnd, fade } from '../public/quests.js';
-import { SALE, RANKED, item, atTable } from '../public/cosmetics.js';
+import { SALE, RANKED, TINT, TINTS, tintable, tintOf, item, atTable } from '../public/cosmetics.js';
 import { flying } from '../public/figures.js';
 import { DAYS, RANKS, TOP, CROWD, TITLES } from '../public/season-rules.js';
 
@@ -68,6 +68,11 @@ for (const kind of ['frame', 'back', 'felt', 'fx', 'skin', 'house', 'step']) {
 assert.deepEqual(atTable({ frame: 'a', 'back:coup': 'b', 'back:xep-mau': 'c' }, 'coup'), { frame: 'a', back: 'b' });
 assert.deepEqual(atTable({ 'skin:ty-phu': 'a', 'skin:ca-ngua': 'b', 'house:ty-phu': 'c', step: 'd' }, 'ty-phu'), { skin: 'a', house: 'c', step: 'd' });
 assert.equal(atTable({ 'skin:ty-phu': 'a', step: 'd' }, 'coup'), null, 'no board, no figures');
+assert.deepEqual([atTable({ hi: 'a', tint: '#ff0000' }, 'coup'), atTable({ tint: '#ff0000' }, 'coup')], [{ hi: 'a', tint: '#ff0000' }, null], 'colours go with a greeting');
+assert.deepEqual(['hi:chao', 'hi:kiem', 'hi:trum', 'hi:vua', 'skin:ty-phu:be-may'].map((x) => tintable(item(x))), [false, false, true, true, false]);
+for (const x of TINTS) assert.ok(x.name && TINT.test(x.c), x.c);
+for (const x of ['', 'red', '#FF0000', '#ff0000;', "#ff0000' onload='x", '#ff0000  #00ff00', Array(6).fill('#ff0000').join(' '), '|', '#ff0000|', '|red', '#ff0000|#00ff00|#0000ff', '|' + Array(6).fill('#ff0000').join(' ')]) { assert.ok(!TINT.test(x), x); assert.deepEqual(tintOf(x), [[], []]); }
+assert.deepEqual(['#ff0000', '#ff0000 #00ff00|#0000ff', '|#0000ff #ffffff', undefined].map(tintOf), [[['#ff0000'], []], [['#ff0000', '#00ff00'], ['#0000ff']], [[], ['#0000ff', '#ffffff']], [[], []]]);
 
 const worker = await unstable_startWorker({
   config: 'wrangler.jsonc',
@@ -255,6 +260,13 @@ try {
   await a.api('wear', { slot: 'x', item: 'back:xep-mau:set' });
   assert.deepEqual((await a.api('wear', { slot: 'frame', item: null })).wear, { hi, 'back:coup': 'back:coup:an', 'back:xep-mau': 'back:xep-mau:set' });
   await errs(a, 'wear', { slot: "x') --", item: null }, /lỗi/);
+  // The colours of the greeting: only for whoever has one that takes them, one to five, nothing else, and off again.
+  await errs(a, 'wear', { slot: 'tint', item: '#ff5f6d' }, /Sử thi/);
+  await post('/sql', `INSERT INTO owned (user, item, at) VALUES ('${a.uid}', 'hi:trum', 1)`);
+  assert.equal((await a.api('wear', { slot: 'tint', item: '#ff5f6d #4fc3ff' })).wear.tint, '#ff5f6d #4fc3ff');
+  assert.equal((await a.api('wear', { slot: 'tint', item: '|#ffffff #ffe08a' })).wear.tint, '|#ffffff #ffe08a', 'the words alone');
+  for (const item of ['red', "#ff0000' x", 7, '#ff0000 '.repeat(6).trim()]) await errs(a, 'wear', { slot: 'tint', item }, /lỗi/);
+  assert.equal((await a.api('wear', { slot: 'tint', item: null })).wear.tint, undefined);
   await a.api('wear', { slot: 'frame', item: 'frame:s1:plat' });
   assert.equal((await a.api('me')).user.wear.frame, 'frame:s1:plat');
 

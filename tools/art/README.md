@@ -105,7 +105,7 @@ The dragon he rides is drawn head and body apart (`pixel/fx.py`); `public/feats.
 
 Cu Tèo and Bé Bướm are smooth toys: `node figures/toys.mjs <rawdir>` draws them, `figures/toys.html` holds every shape (signed distances), the colours and the light.
 
-Bé Mây, the only one of the level Độc nhất, is made the same way, with the white rabbit that carries her: `node figures/toys.mjs <rawdir> 400 be-may tho-bay tho-len tho-xuong tho-do be-may-luon bong-bay be-may-oe may-bay ca-rot tho-to tho-dam mu`,
+Bé Mây, the only one of the level Vô thượng, is made the same way, with the white rabbit that carries her: `node figures/toys.mjs <rawdir> 400 be-may tho-bay tho-len tho-xuong tho-do be-may-luon bong-bay be-may-oe may-bay ca-rot tho-to tho-dam mu`,
 then `python pack_toys.py <rawdir> <public dir>`. What moves is a sheet of moments side by side; `public/hop.js` says which one shows and where. Her burrow and her meadow are drawn by hand (`ban/hang-tho*.svg`, `ban/dong-hoa.svg`); `ban/hang-ve*.webp` is the burrow once more for the canvas. What she leaves behind on her nine ways,
 what her buildings (`houses.mjs`, set `lang-tho`; `lang-tho-5` is the picture of the steps) do and the steps themselves are drawn by `public/tho.js`.
 

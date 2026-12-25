@@ -57,7 +57,7 @@
 .tp-glory>i{left:calc(var(--u)*-.36);bottom:0;width:calc(var(--u)*.13);height:calc(var(--u)*.13);border-radius:50%;background:radial-gradient(closest-side,#fff,var(--p) 40%,transparent);opacity:0;animation:tpmote 2.6s linear infinite}
 .tp-glory>i:nth-of-type(2){left:calc(var(--u)*.24);animation-delay:-.9s;background:radial-gradient(closest-side,#fff,var(--q) 40%,transparent)}.tp-glory>i:nth-of-type(3){left:calc(var(--u)*.02);animation-delay:-1.8s}
 .tp-glory.calm>*,.tp-glory.calm>b::before{animation:none}
-/* The only ones above it (Độc nhất): a ring of hearts on the ground, and hearts that rise */
+/* The only ones above it (Vô thượng): a ring of hearts on the ground, and hearts that rise */
 .tp-glory.l8>b::before{background:none;-webkit-mask:none;mask:none;background:url(/art/nhan-vat/ban/vong-tim.svg) center/contain no-repeat}.tp-glory.l8>i{border-radius:0;background:url(/art/nhan-vat/buoc/tim-hong.webp) center/contain no-repeat!important}
 @keyframes tpglow{from{opacity:.55}to{opacity:1}}@keyframes tpmote{0%{transform:translateY(0) scale(.5);opacity:0}25%{opacity:1}100%{transform:translateY(-700%) scale(1.1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.tp-glory>*,.tp-glory>b::before{animation:none!important}}

@@ -18,7 +18,7 @@ import { FRAMES, BACKS, FELTS, EFFECTS, GREETINGS, NAMES, SKINS, HOUSES, STEPS }
 import { VIP_ITEMS } from './vip.js';
 
 // How rare a thing is: the higher, the richer it looks.
-export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại', 6: 'Thần thoại', 7: 'Chí tôn', 8: 'Độc nhất' });
+export const LEVEL = loc({ 1: 'Thường', 2: 'Đẹp', 3: 'Hiếm', 4: 'Sử thi', 5: 'Huyền thoại', 6: 'Thần thoại', 7: 'Chí tôn', 8: 'Vô thượng' });
 const SHELVES = { frame: FRAMES, name: NAMES, back: BACKS, felt: FELTS, fx: EFFECTS, hi: GREETINGS, skin: SKINS, house: HOUSES, step: STEPS };
 // Of these there is one for every game: each has a slot of its own.
 const PER_GAME = ['back', 'skin', 'house'];
@@ -76,10 +76,23 @@ export function item(id) {
   return null;
 }
 
+// The colours somebody has given their greeting: one to five, '#rrggbb #rrggbb …', and after a | those of its words; either may be left
+// out and is then as it always was. Worn in a slot of its own (tint).
+// Only greetings from Sử thi up take them.
+export const tintable = (x) => x?.kind === 'hi' && x.level > 3;
+export const TINT = /^(?=.)(#[0-9a-f]{6}( #[0-9a-f]{6}){0,4})?(\|#[0-9a-f]{6}( #[0-9a-f]{6}){0,4})?$/;
+export const tintOf = (s) => (typeof s === 'string' && TINT.test(s) ? s : '').split('|').concat('').slice(0, 2).map((x) => x.split(' ').filter(Boolean)); // [ground, words]
+export const TINTS = loc([
+  { name: 'Cầu vồng', c: '#ff5f6d #ffb84a #fff36b #5fe08a #4fc3ff' }, { name: 'Kẹo bông', c: '#ff9ad0 #c8a6ff #8fdcf5' }, { name: 'Hoàng hôn', c: '#ff5a3c #ffb04a #c2457f' },
+  { name: 'Cực quang', c: '#2fe0b0 #4fc3ff #9a6bff' }, { name: 'Đại dương', c: '#0a4fa8 #2ab8ff #8ff5e8' }, { name: 'Rừng xanh', c: '#1f6b3a #5fc46a #d6f07a' },
+  { name: 'Lửa cháy', c: '#8c0f12 #ff4a1f #ffc23a' }, { name: 'Thiên hà', c: '#1a1050 #6a3fd6 #ff6ad5' }, { name: 'Hoàng kim', c: '#c98d12 #ffe9a0 #e0a514' },
+  { name: 'Neon', c: '#19f0ff #ff3df0 #fff36b' }, { name: 'Hồng phấn', c: '#ffd0e4 #ff8fc4' }, { name: 'Đêm đỏ', c: '#17141c #8c0f2c' },
+], ['name']);
+
 // What of it shows at a table of this game: the back, the figure and the house only of this game, and short enough to travel with every state.
 export function atTable(wear, game) {
-  const { frame, name, title, badge, felt, fx, hi } = wear || {}, back = wear?.['back:' + game], skin = wear?.['skin:' + game], house = wear?.['house:' + game], step = BOARDS.includes(game) && wear?.step;
-  const out = Object.fromEntries(Object.entries({ frame, name, title, badge, felt, fx, hi, back, skin, house, step }).filter(([, v]) => v));
+  const { frame, name, title, badge, felt, fx, hi } = wear || {}, tint = hi && wear.tint, back = wear?.['back:' + game], skin = wear?.['skin:' + game], house = wear?.['house:' + game], step = BOARDS.includes(game) && wear?.step;
+  const out = Object.fromEntries(Object.entries({ frame, name, title, badge, felt, fx, hi, tint, back, skin, house, step }).filter(([, v]) => v));
   return Object.keys(out).length ? out : null;
 }
 // What of it goes with somebody's name on a list.

@@ -1,7 +1,7 @@
 // The purse in the browser: coins and the quests of the day, the shop and wardrobe in one page (#tu-do), what the
 // profile shows of it, and the presents at the end of a season. The server decides everything (src/purse.js).
 import { t, loc } from './i18n.js';
-import { SALE, LEVEL, RANKED, BOARDS, item } from './cosmetics.js';
+import { SALE, LEVEL, RANKED, BOARDS, TINTS, tintable, tintOf, item } from './cosmetics.js';
 import { stage, feats, entrance, init as cutInit } from './cut.js';
 import { QUESTS, CAP, WIN, PLAY, dayEnd, dayOf } from './quests.js';
 import { RANK, TOP, LEAST, rankOf } from './season-rules.js';
@@ -22,7 +22,7 @@ let cards = null; // the game whose cards are on show
 let board = null; // and the one whose figure and buildings are
 const user = () => C?.me()?.user || null;
 
-export const init = (ctx) => { C = ctx; boardStyle(); };
+export const init = (ctx) => { C = ctx; boardStyle(); document.addEventListener('input', mixing); document.addEventListener('change', mixing); };
 // Signed in as somebody else, or not at all.
 export function forget() {
   bag = null;
@@ -195,13 +195,37 @@ function shelfHTML() {
   const streak = shelf === 'fx' ? `<h3 class="st-shelf">${FLAME}${t`Quà điểm danh`}<small>${t`đã có ${MARKS.filter((x) => bag.owned.includes(`fx:${x.look}`)).length}/${MARKS.length}`}</small></h3>${streakAbout()}${list(MARKS.map((x) => `fx:${x.look}`))}` : '';
   return `${pick}${vipHTML}${won.length ? `<h3>${t`Quà các mùa`}</h3>${list(won)}` : ''}${streak}${[8, 7, 6, 1, 2, 3, 4, 5].map((l) => { const ids = sale.filter((id) => item(id).level === l); return ids.length ? `<h3 class="r${l}">${LEVEL[l]}<small>${t`đã có ${ids.filter((id) => bag.owned.includes(id)).length}/${ids.length}`}</small></h3>${l === 6 ? `<p class="hint">${shelf === 'house' ? t`Nhà luôn tỏa sáng. Ai bước vào và phải trả tiền, ngẫu nhiên chịu một trong ba đòn của bộ đó. Nhà càng to đòn càng mạnh.` : shelf === 'step' ? t`Mỗi ô đi qua đều có hiệu ứng, dừng lại thì ngẫu nhiên một trong ba thế.` : t`Mỗi lần đi, ngẫu nhiên một trong ba thân pháp, mỗi người một màu: lướt gió, ngự kiếm, dịch chuyển.`}</p>` : ''}${list(ids)}` : ''; }).join('')}`;
 }
+// The colours of the greeting, of its ground (0) and of its words (1): one to five each, from the sets or one by one. Until they are saved
+// they are only tried on (look.tint; '' for none).
+let part = 0;
+const tintNow = () => look.tint ?? bag.wear.tint ?? '', mixOf = () => { const l = tintOf(tintNow())[part]; return l.length ? l : part ? ['#ffffff'] : TINTS[0].c.split(' '); };
+const mixIn = (l) => { const both = tintOf(tintNow()); both[part] = l; look.tint = both[0].join(' ') + (both[1].length ? '|' + both[1].join(' ') : ''); };
+const mine = () => bag.owned.map(item).filter(tintable); // the greetings they have that take colours
+const mixed = () => [item(look.hi), item(bag.wear.hi), ...mine(), item('hi:trum')].find(tintable);
+const mixSee = () => bubble(mixed(), '', tintNow());
+function mixer() {
+  const own = mixOf(), on = tintOf(tintNow())[part], B = C.B; // each input is named after its colour, or a new drawing of the page would fill in the old one (app.js, keepPlace)
+  return `<section class="hi-mix"><h3>${t`Màu câu chào`}<small>${t`miễn phí, chỉ cho câu Sử thi và Huyền thoại`}</small></h3><div class="see">${mixSee()}</div>
+    <div class="hi-part" role="group" aria-label="${t`Đổi màu phần nào`}">${[t`Nền`, t`Chữ`].map((n, i) => `<button data-a="sh-tint-part" data-k="${i}" aria-pressed="${part === i}">${n}</button>`).join('')}</div>
+    <div class="hi-own">${own.map((c, i) => `<span><input type="color" id="tint-${part}-${i}-${c.slice(1)}" value="${c}" data-tint="${i}" aria-label="${t`Chọn màu thứ ${i + 1}`}">${own.length > 1 ? `<button class="x" data-a="sh-tint-cut" data-k="${i}" aria-label="${t`Bỏ màu thứ ${i + 1}`}">×</button>` : ''}</span>`).join('')}${own.length < 5 ? `<button class="add" data-a="sh-tint-add" aria-label="${t`Thêm màu`}">+</button>` : ''}</div>
+    <p class="hint">${t`Bấm vào từng ô tròn để đổi màu. Tối đa 5 màu, từ 2 màu trở lên thì dải màu tự trôi.`}${part && !on.length ? ` ${t`Chưa chọn thì chữ tự trắng hoặc đen theo nền.`}` : ''}</p>
+    <div class="hi-sets">${TINTS.map((x) => { const css = /style='([^']*)--pic/.exec(bubble(mixed(), '', x.c))[1]; return `<button data-a="sh-tint" data-k="${x.c}" aria-pressed="${on.join(' ') === x.c}" style="${css}">${x.name}</button>`; }).join('')}</div>
+    <div class="sh-do">${mine().length && look.tint !== undefined && look.tint !== (bag.wear.tint || '') ? B('sh-tint-save', t`Lưu màu`, { cls: 'btn' }) : ''}${on.length ? B('sh-tint-off', part ? t`Chữ về màu gốc` : t`Nền về màu gốc`, { cls: 'ghost' }) : ''}</div>${!mine().length ? `<p class="hint">${t`Mua một câu chào Sử thi hoặc Huyền thoại là lưu được màu.`}</p>` : tintable(item(bag.wear.hi)) ? '' : `<p class="hint">${t`Câu đang dùng không đổi màu được. Dùng một câu Sử thi hoặc Huyền thoại để mọi người thấy màu này.`}</p>`}</section>`;
+}
+// While a colour is being picked only the picture beside it follows: drawing the whole page anew would shut the picker.
+function mixing(e) {
+  const i = e.target?.dataset?.tint; if (i === undefined || !bag) return;
+  const own = [...mixOf()]; own[+i] = e.target.value.toLowerCase(); mixIn(own);
+  if (e.type === 'change') return C.render();
+  const see = document.querySelector('.hi-mix .see'); if (see) see.innerHTML = mixSee();
+}
 // Somebody as the others at a table see them: w, all they have on ({ slot: item id }); of cards and figures those of one game
 // each, g and b, else the first there are. And a button for what happens when they win.
 const firstOf = (w, kinds) => Object.keys(w).find((s) => kinds.some((k) => s.startsWith(k + ':')))?.split(':')[1];
 export function tableHTML(name, w, g = firstOf(w, ['back']), b = firstOf(w, ['skin', 'house'])) {
   const has = (slot) => item(w[slot]), felt = has('felt'), back = has('back:' + g), fx = has('fx'), figures = ['skin', 'house'].map((k) => has(`${k}:${b}`)).filter(Boolean);
   return `<div class="sh-table"${felt ? ` style='background:${feltOf(felt)}'` : ''}>
-    ${has('hi') ? bubble(has('hi')) : ''}
+    ${has('hi') ? bubble(has('hi'), '', w.tint) : ''}
     ${!back && figures.length ? '' : `<div class="sh-hand">${[0, 1, 2].map(() => (back ? card(back) : '<span class="sh-card none"></span>')).join('')}</div>`}
     ${figures.length ? `<div class="sh-figs" aria-hidden="true">${figures.map((x) => figure(x)).join('')}</div>` : ''}
     <div class="sh-seat worn"><b>${nameTag(C.esc(name), w.name)}</b>${badgeHTML(w.badge, gameName)}${frameHTML(w.frame)}${auraHTML(w.name)}${titleHTML(w.title)}</div></div>
@@ -226,7 +250,7 @@ export function shopView() {
   if (shelf === 'fx') setTimeout(stills);
   return page(`<div class="sh-head"><h1>${t`Cửa hàng và tủ đồ`}</h1><p>${coinsHTML(bag.coins)}<small>${t`Hôm nay đã kiếm ${bag.earned}/${bag.cap || CAP} xu từ các ván`}</small></p></div>
    <div class="sh-cols"><div class="sh-side">${mirror()}${vipBox()}${questsBox('panel')}</div><div class="sh-main"><nav class="rk-tabs small" aria-label="${t`Loại đồ`}">${Object.keys(TAB).map((k) => `<button data-a="sh-tab" data-k="${k}" ${k === shelf ? 'aria-current="page"' : ''}>${TAB[k]}</button>`).join('')}</nav>
-    <p class="hint">${ABOUT[shelf]}</p>${shelfHTML()}
+    <p class="hint">${ABOUT[shelf]}</p>${shelf === 'hi' ? mixer() : ''}${shelfHTML()}
     <h3>${t`Kiếm xu thế nào?`}</h3>${earnBox()}<p class="hint">${t`Đồ ở đây chỉ để đẹp, không món nào giúp bạn mạnh hơn trong ván. Xu chỉ kiếm được bằng cách chơi.`}</p></div></div>`);
 }
 
@@ -392,6 +416,12 @@ export function click(a, b) {
       }
     });
     case 'sh-on': return putOn(id);
+    case 'sh-tint-part': part = +k; return C.render();
+    case 'sh-tint': mixIn(k.split(' ')); return C.render();
+    case 'sh-tint-add': { const own = mixOf(); if (own.length < 5) mixIn([...own, TINTS[0].c.split(' ').find((c) => !own.includes(c)) || '#ffffff']); return C.render(); }
+    case 'sh-tint-cut': mixIn(mixOf().filter((_, i) => i !== +k)); return C.render();
+    case 'sh-tint-off': mixIn([]); return C.render();
+    case 'sh-tint-save': return void send('wear', { slot: 'tint', item: look.tint || null }).then((ok) => { if (ok) { delete look.tint; C.render(); C.toast(t`Đã lưu màu câu chào.`); } });
     case 'sh-off': return send('wear', { slot, item: null });
     case 'sh-vtier': pickTier = k; return C.render();
     case 'sh-plan': pickMonths = +k; return C.render();
