@@ -2,7 +2,7 @@
 // Children modelled by hand as smooth toys: solid shapes (signed distances), every one placed here, lit like a figurine in a studio.
 // render(who, { W, H }) gives a PNG, see-through. They look towards +z, their feet stand at y 0.
 const HEAD = `#version 300 es
-precision highp float;precision highp int;uniform vec2 res;uniform vec4 cam;uniform float yaw;out vec4 o;
+precision highp float;precision highp int;uniform vec2 res;uniform vec4 cam;uniform float yaw,lit;out vec4 o;
 float sat(float x){return clamp(x,0.,1.);}
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}float smax(float a,float b,float k){return -smin(-a,-b,k);}
 float ell(vec3 p,vec3 r){float a=length(p/r),b=length(p/(r*r));return a*(a-1.)/max(b,1e-4);}
@@ -30,7 +30,7 @@ void main(){
   vec3 f=normalize(vec3(-sy*cos(pt),-sin(pt),-cy*cos(pt))),r=normalize(cross(f,vec3(0,1,0))),u=cross(r,f),ro=vec3(0,1.05,0)-f*9.,at=vec3(0,1.05,0)+r*uv.x+u*(uv.y-1.05),rd=normalize(at-ro);
   float t=6.8;vec2 h;bool hit=false;for(int i=0;i<230;i++){h=map(ro+rd*t);if(h.x<.0006){hit=true;break;}t+=h.x*.72;if(t>11.5)break;}
   if(!hit)discard;
-  vec3 p=ro+rd*t,n=nor(p),L=normalize(vec3(-.5,.8,.75)),v=-rd;float gl=.5,ro2=40.,sss=0.;vec3 c=paint(p,n,h.y,gl,ro2,sss);c=pow(c,vec3(2.2));
+  vec3 p=ro+rd*t,n=nor(p),L=normalize(vec3(vec2(-.5,.75)*R(lit),.8).xzy),v=-rd;float gl=.5,ro2=40.,sss=0.;vec3 c=paint(p,n,h.y,gl,ro2,sss);c=pow(c,vec3(2.2));
   float sh=shadow(p+n*.022,L),ao=occ(p,n),df=dot(n,L),wrap=sat((df+.25+.35*sss)/(1.25+.35*sss));float key=wrap*mix(.42+.25*sss,1.,sh);
   float nv=sat(dot(n,v)),fr=pow(1.-nv,4.);vec3 amb=mix(vec3(.44,.38,.42),vec3(.74,.78,.88),n.y*.5+.5)*mix(ao,1.,.15);
   vec3 col=c*(key*vec3(1.2,1.14,1.05)+amb*.62)+c*sss*vec3(.34,.1,.06)*(1.-key)*ao;
@@ -145,16 +145,137 @@ vec3 paint(vec3 p,vec3 n,float id,inout float gl,inout float ro,inout float sss)
   if(i==13){c=vec3(.13,.11,.15);gl=.35;ro=18.;} if(i==20){c=vec3(1.,.84,.18);gl=.7;} if(i==21){c=vec3(1.,.56,.14);gl=.7;} if(i==22){c=vec3(1.,.3,.24);gl=.7;} if(i==23)c=vec3(.36,.18,.1);
   return c;}` };
 
+/* ---------- Mây: short dark hair that flicks out at the jaw, a striped dress, both hands at her cheeks ---------- */
+// 1 skin 4 hair 5 round the eyes 6 eyes 7 collar 8 dress 9 flower 10 sleeves
+const MAY = `uniform float fling,wink,flap; // flap: how high her wings are, which she has only in the air; her arms thrown out and her mouth open; one eye shut and her tongue out
+float skull(vec3 p){float d=ell(p-vec3(0,1.38,0),vec3(.58,.5,.5));return smin(d,ell(p-vec3(0,1.22,.03),vec3(.57,.36,.46)),.18);}
+float bang(float x){float y=1.53-.22*x*x;float a=abs(x+.215+.25*(1.6-y))/.034,b=abs(x-.15)/.034;return y+.15*(max(0.,1.-a)+max(0.,1.-b));}
+// sit: how far her legs are drawn up in front of her
+vec2 girl(vec3 p,float sit){
+  float hd=skull(p);vec3 m=vec3(abs(p.x),p.yz);vec2 r=vec2(hd,1.);
+  r=U(r,vec2(cone(p,vec3(0,.7,0),vec3(0,.95,0),.075,.08),1.));
+  if(wink>.5&&hd<.2)r=U(r,vec2(ell(p-vec3(.024,1.043,.475),vec3(.052,.066,.05)),11.));
+  if(hd<.12&&(wink<.5||p.x<.03)){vec2 q=m.xy-vec2(.262,1.31);float e=el2(q,vec2(.2,.212));
+    r=U(r,vec2(smax(smax(hd-.014,e,.03),-p.z,.01),6.));
+    float l=abs(e-.006)-mix(.009,.017,smoothstep(-.05,.16,q.y));r=U(r,vec2(smax(smax(hd-.024,l,.012),-p.z,.01),5.));}
+  // hair: a round cap down to the jaw, open over the face, its ends in points that turn outwards
+  float an=atan(p.x,p.z+.06);float cap=ell(p-vec3(0,1.41,-.035),vec3(.67,.585,.6));cap=smin(cap,ell(p-vec3(0,1.17,-.06),vec3(.675,.5,.55)),.12);
+  cap+=.0025*sin(an*22.+sin(p.y*4.)*.7)*smoothstep(1.9,1.5,p.y);
+  float open=smax(smax(p.y-bang(p.x),abs(p.x)-(.45-.1*max(0.,1.3-p.y)),.03),-p.z+.1,.05);cap=smax(cap,-open,.024);cap=smax(cap,.965-p.y,.05);
+  cap=smax(cap,-ell(p-vec3(0,1.02,0),vec3(.56,.3,.42)),.03);
+  float hr=cap;
+  hr=smin(hr,lock(m,vec3(0.331,1.170,0.328),vec3(0.342,1.030,0.358),vec3(0.289,0.930,0.332),0.080,0.069,.006).x,.05);
+  hr=smin(hr,lock(m,vec3(0.440,1.130,0.268),vec3(0.469,0.982,0.285),vec3(0.497,0.875,0.296),0.100,0.086,.006).x,.05);
+  hr=smin(hr,lock(m,vec3(0.539,1.120,0.156),vec3(0.579,0.990,0.153),vec3(0.685,0.900,0.141),0.105,0.090,.006).x,.05);
+  hr=smin(hr,lock(m,vec3(0.597,1.120,0.004),vec3(0.633,0.998,-0.007),vec3(0.790,0.915,-0.038),0.110,0.095,.006).x,.05);
+  hr=smin(hr,lock(m,vec3(0.568,1.120,-0.172),vec3(0.598,0.980,-0.190),vec3(0.713,0.880,-0.249),0.115,0.099,.006).x,.05);
+  hr=smin(hr,lock(m,vec3(0.429,1.120,-0.360),vec3(0.450,0.980,-0.385),vec3(0.512,0.880,-0.461),0.130,0.112,.006).x,.05);
+  hr=smin(hr,lock(m,vec3(0.181,1.120,-0.478),vec3(0.182,0.975,-0.510),vec3(0.182,0.870,-0.596),0.140,0.120,.006).x,.05);
+  r=U(r,vec2(hr,4.));
+  // dress, wider at the hem, straight across
+  float R0=mix(.335,.185,smoothstep(.26,.84,p.y));float d=(length(p.xz*vec2(1,1.2))-R0)*.85;d=smax(d,.27-p.y,.03);d=smax(d,p.y-.84,.07);d=smax(d,-max((length(p.xz*vec2(1,1.2))-R0+.045)*.8,p.y-.36),.012);
+  d+=.006*smoothstep(.009,.0,abs(p.x))*step(0.,p.z);r=U(r,vec2(d,8.));
+  {vec3 q=m-vec3(.085,.79,.135);q.xy*=R(.5);q.yz*=R(-.35);r=U(r,vec2(ell(q,vec3(.095,.06,.045)),7.));}
+  {vec2 q=p.xy-vec2(.115,.655);q*=R(.3);vec2 k=abs(q);float f=min(length(k-vec2(.026,0)),length(k-vec2(0,.026)))-.0225;r=U(r,vec2(smax(d-.02,f,.012),9.));}
+  if(fling>.5){vec3 o=m-vec3(.3,.8,-.27),q;float w=cone(m,vec3(.1,.74,-.24),vec3(.5,.88,-.27),.05,.08);q=o;q.xy*=R(0.471+flap);w=smin(w,ell(q-vec3(0.505,0,0),vec3(0.345,0.145,.07)),.1);q=o;q.xy*=R(0.052+flap);w=smin(w,ell(q-vec3(0.460,0,0),vec3(0.290,0.125,.07)),.1);r=U(r,vec2(w,12.));} // two small wings on her back
+  // sleeves, full; the hands at the cheeks
+  vec3 S=vec3(.17,.75,.02),E=mix(vec3(.36,.68,.2),vec3(.33,.77,.07),fling),H=mix(vec3(.262,.9,.44),vec3(.47,.85,.18),fling);if(wink>.5){E=p.x>0.?vec3(.38,.76,.22):vec3(.32,.68,.05);H=p.x>0.?vec3(.5,.97,.46):vec3(.46,.6,.12);}
+  float a=smin(cone(m,S,E,.085,.1),cone(m,E,mix(E,H,.72),.1,.115),.05);a+=.003*sin(m.y*60.+m.x*20.)*smoothstep(.16,.04,length(m-mix(E,H,.95)));r=U(r,vec2(a,10.));
+  vec3 z=m-H-vec3(-.012,.035,.02);float hn=smin(ell(z,vec3(.088,.085,.075)),ell(z-vec3(-.05,.045,.012),vec3(.032,.04,.032)),.03);if(wink>.5&&p.x>0.)hn=smin(hn,min(cone(z,vec3(-.025,.05,.02),vec3(-.075,.2,.02),.03,.026),cone(z,vec3(.03,.05,.02),vec3(.07,.2,.02),.03,.026)),.025);r=U(r,vec2(hn,1.));
+  // legs, round at the end
+  vec3 kn=mix(vec3(.14,.12,.01),vec3(.15,.27,.3),sit),ft=mix(vec3(.145,.085,.05),vec3(.15,.14,.36),sit);if(wink>.5&&p.x<0.){kn=vec3(.2,.2,-.06);ft=vec3(.24,.17,-.12);}kn.x+=.09*fling;ft.x+=.16*fling;ft.y+=.03*fling;float lg=smin(cone(m,vec3(.125,.4,0),kn,.098,.112),ell(m-ft,vec3(.105,.085,.135)),.06);r=U(r,vec2(lg,1.));
+  return r;}
+vec3 dye(vec3 p,vec3 n,float id,inout float gl,inout float ro,inout float sss){
+  int i=int(id+.5);vec3 c=vec3(1);float a=abs(p.x);
+  if(i==1){sss=1.;gl=.35;ro=26.;c=vec3(1.,.885,.84);if(p.z>.2&&p.y>.98){c=mix(c,vec3(1,.56,.64),smoothstep(.05,-.05,el2(vec2(a,p.y)-vec2(.36,1.075),vec2(.07,.04)))*.6);
+    vec2 q=p.xy-vec2(0,1.135);float s=abs(length(q)-.062)-.0085;s=max(s,q.y+.012);s=min(s,length(vec2(abs(q.x)-.0605,q.y+.012))-.0085);if(fling>.5&&wink<.5){float o=smax(el2(q-vec2(0,.005),vec2(.095,.105)),q.y-.005,.01);c=mix(c,vec3(.2,.1,.13),smoothstep(.013,.007,o));c=mix(c,mix(vec3(.62,.12,.22),vec3(1,.5,.56),smoothstep(-.05,-.06,q.y)),smoothstep(.003,-.003,o));}
+    else c=mix(c,vec3(.2,.1,.13),smoothstep(.003,-.003,s));}}
+  if(i==1&&wink>.5&&p.z>.2&&p.x>.03){vec2 q=p.xy-vec2(.27,1.235);float e=max(abs(length(q*vec2(1.,1.15))-.15)-.017,-q.y);e=min(e,length(vec2(abs(q.x)-.15,q.y))-.017);e=min(e,min(seg(q,vec2(.13,.07),vec2(.2,.115)),seg(q,vec2(.085,.11),vec2(.13,.175)))-.012);c=mix(c,vec3(.07,.05,.07),smoothstep(.004,-.004,e));}
+  if(i==12){c=vec3(1.,.99,.985);gl=.2;sss=.4;}
+  if(i==11){c=vec3(1.,.42,.52);c*=1.-.16*smoothstep(.012,.0,abs(p.x-.024));gl=.8;ro=60.;sss=.5;}
+  if(i==4){c=mix(vec3(.2,.165,.19),vec3(.255,.215,.245),smoothstep(.9,1.9,p.y));gl=.34;ro=22.;float h=p.y-1.78+.35*p.x*p.x;c+=vec3(.05,.045,.05)*smoothstep(.07,.0,abs(h))*step(0.,p.z);}
+  if(i==5){c=vec3(.07,.05,.07);gl=.4;}
+  if(i==6){gl=1.1;ro=120.;vec2 q=vec2(p.x-sign(p.x)*.262,p.y-1.31);float R1=el2(q-vec2(.014,.026),vec2(.176,.182)),R2=el2(q-vec2(.026,.046),vec2(.134,.142));c=vec3(.99);
+    c=mix(c,mix(vec3(1.,.55,.72),vec3(.85,.3,.52),smoothstep(-.14,.1,q.y)),smoothstep(.004,-.004,R1));c=mix(c,vec3(.05,.03,.05),smoothstep(.004,-.004,R2));
+    c=mix(c,vec3(1),smoothstep(.003,-.003,el2(q-vec2(.012,.09),vec2(.06,.038))));c=mix(c,vec3(1),smoothstep(.003,-.003,el2(q-vec2(.004,.018),vec2(.031,.018))));}
+  if(i==7||i==10){c=vec3(.985,.98,.99);gl=.2;}
+  if(i==8){c=vec3(.42,.8,.92);gl=.24;ro=16.;c=mix(c,vec3(.985,.985,.99),step(abs(p.y-.515),.063));if(abs(abs(p.y-.515)-.063)<.0035)c*=.55;if(p.z>0.&&a<.0055)c=vec3(.16,.2,.25);}
+  if(i==9){c=vec3(1.,.97,.86);vec2 q=p.xy-vec2(.115,.655);c=mix(c,vec3(1.,.74,.3),smoothstep(.016,.011,length(q)));gl=.3;}
+  return c;}`;
+WHO['be-may'] = { yaw: 0.12, cam: [0, 1.0, 2.08], src: MAY + `
+vec2 map(vec3 p){return girl(p,0.);}
+vec3 paint(vec3 p,vec3 n,float id,inout float gl,inout float ro,inout float sss){return dye(p,n,id,gl,ro,sss);}` };
+
+/* ---------- The white rabbit that carries her in its arms, leaping (tho-*): seen from the side, from behind and from in front ---------- */
+// J: nothing yet, how far the hind legs reach back, how low it crouches, how far the ears fly.
+// G, O, sc: how she lies in its arms. 30 fur 31 inside of the ears 32 eyes 33 nose 34 scarf 35 paws
+const RABBIT = MAY + `uniform mat3 G;uniform vec3 O;uniform float sc,sit;uniform vec4 J;uniform vec3 eA,hA,eB,hB;
+vec3 her(vec3 p){return (transpose(G)*(p-O))/sc;}
+vec2 map(vec3 p){
+  p.y/=1.-.07*J.z;vec2 r=vec2(1e3,0.);vec3 g=her(p);float far=length(g-vec3(0,1.05,.05))-1.25;r=far>.1?vec2(far*sc,1.):girl(g,sit)*vec2(sc*.9,1.);
+  vec3 m=vec3(abs(p.x),p.yz);
+  float b=ell(p-vec3(0,.7,0),vec3(.47,.5,.42));b=smin(b,ell(p-vec3(0,.98,.0),vec3(.36,.34,.32)),.14);
+  float h=ell(p-vec3(0,1.62,.05),vec3(.5,.41,.42));h=smin(h,ell(m-vec3(.15,1.5,.36),vec3(.16,.12,.13)),.08);
+  b=smin(b,h,.07);
+  float t=length(p-vec3(0,.52,-.45))-.17;t+=.012*sin(p.x*40.)*sin(p.y*40.)*sin(p.z*40.);b=smin(b,t,.04);
+  // ears, one a little bent
+  vec3 A=vec3(.19,1.9,.0),B=vec3(.27,2.25,-.02-.16*J.w),C=vec3(.34+.05*step(0.,p.x),2.6-.16*J.w,.04-.52*J.w);vec2 e=lock(m,A,B,C,.105,.15,.06);b=smin(b,e.x,.05);
+  // hind legs: thighs and long feet
+  vec3 K=vec3(.33,.36,.1-.25*J.y),F=vec3(.31,.1+.1*J.y,.2-.72*J.y);b=smin(b,ell(m-K,vec3(.2,.27,.27)),.08);
+  vec3 q=m-F;q.yz*=R(-1.1*J.y);float foot=ell(q,vec3(.13,.1,.27));b=smin(b,foot,.05);
+  vec2 k=vec2(b,foot<.004?35.:30.);
+  if(e.y>.1&&e.y<.9&&p.z>-1.){float in_=lock(m-vec3(-.005,0,.075),A+vec3(0,.05,.03),B+vec3(0,0,.02),C-vec3(.01,.08,-.02),.045,.085,.02).x;k=U(k,vec2(in_,31.));}
+  k=U(k,vec2(ell(m-vec3(.2,1.66,.425),vec3(.052,.07,.035)),32.));k=U(k,vec2(ell(p-vec3(0,1.565,.51),vec3(.04,.028,.03)),33.));
+  {float a=length(vec2(length(p.xz*vec2(1.,1.08))-.31,(p.y-1.24)*1.1))-.062;vec3 z=m-vec3(.12,1.2,.4);z.xy*=R(.4);a=smin(a,ell(z,vec3(.13,.085,.05)),.03);k=U(k,vec2(a,34.));}
+  // arms, round her
+  float w=smin(cone(p,vec3(.36,1.08,.06),eA,.12,.115),cone(p,eA,hA,.115,.12),.06);
+  w=min(w,smin(cone(p,vec3(-.36,1.08,.06),eB,.12,.115),cone(p,eB,hB,.115,.12),.06));k=U(k,vec2(smin(w,k.x,.03)>w-.001?w:w,30.));
+  return U(r,k);}
+vec3 paint(vec3 p,vec3 n,float id,inout float gl,inout float ro,inout float sss){
+  p.y/=1.-.07*J.z;int i=int(id+.5);if(i<30)return dye(her(p),transpose(G)*n,id,gl,ro,sss);
+  vec3 c=vec3(1.,.985,.98);gl=.16;ro=12.;sss=.35;
+  if(i==30&&p.z>.1){vec2 q=vec2(abs(p.x)-.31,p.y-1.53);c=mix(c,vec3(1.,.62,.7),smoothstep(.05,-.05,el2(q,vec2(.08,.05)))*.75);
+    float s=min(seg(p.xy,vec2(0,1.54),vec2(0,1.51)),abs(length(vec2(abs(p.x)-.035,p.y-1.51))-.035)+step(1.51,p.y))-.007;if(p.y>1.4&&p.y<1.6)c=mix(c,vec3(.45,.25,.28),smoothstep(.004,-.004,s));}
+  if(i==31)c=vec3(1.,.72,.78); if(i==32){c=vec3(.07,.05,.07);gl=1.1;ro=90.;vec2 q=vec2(p.x-sign(p.x)*.2+.014,p.y-1.688);if(length(q)<.02)c=vec3(1);} if(i==33){c=vec3(1.,.5,.6);gl=.6;}
+  if(i==34){c=vec3(.42,.8,.92);gl=.24;ro=16.;} if(i==35)c=vec3(1.,.95,.945);
+  return c;}`;
+// lean: how far her head leans over to its left (0 upright), back: towards its chest; turn: how far she is turned round her own length;
+// at: the middle of her; sit: how far her legs are drawn up
+const carried = (lean, back, turn, at, sit = 1, sc = 0.66) => {
+  const unit = (v) => v.map((x) => x / Math.hypot(...v)), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const U = unit([Math.tan(lean), 1, -back]), X = unit(cross(U, [Math.sin(turn), 0, Math.cos(turn)])), F = cross(X, U);
+  return { G: [...X, ...U, ...F], O: at.map((v, i) => v - sc * 0.95 * U[i]), sc, sit };
+};
+const LEAP = [[0, 0, 1, 0.1], [0, 0.75, 0, 0.5], [0, 1, 0, 0.9], [0, 0.45, 0, 0.6], [0, 0, 0.55, 0.15]]; // crouching, off, in the air, coming down, landed
+// eA, hA: the elbow and the hand of its left arm; eB, hB: of its right one
+const rabbit = (yaw, hA, hB, ...lie) => ({ yaw, lit: yaw, cam: [0, 1.29, 3], src: RABBIT, moments: LEAP.map((J) => ({ J, eA: [0.58, 0.86, 0.34], hA, eB: [-0.56, 0.8, 0.34], hB, ...carried(...lie) })) });
+WHO['tho-xuong'] = rabbit(0.08, [0.3, 0.62, 0.72], [-0.2, 0.5, 0.74], 0.8, 0.1, 0.05, [0.13, 0.78, 0.66]);
+WHO['tho-bay'] = rabbit(0.85, [0.3, 0.5, 0.72], [-0.1, 0.45, 0.74], 0.12, 0.35, 0.75, [0.2, 0.84, 0.74]);
+WHO['tho-len'] = rabbit(3.0, [0.3, 0.72, 0.62], [-0.1, 0.62, 0.66], 0.3, 0, 3.2, [0.59, 1.24, 0.36], 0.6);
+// It waits for her where she comes down: it waves, first with one arm and then with the other, and holds both out to catch her.
+const GONE = { G: [1, 0, 0, 0, 1, 0, 0, 0, 1], O: [0, -40, 0], sc: 1, sit: 0 };
+WHO['tho-do'] = { ...WHO['tho-bay'], moments: [
+  { J: [0, 0, 0, 0.1], eA: [0.64, 1.36, 0.16], hA: [0.74, 1.84, 0.2], eB: [-0.6, 0.86, 0.16], hB: [-0.52, 0.7, 0.4], ...GONE },
+  { J: [0, 0, 0.6, 0.3], eA: [0.6, 0.86, 0.16], hA: [0.52, 0.7, 0.4], eB: [-0.64, 1.36, 0.16], hB: [-0.74, 1.84, 0.2], ...GONE },
+  { J: [0, 0, 0, 0.6], eA: [0.58, 1.1, 0.44], hA: [0.46, 1.34, 0.92], eB: [-0.58, 1.1, 0.44], hB: [-0.46, 1.34, 0.92], ...GONE }] };
+// And she in the air, by herself: arms and legs out and laughing; then one eye shut, her tongue out and two fingers up.
+WHO['be-may-luon'] = { yaw: 0.1, cam: [0.02, 1.18, 2.66], src: WHO['be-may'].src, moments: [[0, 0.2], [0, -0.16], [1, 0.2], [1, -0.16]].map(([wink, flap]) => ({ sit: 0, fling: 1, wink, flap })) };
+
+// Larger ones, for her entrance and her frame in the shop: the name of each and how it is taken
+window.MORE = { 'be-may': [['to', { W: 760, H: 860 }], ['gan', { W: 1400, H: 600, cam: [0, 1.33, 0.82], yaw: 0 }]], 'tho-bay': [['to', { W: 800, H: 870, k: 2 }]] };
+
 const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
 const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
 window.WHO = Object.keys(WHO);
-window.render = async (who, { W = 520, H = 570, yaw = null, cam = null } = {}) => {
+window.LEAPS = Object.fromEntries(Object.entries(WHO).map(([k, w]) => [k, w.moments?.length || 0]));
+window.render = async (who, { W = 520, H = 570, yaw = null, cam = null, k = 0 } = {}) => {
   const w = WHO[who], X = W * 3, Y = H * 3, p = gl.createProgram();
   gl.attachShader(p, shader(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}'));
   gl.attachShader(p, shader(gl.FRAGMENT_SHADER, HEAD + w.src + TAIL)); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   Object.assign(cv, { width: X, height: Y }); gl.useProgram(p); gl.viewport(0, 0, X, Y); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.uniform2f(gl.getUniformLocation(p, 'res'), X, Y); gl.uniform4f(gl.getUniformLocation(p, 'cam'), ...(cam || w.cam), 0); gl.uniform1f(gl.getUniformLocation(p, 'yaw'), yaw ?? w.yaw);
+  gl.uniform2f(gl.getUniformLocation(p, 'res'), X, Y); gl.uniform4f(gl.getUniformLocation(p, 'cam'), ...(cam || w.cam), 0); gl.uniform1f(gl.getUniformLocation(p, 'yaw'), yaw ?? w.yaw); gl.uniform1f(gl.getUniformLocation(p, 'lit'), w.lit || 0);
+  for (const [name, v] of Object.entries(w.moments?.[k] || {})) { const at = gl.getUniformLocation(p, name); name === 'G' ? gl.uniformMatrix3fv(at, false, v) : gl[`uniform${v.length || 1}fv`](at, [v].flat()); }
   gl.enable(gl.SCISSOR_TEST); const T = 200, one = new Uint8Array(4); // in tiles, so that no draw keeps the card for long
   for (let y = 0; y < Y; y += T) for (let x = 0; x < X; x += T) { gl.scissor(x, y, T, T); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); await new Promise((r) => setTimeout(r)); }
   gl.disable(gl.SCISSOR_TEST); gl.deleteProgram(p);

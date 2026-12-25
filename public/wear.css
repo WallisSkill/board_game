@@ -115,8 +115,8 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .sh-cols{display:grid;grid-template-columns:minmax(270px,340px) minmax(0,1fr);gap:22px;align-items:start}
 .sh-side{display:grid;gap:18px;position:sticky;top:84px}
 .sh-main h3{display:flex;align-items:baseline;gap:12px;font-size:22px;margin:24px 0 10px}.sh-main h3 small{font:400 13px "Be Vietnam Pro",sans-serif;color:var(--mut)}
-.r1{--lv:#b9c0cc}.r2{--lv:#6fd08c}.r3{--lv:#5fb4ff}.r4{--lv:#c58bff}.r5{--lv:#ffce4a}.r6{--lv:#ff7ab8}.r7{--lv:#7af0e0}
-.sh-main h3:is(.r1,.r2,.r3,.r4,.r5,.r6,.r7){color:var(--lv)}
+.r1{--lv:#b9c0cc}.r2{--lv:#6fd08c}.r3{--lv:#5fb4ff}.r4{--lv:#c58bff}.r5{--lv:#ffce4a}.r6{--lv:#ff7ab8}.r7{--lv:#7af0e0}.r8{--lv:#ff9ed0}
+.sh-main h3:is(.r1,.r2,.r3,.r4,.r5,.r6,.r7,.r8){color:var(--lv)}
 .sh-item:is(.r1,.r2,.r3,.r4,.r5) .sh-see{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lv) 40%,transparent)}
 .sh-item:is(.r4,.r5) .sh-see{background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--lv) 26%,transparent),rgba(0,0,0,.3) 75%)}
 .sh-item.r5{background:linear-gradient(160deg,rgba(255,206,74,.2),rgba(255,255,255,.05) 55%)}.sh-item.r6{background:linear-gradient(150deg,rgba(255,122,184,.26),rgba(150,110,255,.16) 45%,rgba(255,255,255,.05));border-color:color-mix(in srgb,var(--lv) 45%,transparent)}.sh-item.r6 .sh-see{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lv) 60%,transparent);background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--lv) 24%,transparent),rgba(0,0,0,.34) 75%)}
@@ -164,6 +164,8 @@ h3.rk-fx{color:#ffe08a}
 .hi.l2{background:linear-gradient(120deg,#fff1dc,#ffd9c0)}
 .hi.l3{background:linear-gradient(120deg,#4a2a8c,#7a3fb8);color:#fff;box-shadow:0 0 0 2px #ffd75e}.hi.l3 b{color:#ffe08a}
 .hi:is(.l4,.l5){padding:11px 50px 12px;font-size:16px}.hi:is(.l4,.l5)::after{content:"";position:absolute;right:10px;top:50%;width:30px;height:30px;margin-top:-15px;background:var(--pic) center/contain no-repeat;transform:scaleX(-1)}
+/* On the shelf a card is narrow: the two pictures stand above the words, which then have all of its width */
+.sh-item.k-hi .hi:is(.l4,.l5){padding:40px 10px 11px;font-size:15px}.sh-item.k-hi .hi:is(.l4,.l5)::before{left:calc(50% - 33px);top:23px}.sh-item.k-hi .hi:is(.l4,.l5)::after{right:calc(50% - 33px);top:23px}
 .hi.l4{background:linear-gradient(120deg,#7a0f2c,#c83a4a 50%,#7a0f2c);color:#fff;box-shadow:0 0 0 2px #ffe08a,0 0 18px rgba(255,120,90,.65)}.hi.l4 b{color:#ffe9a0}
 .hi.l5{background:linear-gradient(90deg,#d9a21b,#ffe9a0 22%,#e0ab2a 45%,#fff6cf 62%,#c98d12 82%,#d9a21b);background-size:240% 100%;color:#3a1a02;font-weight:800;box-shadow:0 0 0 2px #fff6cf,0 0 0 4px #a0690a,0 0 26px rgba(255,205,80,.85);animation:hishine 3.2s linear infinite}.hi.l5 b{color:#8c0f2c}
 @keyframes hishine{to{background-position:-171.4% 0}}

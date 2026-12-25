@@ -3,7 +3,7 @@
 // root: the page has rules like body:has(.playing), and every piece added in the open would have all of it styled anew.
 import { picture, full } from './wear-art.js';
 import { onScreen } from './table3d.js';
-import { stepPics, flying } from './figures.js';
+import { stepPics, flying, more } from './figures.js';
 import { tread } from './wrath.js';
 
 const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -99,6 +99,17 @@ function streak(p, n, dx, dy, color, strong) {
   const back = (k) => `translate(${-dx * size * k}px,${-dy * size * k}px)`;
   if (cloud) hold(el, [{ transform: `${back(0.1)} scale(.4)`, opacity: 0 }, { transform: `${back(0.2)} scale(.9)`, opacity: 0.85, offset: 0.25 }, { transform: `${back(0.5)} translateY(${-size * 0.1}px) scale(1.25)`, opacity: 0 }], 900, 'ease-out');
   else hold(el, [{ transform: `${back(0.2)} rotate(${turn}deg) scaleX(.2)`, opacity: 0 }, { transform: `${back(0.5)} rotate(${turn}deg) scaleX(1)`, opacity: 0.95, offset: 0.3 }, { transform: `${back(1.1)} rotate(${turn}deg) scaleX(.5)`, opacity: 0 }], 520, 'ease-out');
+}
+// The rabbit of Bé Mây (hop.js) comes up at p, waves, and holds out its arms until she is there. side: the way she comes, 1 to the right;
+// w: how wide she stands on the board. The sheet and its place are those of the rabbit in table3d.css.
+export function awaits(p, n, x, ms, side, w) {
+  const at = point(p, n);
+  if (!at || !w) return;
+  const W = w * 1.53, H = (W * 320) / 255, el = document.createElement('i'), show = (k, offset) => ({ backgroundPosition: `${k * 50}% 0`, offset, easing: 'step-end' });
+  el.style.cssText = `left:${at.x - W / 2}px;top:${at.y - H + w * 0.17}px;width:${W}px;height:${H}px;background:url(${more(x, 'do')}) 0 0/300% 100% no-repeat;transform-origin:50% 93%;scale:${side} 1`;
+  layer().append(el);
+  el.animate([show(0, 0), show(1, 0.45), show(0, 0.58), show(2, 0.7), show(2, 1)], { duration: ms, fill: 'both' });
+  hold(el, [{ transform: 'scale(.2,0)', opacity: 0 }, { transform: 'scale(.2,0)', opacity: 0, offset: 0.2 }, { transform: 'scale(.9,1.12)', opacity: 1, offset: 0.36 }, { transform: 'none', opacity: 1, offset: 0.44 }, { transform: 'none', opacity: 1 }], ms, 'ease-out');
 }
 const point = (p, n) => { const flat = document.querySelector('.b3-flat'), at = flat && onScreen(p.x / n, p.y / n); return !at || reduced.matches || document.hidden ? null : { ...at, size: flat.offsetWidth / n }; };
 const piece = (at, w, h, css) => { const el = document.createElement('i'); el.style.cssText = `left:${at.x}px;top:${at.y}px;width:${w}px;height:${h}px;margin:${-h / 2}px 0 0 ${-w / 2}px;${css}`; layer().append(el); return el; };
