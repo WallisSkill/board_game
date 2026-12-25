@@ -1,7 +1,7 @@
 // The rules of Cờ Tỷ Phú, one by one, on boards set up by hand. Run: node test/ty-phu-rules.mjs
 import assert from 'node:assert/strict';
 import * as T from '../public/games/ty-phu.js';
-import { MAPS, SHARES, TAX, YARD, sharePrice, yardLeft, taxOf, SQUARES, SIZE, JAIL, LANDS, MARKETS, REGIONS, EVENTS, GOALS, GOAL, rent, wealth, raisable, buildCost, inRegion } from '../public/ty-phu-data.js';
+import { MAPS, SHARES, TAX, YARD, sharePrice, yardLeft, taxOf, SQUARES, SIZE, JAIL, LANDS, MARKETS, REGIONS, EVENTS, GOALS, GOAL, rent, wealth, raisable, buildCost, whyNot, inRegion } from '../public/ty-phu-data.js';
 
 let clock = 1e12, n = 0;
 Date.now = () => clock;
@@ -120,6 +120,28 @@ test('building', () => {
   no(() => act(g, 0, { k: 'build', s: HN }), /cao nhất/);
   g.ps[0].cash = 50;
   no(() => act(g, 0, { k: 'build', s: HUE }), /không đủ tiền/);
+});
+test('every land goes up to the top, and the page says why not', () => {
+  for (const M of Object.values(MAPS)) for (const s of M.lands.filter((x) => M.squares[x].k === 'land')) {
+    const g = table(2, { map: M.k, rounds: 0, scarce: false }, { [s]: [0] }), sees = () => T.view(g, 'p0'), say = () => String(whyNot(sees(), s));
+    g.ps[0].cash = 1e5;
+    for (let lv = 1; lv <= M.top; lv++) {
+      g.round++;
+      if (lv === 4) {
+        assert.ok(!sees().can.build.includes(s) && /trọn vùng .*Còn thiếu: /.test(say()), M.squares[s].n);
+        for (const y of M.in(M.squares[s].r)) if (y !== s) assert.ok(say().includes(M.squares[y].n), 'the missing ones by name');
+        for (const y of M.in(M.squares[s].r)) g.own[y] ||= { o: 0, lv: 0, mort: false };
+      }
+      assert.ok(sees().can.build.includes(s) && say() === '', `${M.k} ${M.squares[s].n} ${lv}`);
+      act(g, 0, { k: 'build', s });
+      assert.equal(g.own[s].lv, lv);
+      if (lv < M.top && lv !== 3) assert.match(say(), /Mỗi vòng/);
+    }
+    assert.equal(say(), '', 'nothing left to build');
+  }
+  const g = table(2, {}, { [HUE]: [0], [SAPA]: [1] });
+  assert.equal(whyNot(T.view(g, 'p1'), HUE), '', 'not theirs');
+  assert.match(String(whyNot(T.view(g, 'p1'), SAPA)), /chờ tới lượt bạn/);
 });
 test('selling, pawning, redeeming', () => {
   const g = table(3, {}, { [HUE]: [0, 1] });

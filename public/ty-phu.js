@@ -3,7 +3,7 @@
 // that has come to rest, nothing is offered and nothing told. The middle of the board shows the dice or, when a square is
 // looked at, its deed; beside the board are the players and whatever you may press.
 import { moreBtn, moreBox } from './seats.js';
-import { MAPS, mapOf, REGIONS, LEVELS, ROLES, GOALS, SHARES, LOT, TAX, TRAINS, POWER, rent, whole, buildCost, mortgage, redeem, sellBack, held, sharePrice, sharesLeft, shareValue, unload, taxOf, money, cash } from './ty-phu-data.js';
+import { MAPS, mapOf, REGIONS, LEVELS, ROLES, GOALS, SHARES, LOT, TAX, TRAINS, POWER, rent, whole, buildCost, whyNot, mortgage, redeem, sellBack, held, sharePrice, sharesLeft, shareValue, unload, taxOf, money, cash } from './ty-phu-data.js';
 import { FINE, FLIGHT, PASSES } from './games/ty-phu.js';
 import { thirdFace, icon, squareIcon, regionIcon, token, roleIcon, eventCard, die, block, house, person, coin, SEAT } from './ty-phu-art.js';
 import { TP_IMG } from './art/ty-phu/manifest.js';
@@ -147,7 +147,7 @@ function deed(v, s, U, idle) {
   const q = M.squares[s], x = v.own[s], { B } = C, mine = x?.o === v.me, P = v.pend, raise = P?.k === 'debt' && P.who === v.me && idle, free = (v.myTurn && idle) || raise;
   const close = U.look != null && P?.sq !== s ? `<button class="tp-x" data-a="tp-shut" aria-label="${t`Đóng`}">×</button>` : '';
   const head = `<header style="--rc:${hue(s)}">${squareIcon(q)}<span><b>${q.n}</b><small>${q.k === 'land' ? REGIONS[q.r].n : SORT[q.k] || ''}</small></span>${close}</header>`;
-  if (!q.p) return `<div class="tp-deed">${head}<p>${what(q)}</p>${q.k === 'stock' && v.o.stocks ? shareTable(v, free) : ''}${q.k === 'lot' ? `<p class="sum">${sum(v.pot)}</p>` : ''}</div>`;
+  if (!q.p) return `<div class="tp-deed">${head}<div class="in"><p>${what(q)}</p>${q.k === 'stock' && v.o.stocks ? shareTable(v, free) : ''}${q.k === 'lot' ? `<p class="sum">${sum(v.pot)}</p>` : ''}</div></div>`;
   const i = x ? x.o : v.me >= 0 ? v.me : 0, all = x && q.r != null && whole(v, x.o, q.r);
   const table = q.k === 'land' ? `<table>${LVS().map((n, lv) => `<tr class="${x && x.lv === lv ? 'on' : ''}"><td>${n}</td><td>${cash(rentAt(s, lv) * (all ? 2 : 1))}</td></tr>`).join('')}</table>` : q.k === 'rail' ? `<table>${TRAINS.slice(1).map((n, k) => `<tr class="${x && !x.mort && M.rails.filter((y) => v.own[y]?.o === x.o && !v.own[y].mort).length === k + 1 ? 'on' : ''}"><td>${t`${k + 1} nhà ga`}</td><td>${cash(n)}</td></tr>`).join('')}</table>` : `<p>${what(q)}</p>`;
   const facts = x ? `<p class="own">${tok(x.o, 'in')} ${C.esc(v.ps[x.o].name)} · ${x.mort ? t`đang cầm cố` : t`tiền thuê bây giờ ${money(rent(v, s))}`}${all ? ` · ${t`trọn vùng ×2`}` : ''}${v.fest === s ? ` · ${t`Lễ Hội ×2`}` : ''}</p>` : `<p class="own">${t`Chưa có chủ · giá ${money(q.p)}`}${q.k === 'land' ? ` · ${t`xây ${money(buildCost(v, i, s))} mỗi cấp`}` : ''}</p>`;
@@ -157,7 +157,9 @@ function deed(v, s, U, idle) {
     !x.lv && !x.mort && B('tp-do', t`Cầm · +${cash(mortgage(v, i, s))}`, { data: `data-k="pawn" data-s="${s}"`, cls: 'ghost' }),
     x.mort && !raise && B('tp-do', t`Chuộc · ${cash(redeem(v, i, s))}`, { data: `data-k="back" data-s="${s}"`, cls: 'btn' }),
   ].filter(Boolean).join('');
-  return `<div class="tp-deed">${head}${table}${facts}${acts ? `<div class="ctl">${acts}</div>` : ''}</div>`;
+  const no = mine && !raise ? whyNot(v, s) : '';
+  // What it says scrolls when there is little room; the buttons below it never go out of sight.
+  return `<div class="tp-deed">${head}<div class="in">${table}${facts}${no ? `<p class="no">${no}</p>` : ''}</div>${acts ? `<div class="ctl">${acts}</div>` : ''}</div>`;
 }
 // Every region at the exchange: what a share costs, how many are left, and yours, to be given back at half the price.
 const shareTable = (v, free) => `<table class="tp-shares">${M.regions.map((r) => { const n = held(v, v.me, r); return `<tr><td><i style="--rc:${REGIONS[r].c}"></i>${REGIONS[r].n}</td><td>${cash(sharePrice(v, r))}</td><td>${t`còn ${sharesLeft(v, r)}/${SHARES}`}</td><td>${n ? `<b>${t`bạn có ${n}`}</b>${free ? ` <button class="ghost" data-a="tp-do" data-k="unload" data-r="${r}">${t`Bán`} +${cash(unload(v, r))}</button>` : ''}` : ''}</td></tr>`; }).join('')}</table>`;

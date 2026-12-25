@@ -168,6 +168,8 @@ export default {
   'Dùng Giấy Bảo Lãnh': 'Use the Bail Letter',
   'Chờ {0} chọn…': 'Waiting for {0}…',
   'Xây được trên {0} mảnh đất: bấm vào ô đang sáng.': 'You can build on {0} {0?land:lands}: press a glowing square.',
+  'Muốn xây {0} phải có trọn vùng {1}. Còn thiếu: {2}.': 'To build a {0} you need the whole region {1}. Still missing: {2}.',
+  'Muốn xây thêm: chờ tới lượt bạn, bấm vào đây trước khi tung xúc xắc.': 'To build more: wait for your turn and press here before you throw.',
   'Bấm vào một ô để xem giá và tiền thuê.': 'Press a square to see its price and rents.',
   'Hũ Xổ Số': 'The lottery pot',
   'Tài sản {0}': 'Worth {0}',
