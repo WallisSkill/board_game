@@ -2,7 +2,7 @@
 // the bots run in the player's own browser, where anybody can write what they like, so they never bring any.
 import { m as say } from '../public/i18n.js';
 import { WIN, PLAY, fade, dayOf, questsOf, progress } from '../public/quests.js';
-import { item, atTable, RANKED } from '../public/cosmetics.js';
+import { item, atTable, RANKED, TINT, tintable } from '../public/cosmetics.js';
 import { MARKS, ICE, coinsOn, checkIn, standing } from '../public/streak.js';
 import { capOf, tierOf, covers, VIP_ITEMS } from '../public/vip.js';
 import { TOP } from '../public/season-rules.js';
@@ -137,11 +137,17 @@ export async function buy(env, user, id) {
   }
   return bag(env, user);
 }
-// POST /api/wear { slot, item }: puts on something they own, or takes off what is there (item null).
+// POST /api/wear { slot, item }: puts on something they own, or takes off what is there (item null). The colours of the greeting (slot
+// tint) cost nothing, item is the colours themselves; but only whoever owns a greeting that takes them can choose.
 export async function wear(env, user, { slot, item: id }) {
   if (id == null) {
-    if (!/^(frame|name|title|badge|felt|fx|hi|step|(back|skin|house):[a-z-]{2,12})$/.test(slot)) no(say('Có lỗi xảy ra.'));
+    if (!/^(frame|name|title|badge|felt|fx|hi|tint|step|(back|skin|house):[a-z-]{2,12})$/.test(slot)) no(say('Có lỗi xảy ra.'));
     await env.DB.prepare(`UPDATE users SET wear = json_remove(COALESCE(wear, '{}'), '$."' || ? || '"') WHERE id = ?`).bind(slot, user.id).run();
+  } else if (slot === 'tint') {
+    if (typeof id !== 'string' || !TINT.test(id)) no(say('Có lỗi xảy ra.'));
+    const { results } = await env.DB.prepare("SELECT item FROM owned WHERE user = ? AND item LIKE 'hi:%'").bind(user.id).all();
+    if (!results.some((r) => tintable(item(r.item)))) no(say('Cần có câu chào bậc Sử thi hoặc Huyền thoại để đổi màu.'));
+    await env.DB.prepare("UPDATE users SET wear = json_set(COALESCE(wear, '{}'), '$.tint', ?) WHERE id = ?").bind(id, user.id).run();
   } else {
     const x = item(id);
     if (x?.kind === 'fx' && x.rank) await ranked(env, user.id).run();

@@ -1,7 +1,7 @@
 // What players have on (cosmetics.js), put on the table after every drawing: the games themselves know nothing of it.
 // The room says who wears what (S.room.players[].w) and which seat of the game is theirs (.i).
 import { t } from './i18n.js';
-import { item } from './cosmetics.js';
+import { tintOf, tintable, item } from './cosmetics.js';
 import { RANK } from './season-rules.js';
 import { backOf, feltOf, clothOf, frameOf, picture } from './wear-art.js';
 import { celebrate, ready } from './win-fx.js';
@@ -116,7 +116,17 @@ export function news(was, room, me, playing) {
   if (p) setTimeout(() => celebrate(item(p.w.fx)), 700);
 }
 // What the words stand in: plain at first, then with a picture beside them, and in gold at the top.
-export const bubble = (x, name = '') => `<span class="hi l${x.level}" style='--pic:${picture([x.art, ...HI[x.level]])}'>${name}<span>${x.name}</span></span>`;
+// tint: the colours somebody has chosen for its ground and its words (cosmetics.js, TINT) instead of those of its level; several of them
+// wander along. Where only the ground is chosen the words are white or dark, whichever can be read; a soft edge the other way helps.
+export function bubble(x, name = '', tint = null) {
+  const [ground, words] = tintable(x) ? tintOf(tint) : [[], []], mean = (l) => l.reduce((a, c) => a + light(c), 0) / l.length, band = (l) => `linear-gradient(90deg,${[...l, l[0]].join()})`;
+  const dark = ground.length ? mean(ground) < 0.36 : x.level < 5, ink = words.length ? words[0] : dark ? '#ffffff' : '#24101c', bright = words.length ? mean(words) > 0.3 : dark, any = ground.length || words.length;
+  const css = any ? `${ground.length ? `--tb:${ground.length > 1 ? band(ground) : ground[0]};--tr:${ground.at(-1)};` : ''}${words.length > 1 ? `--tw:${band(words)};` : ''}--ti:${ink};--th:${bright ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.75)'};` : '';
+  const cls = [ground.length && 'tint', ground.length > 1 && 'many', any && 'ink', words.length > 1 && 'inks'].filter(Boolean).map((c) => ' ' + c).join('');
+  return `<span class="hi l${x.level}${cls}" style='${css}--pic:${picture([x.art, ...(ground.length ? (dark ? HI[4] : HI[5]) : HI[x.level])])}'>${name}<span>${x.name}</span></span>`;
+}
+// How light a colour is to the eye, 0 to 1.
+const light = (c) => [1, 3, 5].reduce((a, i, k) => a + (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2 * [0.2126, 0.7152, 0.0722][k], 0);
 const HI = [null, ['#f2a33a', '#fff3c4', '#8a4a0a'], ['#e8604c', '#ffe9d8', '#8a2b1a'], ['#ffd75e', '#fff8dc', '#5a2a9c'], ['#ffe08a', '#ffffff', '#8c0f2c'], ['#8c0f2c', '#ffe9a0', '#3a0510']];
 export function hello(name, x, w) {
   let box = document.getElementById('hellos');
@@ -125,7 +135,7 @@ export function hello(name, x, w) {
   el.setAttribute('role', 'status');
   el.className = 'l' + x.level;
   nameOn(who, w?.name);
-  el.innerHTML = bubble(x, who.outerHTML);
+  el.innerHTML = bubble(x, who.outerHTML, w?.tint);
   el.insertAdjacentHTML('beforeend', frameHTML(w?.frame));
   box.append(el);
   setTimeout(() => el.remove(), 4200);
