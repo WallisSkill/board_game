@@ -155,12 +155,12 @@
   .band.co .co-ctl .ctl{gap:7px}.band.co .co-ctl .ctl>*{flex:1 1 auto;min-height:46px;padding:5px 10px;font-size:14.5px}.band.co .co-react .co-chal{flex:2 1 45%;font-size:18px}.band.co .co-react .co-block{flex:1 1 45%;white-space:nowrap}.band.co .co-react .co-pass{flex:1 1 28%;min-width:0}
   .band.co .co-aims p{font-size:15px;margin-bottom:5px}.band.co .co-wait{font-size:14px}
   .co-ask{bottom:max(10px,env(safe-area-inset-bottom));padding:12px 12px 10px}.co-ask p{font-size:16px}
-  .co-ask .co-pick:has(:nth-child(4)) .coc{--cw:min(19vw,110px)}
+  .co-ask .co-pick.many .coc{--cw:min(19vw,110px)}
 }
 /* Ten people on a small upright phone: everything a little lower, so that the buttons cover nobody. */
 @media (max-width:760px) and (min-height:561px) and (max-height:700px){
-  .band.co.playing.playing:has(.crowd) .msg{min-height:1.35em;-webkit-line-clamp:1}
-  .band.co.playing:has(.crowd) .co-hand .coc{--cw:38px}.band.co.playing:has(.crowd) .co-claim .coc.sm{--cw:36px}.band.co.playing:has(.crowd) .co-ctl .ctl>*{min-height:42px}
+  .band.co.playing.playing.crowded .msg{min-height:1.35em;-webkit-line-clamp:1}
+  .band.co.playing.crowded .co-hand .coc{--cw:38px}.band.co.playing.crowded .co-claim .coc.sm{--cw:36px}.band.co.playing.crowded .co-ctl .ctl>*{min-height:42px}
 }
 @media (max-width:375px) and (min-height:561px){.band.co .co-act{padding:2px 4px;gap:4px}.band.co .co-act b{font-size:12px}.band.co .co-act small{font-size:10px}}
 /* A phone on its side: the table on the left, your dock on the right. */

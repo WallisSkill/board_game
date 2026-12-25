@@ -8,11 +8,11 @@
 #rk-clock.low{color:#ff8a6b}
 .top .langs{order:-1}.top .logo{order:-3}.top .where{order:-2}
 @media (max-width:560px){
-  .top:has(#rk-leave:not([hidden])) .logo{display:none}
-  .top:has(#rk-leave:not([hidden])) #rk-clock{margin-right:auto}
-  .top:has(#rk-leave:not([hidden])) .langs{margin-left:0}
-  .top:has(#rk-leave:not([hidden])) #guide{width:40px;padding:0;font-size:0;flex:none}
-  .top:has(#rk-leave:not([hidden])) #guide::after{content:"?";font-size:18px}
+  :is(.on-rk-leave,#_._) .top .logo{display:none}
+  :is(.on-rk-leave,#_._) .top #rk-clock{margin-right:auto}
+  :is(.on-rk-leave,#_._) .top .langs{margin-left:0}
+  :is(.on-rk-leave,#_._) .top #guide{width:40px;padding:0;font-size:0;flex:none}
+  :is(.on-rk-leave,#_._) .top #guide::after{content:"?";font-size:18px}
 }
 @media (max-width:560px){#acct{width:42px;padding:0;justify-content:center;border-radius:50%}#acct span{display:none}}
 

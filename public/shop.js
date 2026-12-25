@@ -228,7 +228,7 @@ export function tableHTML(name, w, g = firstOf(w, ['back']), b = firstOf(w, ['sk
     ${has('hi') ? bubble(has('hi'), '', w.tint) : ''}
     ${!back && figures.length ? '' : `<div class="sh-hand">${[0, 1, 2].map(() => (back ? card(back) : '<span class="sh-card none"></span>')).join('')}</div>`}
     ${figures.length ? `<div class="sh-figs" aria-hidden="true">${figures.map((x) => figure(x)).join('')}</div>` : ''}
-    <div class="sh-seat worn"><b>${nameTag(C.esc(name), w.name)}</b>${badgeHTML(w.badge, gameName)}${frameHTML(w.frame)}${auraHTML(w.name)}${titleHTML(w.title)}</div></div>
+    <div class="sh-seat worn"><b${w.name ? ' class="lets"' : ''}>${nameTag(C.esc(name), w.name)}</b>${badgeHTML(w.badge, gameName)}${frameHTML(w.frame)}${auraHTML(w.name)}${titleHTML(w.title)}</div></div>
     ${fx ? `<button class="ghost sh-win" data-a="sh-win" data-id="${fx.id}">${PLAY_ICON}<span>${t`Hiệu ứng thắng: ${fx.name}`}</span></button>` : ''}`;
 }
 // How you would look: what you wear, and over it whatever is being tried on.

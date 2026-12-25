@@ -36,7 +36,7 @@
 .fg-rider>img.fg-fly{position:absolute;left:0;bottom:0;width:100%;max-width:none;height:auto;opacity:0;transform-origin:50% 100%}
 .fg-rider>img.fg-bay{width:160%;transform-origin:31.25% 100%}.fg-rider>img.fg-len{left:-10%;bottom:-10%;width:120%}
 /* In flight: .go, and .up or .dn when the way leads up or down the board. In the shop, to the side while pointed at. */
-.go .fg-rider:has(>.fg-fly)>img:not(.fg-fly),.sh-see:hover .fg-rider:has(>.fg-fly)>img:not(.fg-fly){opacity:0}
+.go .fg-rider.poses>img:not(.fg-fly),.sh-see:hover .fg-rider.poses>img:not(.fg-fly){opacity:0}
 .go:not(.up,.dn) .fg-rider>.fg-bay,.go.up .fg-rider>.fg-len,.go.dn .fg-rider>.fg-xuong,.sh-see:hover .fg-rider>.fg-bay{opacity:1!important}
 .fg-aura{position:absolute;inset:-20% -38% -10%;pointer-events:none}
 .fg-aura>u{position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--p) 70%,transparent) 30%,color-mix(in srgb,var(--q) 55%,transparent) 62%,transparent);animation:fgglow 1.5s ease-in-out infinite alternate}
@@ -101,3 +101,5 @@
 .b3-up .cube{position:absolute;margin:calc(var(--d)*-.5) 0 0 calc(var(--d)*-.5);transform:translateZ(var(--h)) scaleY(calc(1/var(--k))) rotateZ(var(--yaw,12deg))}
 .b3-up .cube::before{content:"";position:absolute;inset:-6% -34% -34% -6%;border-radius:30%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);transform:translateZ(calc(var(--h)*-1))}
 @media (prefers-reduced-motion:reduce){.b3-p>.b3-fig>*,.fg-halo>u,.fg-swords,.fg-swords>i,.fg-wind>u,.fg-aura>u,.fg-aura>i,.fg-mist>u,.fg-seal,.fg-wings>u,.fg-motes>i{animation:none!important}}
+/* Many of them at one table (ty-phu.js): only about whoever's turn it is does everything move. The others hover in their light. */
+.b3-p.calm .fg-rider *,.b3-p.calm .fg-rider ::before,.b3-p.calm>.fg-halo>u{animation:none!important}

@@ -26,7 +26,8 @@ async function inPage() {
   const S = { route: 'room', skew: 0, room: { code: 'TEST', game: 'ty-phu', players: [], opts: {} }, view: null, ui: {}, tp: {} }, app = document.querySelector('#app');
   const B = (a, label, { data = '', cls = 'btn', dis } = {}) => `<button class="${cls}" data-a="${a}" ${data} ${dis ? 'disabled' : ''}>${label}</button>`;
   TP.init({ S, esc: (x) => String(x), B, act() {}, toast() {}, render() {}, isHost: () => true, waitHost: () => '', netBadge: () => '<span class="net"></span>', tableName: (n) => n });
-  for (const id of ['rules', 'exit']) document.querySelector('#' + id).hidden = false;
+  for (const id of ['rules', 'exit']) { document.querySelector('#' + id).hidden = false; document.body.classList.add('on-' + id); } // as app.js does
+  for (const el of [document.documentElement, document.body]) el.classList.add('in-play');
   const names = ['Nguyễn Hoàng Ngọc Hà', 'Trần Thị Phương Thảo'];
   window.ask = async (map, seats, lang, k) => {
     I.setLang(lang);

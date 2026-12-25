@@ -15,7 +15,7 @@ export const frameHTML = (id) => {
   const x = item(id);
   if (!x) return '';
   if (x.season) return `<i class="wf wf-s ${x.rank}" aria-hidden="true"><b>${t`M${x.season}`}</b></i>`;
-  return `<i class="wf l${x.level}${x.vip ? ` wf-vip ${x.tier}` : ''}" style='${frameOf(x)}' aria-hidden="true">${x.level > 3 ? '<u class="ring"></u><u class="crest"></u>' : ''}${x.level > 4 ? '<u class="in"></u><u class="run"></u>' : ''}${x.vip ? `<b>${x.tier.toUpperCase()}</b>` : ''}</i>`;
+  return `<i class="wf l${x.level}${x.vip ? ` wf-vip ${x.tier}` : ''}" style='${frameOf(x)}' aria-hidden="true">${x.level > 3 ? '<u class="ring"></u><u class="crest"></u>' : ''}${x.level > 4 ? '<u class="in"></u><u class="run"></u>' : ''}${x.vip ? `<b class="word">${x.tier.toUpperCase()}</b>` : ''}</i>`;
 };
 export const titleHTML = (id) => {
   const x = item(id);
@@ -53,6 +53,7 @@ export function nameOn(el, id) {
   if (!el || !x) return;
   el.classList.remove(...[...el.classList].filter((c) => /^(nfx|n-\w+|l\d)$/.test(c)));
   el.classList.add(...x.cls);
+  el.parentElement.classList.add('lets'); // the glow out
   for (const [k, v] of x.vars) el.style.setProperty(k, v);
 }
 // Beside a name in a list: the title and the badge. The frame goes round the whole line (frameHTML).
@@ -84,15 +85,19 @@ export function dress(S) {
   for (const [el, i] of seats) {
     const w = at(i), own = has(w, 'back');
     el.style.setProperty('--cb', own ? backOf(own) : 'initial'); // not the one of whoever's turn it is
-    if (!w || el.matches('.co-me,.dm-me,.dv-me')) continue; // your own corner shows no name
+    const plate = el.querySelector(PLATE) || el, on = [...plate.children].filter((n) => n.worn);
+    if (!w || el.matches('.co-me,.dm-me,.dv-me')) { for (const n of on) n.remove(); continue; } // your own corner shows no name
     nameOn(el.querySelector(NAME), w.name);
-    if (w.name && item(w.name)) {
-      const box = el.querySelector(PLATE) || el;
-      box.classList.add('lit'); // something to stand in (wear.css); asking for its style here would have the page worked out once more per seat
-      box.insertAdjacentHTML('beforeend', auraHTML(w.name));
+    const bits = (w.name && item(w.name) ? auraHTML(w.name) : '') + frameHTML(w.frame) + titleHTML(w.title);
+    if (w.name && item(w.name)) plate.classList.add('lit'); // something to stand in (wear.css); asking for its style here would have the page worked out once more per seat
+    // Where the page is drawn over (patch.js) the same things are still there, and go on where they were.
+    if (!on.length || on[0].worn !== bits) {
+      for (const n of on) n.remove();
+      const all = document.createElement('template');
+      all.innerHTML = bits;
+      for (const n of [...all.content.children]) n.worn = bits;
+      plate.append(all.content);
     }
-    const plate = el.querySelector(PLATE) || el;
-    plate.insertAdjacentHTML('beforeend', frameHTML(w.frame) + titleHTML(w.title));
     if (w.frame || w.title) plate.classList.add('worn');
   }
 }

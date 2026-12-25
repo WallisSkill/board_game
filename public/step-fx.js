@@ -2,7 +2,7 @@
 // A layer of its own on <body>, because every push redraws #app; only transform and opacity move. The pieces live in a shadow
 // root: the page has rules like body:has(.playing), and every piece added in the open would have all of it styled anew.
 import { picture, full } from './wear-art.js';
-import { onScreen } from './table3d.js';
+import { onScreen, board } from './table3d.js';
 import { stepPics, flying, more } from './figures.js';
 import { tread } from './wrath.js';
 
@@ -90,9 +90,9 @@ export function wake(p, n, dx, dy, x) {
   for (let i = 0; i < (own ? 3 : 1); i++) streak(p, n, dx, dy, own ? own[i % 2] : x.art, !!own);
 }
 function streak(p, n, dx, dy, color, strong) {
-  const flat = document.querySelector('.b3-flat'), at = flat && onScreen(p.x / n, p.y / n), box = layer();
+  const flat = board(), at = flat && onScreen(p.x / n, p.y / n), box = layer();
   if (!at || reduced.matches || document.hidden || box.childElementCount >= MOST) return;
-  const size = flat.offsetWidth / n, turn = (Math.atan2(dy, dx) * 180) / Math.PI, cloud = ++puff % (strong ? 7 : 3) === 0;
+  const size = flat.w / n, turn = (Math.atan2(dy, dx) * 180) / Math.PI, cloud = ++puff % (strong ? 7 : 3) === 0;
   const el = document.createElement('i'), w = size * (cloud ? 0.5 : 0.7 + Math.random() * 0.5), h = cloud ? w * 0.6 : Math.max(2, size * (strong ? 0.08 : 0.045)), off = (Math.random() - 0.5) * size * (strong ? 0.9 : 0.5);
   el.style.cssText = `left:${at.x}px;top:${at.y - (cloud ? size * 0.12 : size * 0.45 + off)}px;width:${w}px;height:${h}px;margin:${-h / 2}px 0 0 ${-w / 2}px;${cloud ? 'background-image:url(/art/nhan-vat/buoc/may.webp)' : `border-radius:99px;background:linear-gradient(90deg,transparent,color-mix(in srgb,${color} ${strong ? 85 : 45}%,#fff))`}`;
   box.append(el);
@@ -111,7 +111,7 @@ export function awaits(p, n, x, ms, side, w) {
   el.animate([show(0, 0), show(1, 0.45), show(0, 0.58), show(2, 0.7), show(2, 1)], { duration: ms, fill: 'both' });
   hold(el, [{ transform: 'scale(.2,0)', opacity: 0 }, { transform: 'scale(.2,0)', opacity: 0, offset: 0.2 }, { transform: 'scale(.9,1.12)', opacity: 1, offset: 0.36 }, { transform: 'none', opacity: 1, offset: 0.44 }, { transform: 'none', opacity: 1 }], ms, 'ease-out');
 }
-const point = (p, n) => { const flat = document.querySelector('.b3-flat'), at = flat && onScreen(p.x / n, p.y / n); return !at || reduced.matches || document.hidden ? null : { ...at, size: flat.offsetWidth / n }; };
+const point = (p, n) => { const flat = board(), at = flat && onScreen(p.x / n, p.y / n); return !at || reduced.matches || document.hidden ? null : { ...at, size: flat.w / n }; };
 const piece = (at, w, h, css) => { const el = document.createElement('i'); el.style.cssText = `left:${at.x}px;top:${at.y}px;width:${w}px;height:${h}px;margin:${-h / 2}px 0 0 ${-w / 2}px;${css}`; layer().append(el); return el; };
 const runes = (x) => { const [a, b] = x.glow.split(' '), m = 'url(/art/nhan-vat/tien/tran.svg) center/contain no-repeat'; return `background:radial-gradient(closest-side,${b},${a} 62%);-webkit-mask:${m};mask:${m}`; }; // in their own colours
 // Where somebody vanishes and where they come out (big): the array of runes on the ground, a pillar of soft light, and motes that rise.
@@ -144,6 +144,6 @@ export function volley(from, to, n, x, ms) {
 // more: of the dearest ones (wrath.js), where they come from, the number of the event, who, and how to find their picture.
 export function stepAt(p, n, x, big, more) {
   if (x?.ways) return tread({ p, n }, x, { big, ...more });
-  const flat = x && document.querySelector('.b3-flat');
-  if (flat) burst(onScreen(p.x / n, p.y / n), x, (flat.offsetWidth / n) * (n === 15 ? 1.25 : 0.8), big);
+  const flat = x && board();
+  if (flat) burst(onScreen(p.x / n, p.y / n), x, (flat.w / n) * (n === 15 ? 1.25 : 0.8), big);
 }

@@ -17,35 +17,35 @@
 @media (max-width:400px){.top .where{display:none}}
 @media (max-width:560px){
   /* A host has both buttons: the door alone will do. */
-  .top:has(#rules:not([hidden])) :is(#exit,#kick){width:36px;padding:0;justify-content:center}.top:has(#rules:not([hidden])) :is(#exit,#kick) span{display:none}
+  :is(.on-rules,#_._) .top :is(#exit,#kick){width:36px;padding:0;justify-content:center}:is(.on-rules,#_._) .top :is(#exit,#kick) span{display:none}
 }
 @media (max-width:560px){ /* room for it: the guide is a question mark */
-  .top:has(:is(#rules,#chatb):not([hidden])) #guide{width:38px;padding:0;font-size:0;flex:none}
-  .top:has(:is(#rules,#chatb):not([hidden])) #guide::after{content:"?";font-size:17px}
+  :is(.on-rules,.on-chatb,#_._) .top #guide{width:38px;padding:0;font-size:0;flex:none}
+  :is(.on-rules,.on-chatb,#_._) .top #guide::after{content:"?";font-size:17px}
 }
 @media (max-width:350px){.top{gap:6px;padding-inline:8px}.top a.logo{font-size:17px}.top #guide{padding:4px 9px;font-size:12px}}
 /* Phone on its side during play: status and last move lie on top of the header (cm-table.css), so the header goes
    under them and the switch takes less room. An open dialog brings the header back up. */
 @media (max-height:560px) and (orientation:landscape){
-  body:has(.playing) .top{z-index:5}
+  body.in-play .top{z-index:5}
   body:has(.playing .shade) .top{z-index:12}
-  body:has(.playing) .langs button{min-height:28px;min-width:32px;padding:0 6px}
-  body:has(.playing) .top{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
-  body:has(.playing) .top #guide{width:34px;min-height:34px!important;padding:0;font-size:0}
-  body:has(.playing) .top #guide::after{content:"?";font-size:17px}
+  body.in-play .langs button{min-height:28px;min-width:32px;padding:0 6px}
+  body.in-play .top{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+  body.in-play .top #guide{width:34px;min-height:34px!important;padding:0;font-size:0}
+  body.in-play .top #guide::after{content:"?";font-size:17px}
   .playing .msg{right:164px}
-  body:has(.playing) #exit{position:relative;z-index:1;min-height:30px;padding:2px 9px 2px 7px;font-size:12.5px}
-  body:has(#exit:not([hidden])) .playing .status{left:92px}
+  body.in-play #exit{position:relative;z-index:1;min-height:30px;padding:2px 9px 2px 7px;font-size:12.5px}
+  body:is(.on-exit,#_._) .playing .status{left:92px}
   /* The header's left corner: first this button, then the status. */
-  body:has(.playing) #rules{position:relative;z-index:1;min-height:30px;padding:2px 10px;font-size:12.5px}
-  body:has(#rules:not([hidden])) #exit{padding:2px 7px}body:has(#rules:not([hidden])) #exit span{display:none}
-  body:has(#rules:not([hidden])) .playing .status{left:126px}
-  body:has(.playing) #kick{position:relative;z-index:1;min-height:30px;padding:2px 7px}body:has(.playing) #kick span{display:none}
-  body:has(#kick:not([hidden])) .playing .status{left:170px}
+  body.in-play #rules{position:relative;z-index:1;min-height:30px;padding:2px 10px;font-size:12.5px}
+  body:is(.on-rules,#_._) #exit{padding:2px 7px}body:is(.on-rules,#_._) #exit span{display:none}
+  body:is(.on-rules,#_._) .playing .status{left:126px}
+  body.in-play #kick{position:relative;z-index:1;min-height:30px;padding:2px 7px}body.in-play #kick span{display:none}
+  body:is(.on-kick,#_._) .playing .status{left:170px}
   .playing .status .net.on{font-size:0;width:10px;height:10px;border-radius:50%;background:#5ad19a;flex:none}
   /* In a room with others there are the headset and the chat too: only the language to change to, and the last move stops before them. */
-  body:has(.playing) .top:has(#chatb:not([hidden])) .langs [aria-pressed=true]{display:none}
-  body:has(#chatb:not([hidden])) .playing .msg{right:212px}
+  body.in-play:is(.on-chatb,#_._) .top .langs [aria-pressed=true]{display:none}
+  body:is(.on-chatb,#_._) .playing .msg{right:212px}
 }
 /* English card names are single long words where Vietnamese has two short ones */
 html[lang="en"] .mt-hand .mtc b{font-size:10.5px;letter-spacing:-.2px}

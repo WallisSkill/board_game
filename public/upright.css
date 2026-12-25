@@ -4,28 +4,28 @@
 .morebtn,.moreend,.moreshade{display:none}
 @media (max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait){
   /* Header */
-  body:has(.playing) .top{--top:44px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));min-height:44px;gap:8px}
-  body:has(.playing) .top .logo{display:none}
-  body:has(.playing) .top .where{display:block;margin-right:auto;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  body:has(.playing) .top .where i{display:none}
+  body.in-play .top{--top:44px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));min-height:44px;gap:8px}
+  body.in-play .top .logo{display:none}
+  body.in-play .top .where{display:block;margin-right:auto;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.in-play .top .where i{display:none}
   /* Beside the button a long name takes two lines. */
-  body:has(.playing) .top:has(#exit:not([hidden])) .where{flex:0 1 auto;margin-right:0;white-space:normal;text-wrap:balance;font-size:14px;line-height:1.15;max-height:2.4em}
-  body:has(.playing) .top:has(#exit:not([hidden])) .langs{margin-left:auto}
+  body.in-play:is(.on-exit,#_._) .top .where{flex:0 1 auto;margin-right:0;white-space:normal;text-wrap:balance;font-size:14px;line-height:1.15;max-height:2.4em}
+  body.in-play:is(.on-exit,#_._) .top .langs{margin-left:auto}
   /* Only the language to change to, so that everything has room. */
-  body:has(.playing) .top:has(#exit:not([hidden])) .langs [aria-pressed=true]{display:none}
-  body:has(.playing) .top:has(#exit:not([hidden])){gap:6px}
-  body:has(.playing) :is(#exit,#kick){min-height:34px;font-size:13px}
-  body:has(.playing) .top:has(#kick:not([hidden])) .where{display:none} /* three buttons leave the name no room */
-  @media (max-width:389px){body:has(.playing) .top:has(#exit:not([hidden])) .where{font-size:12.5px}body:has(.playing) #rules{padding-inline:8px}}
-  body:has(.playing) #rules{min-height:34px;padding:3px 10px;font-size:13px}
-  body:has(.playing) .top .langs{margin-left:0}
-  body:has(.playing) .top .langs button{min-height:28px;min-width:30px;padding:0 6px}
-  body:has(.playing) .top #guide{flex:none;width:36px;min-height:36px;padding:0;font-size:0}
-  body:has(.playing) .top #guide::after{content:"?";font-size:17px}
-  body:has(.playing) #acct{display:none}
-  body:has(.playing) :is(#chatb,#voiceb,#micb){width:36px;min-height:36px}
+  body.in-play:is(.on-exit,#_._) .top .langs [aria-pressed=true]{display:none}
+  body.in-play:is(.on-exit,#_._) .top{gap:6px}
+  body.in-play :is(#exit,#kick){min-height:34px;font-size:13px}
+  body.in-play:is(.on-kick,#_._) .top .where{display:none} /* three buttons leave the name no room */
+  @media (max-width:389px){body.in-play:is(.on-exit,#_._) .top .where{font-size:12.5px}body.in-play #rules{padding-inline:8px}}
+  body.in-play #rules{min-height:34px;padding:3px 10px;font-size:13px}
+  body.in-play .top .langs{margin-left:0}
+  body.in-play .top .langs button{min-height:28px;min-width:30px;padding:0 6px}
+  body.in-play .top #guide{flex:none;width:36px;min-height:36px;padding:0;font-size:0}
+  body.in-play .top #guide::after{content:"?";font-size:17px}
+  body.in-play #acct{display:none}
+  body.in-play :is(#chatb,#voiceb,#micb){width:36px;min-height:36px}
 
-  html:has(.band.playing){overscroll-behavior-y:none} /* a game fills the screen: a drag must not pull up the dark under it */
+  html.in-play.in-play{overscroll-behavior-y:none} /* a game fills the screen: a drag must not pull up the dark under it */
 
   /* The column. A seat that leans over the edge must not make the page wider. */
   .band.playing{overflow-x:clip}
@@ -50,11 +50,11 @@
   .band.playing.playing .aims{flex:1 1 100%}
   .band.mm .mm-ctl:has(.aims) .mm-help~.mm-help{display:none} /* the buttons say it */
   /* BANG! can have many: one row that slides, with "End turn" held at its right end. */
-  .band.mt.playing.playing .mt-ctl:not(:has(.mt-help)){flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -8px;padding:0 8px}
-  .band.mt .mt-ctl:not(:has(.mt-help))>*{flex:none}
-  .band.mt .mt-ctl:not(:has(.mt-help))>:first-child{margin-left:auto}
-  .band.mt .mt-ctl:not(:has(.mt-help))>:last-child{margin-right:auto;position:sticky;right:0}
-  .band.playing.playing .mt-ctl .aims:has(:nth-child(3)){display:none}
+  .band.mt.playing.playing .mt-ctl.bare{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -8px;padding:0 8px}
+  .band.mt .mt-ctl.bare>*{flex:none}
+  .band.mt .mt-ctl.bare>:first-child{margin-left:auto}
+  .band.mt .mt-ctl.bare>:last-child{margin-right:auto;position:sticky;right:0}
+  .band.playing.playing .mt-ctl .aims.aims.many{display:none}
 
   /* Your hand stands clear of the edge; prompts sit on top of it. */
   .band.playing.playing>:is(.hand,.mt-hand,.mm-hand,.dm-hand){height:calc(var(--hh) + 40px);padding:0}

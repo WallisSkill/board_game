@@ -220,6 +220,7 @@ export function view() {
     else ctl = `<p class="cn-wait">${v.myTurn ? '' : t`Chờ tới lượt bạn…`}</p>`;
   }
   const over = v.phase === 'over' && idle ? ending(v, U) : '';
+  const cards = hand(v, U, idle), held = cards && ' cards';
   const msg = roll ? t`${esc(v.ps[roll.who].name)} tung xúc xắc…` : esc(v.msg);
   queueMicrotask(() => {
     if (C.S.view !== v || !document.querySelector('.cn-table')) return;
@@ -229,11 +230,11 @@ export function view() {
   const ground = ['nen', 'go'].map((k) => (painted(CN_IMG[k]) ? `--${k}:url(${CN_IMG[k]})` : '')).filter(Boolean).join(';');
   return `<section class="band cn playing" style="${ground}"><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Cần ${v.o.need} ngựa lên chuồng`}${PACKS.filter((x) => (x.k === 'team' ? v.team : v.o[x.k])).map((x) => ` · ${x.n}`).join('')}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
-   <div class="cn-table" data-n="${v.ps.length}">
+   <div class="cn-table${held}" data-n="${v.ps.length}">
     <div class="cn-board b3"><div class="b3-flat"><div class="cn-ground"><div class="cn-mat" aria-hidden="true"></div>${board(rot, v.o)}${spots}${v.ps.map((_, i) => yard(v, i, rot, T)).join('')}${ends}</div><div class="cn-top b3-up">${pieces(v, rot, marks, aims)}${thrown}</div></div></div>
-    <div class="cn-side${U.card ? ' picking' : ''}"><p class="msg cn-msg" aria-live="polite">${msg} ${now}</p>
+    <div class="cn-side${held}${U.card ? ' picking' : ''}"><p class="msg cn-msg" aria-live="polite">${msg} ${now}</p>
      <div class="cn-dice cn${v.ps[roll ? roll.who : v.turn].c}">${dice(v, roll, idle)}${mine ? `<span class="cn-clock" data-cnt="${v.until}"></span>` : ''}</div>
-     <div class="cn-ctl">${ctl}${U.closed ? over : ''}</div>${hand(v, U, idle)}${race(v)}</div>
+     <div class="cn-ctl">${ctl}${U.closed ? over : ''}</div>${cards}${race(v)}</div>
    </div>
    ${U.closed ? '' : over}
    ${moreBox(`<div class="cn-cols"><div class="cn-log" tabindex="0" aria-label="${t`Nhật ký ván`}"><ol>${v.log.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div><ul class="cn-law">${rules(v.o).map((x) => `<li>${x}</li>`).join('')}</ul>${v.o.fields || v.o.tricks ? `<ul class="cn-key">${uniq(fieldsOf(v.o), (f) => f.k).map((f) => `<li data-info="cn:field:${f.k}">${fieldIcon(f.k)}<b>${FIELDS[f.k].n}</b><span>${FIELDS[f.k].d}</span></li>`).join('')}${v.o.tricks ? Object.keys(TRICKS).map((c) => `<li data-info="cn:trick:${c}"><span>${trickIcon(c)}</span><b>${TRICKS[c].n}</b><span>${TRICKS[c].d}</span></li>`).join('') : ''}</ul>${holdHint()}` : ''}</div>`)}

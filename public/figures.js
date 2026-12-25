@@ -27,17 +27,17 @@ export const more = (x, part) => picsOf(x)[0].replace('.webp', `-${part}.webp`);
 // Whoever flies, with all that is about them: swords in a fan behind their back, the one they stand on, and the wind. body:
 // their picture as the page draws it. Everybody else is only that. The style is in table3d.css.
 export function rider(x, body) {
-  if (x?.hop) return `<span class="fg-rider cute l${x.level}" style="--gl:${x.art};--p:${x.glow.split(' ')[0]};--q:${x.glow.split(' ')[1]}"><span class="fg-mist"><u></u><u></u><u></u></span><i class="fg-hole"></i>${body}${[...WAYS, ...HERS].map((w) => `<img class="fg-fly fg-${w}" src="${more(x, w)}" alt="" loading="lazy" draggable="false">`).join('')}<i class="fg-hole near"></i><i class="fg-hat" style="background-image:url(${more(x, 'mu')})"></i><span class="fg-motes">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<i style="--i:${i}"></i>`).join('')}</span></span>`;
+  if (x?.hop) return `<span class="fg-rider poses cute l${x.level}" style="--gl:${x.art};--p:${x.glow.split(' ')[0]};--q:${x.glow.split(' ')[1]}"><span class="fg-mist"><u></u><u></u><u></u></span><i class="fg-hole"></i>${body}${[...WAYS, ...HERS].map((w) => `<img class="fg-fly fg-${w}" src="${more(x, w)}" alt="" loading="lazy" draggable="false">`).join('')}<i class="fg-hole near"></i><i class="fg-hat" style="background-image:url(${more(x, 'mu')})"></i><span class="fg-motes">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<i style="--i:${i}"></i>`).join('')}</span></span>`;
   if (!x?.fly) return body;
   const [sword, many] = x.fly.split(' '), n = +many, wide = n > 5 ? 220 : n > 3 ? 170 : 90;
   const fan = Array.from({ length: n }, (_, i) => `<i style="--a:${(wide * (i / (n - 1) - 0.5)).toFixed(0)}deg;--i:${i}"></i>`).join('');
   const [c1, c2] = (x.glow || '').split(' '), light = x.glow ? `<span class="fg-aura" style="--p:${c1};--q:${c2}"><u></u><u></u>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<i style="--i:${i}"></i>`).join('')}</span>` : '';
   const bay = x.pose ? inFlight(x).map((src, i) => `<img class="fg-fly fg-${WAYS[i]}" src="${src}" alt="" loading="lazy" draggable="false">`).join('') : '';
   // Of the highest level: no swords at all. A soft light like mist, and the array of runes behind the back.
-  if (x.level > 6) return `<span class="fg-rider myth l${x.level}" style="--gl:${x.art};--p:${c1};--q:${c2}"><span class="fg-mist"><u></u><u></u><u></u></span><i class="fg-seal"></i>${body}${bay}<span class="fg-motes">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<i style="--i:${i}"></i>`).join('')}</span></span>`;
+  if (x.level > 6) return `<span class="fg-rider${bay && ' poses'} myth l${x.level}" style="--gl:${x.art};--p:${c1};--q:${c2}"><span class="fg-mist"><u></u><u></u><u></u></span><i class="fg-seal"></i>${body}${bay}<span class="fg-motes">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<i style="--i:${i}"></i>`).join('')}</span></span>`;
   // Of the one below it: wings of light in their own colours for when they glide (w-bay on the piece, ty-phu-fx.js).
   const wings = x.ways ? `<span class="fg-wings" style="--p:${c1};--q:${c2}"><u></u><u></u></span>` : '';
-  return `<span class="fg-rider l${x.level}" style="--gl:${x.art};--sw:url(${flying(sword)})">${light}${wings}<span class="fg-swords">${fan}</span><i class="fg-ride"></i>${body}${bay}<span class="fg-wind"><u></u><u></u><u></u></span></span>`;
+  return `<span class="fg-rider${bay && ' poses'} l${x.level}" style="--gl:${x.art};--sw:url(${flying(sword)})">${light}${wings}<span class="fg-swords">${fan}</span><i class="fg-ride"></i>${body}${bay}<span class="fg-wind"><u></u><u></u><u></u></span></span>`;
 }
 
 // What seat i of this game has on: { skin, house, step }, each an item or undefined.

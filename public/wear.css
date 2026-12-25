@@ -48,7 +48,7 @@ html body.felted .band.cm.playing.playing::before{content:none} /* UNO's painted
 .wf-s b{position:absolute;right:8px;bottom:-5px;padding:0 5px;border-radius:99px;background:var(--a);border:1px solid var(--b);color:#fff;font:800 10px/13px "Baloo 2",sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.5)}
 /* The frame of VIP (vip.js) says so in the middle of its lower edge; beside a title, to its left */
 .wf-vip b{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);z-index:3;padding:0 8px;border-radius:99px;background:linear-gradient(180deg,#ffe58a,#e0a514);border:1px solid #fff3b8;color:#4a2903;font:800 12px/16px "Baloo 2",sans-serif;letter-spacing:.06em;box-shadow:0 0 8px rgba(255,210,74,.8)}
-.worn:has(>.wt)>.wf-vip b{left:-6px;transform:none}
+.worn:has(>.wt)>.wf-vip .word{left:-6px;transform:none}
 .wf-vip.svip b{background:linear-gradient(90deg,#ff7ac8,#ffb52e,#ffe45c,#4fe08a,#4fb4ff,#b07cff);background-size:200% 100%;border-color:#fff;color:#2a0a3a;box-shadow:0 0 10px rgba(255,122,200,.8),0 0 18px rgba(122,92,255,.6);animation:svipflow 3s linear infinite}
 @keyframes svipflow{to{background-position:200% 0}}
 @media (prefers-reduced-motion:reduce){.wf-vip.svip b{animation:none}}
@@ -270,7 +270,7 @@ h3.rk-fx{color:#ffe08a}
 /* Stars beside the name, from Sử thi up: in a space of their own, where a list that cuts long names leaves them be */
 .nfx:is(.l4,.l5){margin-right:.7em}
 /* A box that cuts long names would cut the glow round the letters too, square: with a name effect it lets it out. */
-:is(.plist,.rk-top,.rk-players,.mts) .nm:has(.nfx),.cm-table .opp>span:has(>b.nfx),.sh-seat>b:has(>.nfx){overflow:visible}
+:is(.plist,.rk-top,.rk-players,.mts) .nm:has(.nfx),.cm-table .opp>span.lets.lets,.sh-seat>b.lets.lets{overflow:visible}
 .nfx:is(.l4,.l5)::after,.nfx.l5::before{content:"✦";position:absolute;right:-.7em;top:-.15em;font-size:.62em;line-height:1;-webkit-text-fill-color:#fff;color:#fff;background:none;text-shadow:0 0 4px var(--ng),0 0 8px var(--ng);animation:wntw 1.9s ease-in-out infinite;pointer-events:none}
 .nfx.n-royal::after{content:"♛";font-size:.7em;top:-.2em}
 .nfx.l5::before{content:"✧";top:auto;right:-.45em;bottom:-.05em;font-size:.5em;animation-delay:-.95s}
@@ -288,7 +288,7 @@ h3.rk-fx{color:#ffe08a}
 @media (prefers-reduced-motion:reduce){.nfx,.nfx::before,.nfx::after{animation:none!important}}
 /* The light of a name over the whole box it stands in (wear.js auraHTML): a glow of its colours, from Hiếm a light that runs
    across, from Sử thi stars all over, and in a legendary one everything brighter, with a light round the edge. */
-:has(>.nfxa){isolation:isolate} /* under the letters, over the box's own colour */
+:is(.worn,.lit,.sh-name):has(>.nfxa){isolation:isolate} /* under the letters, over the box's own colour */
 .nfxa{--n2:var(--n1);--n3:var(--n2);--ng:var(--n1);position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;overflow:hidden;opacity:.5;
   background:radial-gradient(75% 140% at 30% 50%,color-mix(in srgb,var(--ng) 50%,transparent),transparent 72%)}
 .nfxa.l2{opacity:.55;background:linear-gradient(100deg,color-mix(in srgb,var(--n1) 45%,transparent),transparent 50%,color-mix(in srgb,var(--n2) 45%,transparent))}
