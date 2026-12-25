@@ -12,5 +12,5 @@
   .stacked :is(.mt-ask,.mm-ask){bottom:calc(var(--hh) + 4px)}
   .stacked .cm-table :is(.deck,.now){grid-auto-flow:column;align-items:center}
   .stacked .cm-table .center{top:47%}
-  .mt-ctl .aims:has(:nth-child(3)){display:none} /* more would cover a seat, and the seats glow */
+  .mt-ctl .aims.many{display:none} /* more would cover a seat, and the seats glow */
 }

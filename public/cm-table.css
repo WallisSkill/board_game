@@ -79,9 +79,9 @@
 
 /* Both tables, phone on its side: slim header, status over the table's corner, last move beside your hand. */
 @media (max-height:560px) and (orientation:landscape){
-  body:has(.playing) .top{padding-block:3px;position:relative;min-height:38px}
-  body:has(.playing) .top :is(.logo,.where){display:none}
-  body:has(.playing) #guide{min-height:32px!important}
+  body.in-play .top{padding-block:3px;position:relative;min-height:38px}
+  body.in-play .top :is(.logo,.where){display:none}
+  body.in-play #guide{min-height:32px!important}
   .playing .status{position:absolute;z-index:6;top:-38px;left:0;right:calc(50% + 20px);height:32px;margin:0;gap:4px 10px;font-size:12px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
   .playing .status b{font-size:13px}.playing .status .net{margin:0 0 0 auto}.playing .status .chip{padding:2px 10px}
   .playing>.wrap{position:relative}

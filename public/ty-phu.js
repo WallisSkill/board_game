@@ -165,21 +165,24 @@ function deed(v, s, U, idle) {
 const shareTable = (v, free) => `<table class="tp-shares">${M.regions.map((r) => { const n = held(v, v.me, r); return `<tr><td><i style="--rc:${REGIONS[r].c}"></i>${REGIONS[r].n}</td><td>${cash(sharePrice(v, r))}</td><td>${t`còn ${sharesLeft(v, r)}/${SHARES}`}</td><td>${n ? `<b>${t`bạn có ${n}`}</b>${free ? ` <button class="ghost" data-a="tp-do" data-k="unload" data-r="${r}">${t`Bán`} +${cash(unload(v, r))}</button>` : ''}` : ''}</td></tr>`; }).join('')}</table>`;
 // Standing up, the large board has the players where the deed comes: only for what you may buy.
 const looked = (v, U, idle) => U.look ?? (idle && (v.pend?.k === 'buy' || v.pend?.k === 'bid') && (v.o.map !== 'big' || !G.up || v.pend.k === 'bid' || v.pend.who === v.me) ? v.pend.sq : null);
-function middle(v, U, roll, idle) {
+function middle(v, U, roll, idle, asks) {
   const look = looked(v, U, idle), throwAt = v.fx.findLast((f) => f.k === 'roll')?.seq || 0, story = !roll && v.fx.findLast((f) => f.k === 'card' && f.seq > throwAt && due(f.seq));
   const bar = `<div class="tp-bar"><span>${v.o.rounds ? t`Vòng ${v.round}/${v.o.rounds}` : t`Vòng ${v.round}`}</span><span class="pot" title="${t`Hũ Xổ Số`}">${icon('lot')}${cash(v.pot)}</span>${v.yard != null ? `<span class="pot" title="${t`Số cấp nhà còn xây được, tính cho cả bàn`}">${house(1)}${v.yard}</span>` : ''}${v.news ? `<span class="news ${v.news.up ? 'up' : 'dn'}">${v.news.up ? '▲' : '▼'} ${REGIONS[v.news.r].n}</span>` : ''}</div>`;
-  return `<div class="tp-mid">${look != null ? deed(v, look, U, idle) : `<div class="tp-head">${bar}<h2 aria-hidden="true">${meta.n}</h2></div>${story ? eventCard(story.c) : `<p class="tp-tip">${t`Bấm vào một ô để xem giá và tiền thuê.`}</p>`}`}</div>`;
+  return `<div class="tp-mid">${look != null ? deed(v, look, U, idle) : `<div class="tp-head">${bar}<h2 aria-hidden="true">${meta.n}</h2></div>${story ? eventCard(story.c) : `<p class="tp-tip" data-ask="${asks}">${t`Bấm vào một ô để xem giá và tiền thuê.`}</p>`}`}</div>`;
 }
 
+const FEW = 3; // so many of the dearest buildings, and what is about them moves; more of them keep still, but for their light
 // What stands on the board: the buildings, the people, and the dice in the middle.
 function standing(v, U, marks, roll, idle) {
-  const homes = Object.entries(v.own).filter(([, x]) => x.lv), calm = homes.filter(([, x]) => thing(C.S, x.o, 'house')?.ways).length > 8;
+  const homes = Object.entries(v.own).filter(([, x]) => x.lv), calm = homes.filter(([, x]) => thing(C.S, x.o, 'house')?.ways).length > FEW;
   const built = homes.map(([s, x]) => { const { x: cx, y: cy } = cell(+s); const look = thing(C.S, x.o, 'house'); return `<span class="b3-p tp-b l${x.lv}${look?.ways ? ' myth' : look?.level > 3 ? ' rich' : ''}" data-b="${s}" style="${look ? `--gl:${look.art};` : ''}left:${((cx + 0.5) / G.cols) * 100}%;top:${((cy + 0.46) / G.rows) * 100}%;z-index:${cy * 10 + 4}">${glory(look, calm)}<span class="b3-fig">${house(x.lv, housePic(C.S, x.o, x.lv))}</span></span>`; }).join('');
   const aims = [...marks].map((s) => { const c = cell(s); return { x: c.x + 0.5, y: c.y + 0.5 }; });
+  // Everything about a figure moves, some twenty things each: with many such at the table only about whoever's turn it is.
+  const rich = v.ps.filter((p, i) => { const x = p.alive && thing(C.S, i, 'skin'); return x?.fly || x?.hop; }).length > 2;
   const folk = v.ps.map((p, i) => {
     const down = !p.alive && falling(i);
     if (!p.alive && !down) return '';
-    const skin = thing(C.S, i, 'skin'), pic = skinPic(C.S, i), s = placeOf(v, i), cls = [v.turn === i && v.phase === 'play' && 'on', down && 'lost', v.phase === 'over' && i === v.winner && 'won', aims.some((a) => covers(s, a, 0.9)) && 'veil'].filter(Boolean).join(' ');
+    const skin = thing(C.S, i, 'skin'), pic = skinPic(C.S, i), s = placeOf(v, i), cls = [v.turn === i && v.phase === 'play' && 'on', rich && v.turn !== i && 'calm', down && 'lost', v.phase === 'over' && i === v.winner && 'won', aims.some((a) => covers(s, a, 0.9)) && 'veil'].filter(Boolean).join(' ');
     return `<span class="b3-p tp-pc ${cls}" data-pc="${i}" style="--pc:${SEAT[i]};${stand(s)}"><i class="b3-sh"></i>${halo(skin)}<i class="tp-base"></i><span class="b3-fig">${rider(pic && skin, person(i, pic))}</span></span>`;
   }).join('');
   const d = roll?.d || (v.dice.length ? v.dice : null);
@@ -253,7 +256,7 @@ function trade(v, U) {
   const col = (key, i, title) => `<div><h3>${title}</h3><div class="tp-chips">${free(i).map((s) => chip(v, s, `data-a="tp-pick" data-w="${key}" data-s="${s}"`, D[key].l.includes(s), M.squares[s].p)).join('') || `<p class="hint">${t`Không có đất trống để đổi.`}</p>`}</div>
     <div class="tp-money">${[-100, -10].map((n) => B('tp-cash', n, { data: `data-w="${key}" data-n="${n}"`, cls: 'ghost', dis: D[key].n + n < 0 })).join('')}${sum(D[key].n)}${[10, 100].map((n) => B('tp-cash', `+${n}`, { data: `data-w="${key}" data-n="${n}"`, cls: 'ghost', dis: D[key].n + n > v.ps[i].cash })).join('')}</div>${v.passes ? `<div class="tp-money tp-stay">${B('tp-stay', '−', { data: `data-w="${key}" data-n="-1"`, cls: 'ghost', dis: !D[key].f })}<span>${t`${D[key].f || 0} vé ở miễn phí`}</span>${B('tp-stay', '+', { data: `data-w="${key}" data-n="1"`, cls: 'ghost', dis: (D[key].f || 0) >= PASSES })}</div>` : ''}</div>`;
   return `<div class="shade"><div class="dlg tp-dlg" role="dialog" aria-label="${t`Trao đổi`}"><h2>${t`Trao đổi`}</h2>
-   <div class="seg">${v.ps.map((p, i) => (i === v.me || !p.alive ? '' : `<button class="${i === D.t ? 'on' : ''}" data-a="tp-with" data-i="${i}">${tok(i, 'in')} ${C.esc(p.name)}</button>`)).join('')}</div>
+   <div class="seg${v.ps.filter((p, i) => i !== v.me && p.alive).length > 4 ? ' many' : ''}">${v.ps.map((p, i) => (i === v.me || !p.alive ? '' : `<button class="${i === D.t ? 'on' : ''}" data-a="tp-with" data-i="${i}">${tok(i, 'in')} ${C.esc(p.name)}</button>`)).join('')}</div>
    <div class="two">${col('give', v.me, t`Bạn đưa`)}${col('get', D.t, t`${C.esc(them.name)} đưa`)}</div>
    <div class="acts">${B('tp-offer', t('Gửi đề nghị'), { cls: 'btn', dis: !D.give.l.length && !D.get.l.length })}${B('tp-notrade', t('Thôi'), { cls: 'ghost' })}</div></div></div>`;
 }
@@ -309,11 +312,11 @@ export function view() {
   Object.values(TP_IMG.fx).forEach(painted); // fetched now, so that they are here when somebody goes broke
   const ground = [['nen', TP_IMG.nen], ['giua', FIG_IMG.land]].map(([k, src]) => (painted(src) ? `--${k}:url(${src})` : '')).filter(Boolean).join(';');
   if ((idle && !roll) || v.log.length < 4) feed = v.log.filter((x) => x !== v.msg).slice(-9).reverse(); // not before the dice have landed
-  return `<section class="band tp playing" style="${ground}"><div class="wrap">
+  return `<section class="band tp playing${v.o.map === 'big' ? ' roomy' : ''}" style="${ground}"><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${v.o.rounds ? t`Vòng ${v.round}/${v.o.rounds}` : t`Vòng ${v.round}`}${v.o.map === 'big' ? ` · ${SIZES[1].n}` : ''}${PACKS.filter((x) => v.o[x.k]).map((x) => ` · ${x.n}`).join('')}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
-   <div class="tp-table${v.o.map === 'big' ? ` tp-long ${G.up ? 'up' : 'flat'}` : ''}" data-n="${seats.length}">
+   <div class="tp-table${v.o.map === 'big' ? ` tp-long ${G.up ? 'up' : 'flat'}` : ''}${goal ? ' goal' : ''}${idle && P?.k === 'deal' && P.who === v.me ? ' deal' : ''}" data-n="${seats.length}">
     <div class="tp-seats" data-n="${seats.length}">${seats.map((i) => seat(v, i, T)).join('')}</div>
-    <div class="tp-stage b3"><div class="b3-flat"><div class="tp-board${marks.size > MANY ? ' many' : ''}">${M.squares.map((_, s) => square(v, s, U, marks)).join('')}${middle(v, U, roll, idle)}</div><div class="tp-top b3-up">${standing(v, U, marks, roll, idle)}</div></div></div>
+    <div class="tp-stage b3"><div class="b3-flat"><div class="tp-board${marks.size > MANY ? ' many' : ''}">${M.squares.map((_, s) => square(v, s, U, marks)).join('')}${middle(v, U, roll, idle, asks)}</div><div class="tp-top b3-up">${standing(v, U, marks, roll, idle)}</div></div></div>
     <div class="tp-side" data-ask="${asks}"><p class="msg tp-msg" aria-live="polite">${roll ? t`${esc(v.ps[roll.who].name)} tung xúc xắc…` : esc(v.msg)} ${now}</p>${goal}
      <div class="tp-ctl">${U.closed ? over : controls(v, U, idle)}</div><ol class="tp-feed" aria-hidden="true">${feed.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
    </div>

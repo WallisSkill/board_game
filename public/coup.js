@@ -144,7 +144,7 @@ const WAIT = loc({ lose: 'chọn lá phải lật', swap: 'đang chọn bài gi�
 function choiceBox(v, U) {
   const c = v.choice, a = v.ask, { B } = C;
   const box = (q, body) => `<div class="co-ask" role="dialog" aria-label="${t`Đến phiên bạn chọn`}"><p>${q}</p>${body}${timer(a.until, a.total)}</div>`;
-  const row = (cards, on = () => false) => `<div class="co-pick">${cards.map((x) => cardFace(x.k, `data-a="co-card" data-id="${x.id}"`, 'md' + (on(x) ? ' sel' : ''))).join('')}</div>${holdHint()}`;
+  const row = (cards, on = () => false) => `<div class="co-pick${cards.length > 3 ? ' many' : ''}">${cards.map((x) => cardFace(x.k, `data-a="co-card" data-id="${x.id}"`, 'md' + (on(x) ? ' sel' : ''))).join('')}</div>${holdHint()}`;
   switch (c.k) {
     case 'lose': return box(t('Bạn mất một lá: chọn lá để lật lên.'), row(v.hand));
     case 'show': return box(t`Chọn một lá cho ${nameOf(v, a.to)} xem.`, row(v.hand));
@@ -203,7 +203,7 @@ export function view() {
     </div>` : '';
 
   queueMicrotask(() => after(v));
-  return `<section class="band co playing"><div class="wrap">
+  return `<section class="band co playing${n >= CROWD ? ' crowded' : ''}"><div class="wrap">
    <div class="status"><b>${C.tableName(meta.n)}</b><span>${t`Còn ${v.ps.filter((p) => p.alive).length}/${n} người · Court ${v.deck} lá`}${v.o.reform ? ` · ${t`quỹ ${v.reserve} xu`}` : ''}</span>${netBadge()}${moreBtn(t`Thông tin`)}</div>
    <p class="msg co-msg" aria-live="polite">${esc(v.msg)} ${now}</p>
    <div class="co-table${n >= BOX ? ' box' : ''}${n >= CROWD ? ' crowd' : ''}" data-n="${n}" style="${tableVars(n)}"><div class="co-felt" aria-hidden="true">${T.flow}</div>${middle(v)}${seats}</div>

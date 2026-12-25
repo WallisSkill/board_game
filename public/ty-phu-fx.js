@@ -156,6 +156,12 @@ function frame() {
   const { v, has } = shown;
   running = true;
   const now = Date.now();
+  // First what asks where things are on the page, then what moves them: the other way round everything is worked out twice in a frame.
+  for (const e of line) {
+    if (e.at > now || told.has(e.f.seq)) continue;
+    told.add(e.f.seq);
+    tell(e.f, v, has);
+  }
   for (const el of table.querySelectorAll('[data-pc]')) {
     const i = +el.dataset.pc;
     if (!v.ps[i]) continue;
@@ -173,11 +179,6 @@ function frame() {
   if (roll) for (const el of table.querySelectorAll('[data-third]')) {
     const over = now - roll.at > SHOW.roll * 0.78, k = over ? roll.f.t : FACES[Math.floor(now / 80) % FACES.length];
     if (el.was !== k) el.innerHTML = thirdFace((el.was = k));
-  }
-  for (const e of line) {
-    if (e.at > now || told.has(e.f.seq)) continue;
-    told.add(e.f.seq);
-    tell(e.f, v, has);
   }
   requestAnimationFrame(frame);
 }

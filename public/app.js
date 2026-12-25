@@ -43,6 +43,11 @@ const $top = document.querySelector('.top');
 let toph = 0;
 const topH = () => $top.offsetHeight !== toph && document.documentElement.style.setProperty('--toph', (toph = $top.offsetHeight) + 'px');
 if ($top) topH(), new ResizeObserver(topH).observe($top), addEventListener('resize', topH); // the observer waits while the tab is hidden
+// What of the header is in sight stands on <body>: on-exit, on-rules, on-chat… and in-play while a table is on the page (render). To ask
+// for it in the style, body:has(#exit:not([hidden])), would have the browser work out the whole page anew whenever anything at all comes
+// or goes in it, a tenth of a second and more on a phone (test/has.mjs).
+const shown = (el) => document.body.classList.toggle('on-' + el.id, !el.hidden);
+for (const el of document.querySelectorAll('.top>[id],#chat')) shown(el), new MutationObserver(() => shown(el)).observe(el, { attributeFilter: ['hidden'] });
 const $where = document.getElementById('where');
 const $exit = document.getElementById('exit');
 const SWAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v15m0 0-3.5-3.5M7 19l3.5-3.5M17 20V5m0 0-3.5 3.5M17 5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -530,6 +535,8 @@ function render() {
   // The two boards, the house and the papers of a case are drawn over: every figure and picture is a layer, and a new one blinks.
   if (S.route === 'room' && S.view && !S.gone && (BOARDS.includes(S.room?.game) || ['dung-vao', 'pha-an'].includes(S.room?.game))) patch($app, html);
   else $app.innerHTML = html;
+  const play = !!$app.querySelector('.playing');
+  for (const el of [document.documentElement, document.body]) el.classList.toggle('in-play', play);
   fillMic($app); // the mic slider on the profile page
   wear.dress(S);
   rings($app);

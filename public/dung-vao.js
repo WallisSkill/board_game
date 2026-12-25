@@ -187,7 +187,7 @@ export function view() {
   if (v.phase === 'play') {
     if (v.choice && !busy) {
       const [q, buttons, cards] = question(v, U);
-      if (cards) box = `<div class="dv-ask" role="dialog" aria-label="${t`Đến phiên bạn chọn`}"><p>${q}</p><div class="dv-pick">${cards}</div>${holdHint()}<div class="ctl">${buttons}</div>${timer(v.ask.until, v.ask.total)}</div>`;
+      if (cards) box = `<div class="dv-ask" role="dialog" aria-label="${t`Đến phiên bạn chọn`}"><p>${q}</p><div class="dv-pick${cards.split('data-a="dv-').length > 13 ? ' many' : ''}">${cards}</div>${holdHint()}<div class="ctl">${buttons}</div>${timer(v.ask.until, v.ask.total)}</div>`;
       else ctl = `<p class="dv-q">${q}</p>${buttons ? `<div class="ctl">${buttons}</div>` : ''}${timer(v.ask.until, v.ask.total)}`;
     } else if (v.ask && !busy) now = t`${nameOf(v, v.ask.who)} đang ${WAIT[v.ask.k]}…`;
     else if (v.myTurn && !busy) ctl = `<p class="dv-q mehint">${t`Đến lượt bạn: chọn một ô sáng để vào.`} <span class="dv-idle" data-dvt="${v.until}" data-late="15000"></span></p>`;

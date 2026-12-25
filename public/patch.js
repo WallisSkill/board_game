@@ -2,6 +2,8 @@
 // and puts a new one in its place, which some browsers fetch or decode again: on the boards of Cá Ngựa and Cờ Tỷ Phú, with a
 // layer of its own for every figure, all of it blinked at every move.
 
+// What was put on afterwards (wear.js, dress) is marked .worn and not in the page as it is drawn: it stays, and dress() looks after it.
+
 // The same thing as before: marked with one of these, or else of the same kind, in the same order.
 const MARKS = ['data-pc', 'data-b', 'data-h', 'data-sq', 'data-seat', 'data-die', 'id'];
 function sort(n) {
@@ -19,7 +21,7 @@ function same(old, now) {
 }
 function children(old, now) {
   const there = new Map();
-  for (const n of old.childNodes) { const k = sort(n); there.has(k) ? there.get(k).push(n) : there.set(k, [n]); }
+  for (const n of old.childNodes) { if (n.worn) continue; const k = sort(n); there.has(k) ? there.get(k).push(n) : there.set(k, [n]); }
   const list = [...now.childNodes].map((n) => [there.get(sort(n))?.shift(), n]);
   for (const rest of there.values()) for (const n of rest) n.remove(); // first, so that what stays need not move
   let at = old.firstChild;
