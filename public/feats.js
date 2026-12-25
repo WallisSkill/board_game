@@ -253,6 +253,7 @@ function frame(now) {
     const M = 48, L = Array.from({ length: M + 1 }, (_, i) => o.pt(i / M)); o.at = (k) => { const v = clamp(k) * M, i = min(M - 1, floor(v)), f = v - i; return { x: mix(L[i].x, L[i + 1].x, f), y: mix(L[i].y, L[i + 1].y, f) }; };
     o.dir = (k) => { const a = o.at(clamp(k - 0.03)), b = o.at(clamp(k + 0.03)), l = hypot(b.x - a.x, b.y - a.y) || 1; return { dx: (b.x - a.x) / l, dy: (b.y - a.y) / l }; };
     const d = o.dir(1), run = o.at(1).x - o.at(0).x; o.hand = abs(run) > o.size * 0.5 ? Math.sign(run) : o.at(0).x < innerWidth / 2 ? 1 : -1; o.turn = d.dx >= 0 ? 1 : -1; o.a0 = atan2(d.dy, d.dx) - (o.turn * PI) / 2;
+    if (o.smooth) { o.spot = (b) => onScreen(b.x / n, b.y / n); g.save(); o.draw(g, o, max(0, now - o.t0)); g.restore(); continue; }
     const lo = pixels(g, o.size / FINE, r); lo.save(); o.draw(lo, o, max(0, now - o.t0)); lo.restore(); lo.lay(false);
   } catch (e) { console.error(o.kind || 'fx', e); o.T = o.tail = 0; g.reset?.(); g.setTransform(r, 0, 0, r, 0, 0); } // one that fails goes, the others play on
   requestAnimationFrame(frame);

@@ -161,6 +161,65 @@ void tree(vec3 p,float s,float f){p/=s;if(length(p-vec3(0,.36,0))>.7){put((lengt
     vec3 s=mirror(p,vec3(.74,.27,.06));hall(s,.17,.62,6.,0.,1.,0.);roof(s-vec3(0,.61,0),.33,.52,.13,6.,0.);finial(s-vec3(0,1.1,0),.75);tree(p-vec3(1.02,.14,.42),.86,0.);tree(p-vec3(-1.,.14,.44),.86,2.2);}` },
 };
 
+/* ---------- Làng thỏ: what goes with Bé Mây and her rabbit (toys.html): a burrow with ears, a carrot, a tower in her dress, a castle with wings ---------- */
+// It has colours of its own. 1 fur (g: where on a head) 2 inside of the ears 3 eyes 4 nose 5 window 6 door 7 grass 8 earth 9 cloud 10 carrot 11 leaves 12 her dress 13 pink roof 14 heart 15 white 16 scarf 17 the middle of a flower 18 petals
+SETS['lang-tho'] = {
+  yaw: 0.42,
+  m: { amb: '.86,.72,.8', rim: '1.,.86,.94' },
+  paint: `
+float METAL(int i){return 0.;}
+vec3 paint(vec3 p,vec3 n,int i,vec3 g,inout float gl,inout float ro,inout vec3 em){vec3 c=vec3(1.);gl=.25;ro=20.;
+  if(i==1){c=vec3(1.,.985,.98);gl=.14;if(g.z>.1){vec2 q=vec2(abs(g.x)-.31,g.y+.09);float b=length(q/vec2(.085,.055));c=mix(c,vec3(1.,.58,.7),smoothstep(1.1,.6,b)*.8);
+    float m=abs(length(vec2(abs(g.x)-.04,g.y+.115))-.04);if(g.y>-.115)m=1.;m=min(m,max(abs(g.x)-.007,abs(g.y+.095)-.025));c=mix(c,vec3(.42,.22,.27),smoothstep(.013,.006,m));}}
+  if(i==2)c=vec3(1.,.66,.76); if(i==3){c=vec3(.07,.05,.07);gl=1.2;ro=90.;if(length(g.xy-vec2(-.014,.024))<.022)c=vec3(1.);} if(i==4){c=vec3(1.,.46,.6);gl=.7;}
+  if(i==5){float b=min(abs(g.x),abs(g.y));c=vec3(1.,.86,.5);em=vec3(1.,.72,.3)*(.5+.12*sin(6.283*tm));if(b<.13){c=vec3(1.);em=vec3(0);}}
+  if(i==6){c=mix(vec3(1.,.5,.68),vec3(.96,.4,.6),step(.5,fract(g.x*3.+.5)));gl=.5;}
+  if(i==7){c=mix(vec3(.4,.74,.36),vec3(.62,.88,.46),sat(noise(p*9.)*.7+n.y*.4));gl=.08;} if(i==8){c=vec3(.62,.4,.26);gl=.1;}
+  if(i==9){c=mix(vec3(1.,.86,.94),vec3(1.),sat(n.y*.6+.55));gl=.05;em=c*.1;}
+  if(i==10){c=vec3(1.,.55,.16);float w=abs(fract(g.y*6.+.12*sin(g.x*3.))-.5);c*=1.-.2*smoothstep(.09,.03,w)*step(.25,fract(g.x*1.3+floor(g.y*6.)*.37));gl=.45;ro=34.;} if(i==11){c=vec3(.36,.76,.32);gl=.3;}
+  if(i==12){c=mix(vec3(.42,.8,.92),vec3(.99),step(abs(g.y-.5),.17));float e=abs(abs(g.y-.5)-.17);if(e<.009)c=vec3(.3,.42,.5);if(abs(g.x)<.035)c=vec3(.18,.22,.28);gl=.24;}
+  if(i==13){c=mix(vec3(1.,.52,.72),vec3(1.,.72,.84),sat(g.y));float w=abs(fract(g.x*8.)-.5);c*=1.-.1*smoothstep(.1,.02,w);gl=.5;ro=36.;}
+  if(i==14){c=vec3(1.,.3,.5);gl=1.;ro=60.;em=vec3(.25,.03,.09);} if(i==15){c=vec3(.99,.98,.99);} if(i==16){c=vec3(.42,.8,.92);} if(i==17){c=vec3(1.,.74,.28);} if(i==18){c=vec3(1.,.97,.98);}
+  return c;}`,
+  extra: `float flat2(vec3 p,float r,float z){return max(length(p.xy)-r,abs(p.z)-z);}
+float leaf(vec3 p,vec3 a,vec3 b,float r){vec3 l=b-a,q=p-(a+b)*.5;float L=length(l),y=dot(q,l)/L;vec3 w=q-l*(y/L);return ell(vec3(w.x,y,w.z),vec3(r,L*.5,r*.72));}
+void ear(vec3 p,vec3 a,vec3 b,float r){vec3 l=normalize(b-a);put(leaf(p,a-l*.1,b+l*.04,r),1.);put(leaf(p-vec3(0,0,r*.42),mix(a,b,.06),mix(a,b,.88),r*.58),2.);}
+// the head of the rabbit, its middle at 0, about 1 wide with s 1; ears: how long
+void bunny(vec3 p,float s,float ears){p/=s;if(length(p-vec3(0,.3,0))>1.35){put((length(p-vec3(0,.3,0))-1.15)*s,1.);return;}vec3 m=vec3(abs(p.x),p.yz);vec2 K=D;D=vec2(9.,0.);float w=.05*sin(6.283*tm)*step(0.,p.x);
+  ear(m,vec3(.19,.28,-.04),vec3(.29+w,.28+ears,-.06),.12);float d=smin(ell(p,vec3(.5,.42,.43)),ell(m-vec3(.15,-.12,.32),vec3(.16,.12,.13)),.08);putg(d,1.,p);if(D.y<1.5)G=p;
+  putg(ell(m-vec3(.2,.05,.385),vec3(.055,.075,.035)),3.,vec3(p.x-sign(p.x)*.2,p.y-.05,0));put(ell(p-vec3(0,-.055,.47),vec3(.045,.032,.03)),4.);vec2 N=D*vec2(s*.9,1.);D=N.x<K.x?N:K;}
+void heart(vec3 p,float s){p/=s;vec3 q=vec3(abs(p.x),p.yz);q.xy-=vec2(.1,.04);q.xy*=R(-.62);put(ell(q,vec3(.155,.27,.12))*s*.9,14.);}
+void door(vec3 p,float r){putg(flat2(p,r,.05),6.,vec3(p.xy/r,0.));put((length(vec2(length(p.xy)-r,p.z-.02))-.035)*.9,15.);put(length(p-vec3(r*.5,0,.07))-.022,17.);}
+void window_(vec3 p,float r){putg(flat2(p,r,.035),5.,vec3(p.xy/r,0.));put((length(vec2(length(p.xy)-r,p.z-.01))-.024)*.9,15.);}
+void carrot(vec3 p,float s,float f){p/=s;if(length(p-vec3(0,.1,0))>.5){put((length(p-vec3(0,.1,0))-.38)*s,10.);return;}p.xz*=R(f);putg(cone(p,vec3(0,-.2,0),vec3(0,.1,0),.05,.12)*s,10.,vec3(atan(p.x,p.z),p.y*1.3,0));float d=leaf(p,vec3(0,.12,0),vec3(0,.46,0),.055);d=min(d,leaf(p,vec3(0,.12,0),vec3(.16,.38,.02),.05));d=min(d,leaf(p,vec3(0,.12,0),vec3(-.15,.39,-.02),.05));put(d*s,11.);}
+void flower(vec3 p,float s){p/=s;if(length(p)>.3){put((length(p)-.2)*s,18.);return;}vec2 k=abs(p.xy);put(max(min(length(k-vec2(.055,0)),length(k-vec2(0,.055)))-.05,abs(p.z)-.02)*s*.9,18.);put((length(p-vec3(0,0,.015))-.035)*s,17.);}
+void lawn(vec3 p,float r,float h){float b=max(length(p.xz)-r-.1,abs(p.y)-h-.1);if(b>.1){put(b,7.);return;}float a=atan(p.x,p.z);put((ell(p,vec3(r+.02*sin(a*7.),h,r+.02*sin(a*7.)))-.0)*.8,7.);put(max(length(p.xz)-r*.94,abs(p.y+.04)-.04),8.);}
+void turret(vec3 p,float r,float h,float H){vec3 g=vec3(atan(p.x,p.z)*r,p.y/h,0);put(max(length(p.xz)-r,abs(p.y-h*.5)-h*.5)-.01,15.);put((length(vec2(length(p.xz)-r-.02,p.y-h+.01))-.035),2.);vec3 q=p-vec3(0,h,0);float k=sat(q.y/H);putg(max(length(q.xz)-(r+.12)*(1.-k)*(1.-.25*sin(k*3.14)),abs(q.y-H*.5)-H*.5)*.7,13.,vec3(atan(q.x,q.z)/3.14159,k,0));}
+void dress(vec3 p,float r0,float r1,float h){float k=sat(p.y/h);putg(smax(length(p.xz)-mix(r0,r1,k),abs(p.y-h*.5)-h*.5,.03)*.95,12.,vec3(p.z>0.?p.x/r0:1.,k,0));}
+void wing(vec3 p,float s,float f){p/=s;vec3 o=vec3(abs(p.x)-.25,p.yz);if(length(o-vec3(.4,.15,0))>.8){put((length(o-vec3(.4,.15,0))-.6)*s,15.);return;}float d=9.;for(int i=0;i<3;i++){float a=.62-.42*float(i)+f,l=.46-.07*float(i);vec3 q=o;q.xy*=R(a);d=smin(d,ell(q-vec3(l,0,0),vec3(l*.8,.15-.012*float(i),.07)),.06);}put(d*s*.9,15.);}`,
+  1: { cam: [0, 0.66, 1.95], src: `void map(vec3 p){lawn(p-vec3(0,.02,0),.84,.12);float d=smax(ell(p-vec3(0,.1,-.05),vec3(.62,.62,.54)),-p.y,.02);put(d,7.);vec3 m=vec3(abs(p.x),p.yz);ear(m,vec3(.17,.62,-.06),vec3(.27+.03*sin(6.283*tm)*step(0.,p.x),1.24,-.1),.105);
+    door(p-vec3(0,.27,.46),.2);window_(m-vec3(.31,.5,.34),.085);heart(p-vec3(0,.61+.015*sin(6.283*tm),.44),.3);put(ell(p-vec3(0,.05,.78),vec3(.2,.07,.2)),8.);
+    carrot(p-vec3(.62,.13,.34),.52,0.);carrot(p-vec3(.74,.12,.02),.44,1.);carrot(p-vec3(-.66,.12,.26),.48,2.);flower(p-vec3(-.36,.2,.62),.7);flower(p-vec3(.34,.18,.66),.6);flower(p-vec3(-.46,.52,.24),.6);}` },
+  2: { cam: [0, 0.82, 2.3], src: `void map(vec3 p){lawn(p-vec3(0,.02,0),.92,.12);vec3 q=p-vec3(-.12,0,-.04);float y=sat(q.y/1.15),r=.24+.24*sin(min(y*1.5,1.)*1.5708)-.16*smoothstep(.72,1.,y);float d=smax(length(q.xz)-r,abs(q.y-.56)-.6,.12)*.85;putg(d,10.,vec3(atan(q.x,q.z),q.y,0));
+    float l=9.;for(int i=0;i<6;i++){float a=float(i)*1.047+.3;vec3 t=vec3(sin(a)*.24,1.62+.05*sin(6.283*tm+a),cos(a)*.24);l=min(l,leaf(q,vec3(0,1.0,0),t*vec3(1.35,1.,1.35),.095));}l=min(l,leaf(q,vec3(0,1.,0),vec3(0,1.84,0),.1));put(l,11.);
+    door(q-vec3(0,.3,.42),.2);window_(q-vec3(-.19,.76,.455),.1);window_(q-vec3(.19,.76,.455),.1);heart(q-vec3(0,.98,.45),.3);
+    vec3 b=p-vec3(.56,.06,.36);put(max(length(vec2(length(b.xz)-.24,b.y-.04))-.075,-.4),8.);put(ell(b,vec3(.2,.05,.2)),3.);bunny(b-vec3(0,.2+.035*sin(6.283*tm),0),.4,.5);
+    carrot(p-vec3(-.72,.12,.3),.5,0.);carrot(p-vec3(-.62,.11,.56),.4,1.);flower(p-vec3(.18,.18,.76),.6);flower(p-vec3(-.36,.18,.74),.6);}` },
+  3: { cam: [0, 1.18, 3.05], src: `void map(vec3 p){lawn(p-vec3(0,.02,0),.84,.12);put(puffs(p,.74,.07,.78),9.);dress(p-vec3(0,.08,0),.52,.34,1.14);vec3 m=vec3(abs(p.x),p.yz);door(p-vec3(0,.3,.47),.19);flower(p-vec3(.16,1.0,.39),.95);
+    put((length(vec2(length(p.xz)-.33,p.y-1.23))-.06),15.);bunny(p-vec3(0,1.58,.02),.94,.62);
+    float a=smin(cone(m,vec3(.32,1.12,.08),vec3(.5,.98,.24),.09,.1),cone(m,vec3(.5,.98,.24),vec3(.36,1.2,.42),.1,.1),.04);put(a,15.);put(length(m-vec3(.34,1.27,.46))-.085,1.);
+    heart(p-vec3(0,.66,.44),.34);carrot(p-vec3(.68,.13,.36),.55,0.);carrot(p-vec3(-.7,.13,.3),.5,1.);flower(p-vec3(.38,.2,.68),.7);flower(p-vec3(-.4,.2,.68),.6);}` },
+  4: { cam: [0, 1.16, 3.25], src: `void map(vec3 p){vec3 w=p*vec3(.76,1,1);lawn(w-vec3(0,.02,0),.96,.14);put(puffs(w,.86,.07,1.),9.);vec3 m=vec3(abs(p.x),p.yz);wing(p-vec3(0,1.02,-.34),1.25,.1*sin(6.283*tm));
+    dress(p-vec3(0,.1,0),.62,.46,.86);put((length(vec2(length(p.xz)-.47,p.y-.97))-.05),15.);dress(p-vec3(0,.96,0),.42,.32,.5);put((length(vec2(length(p.xz)-.32,p.y-1.46))-.055),15.);bunny(p-vec3(0,1.82,.02),.96,.62);
+    door(p-vec3(0,.36,.57),.24);heart(p-vec3(0,.76,.53),.4);window_(m-vec3(.3,.66,.47),.09);window_(p-vec3(0,1.2,.37),.09);
+    vec3 s=m-vec3(.86,.1,.1);turret(s,.21,.74,.56);heart(s-vec3(0,1.42+.03*sin(6.283*tm),0),.42);window_(s-vec3(0,.48,.21),.075);s=m-vec3(.62,.1,.5);turret(s,.13,.42,.36);put(length(s-vec3(0,.8,0))-.045,15.);
+    carrot(p-vec3(1.12,.14,.42),.58,0.);carrot(p-vec3(-1.12,.14,.42),.58,1.);flower(p-vec3(.36,.24,.82),.8);flower(p-vec3(-.36,.24,.82),.8);}` },
+  // what the steps that go with them look like on the shelf
+  5: { cam: [0, 0.86, 2.3], src: `void bow(vec3 p,float r,float id){put((length(vec2(length(p.xy)-r,p.z))-.05)*.9,id);}
+void map(vec3 p){lawn(p-vec3(0,.02,0),.86,.12);vec3 q=p-vec3(0,.12,-.18);if(q.y>-.1){bow(q,.86,14.);bow(q,.775,10.);bow(q,.69,17.);bow(q,.605,11.);bow(q,.52,16.);}put(puffs((p-vec3(.72,.1,-.14))*1.2,.12,.03,.7)/1.2,9.);put(puffs((p-vec3(-.72,.1,-.14))*1.2,.12,.03,.7)/1.2,9.);
+    heart(p-vec3(0,.52+.03*sin(6.283*tm),.1),1.25);bunny(p-vec3(-.36,.3,.46),.36,.5);carrot(p-vec3(.42,.16,.46),.72,0.);carrot(p-vec3(.6,.13,.2),.5,1.);flower(p-vec3(.08,.2,.76),.95);flower(p-vec3(.32,.17,.72),.6);flower(p-vec3(-.12,.17,.8),.6);}` },
+};
+
 const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
 const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
 const made = new Map();
@@ -168,12 +227,12 @@ function program(set, n) {
   const id = set + n; if (made.has(id)) return made.get(id);
   const S = SETS[set], p = gl.createProgram();
   gl.attachShader(p, shader(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}'));
-  gl.attachShader(p, shader(gl.FRAGMENT_SHADER, HEAD + (S.extra || '') + S[n].src + PAINT(S.m) + TAIL)); gl.linkProgram(p);
+  gl.attachShader(p, shader(gl.FRAGMENT_SHADER, HEAD + (S.extra || '') + S[n].src + (S.paint ? `\n#define AMB vec3(${S.m.amb})\n#define RIM vec3(${S.m.rim})${S.paint}` : PAINT(S.m)) + TAIL)); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   made.set(id, p); return p;
 }
 window.SETS = Object.keys(SETS);
-window.render = async (set, n, { W = 460, H = 500, tm = 0, over = 2, yaw = 0.55, pitch = 0.36 } = {}) => {
+window.render = async (set, n, { W = 460, H = 500, tm = 0, over = 2, yaw = SETS[set].yaw || 0.55, pitch = 0.36 } = {}) => {
   const X = W * over, Y = H * over, p = program(set, n), u = (k) => gl.getUniformLocation(p, k), one = new Uint8Array(4), T = 160;
   Object.assign(cv, { width: X, height: Y }); gl.useProgram(p); gl.viewport(0, 0, X, Y); gl.clearColor(0, 0, 0, 0);
   gl.uniform2f(u('res'), X, Y); gl.uniform3f(u('cam'), 0, SETS[set][n].cam[1] + 0.06, SETS[set][n].cam[2] * 1.2); gl.uniform1f(u('yaw'), yaw); gl.uniform1f(u('pitch'), pitch); gl.uniform1f(u('tm'), tm);

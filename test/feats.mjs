@@ -118,10 +118,10 @@ blow = 1;
 
 // 3: Bé Mây (hop.js). Whichever way she goes she sets out from the first square and ends on the last, on the ground, never far from her way,
 // without a jump; every moment she shows is one of the sheet, and a sheet is as wide as its moments.
-const { hop, leaps, CATCH, UNDER } = await import('../public/hop.js'), her = item('skin:ty-phu:be-may'), sheets = { bay: 5, len: 5, xuong: 5, do: 3, luon: 4 };
-assert.deepEqual([her.level, her.hop, her.ways], [8, true, ['be', 'luon', 'hang']]);
-for (const [part, n] of Object.entries(sheets)) { const [w, h] = sizeOf(`public/art/nhan-vat/ban/nv-be-may-${part}.webp`), one = part === 'luon' ? 344 / 330 : 255 / 320; assert.ok(Math.abs(w / n / h - one) < 0.01, `${part}: ${n} moments`); }
-for (const part of ['', '-to', '-gan', '-nhay']) assert.ok(existsSync(`public/art/nhan-vat/ban/nv-be-may${part}.webp`), part);
+const { hop, leaps, CATCH, UNDER } = await import('../public/hop.js'), her = item('skin:ty-phu:be-may'), sheets = { bay: 5, len: 5, xuong: 5, do: 3, luon: 4, oe: 2, cuoi: 5, dam: 2 };
+assert.deepEqual([her.level, her.hop, her.ways], [8, true, ['be', 'luon', 'hang', 'bong', 'cau', 'may', 'rot', 'cuoi', 'mu']]);
+for (const [part, n] of Object.entries(sheets)) { const [w, h] = sizeOf(`public/art/nhan-vat/ban/nv-be-may-${part}.webp`), one = { luon: 344 / 330, oe: 250 / 292, cuoi: 300 / 312, dam: 260 / 321 }[part] || 255 / 320; assert.ok(Math.abs(w / n / h - one) < 0.01, `${part}: ${n} moments`); }
+for (const part of ['', '-to', '-gan', '-nhay', '-bong', '-may', '-rot', '-mu']) assert.ok(existsSync(`public/art/nhan-vat/ban/nv-be-may${part}.webp`), part);
 for (const [l, line] of Object.entries(lines)) for (const way of her.ways) for (const len of [1, 2, 7, 12]) {
   where = `${way}, ${l}, ${len} squares`; shown++;
   let was = null, turned = 0;
@@ -129,18 +129,21 @@ for (const [l, line] of Object.entries(lines)) for (const way of her.ways) for (
   for (let i = 0; i <= 200; i++) {
     const u = i / 200, p = hop(way, line, len, u), all = [p.x, p.y, p.lift, p.dx, p.dy, p.k, p.lean ?? 0, p.s ?? 0, p.o ?? 0];
     assert.ok(all.every(Number.isFinite), `${where}: a number that is none at ${u}`);
-    assert.ok(p.lift >= -1e-9 && p.lift < 1.4 && p.k >= 0 && p.k <= 100 && (p.s ?? 0) >= 0 && (p.s ?? 0) <= 1 && (p.o ?? 0) >= 0 && (p.o ?? 0) <= 1, `${where}: ${JSON.stringify(p)}`);
-    assert.ok(Math.min(...Array.from({ length: 101 }, (_, k) => near(p, k / 100))) < 0.1, `${where}: off the way at ${u}`);
-    if (way !== 'luon' || u >= CATCH) assert.equal(p.k % 25, 0, `${where}: half a moment`); else assert.ok([0, 33.3, 66.7, 100].includes(p.k), `${where}: ${p.k}`);
-    if (was && Math.hypot(p.x - was.x, p.y - was.y) > 0.4) { turned++; assert.ok(way === 'hang' && p.s === 1 && was.s === 1 && p.o === 0 && was.o === 0, `${where}: seen to jump at ${u}`); }
+    assert.ok(p.lift >= -1e-9 && p.lift < 2.1 && p.k >= 0 && p.k <= 100 && (p.s ?? 0) >= 0 && (p.s ?? 0) <= 1 && (p.o ?? 0) >= 0 && (p.o ?? 0) <= 1, `${where}: ${JSON.stringify(p)}`);
+    assert.ok(Math.min(...Array.from({ length: 101 }, (_, k) => near(p, k / 100))) < (way === 'cau' ? 2.2 : 0.1), `${where}: off the way at ${u}`);
+    if (way === 'luon' ? u >= CATCH : ['be', 'hang', 'cuoi', 'mu'].includes(way)) assert.equal(p.k % 25, 0, `${where}: half a moment`); else assert.ok((way === 'luon' ? [0, 33.3, 66.7, 100] : [0]).includes(p.k), `${where}: ${p.k}`);
+    if (was && Math.hypot(p.x - was.x, p.y - was.y) > 0.4) { turned++; assert.ok(['hang', 'mu'].includes(way) && p.s === 1 && was.s === 1 && p.o === 0 && was.o === 0, `${where}: seen to jump at ${u}`); }
     if (way === 'hang' && u > UNDER[0] && u < UNDER[1]) assert.equal(p.s, 1, `${where}: in sight under the ground`);
     was = p;
   }
-  assert.equal(turned, way === 'hang' ? 1 : 0, where);
+  assert.equal(turned, ['hang', 'mu'].includes(way) ? 1 : 0, where);
   const a = hop(way, line, len, 0), z = hop(way, line, len, 1);
   assert.ok(near(a, 0) < 0.01 && near(z, 1) < 0.01 && a.lift < 0.01 && z.lift < 0.01 && !z.s, `${where}: from ${JSON.stringify(a)} to ${JSON.stringify(z)}`);
 }
-assert.deepEqual([1, 2, 3, 7, 12].map(leaps), [1, 1, 2, 4, 6]);
+// and what she leaves behind
+const { trail } = await import('../public/tho.js');
+for (const [map, n0] of wide) for (const [l, line] of Object.entries(lines)) for (const way of her.ways.slice(3)) for (const [len, T] of [[4, 600], [12, 1800]]) play(`${way}, what she leaves, ${l}, ${map}, ${len}`, () => trail(way, { line, flat: (p) => p, len, n: n0, T, x: her }), measure(900 / n0));
+assert.deepEqual([1, 2, 3, 7, 12].map((n) => leaps(n)), [1, 1, 2, 4, 6]);
 
 assert.ok(things.filter((x) => x.kind === 'house').length >= 10 && things.filter((x) => x.ways).length >= 8, 'the things on sale are here');
 

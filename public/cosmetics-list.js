@@ -360,7 +360,7 @@ export const SKINS = loc([
   { look: 'ty-phu:lam-diep', name: 'Lam Điệp Tiên Tử', level: 6, xu: 22000, art: '#5a9cff', fly: 'kiem-lam 7', glow: '#4a8cff #d8f0ff', pose: true, ways: 'bay kiem dich' },
   { look: 'ty-phu:bang-diem', name: 'Băng Diễm Tán Tiên', level: 6, xu: 24000, art: '#3aa8ff', fly: 'kiem-lam 7', glow: '#1f6aff #7af0ff', pose: true, ways: 'bay kiem dich' },
   { look: 'ty-phu:thanh-van', name: 'Thanh Vân Đạo Tổ', level: 7, xu: 50000, art: '#7af0e0', fly: 'kiem-lam 9', glow: '#5ff0dc #ffd76a', pose: true, ways: 'long than sen xe hac loi' },
-  { look: 'ty-phu:be-may', name: 'Bé Mây và Thỏ Bông', level: 8, xu: 60000, art: '#ff9ac8', glow: '#ff8fc4 #8fdcf5', pose: true, hop: true, ways: 'be luon hang' },
+  { look: 'ty-phu:be-may', name: 'Bé Mây và Thỏ Bông', level: 8, xu: 60000, art: '#ff9ac8', glow: '#ff8fc4 #8fdcf5', pose: true, hop: true, ways: 'be luon hang bong cau may rot cuoi mu' },
   { look: 'ty-phu:hoa-ma', name: 'Hồng Phát Ma Quân', level: 6, xu: 26000, art: '#ff5a2a', fly: 'kiem-do 7', glow: '#ff3a1a #ffb02a', pose: true, ways: 'bay kiem dich' },
   { look: 'ty-phu:han-nguyet', name: 'Hàn Nguyệt Kiếm Tiên', level: 6, xu: 28000, art: '#8cc8ff', fly: 'kiem-lam 7', glow: '#5cb4ff #cdbcff', pose: true, ways: 'bay kiem dich' },
   { look: 'ca-ngua:ngua-sat', name: 'Tráng Sĩ Ngựa Sắt', level: 5, art: '#ff7a2a' },
@@ -386,6 +386,7 @@ export const HOUSES = loc([
   { look: 'ty-phu:long-cung', name: 'Thủy Tinh Long Cung', level: 6, xu: 23000, art: '#2ab8ff', glow: '#1f9dff #8ff5e8', ways: 'song xoay rong' },
   { look: 'ty-phu:nguyet-cung', name: 'Quảng Hàn Nguyệt Cung', level: 6, xu: 26000, art: '#a88aff', glow: '#9a7aff #e6dcff', ways: 'trang bang nguyet' },
   { look: 'ty-phu:thien-dinh', name: 'Cửu Thiên Tiên Đình', level: 7, xu: 50000, art: '#7af0e0', glow: '#3fe6d0 #ffd24a', ways: 'loi an tay kiem thap rong' },
+  { look: 'ty-phu:lang-tho', name: 'Làng Thỏ Bông', level: 8, xu: 60000, art: '#ff9ac8', glow: '#ff8fc4 #8fdcf5', ways: 'dap may vay bay cau mua lua tim mu' },
 ], ['name']);
 
 // What flies up at every step on those two boards (step-fx.js): motifs|their body, shine and lines|the ring where you stop|how they move.
@@ -422,4 +423,5 @@ export const STEPS = loc([
   { look: 'bang-phach', name: 'Băng Phách Hàn Quang', level: 6, xu: 23000, art: '@b-bang-phach', glow: '#3fb4ff #d4f6ff', ways: 'tinh hoa gio' },
   { look: 'loi-dinh', name: 'Lôi Đình Cửu Bộ', level: 6, xu: 26000, art: '@b-loi-dinh', glow: '#8a4dff #6fe8ff', ways: 'set cau tran' },
   { look: 'tinh-ha', name: 'Tinh Hà Vạn Tượng', level: 7, xu: 50000, art: '@b-tinh-ha', glow: '#7a6bff #ffd24a', ways: 'ngan rong sao nhat kiem sen' },
+  { look: 'vuon-tim', name: 'Vườn Tim Thỏ Bông', level: 8, xu: 60000, art: '@b-vuon-tim', glow: '#ff8fc4 #8fdcf5', ways: 'vuon cong xa vtim mua phao keo canh nha' },
 ], ['name']);

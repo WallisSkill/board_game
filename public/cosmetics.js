@@ -26,7 +26,7 @@ export const BOARDS = ['ty-phu', 'ca-ngua']; // the games with figures on a boar
 // From the cheapest to the dearest of every level; those in between are spread evenly. The first three come early; somebody
 // who plays every day to the cap and does the quests (about 250 coins) takes one to three weeks for an epic thing and
 // three to seven for a legendary one (test/season.mjs). A greeting costs about half.
-const DEAR = [null, [100, 200], [250, 420], [500, 850], [2000, 5000], [6000, 12000], [20000, 30000], [50000, 80000], [90000, 90000]], WORDS = [null, [30, 70], [90, 150], [180, 300], [1000, 2500], [3000, 6000], [10000, 15000], [25000, 40000], [45000, 45000]];
+const DEAR = [null, [100, 200], [250, 420], [500, 850], [2000, 5000], [6000, 12000], [20000, 30000], [50000, 80000], [60000, 90000]], WORDS = [null, [30, 70], [90, 150], [180, 300], [1000, 2500], [3000, 6000], [10000, 15000], [25000, 40000], [45000, 45000]];
 const ITEMS = {};
 for (const [kind, list] of Object.entries(SHELVES)) {
   for (const x of list) {

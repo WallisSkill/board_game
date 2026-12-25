@@ -7,7 +7,7 @@ import { stepPics, flying, more } from './figures.js';
 import { tread } from './wrath.js';
 
 const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-const MANY = [0, 4, 5, 7, 9, 12, 13, 14], MOST = 70; // pieces by level; as many in the air as a small phone can take
+const MANY = [0, 4, 5, 7, 9, 12, 13, 14, 15], MOST = 70; // pieces by level; as many in the air as a small phone can take
 function layer() {
   let el = document.getElementById('stepfx');
   if (!el) {
