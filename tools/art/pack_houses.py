@@ -26,7 +26,7 @@ def fit(ims, w, h):
 
 
 def save(ims, path, q):
-    more = dict(save_all=True, append_images=ims[1:], duration=130, loop=0, minimize_size=True) if len(ims) > 1 else {}
+    more = dict(save_all=True, append_images=ims[1:], duration=1040 // len(ims), loop=0, minimize_size=True) if len(ims) > 1 else {}
     ims[0].save(path, 'WEBP', quality=q, method=6, alpha_quality=80, **more)
     print(f'{os.path.getsize(path) / 1024:6.1f} KB {len(ims)} {os.path.basename(path)}')
 
@@ -40,4 +40,9 @@ for k, files in names.items():
     ims = fit([Image.open(f).convert('RGBA') for f in files], 230, 250)
     save(ims, f'{out}/ban/{k}.webp', 66 if len(ims) > 1 else 84)
 for f in sorted(os.listdir(large)):
+    if f == 'nha-lang-tho-5.png':  # no building: the steps of that set
+        im = Image.open(f'{large}/{f}').convert('RGBA')
+        save(fit([im], 720, 740), f'{out}/tien/b-vuon-tim-to.webp', 82)
+        save(fit([im], 185, 190), f'{out}/buoc/b-vuon-tim.webp', 84)
+        continue
     save(fit([Image.open(f'{large}/{f}').convert('RGBA')], 690, 750), f'{out}/tien/{f[:-6]}-to.webp', 82)

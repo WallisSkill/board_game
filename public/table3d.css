@@ -73,7 +73,14 @@
 @keyframes cutebob{from{transform:scale(1.015,.985)}to{transform:scale(.99,1.015)}}
 .fg-rider.cute>img.fg-fly{width:153%;height:auto;left:-26.5%;bottom:-12%;aspect-ratio:255/320;object-fit:cover;object-position:var(--k,0%) 0;transform-origin:50% 100%;transition:none}
 .fg-rider.cute>img.fg-luon{width:130%;left:-15%;bottom:-7%;aspect-ratio:344/330}:is(.fg-rider.cute,.fg-rider.cute>img){transition:none}
-.w-luon .fg-rider.cute{transform-origin:50% 50%}.w-luon .fg-rider.cute>img:is(.fg-bay,.fg-len,.fg-xuong){opacity:0!important}.w-luon .fg-rider.cute>.fg-luon{opacity:1}
+/* Her other ways: one picture each, as pack_toys.py says how large */
+.fg-rider.cute>img.fg-bong{width:162.3%;left:-31.2%;bottom:-.7%;aspect-ratio:260/279}.fg-rider.cute>img.fg-oe{width:95.7%;left:2.2%;bottom:-1.8%;aspect-ratio:250/292}
+.fg-rider.cute>img.fg-may{width:162.7%;left:-31.4%;bottom:-25.6%;aspect-ratio:340/330}.fg-rider.cute>img.fg-rot{width:180.6%;left:-40.3%;bottom:2.2%;aspect-ratio:340/259}.fg-rider.cute>img.fg-cuoi{width:172.6%;left:-36.3%;bottom:-14.3%;aspect-ratio:300/312}
+.fg-hat{position:absolute;left:-13.4%;bottom:-7.4%;width:126.7%;aspect-ratio:280/171;background:center/contain no-repeat;opacity:0;pointer-events:none;transform-origin:50% 100%}
+:is(.w-luon,.w-rot,.w-cau) .fg-rider.cute{transform-origin:50% 50%}.w-bong .fg-rider.cute{transform-origin:50% 0}
+:is(.w-luon,.w-bong,.w-cau,.w-may,.w-rot,.w-cuoi,.w-mu) .fg-rider.cute>img:is(.fg-bay,.fg-len,.fg-xuong){opacity:0!important}
+.w-luon .cute>.fg-luon,.w-bong .cute>.fg-bong,:is(.w-cau,.w-mu) .cute>.fg-oe,.w-may .cute>.fg-may,.w-rot .cute>.fg-rot,.w-cuoi .cute>.fg-cuoi{opacity:1}
+.w-mu .fg-hat{opacity:1;transform:translateY(calc(var(--u)*var(--z,0))) scale(var(--o,0))}.w-mu .cute>.fg-oe{translate:0 calc(var(--s,0)*100%);clip-path:inset(0 0 calc(var(--s,0)*100%) 0)}.b3-p.w-mu>:is(.b3-sh,.tp-base){opacity:calc(1 - var(--s,0))}
 .fg-rider.cute .fg-motes>i{clip-path:none;border-radius:0;width:11%;background:url(/art/nhan-vat/buoc/tim-hong.webp) center/contain no-repeat}.go .cute>.fg-mist{opacity:.45}
 .fg-hole{position:absolute;left:-28%;bottom:-21%;width:156%;aspect-ratio:300/120;background:url(/art/nhan-vat/ban/hang-tho.svg) center/contain no-repeat;opacity:0;pointer-events:none}.fg-hole.near{background-image:url(/art/nhan-vat/ban/hang-tho-truoc.svg)}
 .w-hang .fg-hole{opacity:1;scale:var(--o,0);transform:translateY(calc(var(--u)*var(--z,0)))}.w-hang .fg-rider.cute>img.fg-fly{translate:0 calc(var(--s,0)*100%);clip-path:inset(0 0 calc(var(--s,0)*100%) 0)}.b3-p.w-hang>:is(.b3-sh,.tp-base){opacity:calc(1 - var(--s,0))}

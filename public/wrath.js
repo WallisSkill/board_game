@@ -3,6 +3,7 @@
 // it is comes from the number of the event, so that everybody at the table sees the same. x.glow: its two colours, p and q.
 import { loc } from './i18n.js';
 import { flying } from './figures.js';
+import { PUNISH as THO, STEPS as VUON, NAMES as CUTE, risen as risenTho, warmTho } from './tho.js';
 import { show, pic, DRAGON, TAU, clamp, hash, ramp, rgba, glow, star, ring, bolt, cloud, lotus } from './feats.js';
 
 const { PI, sin, cos, min, max, abs, floor, hypot, atan2 } = Math, mix = (a, b, k) => a + (b - a) * k;
@@ -175,6 +176,7 @@ function swordRain(g, o, ms, T, n = 22, draw) {
 
 /* ---------- Under every step, and where they stop ---------- */
 const FOOT = {
+  ...VUON.FOOT,
   'hoa-lien': (g, o, ms) => { const s = o.size, a = 1 - ramp(ms, 330, 700); glow(g, o.c.x, o.c.y, s * 0.6, o.p, 0.6 * a); for (let i = 0; i < 5; i++) flame(g, o.c.x + (i - 2) * s * 0.17, o.c.y + s * (0.03 - 0.05 * abs(i - 2)), s * 0.2, s * (0.62 - 0.12 * abs(i - 2)) * back(ms / 170), ms * 0.013 + i * 2, a, heat(o)); },
   'bang-phach': (g, o, ms) => { const s = o.size, a = 1 - ramp(ms, 420, 760); glow(g, o.c.x, o.c.y, s * 0.7, o.p, 0.5 * a); for (let i = 0; i < 5; i++) { const f = i - 2; gem(g, o.c.x + f * s * 0.17, o.c.y + s * 0.05 * (i % 2), s * 0.14, s * (0.5 - 0.1 * abs(f)) * back((ms - i * 12) / 170), f * 0.24, a, o); } },
   'loi-dinh': (g, o, ms) => { const s = o.size, a = 1 - ramp(ms, 160, 420), k = floor(ms / 50); if (o.c0) bolt(g, o.c0.x, o.c0.y - s * 0.12, o.c.x, o.c.y - s * 0.12, s * 0.7, k * 3, a, o, 0.5); for (let i = 0; i < 4; i++) { const d = hash(k + i * 3) * TAU; bolt(g, o.c.x, o.c.y, o.c.x + cos(d) * s * 0.55, o.c.y + sin(d) * s * 0.28, s * 0.5, k + i * 7, a, o, 0.36); } glow(g, o.c.x, o.c.y, s * 0.55, o.p, 0.7 * a); },
@@ -183,6 +185,7 @@ const FOOT = {
 function shine(g, c, r, a) { if (r <= 0) return; g.save(); g.globalAlpha *= a; g.translate(c.x, c.y); g.fillStyle = '#ffffff'; for (const z of [1, 0.5]) { g.beginPath(); for (let i = 0; i < 8; i++) { const d = (i / 8) * TAU, k = i % 2 ? 0.1 : z; g.lineTo(cos(d) * r * k, sin(d) * r * k); } g.fill(); g.rotate(PI / 4); } g.restore(); }
 const bloom = (cols) => (g, o, ms, T) => { const s = o.size, c = o.c, a = 1 - ramp(ms, T * 0.72, T); ring(g, c, s * (0.4 + ms * 0.0013), o.q, a, 0.04); lotus(g, c.x, c.y, s * 1.22, out(ms / 420), a, o, cols); man(g, o); return { s, c, a }; };
 const STOP = {
+  ...VUON.STOP,
   lien: [1250, (g, o, ms, T) => { const { s, c, a } = bloom(['#ff8a2a', '#ffd23c', '#ffe9b0'])(g, o, ms, T); for (let i = 0; i < 11; i++) { const d = PI * (i / 10); flame(g, c.x + cos(d) * s * 1.08, c.y + sin(d) * s * 0.5, s * 0.22, s * 0.62 * out(ms / 380), ms * 0.013 + i, a, heat(o)); } sparks(g, c, s, ms, 1100, 2, 16, o, 1.9); }],
   cot: [1250, (g, o, ms, T) => pillar(g, o, ms, T)], vong: [900, fireRing],
   tinh: [1250, (g, o, ms) => crystals(g, o, ms, 900)], hoa: [1400, snow], gio: [1150, gale],
@@ -258,6 +261,7 @@ function pagoda(g, o, ms, T) {
   g.lineCap = 'round'; for (let i = 0; i < 4; i++) { const f = i / 4, d = ms * 0.006 + i * 1.7; g.strokeStyle = rgba(i % 2 ? o.p : o.q, 0.95 * a); g.lineWidth = s * 0.07; g.beginPath(); g.ellipse(c.x, c.y - f * s * 1.7, s * (1.02 - 0.42 * f), s * (0.4 - 0.18 * f), 0, d, d + 3.6); g.stroke(); } sparks(g, c, s * 1.2, age % 700, 700, floor(age / 700) * 20, 16, o, 2.2);
 }
 const PUNISH = {
+  ...THO,
   dung: [1450, (g, o, ms, T) => { lava(g, o, ms, T); pillar(g, o, ms - 120, T - 160, 3, 0.8); const s = o.size; for (let i = 0; i < 16; i++) { const l = (ms - 220 - i * 26) / 720; if (l < 0 || l > 1) continue; const d = hash(i) * TAU, v = s * (0.8 + 1.1 * hash(i + 4)), x = o.c.x + cos(d) * v * l, y = o.c.y + sin(d) * v * l * 0.4 - sin(l * PI) * s * (1.2 + hash(i + 7)); glow(g, x, y, s * 0.24, o.p, 1); g.fillStyle = '#fff0a0'; g.beginPath(); g.arc(x, y, s * 0.065, 0, TAU); g.fill(); } }],
   xich: [1400, chains], vuot: [1150, claws], song: [1350, wave], xoay: [1450, whirl], rong: [1700, (g, o, ms, T) => { coil(g, o, ms, o.dye, T); if (!o.dye) drops(g, o, ms, T, 18); ring(g, o.c, o.size * (0.4 + ms * 0.0014), o.q, 1 - ms / 900, 0.05); }],
   trang: [1500, moonfall], bang: [1500, (g, o, ms) => crystals(g, o, ms, 1050, 1.7, 19)], nguyet: [1350, (g, o, ms, T) => swordRain(g, o, ms, T, 15, (x, y, i, a, l) => crescent(g, x, y - o.size * 0.18, o.size * 0.26, l < 1 ? ms * 0.02 + i : -0.9 + hash(i), a, o))],
@@ -292,6 +296,7 @@ const first = (g, o) => o.guest && man(g, o);
 // Fetched before they are needed: the pictures that some of the ways are made of.
 export function warmWays(x) {
   if (!x?.ways) return;
+  if (x.level > 7) return warmTho();
   if (x.ways.includes('rong')) warmDragon();
   if (x.ways.includes('kiem')) ['vang', 'lam'].forEach(sword);
   if (x.ways.includes('thap')) pic(towerOf(x));
@@ -301,6 +306,7 @@ export const NAMES = {
   step: loc({ ngan: 'Ngân hà: dải sao xoay dưới chân', rong: 'Kim long: rồng vàng cuộn quanh người bay lên', sao: 'Mưa sao băng: sao rơi quanh chỗ đứng', nhat: 'Nhật thực: mặt trời bị nuốt rồi lóe sáng', kiem: 'Kiếm trận: mười hai thanh kiếm vàng dựng quanh', sen: 'Vạn cánh sen: đóa sen sao nở dưới chân' }),
   house: loc({ loi: 'Thiên lôi: mây kéo tới, sét giáng ba đợt', an: 'Ngọc tỷ: ấn vàng từ trời đóng xuống', tay: 'Phật thủ: bàn tay vàng úp xuống', kiem: 'Vạn kiếm: mưa kiếm cắm kín xung quanh', thap: 'Trấn yêu tháp: tháp rơi xuống nhốt lại', rong: 'Kim long: rồng vàng cuốn lấy người trả tiền' }),
 };
+for (const k of ['step', 'house']) Object.defineProperties(NAMES[k], Object.getOwnPropertyDescriptors(CUTE[k]));
 const towerOf = (x) => `/art/nhan-vat/ban/nha-${x.look.split(':')[1]}-3.webp`;
 // at: { p, n } on a board n squares wide, or { free: { x, y, size } } on the page. big: they stop here. me(): the picture of whoever
 // stands there and where it is on the page now, { im, x, y, w, h, flip }.
@@ -314,7 +320,7 @@ export function punish(at, x, { lv = 1, me, home, seq = 0, who = 0, way } = {}) 
   const k = [1, 0.84, 0.95, 1.08, 1.22, 1.36][lv], big = (o) => ({ ...o, size0: o.size, size: o.size * k });
   if (lv && x.ways) { const [T, draw] = PUNISH[way || wayAt(x, seq, who)]; show({ ...place(at), x, me, T, tail: 0, tower: x.level > 6 && towerOf(x), dye: x.level > 6 ? '#ffc22e' : '', draw: (g, o, ms) => { first(g, o); draw(g, big(o), ms, T); } }); }
   else if (lv && x.level > 2) show({ ...place(at), x, me, T: 1100, tail: 0, draw: (g, o, ms) => { first(g, o); toll(g, big(o), ms, 1100); } });
-  const many = lv ? [0, 5, 6, 8, 11, 15, 20, 26][x.level] : 4, gap = 340 / many;
+  const many = lv ? [0, 5, 6, 8, 11, 15, 20, 26, 32][x.level] : 4, gap = 340 / many;
   if (home) show({ ...place(at), x, home, many, gap, late: lv && x.ways ? 560 : 120, T: 1900, tail: 0, draw: purse });
 }
-export const raise = (at, x) => show({ ...place(at), x, T: 1500, tail: 0, draw: (g, o, ms) => risen(g, o, ms, 1500) });
+export const raise = (at, x) => show({ ...place(at), x, T: 1500, tail: 0, draw: (g, o, ms) => (x.level > 7 ? risenTho : risen)(g, o, ms, 1500) });

@@ -12,6 +12,7 @@ import { stepAt, wake as wind, gate, volley, awaits } from './step-fx.js';
 import { hop, leaps, CATCH, UNDER } from './hop.js';
 import { feat, stepsOf } from './feats.js';
 import { punish, raise } from './wrath.js';
+import { trail as leaves } from './tho.js';
 import { t } from './i18n.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -114,7 +115,7 @@ function greatest(f, i, u, way) {
   const k = glide(u), up = Math.min(1, u * 5, (1 - u) * 5), d = heading(line(Math.max(0, k - 0.03)), line(Math.min(1, k + 0.03)));
   return { ...line(k), way, lift: (way === 'long' ? 0.5 : 0.24) * up, ...d, lean: d.dx * up * (way === 'long' ? 6 : 15) };
 }
-const HOPS = ['be', 'luon', 'hang'], HEARTS = { level: 3, art: 'heart|#ff8fc4 #fff0f6 #c2406f|#ffb0d8|bay' }; // hers, and what flies up where the rabbit lands
+const HOPS = ['be', 'luon', 'hang', 'bong', 'cau', 'may', 'rot', 'cuoi', 'mu'], HEARTS = { level: 3, art: 'heart|#ff8fc4 #fff0f6 #c2406f|#ffb0d8|bay' }; // hers, and what flies up where the rabbit lands
 function whereNow(v, i) {
   const now = Date.now();
   for (const e of line) {
@@ -123,7 +124,7 @@ function whereNow(v, i) {
     if (e.at > now) return spot(f.from, i); // the dice are still in the air: they stand where they are
     const u = Math.min(1, Math.max(0, (now - e.at) / span(f)));
     const way = wayOf(f);
-    if (HOPS.includes(way)) return hop(way, trail(f, i), far(f), u);
+    if (HOPS.includes(way)) return hop(way, trail(f, i), far(f), u, G.cols / 2);
     if (way === 'kiem') return dash(f, i, u);
     if (way === 'dich') return blink(f, i, u);
     if (way && way !== 'bay') return greatest(f, i, u, way);
@@ -160,11 +161,11 @@ function frame() {
     if (!v.ps[i]) continue;
     const p = placeOf(v, i);
     const at = stand(p), way = (p.dx == null ? '' : Math.abs(p.dy) <= Math.abs(p.dx) ? 'go' : p.dy < 0 ? 'go up' : 'go dn') + (p.fade != null && p.way !== 'dich' ? ' w-hide' : p.way ? ` w-${p.way}` : '');
-    for (const c of ['go', 'up', 'dn', 'w-bay', 'w-kiem', 'w-dich', 'w-long', 'w-than', 'w-sen', 'w-be', 'w-luon', 'w-hang', 'w-hide']) if (el.classList.contains(c) !== way.split(' ').includes(c)) el.classList.toggle(c);
+    for (const c of ['go', 'up', 'dn', 'w-bay', 'w-kiem', 'w-dich', 'w-long', 'w-than', 'w-sen', ...HOPS.map((w) => `w-${w}`), 'w-hide']) if (el.classList.contains(c) !== way.split(' ').includes(c)) el.classList.toggle(c);
     if (el.was === at) continue; // it stands still
     el.was = at;
     el.style.cssText = `--pc:${SEAT[i]};${at}`;
-    if (p.dx != null && !['be', 'hang'].includes(p.way) && now - (el.blew || 0) > 55) { el.blew = now; wind(flat(p), G.cols, p.dx, p.dy, has(i, 'skin')); }
+    if (p.dx != null && (!HOPS.includes(p.way) || p.way === 'luon') && now - (el.blew || 0) > 55) { el.blew = now; wind(flat(p), G.cols, p.dx, p.dy, has(i, 'skin')); }
   }
   const roll = line.find((e) => e.f.k === 'roll' && e.end > now);
   // The last part of the time shows what the dice came to.
@@ -227,6 +228,7 @@ function rentDue(f, v, x) {
   hop(document.querySelector(`[data-b="${f.sq}"] .tpi`), [{ transform: 'none' }, { transform: 'scale(1.14,.84)', offset: 0.2 }, { transform: 'scale(.92,1.22)', offset: 0.45 }, { transform: 'scale(1.05,.95)', offset: 0.75 }, { transform: 'none' }], 520, 0);
   if (x.level > 2) hop(document.querySelector(`[data-pc="${f.who}"] .b3-fig>*`), [0, -7, 7, -6, 5, -3, 0].map((k) => ({ transform: `translateX(${k}%) rotate(${k * 0.7}deg)` })), 420, x.ways ? 340 : 260);
 }
+const quake = () => document.querySelector('.tp-board')?.animate([{ transform: 'none' }, { transform: 'translateY(3px)' }, { transform: 'translateY(-2px)' }, { transform: 'none' }], { duration: 170 });
 // Dust, petals or sparks under whoever has bought some, at every square and more of it where they stop.
 function tracks(f, x, skin) {
   const way = wayOf(f), n9 = G.cols, at = (s) => flat(spot(s, f.who)), line = trail(f, f.who);
@@ -238,6 +240,9 @@ function tracks(f, x, skin) {
     if (way === 'be' && !x) for (let k = 1; k <= m; k++) later(k / m, () => stepAt(flat(line(k / m)), n9, HEARTS, k === m));
     if (way === 'luon') awaits(end, n9, skin, T * CATCH, Math.sign(end.x - line(0).x) || 1, document.querySelector(`[data-pc="${f.who}"] .b3-fig`)?.offsetWidth), later(CATCH, () => stepAt(end, n9, HEARTS, true));
     if (way === 'hang') for (let k = 1; k < 6; k++) later(UNDER[0] + ((UNDER[1] - UNDER[0]) * k) / 6, () => stepAt(flat(line(k / 6)), n9, { level: 1, art: 'cloud|#c99a66 #f0d2a8 #7a4a28' })); // the earth moves above them
+    leaves(way, { line, flat, len: far(f), n: n9, T, x: skin });
+    if (way === 'cuoi') for (let k = 1, j = leaps(far(f), 3); k <= j; k++) later(k / j, quake); // it is heavy
+    if (!x && !['be', 'luon', 'hang', 'mu'].includes(way)) later(0.97, () => stepAt(end, n9, HEARTS, true));
     if (way === 'hang' && !x) later(0.76, () => stepAt(end, n9, HEARTS, true));
   }
   if (!x) return;
