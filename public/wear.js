@@ -53,7 +53,7 @@ export function nameOn(el, id) {
   if (!el || !x) return;
   el.classList.remove(...[...el.classList].filter((c) => /^(nfx|n-\w+|l\d)$/.test(c)));
   el.classList.add(...x.cls);
-  el.parentElement.classList.add('lets'); // the glow out
+  el.parentElement?.classList.add('lets'); // the glow out; a name made for a greeting stands nowhere yet
   for (const [k, v] of x.vars) el.style.setProperty(k, v);
 }
 // Beside a name in a list: the title and the badge. The frame goes round the whole line (frameHTML).

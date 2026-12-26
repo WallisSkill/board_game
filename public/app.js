@@ -96,6 +96,8 @@ function setToken(code, k) {
 const DEV = store.get('dev', null) || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); // this browser; the server tells the devices of one account apart by it
 store.set('dev', DEV);
 // again: the line was lost and comes back by itself, which must not take the seat from another device.
+// game: which one to open the room for, should there be none yet. A line that drops before the room has answered (hello)
+// has perhaps not opened it, so the next one asks for the same.
 function connect(code, game, again = false) {
   if (S.ws) { S.ws.onclose = null; try { S.ws.close(); } catch {} }
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}${game ? '?game=' + game : ''}`);
@@ -113,6 +115,7 @@ function connect(code, game, again = false) {
     if (e.data === 'pong') return;
     const m = JSON.parse(e.data);
     if (m.ver) checkVersion(m.ver); // connections live through a deploy, so every state names the version too
+    if (m.t === 'hello') game = null;
     if (m.t === 'hello' && !m.eye) {
       S.watching = false; // they have a seat here
       setToken(code, m.token);
@@ -152,7 +155,7 @@ function connect(code, game, again = false) {
     }
     S.net = 'off';
     render();
-    setTimeout(() => S.ws === ws && S.route === 'room' && connect(code, null, true), Math.min(8000, 800 * 2 ** S.retry++));
+    setTimeout(() => S.ws === ws && S.route === 'room' && connect(code, game, true), Math.min(8000, 800 * 2 ** S.retry++));
   };
 }
 // A line can die without closing, when the wifi goes: whoever hears nothing for a whole beat starts a new one. The others
@@ -173,7 +176,7 @@ function takeState(m) {
   // Another pair of eyes: what they see differently is no move, and nothing of it flies about.
   if (m.eye?.of !== S.eye?.of) cardFxReset(), wsFx(null, ''), (S.ui = {}), (S.view = null);
   S.eye = m.eye ? localize(m.eye) : null; // the names of bots
-  wear.news(S.room, m.room, m.me, !!m.view);
+  try { wear.news(S.room, m.room, m.me, !!m.view); } catch (e) { console.error(e); } // a greeting that breaks must not keep the room from being drawn
   const mine = !m.eye && m.me === m.room.host && !m.room.owner; // not only held for somebody who lost the connection
   const known = [m.room.code, mine, !!m.room.rank, !!m.room.rank?.over].join();
   if (S.known !== known) {
